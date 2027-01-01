@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.91.0 - 2027-01-01
+
+### Breaking
+
+- `subscribe` and `newAnswers` answer with the JSON of a query and need `Digest` from Effect. Only who builds a host by hand notices: give its server the group from `encodedAnswers`, and provide `NodeCrypto.layerDigest`.
+
 ## 0.90.1 - 2027-01-01
 
 ### Fixed

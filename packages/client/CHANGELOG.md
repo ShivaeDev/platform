@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.10.0 - 2027-01-01
+
+### Added
+
+- `atSuccess` from `@shivaedev/client/ui/atSuccess.ts`, among the `subscriptions` of the component around your pages, hears each command that says it worked. A light tap of the phone that stood in your view of a notice goes there.
+
+### Changed
+
+- an Undo that is refused turns its notice into a failure that stays until it is dismissed, and one that worked replaces its notice with what it says. A refused one goes when a newer command about the same thing succeeds.
+
+### Fixed
+
+- a fourth notice no longer leaves the oldest one on the screen with buttons that do nothing.
+- with a mouse, somebody can select and copy the words of a notice. Before, the notice followed the mouse and closed.
+- when a notice with a button goes, the focus moves to the next notice or back to where it was.
+- Enter held down on Dismiss no longer presses what gets the focus after it.
+- a screen reader says it when a Retry or an Undo fails a second time.
+
+### Breaking
+
+- `sessionApp` draws failures, loading and notices with `kit`, so an app needs `@import "@shivaedev/kit/kit.css";` in its CSS. Delete `failure: (h, { message, ...failed }) => Failure(h, message, failed)` and `loading: (h) => Loading(h)`. A `failure` or `loading` that draws something else stays. Without them, a page that loads says "Loading…" in place of "Opening…", and Retry stands beside the `role="alert"` and no longer in it, which a story may look for.
+- the `notices` of `sessionApp` are gone, with `noticeView.ts`. Delete them and your copy of `noticeCard.ts`. What the class in `place` did goes into your CSS as `.kit-notices`, and what your view looked like as `.kit-notices > .kit-notice`. A notice is a `[role="dialog"]` itself, so CSS that looks for an open dialog asks for `[role="dialog"]:not(.kit-notice)`. `notices.words` is now `failureWords` of `sessionApp`.
+
 ## 0.9.0 - 2027-01-01
 
 ### Added

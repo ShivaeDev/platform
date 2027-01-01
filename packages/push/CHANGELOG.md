@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.10.0 - 2027-01-01
+
+### Breaking
+
+- `PushAnswers`, `PushChoices`, `PushDevices` and `PushStanding` are plain repositories. In place of their operations, call `registerDevice`, `devicesOf`, `chooseKind` and `choicesOf` from the files of these names in `server/`.
+
 ## 0.9.4 - 2027-01-01
 
 ### Changed
