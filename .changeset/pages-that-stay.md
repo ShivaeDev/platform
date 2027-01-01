@@ -13,4 +13,5 @@
 
 ### Fixed
 
+- `@shivaedev/identity`: A member who presses "Try it" stays signed in as themselves. They became a new guest.
 - `@shivaedev/client`: A page with `prerendered: true` stays open, with what somebody typed, when they sign in or become a guest on it. It was made anew.

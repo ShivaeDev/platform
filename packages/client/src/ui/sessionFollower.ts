@@ -4,7 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { renewConnection } from "@shivaedev/contract/renewConnection.ts";
 import type { AppClient } from "#ui/connect.ts";
-import type { Followed } from "#ui/watchesSession.ts";
+import { type Followed, sessionNow } from "#ui/watchesSession.ts";
 
 // It begins while the session is being read, and an atom cannot refresh what reads it.
 const renewal = Atom.keepAlive(
@@ -24,20 +24,29 @@ export const connectionRenewed = Effect.flatMap(AtomRegistry.AtomRegistry, (regi
 });
 
 // The server knows an open connection by the session it began with, so a new session needs a new connection: of the same person, or of a
-// visitor who has just become somebody. The session that the device remembers does not count, because the cookie may already be another one.
-export function followsSession({ auth: { session }, client, page, registry }: Followed, person?: string) {
-	let known: string | null | undefined;
+// visitor who has just become somebody. Whoever the device remembers had their cookie from the start, so the first answer about them changes
+// nothing, also when it names a newer session.
+export function followsSession(followed: Followed, person?: string) {
+	const { auth, client, page, registry } = followed;
+	let known: string | null | undefined = sessionNow(followed) === null ? null : undefined;
+	let isAnswered = false;
 	return page.subscribe(
-		session.atom,
+		auth.session.atom,
 		(check) => {
-			const answered = check.waiting ? Option.none() : AsyncResult.value(check);
-			if (Option.isNone(answered) || (person !== undefined && answered.value?.user.id !== person)) {
+			const session = AsyncResult.value(check);
+			if (Option.isNone(session) || (person !== undefined && session.value?.user.id !== person)) {
 				return;
 			}
-			const now = answered.value?.session.id ?? null;
-			if (known !== undefined && now !== null && known !== now && registry.getNodes().has(client.runtime)) {
+			const now = session.value?.session.id ?? null;
+			if (check.waiting) {
+				known = isAnswered || now === null ? known : undefined;
+				return;
+			}
+			const isNew = now !== null && known !== undefined && known !== now;
+			if (isNew && registry.getNodes().has(client.runtime)) {
 				registry.set(renewal, client);
 			}
+			isAnswered = true;
 			known = now;
 		},
 		{ immediate: true },

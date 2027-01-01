@@ -3,6 +3,7 @@ import type { Html } from "effect/ui/html";
 import type { Api } from "#client/Api.ts";
 import { depths } from "#client/depths.ts";
 import { easel } from "#client/easel.ts";
+import type { Joining } from "#client/follows.ts";
 import { here } from "#client/here.ts";
 import { INK } from "#client/ink.ts";
 import { nav } from "#client/nav.ts";
@@ -27,11 +28,11 @@ function psst(h: Html.H<typeof Message.Type>, { secret: now }: typeof State.Type
 }
 
 // Everything on the page, as it is for a stranger, for who has just drawn a flower, and for who knows the secret.
-export function whole({ board, visitor }: Api) {
+export function whole({ board, visitor }: Api, joining: Joining) {
 	const Tools = tools(visitor);
 	const Replay = replay(board);
 	const Easel = easel(visitor);
-	const Flowerbed = flowerbed({ board, visitor });
+	const Flowerbed = flowerbed({ board, visitor }, joining.becomeGuest);
 	const Below = secret(board);
 	const Here = here(board);
 	return (h: Html.H<typeof Message.Type>, model: typeof State.Type, wall: Heard, isGuest: boolean) => {

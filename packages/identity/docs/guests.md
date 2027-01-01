@@ -44,9 +44,28 @@ One press, no address and no password: a visitor becomes a guest, looks around i
    Button(h, "Try it", { runs: send(startGuest) });
    ```
 
-   It ends once the server knows the visitor as the guest. So an effect that runs `startGuest()` first can go on with a command of a guest, and saves what somebody made before they had an account. On a page with [`prerendered: true`](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript), what they typed stays too. A React screen runs `auth.actions.startGuest`, like `auth.actions.signIn`.
+   It ends once the server knows the visitor as the guest, so you can save at once what they made before they had an account:
 
-   A guest who presses again stays the guest they are. One address starts five guests an hour.
+   ```ts
+   const saveWish = ({ text }: { readonly text: string }) => Effect.andThen(startGuest(), api.wishes.save.run({ text }));
+
+   const WishPage = page("/", {
+   	prerendered: true,
+   	state: { text: "" },
+   	title: "Make a wish",
+   	view: (h, { set, text, title }) =>
+   		h.main(
+   			h.h1(title),
+   			Input(h, "Your wish").value(text).on("input", ({ value }) => set({ text: value })),
+   			checksSession(Button(h, "Try it", { onDone: set({ text: "" }), runs: send(saveWish, { text }) })),
+   		),
+   	who: "anybody",
+   });
+   ```
+
+   [`checksSession`](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) tells the compiler that you thought of visitors, because `wishes.save` needs somebody signed in. Such a page has to be [`prerendered: true`](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript): only that one stays open, with the text and with what a refusal says. Every other page is made anew when the visitor becomes a guest. A React screen runs `auth.actions.startGuest`, like `auth.actions.signIn`.
+
+   A guest who presses again stays the guest they are, and a member stays signed in as themselves. One address starts five guests an hour.
 
 With `auth` and `jobs` in the description, the framework erases every hour the guests who came a day ago, and with them [all they own](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md). An app without jobs runs `eraseOldGuests(AppAuth)` from `@shivaedev/identity/server/better-auth/eraseOldGuests.ts` itself.
 

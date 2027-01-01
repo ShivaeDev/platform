@@ -2,7 +2,6 @@ import { Context, Effect, Layer } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { CommandRefused } from "@shivaedev/contract/CommandRefused.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
-import { deviceStorage } from "#deviceStorage.ts";
 import { sessionHome } from "#sessionHome.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import type { PersonServices } from "#ui/personLayer.ts";
@@ -22,7 +21,6 @@ export function ownRegistry({ auth, client }: PersonServices, look: LookOfReads,
 				(open) => Effect.sync(() => open.dispose()),
 			);
 			registry.set(sessionHome, page);
-			registry.set(deviceStorage, page.get(deviceStorage));
 			registry.set(lookOfReads, look);
 			registry.set(runningApp, { auth, client });
 			registry.set(socketIdentity, `visitor ${left}`);

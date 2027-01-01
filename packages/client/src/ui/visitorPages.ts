@@ -21,6 +21,7 @@ import { following, ownRegistry } from "#ui/visitorRegistry.ts";
 const Shown = Schema.Struct({ ...PageShown.fields, session: Schema.NullOr(RememberedSession), visit: Schema.Int });
 const Message = UiSchema.TaggedEnum({ Ready: {} });
 
+// Resolves once the later visitor's own registry is there. A part that read before would show what the one before them had read.
 class Ready extends Command.Service<Ready>()("VisitorReady", { success: Message }) {
 	static readonly layer = this.toLayer(() => Effect.succeed(Message.Ready()));
 }
@@ -51,7 +52,7 @@ export function visitorPages(
 			provider: Here,
 		},
 	]);
-	const signOut = Layer.unwrap(Effect.sync(() => SignOut.for(services.auth, [...services.parts, ...partsOfDevice(services.client)])));
+	const signOut = Layer.suspend(() => SignOut.for(services.auth, [...services.parts, ...partsOfDevice(services.client)]));
 	const served = Layer.merge(landingNotice, signOut).pipe(
 		Layer.provideMerge(noticeServices(look.words, servesVisitors(services.client))),
 		Layer.provideMerge(following(services)),

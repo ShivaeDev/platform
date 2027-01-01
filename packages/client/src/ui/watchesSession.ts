@@ -37,7 +37,5 @@ export function watchesSession(followed: Followed, person: () => string | undefi
 		refusedAgain: () => page.set(refusedSession, sessionNow(followed)?.session.id),
 	});
 	return (error: unknown) =>
-		isUnauthorized(error) && person() !== undefined
-			? Effect.asVoid(Effect.forkDetach(Effect.ignore(recheck), { startImmediately: true }))
-			: Effect.void;
+		isUnauthorized(error) ? Effect.asVoid(Effect.forkDetach(Effect.ignore(recheck), { startImmediately: true })) : Effect.void;
 }

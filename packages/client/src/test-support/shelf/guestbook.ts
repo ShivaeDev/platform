@@ -48,6 +48,7 @@ export function guestbook({ reads }: ShelfServer) {
 				checksSession(Greeting(h, {})),
 				h.input.attr("aria-label", "Note"),
 				Button(h, "Try it", { runs: send(tries, undefined, { says: (renewals) => `Sent after ${renewals} new connection` }) }),
+				h.a.attr("href", `${ShelfRoute.GuestbookPage.href()}#more`).children("Further down"),
 				h.a.attr("href", ShelfRoute.BooksPage.href()).children("To the books"),
 			),
 		who: "anybody",

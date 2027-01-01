@@ -3,6 +3,7 @@ import type { Auth } from "#Auth.ts";
 import { bookPages } from "#test/shelf/bookPages.ts";
 import { crashingPages } from "#test/shelf/crashingPages.ts";
 import { guestbook } from "#test/shelf/guestbook.ts";
+import { openSocket } from "#test/shelf/openSocket.ts";
 import { plainPages } from "#test/shelf/plainPages.ts";
 import { ShelfRoute } from "#test/shelf/Route.ts";
 import { readingPages } from "#test/shelf/readingPages.ts";
@@ -25,7 +26,7 @@ function menu<M>(h: Html.H<M>) {
 export function shelfApp(auth: Auth, server: ShelfServer) {
 	return sessionApp(ShelfRoute, {
 		auth,
-		client: connect({}).client,
+		client: connect({}, { url: "http://shelf.test/rpc", webSocketConstructor: openSocket }).client,
 		pages: { ...bookPages, ...crashingPages, ...plainPages, ...readingPages(server), GuestbookPage: guestbook(server) },
 		shell: (h, shown) => h.div(menu(h), shown),
 	});

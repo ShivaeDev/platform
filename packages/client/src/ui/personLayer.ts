@@ -5,7 +5,6 @@ import type * as Reactivity from "effect/reactivity/Reactivity";
 import { queryPersistence } from "@shivaedev/contract/adapters/queryPersistence.ts";
 import { clearStoredQueries, openStoredQueries } from "@shivaedev/contract/adapters/storedQueryAccess.ts";
 import { CommandRefused } from "@shivaedev/contract/CommandRefused.ts";
-import { forgetSteps } from "@shivaedev/contract/lastSteps.ts";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
 import { OnTheirWay } from "@shivaedev/contract/OnTheirWay.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
@@ -54,7 +53,6 @@ export function personLayer(
 					Effect.sync(() => {
 						if (!isStillThere()) {
 							drop();
-							forgetSteps();
 						}
 					}),
 			);

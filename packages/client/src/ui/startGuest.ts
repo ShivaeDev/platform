@@ -6,8 +6,10 @@ import { connectionRenewed } from "#ui/sessionFollower.ts";
 import { PageRegistry } from "#ui/visitor.ts";
 
 const starts = Effect.gen(function* () {
-	const { actions } = yield* appAuth;
-	yield* Effect.provideService(actions.startGuest.run({}), AtomRegistry.AtomRegistry, yield* PageRegistry);
+	const { actions, session } = yield* appAuth;
+	const page = yield* PageRegistry;
+	yield* Effect.provideService(actions.startGuest.run({}), AtomRegistry.AtomRegistry, page);
+	yield* AtomRegistry.getResult(page, session.atom, { suspendOnWaiting: true });
 	yield* connectionRenewed;
 });
 

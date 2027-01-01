@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { lastSteps } from "@shivaedev/contract/lastSteps.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { OpenShelf } from "#test/shelf/open.ts";
 import { type Person, sessionOf } from "#test/shelf/people.ts";
@@ -57,6 +58,7 @@ export function readerVerbs({ page, pending, signedIn, work }: OpenShelf, tell: 
 				globalThis.dispatchEvent(new PopStateEvent("popstate"));
 			});
 		},
+		leavesBehind: () => Effect.sync(() => [...lastSteps(), ...Object.keys(localStorage).filter((key) => key.includes("/draft/"))]),
 		marked: () => Effect.sync(() => [...root().querySelectorAll("a[aria-current=page]")].map((link) => link.textContent)),
 		menu: () => Effect.sync(() => [...root().querySelectorAll("nav[aria-label=Main] a")].map((link) => link.textContent)),
 		presses: (name: string) =>
@@ -65,7 +67,23 @@ export function readerVerbs({ page, pending, signedIn, work }: OpenShelf, tell: 
 				Effect.suspend(() => driver.settle()),
 			),
 		sees: () => Effect.sync(() => driver.text()),
+		// Keeps what stood on the screen after each change of it, until it is asked.
+		seesThroughout: () => {
+			const screens = new Set<string>();
+			const watching = new MutationObserver(() => screens.add(driver.text()));
+			watching.observe(root(), { characterData: true, childList: true, subtree: true });
+			return () => {
+				watching.disconnect();
+				return [...screens];
+			};
+		},
 		settles: () => Effect.suspend(() => driver.settle()),
+		turnsOutToBe: (person: Person) => {
+			tell(`the server answers that ${person} is signed in`);
+			signedIn.as = sessionOf(person, false);
+			signedIn.isSilent = false;
+			return acts(() => signedIn.answers?.());
+		},
 		types: (label: string, words: string) =>
 			Effect.andThen(
 				driver.enter({ label }, words),

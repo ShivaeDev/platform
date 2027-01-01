@@ -10,6 +10,7 @@ import { REFILLS } from "#client/bucket.ts";
 import { checked } from "#client/checked.ts";
 import { Secret } from "#client/depths.ts";
 import { PIECE_MS } from "#client/drawing.ts";
+import { follows, type Joining } from "#client/follows.ts";
 import { IsIn } from "#client/IsIn.ts";
 import { PageMessage as Message } from "#client/PageMessage.ts";
 import { ReadClock } from "#client/ReadClock.ts";
@@ -23,8 +24,8 @@ import { whole } from "#client/whole.ts";
 const GROUND_OPENS = "4600 millis";
 const goesDown = HtmlCommand.scrollIntoView(Secret, () => Component.noop, { behavior: "smooth", block: "start" });
 
-export function page({ board, visitor }: Api, session: AuthSession<RememberedSession | null, unknown>) {
-	const draws = whole({ board, visitor });
+export function page({ board, visitor }: Api, session: AuthSession<RememberedSession | null, unknown>, joining: Joining) {
+	const draws = whole({ board, visitor }, joining);
 	function wipe(input: Parameters<typeof visitor.wipe.run>[0]) {
 		return send(visitor.wipe, input).pipe(Command.match({ onFailure: () => Component.noop, onSuccess: ({ left }) => Message.TookToken({ left }) }));
 	}
@@ -60,7 +61,8 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				if (next.joined !== "yes" || $.model.joined === "yes") {
 					return next;
 				}
-				return $.set(next).run(IsIn.set(true));
+				const isIn = $.set(next).run(IsIn.set(true));
+				return $.model.joined === "no" ? isIn.run(follows(joining)) : isIn;
 			},
 			Dropped: ($) => $.evolve({ bucket: (bucket) => ({ ...bucket, isEmpty: false }) }),
 			LeftReplay: ($) => $.evolve({ replayed: null, replaying: false }),

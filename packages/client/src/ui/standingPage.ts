@@ -21,21 +21,21 @@ interface Stands {
 export function standingPage(Visitors: ReturnType<typeof visitorPages>, Person: ReturnType<typeof personPages>, { meanwhile, takesOver }: Stands) {
 	return Html.component({
 		message: Message,
-		// `stays` is the visit in which the page opened for a visitor, and `leaves` the page that stands while the app gets ready for a person.
-		model: Schema.Struct({ leaves: Schema.NullOr(Standing), readyFor: Schema.NullOr(Schema.String), stays: Schema.NullOr(Schema.Int) }),
+		// `stays` is the address at which the page opened for a visitor, and `leaves` the page that stands while the app gets ready for a person.
+		model: Schema.Struct({ leaves: Schema.NullOr(Standing), readyFor: Schema.NullOr(Schema.String), stays: Schema.NullOr(Schema.String) }),
 		name: "StandingPage",
 		props: Standing,
 	}).make({
-		init: ({ props }) => ({ leaves: null, readyFor: null, stays: takesOver || props.session === null ? props.visit : null }),
+		init: ({ props }) => ({ leaves: null, readyFor: null, stays: takesOver || props.session === null ? props.path : null }),
 		onPropsChange: (_, from) => Message.Changed({ from }),
 		update: {
 			Changed: ($, { from }) => {
-				const { session, visit } = $.props;
+				const { path, session } = $.props;
 				if (session === null) {
-					return { leaves: null, readyFor: null, stays: visit };
+					return { leaves: null, readyFor: null, stays: path };
 				}
 				const { leaves, stays } = $.model;
-				return stays === null || stays === visit ? $.model : { ...$.model, leaves: meanwhile(from.as) === from.as ? from : leaves, stays: null };
+				return stays === null || stays === path ? $.model : { ...$.model, leaves: meanwhile(from.as) === from.as ? from : leaves, stays: null };
 			},
 			GotReady: ($, { person }) => $.evolve({ leaves: null, readyFor: person }),
 		},
@@ -45,7 +45,7 @@ export function standingPage(Visitors: ReturnType<typeof visitorPages>, Person: 
 			const isReady = person !== undefined && readyFor === person;
 			const as = session === null ? props.as : meanwhile(props.as);
 			const isFinished = as === props.as;
-			const isOpen = stays === props.visit;
+			const isOpen = stays === props.path;
 			function visitors() {
 				if (session === null || (isOpen && isFinished)) {
 					return { ...props, session };
