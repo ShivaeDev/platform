@@ -91,7 +91,7 @@ export function focusStays(): () => void {
 		"focusin",
 		({ target }) => {
 			inCorner = target instanceof HTMLElement && target.closest(CORNER) !== null ? target : undefined;
-			stop = target instanceof HTMLElement ? (stopAt(target) ?? stop) : stop;
+			stop = target instanceof HTMLElement && !isLost() ? (stopAt(target) ?? stop) : stop;
 		},
 		listens,
 	);
