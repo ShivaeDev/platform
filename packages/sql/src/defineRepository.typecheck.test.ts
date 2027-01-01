@@ -1,27 +1,19 @@
-import { Context, Effect, type Layer, type Scope } from "effect";
+import { type Context, type Layer, Schema } from "effect";
+import { Model } from "effect/schema";
+import type { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
+import type { ColumnKey } from "#ColumnKey.ts";
 import { defineRepository } from "#defineRepository.ts";
+import { encrypted } from "#encrypted.ts";
 
-class Codec extends Context.Service<Codec, string>()("@shivaedev/sql/shared-pots/Codec") {}
-class InitializationFailure extends Error {}
+class Recipe extends Model.Class<Recipe>("Recipe")({ id: Schema.String, title: Schema.String }) {}
+class Secret extends Model.Class<Secret>("Secret")({ id: Schema.String, text: encrypted(Schema.String) }) {}
 
-const Repository = defineRepository({
-	id: "@shivaedev/sql/TypedRepository",
-	initialize: Effect.gen(function* () {
-		const codec = yield* Codec;
-		yield* Effect.addFinalizer(() => Effect.void);
-		if (codec === "invalid") {
-			return yield* Effect.fail(new InitializationFailure());
-		}
-		return {
-			codec,
-			open: () => Effect.acquireRelease(Effect.service(Codec), () => Effect.void),
-		};
-	}),
-});
+const Recipes = defineRepository(Recipe, { table: "recipes" });
+const Secrets = defineRepository(Secret, { table: "secrets" });
 
-expectTypeOf<Layer.Services<typeof Repository.layer>>().toEqualTypeOf<Codec>();
-expectTypeOf<Layer.Error<typeof Repository.layer>>().toEqualTypeOf<InitializationFailure>();
-expectTypeOf<Layer.Success<typeof Repository.layer>>().toEqualTypeOf<"@shivaedev/sql/TypedRepository">();
-expectTypeOf<Context.Service.Shape<typeof Repository>["codec"]>().toEqualTypeOf<string>();
-expectTypeOf<Effect.Services<ReturnType<Context.Service.Shape<typeof Repository>["open"]>>>().toEqualTypeOf<Codec | Scope.Scope>();
+expectTypeOf<Layer.Success<typeof Recipes.layer>>().toEqualTypeOf<"table recipes">();
+expectTypeOf<Layer.Services<typeof Recipes.layer>>().toEqualTypeOf<SqlClient.SqlClient>();
+expectTypeOf<Layer.Services<typeof Secrets.layer>>().toEqualTypeOf<ColumnKey | SqlClient.SqlClient>();
+expectTypeOf<Layer.Error<typeof Recipes.layer>>().toEqualTypeOf<never>();
+expectTypeOf<Context.Service.Shape<typeof Recipes>["upsert"]>().toBeFunction();

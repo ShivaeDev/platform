@@ -1,4 +1,5 @@
 import { Aead, SecureRandom } from "effect/crypto";
+import { SqlClient } from "effect/sql";
 import { defineService } from "@shivaedev/service/defineService.ts";
 import { ColumnKey } from "@shivaedev/sql/ColumnKey.ts";
 import { CalendarConnections } from "#server/CalendarConnections.ts";
@@ -17,5 +18,5 @@ export const Calendar = defineService({
 	id: "@shivaedev/calendar/Calendar",
 	initialize: appOrigin,
 	methods: (origin) => ({ busy, connect: connect(origin), connection, disconnect, finish, put, remove }),
-	requires: [Aead.Aead, SecureRandom.SecureRandom, ColumnKey, CalendarConnections, CalendarSignIns, GoogleCalendar],
+	requires: [Aead.Aead, SecureRandom.SecureRandom, SqlClient.SqlClient, ColumnKey, CalendarConnections, CalendarSignIns, GoogleCalendar],
 });

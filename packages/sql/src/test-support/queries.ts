@@ -2,8 +2,8 @@ import { BigDecimal, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import { vi } from "vitest";
 import { int8 } from "#int8.ts";
-import { makeRepository } from "#repository.ts";
 import { Generated } from "#test/Generated.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 const Note = Schema.NullOr(Schema.String);
@@ -58,14 +58,14 @@ class Run extends Model.Class<Run>("Run")({
 export const queries = sqlStory({
 	name: "queries",
 	repositories: Effect.all({
-		ledger: makeRepository(LedgerEntry, { idColumn: ["account", "sequence"], tableName: "ledger" }),
-		lines: makeRepository(Line, { tableName: "lines" }),
-		pairs: makeRepository(Pair, { tableName: "pairs" }),
-		payments: makeRepository(Payment, { tableName: "payments" }),
-		results: makeRepository(TestResult, { tableName: "results" }),
-		runs: makeRepository(Run, { tableName: "runs" }),
-		samples: makeRepository(Sample, { tableName: "samples" }),
-		utcPayments: makeRepository(UtcPayment, { tableName: "payments" }),
+		ledger: makeRepository(LedgerEntry, { idColumn: ["account", "sequence"], table: "ledger" }),
+		lines: makeRepository(Line, { table: "lines" }),
+		pairs: makeRepository(Pair, { table: "pairs" }),
+		payments: makeRepository(Payment, { table: "payments" }),
+		results: makeRepository(TestResult, { table: "results" }),
+		runs: makeRepository(Run, { table: "runs" }),
+		samples: makeRepository(Sample, { table: "samples" }),
+		utcPayments: makeRepository(UtcPayment, { table: "payments" }),
 	}),
 	tables: `create table ledger (account text not null, sequence bigint not null, primary key (account, sequence));
 		create table lines (id integer generated always as identity primary key, name text not null, amount text not null, note text);

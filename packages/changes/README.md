@@ -19,13 +19,13 @@ A `collection` is a table and its id, and a **bucket** is a column by which peop
 
 ## Let a list refresh by itself
 
-Mark the column in the model, and give the repository the collection:
+Mark the column in the model, and give the repository the collection as its table:
 
 ```ts
 import { Schema } from "effect";
 import { Model } from "effect/schema";
 import { bucket } from "@shivaedev/changes/buckets.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
+import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 
 class Note extends Model.Class<Note>("Note")({
 	id: Schema.Number,
@@ -33,7 +33,7 @@ class Note extends Model.Class<Note>("Note")({
 	title: Schema.String,
 }) {}
 
-export const makeNotes = makeRepository(Note, { collection: notes });
+export const Notes = defineRepository(Note, { table: notes });
 ```
 
 A query with `findMany({ where: { listId } })` now runs again when a note in that list is added, changed, deleted, or moved in or out, and stays quiet for every other list.

@@ -7,7 +7,6 @@ import { anyone } from "@shivaedev/sql/anyone.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { FeedbackEntry, type Sent } from "#feedbackEntry.ts";
 import { feedbackKeys } from "#feedbackKeys.ts";
 
@@ -20,10 +19,7 @@ class StoredEntry extends Model.Class<StoredEntry>("StoredEntry")({
 	userId: owner(Schema.String),
 }) {}
 
-export const FeedbackEntries = defineRepository({
-	id: "@shivaedev/feedback/FeedbackEntries",
-	initialize: makeRepository(StoredEntry, { collection: feedbackKeys }),
-});
+export const FeedbackEntries = defineRepository(StoredEntry, { table: feedbackKeys });
 
 export const keepEntry = Effect.fn("Feedback.keepEntry")(function* ({ crash, path, steps, text }: Schema.Struct<typeof Sent>["Type"]) {
 	const { email, id, name } = yield* SessionUser;

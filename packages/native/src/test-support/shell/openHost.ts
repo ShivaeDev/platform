@@ -20,7 +20,7 @@ import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeOrigins } from "#nativeOrigins.ts";
-import { migrations, Notes, Push, repository } from "#test/shell/notes.ts";
+import { migrations, NoteRepository, Notes, Push } from "#test/shell/notes.ts";
 import { standInGoogle } from "#test/shell/standInGoogle.ts";
 
 export const PASSWORD = "correct horse battery staple";
@@ -38,7 +38,7 @@ const options = {
 const notesHandlers = Notes.application.toLayer({
 	"notes.list": () =>
 		Effect.gen(function* () {
-			const rows = yield* repository;
+			const rows = yield* NoteRepository;
 			return (yield* rows.findMany({ orderBy: { direction: "asc", field: "id" } })).map(({ title }) => title);
 		}).pipe(Effect.orDie),
 });
@@ -66,7 +66,10 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 						auth,
 						database: {},
 						jobs: { runIn: "worker" },
-						modules: appModules([{ group: Notes, handlers: notesHandlers, migrations, name: "notes" }, Push.registration]),
+						modules: appModules([
+							{ group: Notes, handlers: notesHandlers, migrations, name: "notes", services: NoteRepository.layer },
+							Push.registration,
+						]),
 						replacements: Layer.succeed(JobsClientFactory, makePgBossTesting().clientFactory),
 					},
 					Effect.succeed({ routes: mounted.routes, sessions: mounted.sessions }),
@@ -81,7 +84,8 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 	const worker = yield* Effect.acquireRelease(
 		Effect.sync(() =>
 			ManagedRuntime.make(
-				appDatabase({ config: { databaseUrl }, migrations: { ...migrations, mode: "check" }, postgresSettings: {} }).pipe(
+				NoteRepository.layer.pipe(
+					Layer.provideMerge(appDatabase({ config: { databaseUrl }, migrations: { ...migrations, mode: "check" }, postgresSettings: {} })),
 					Layer.provide(NodeCrypto.layer),
 				),
 			),
@@ -144,7 +148,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 			}),
 		signsInAtGoogle: (page: string, name: string) => google.leadsBack(page, name, url),
 		url,
-		writeNote: (title: string) => Effect.promise(() => worker.runPromise(Effect.flatMap(repository, (rows) => rows.insertVoid({ title })))),
+		writeNote: (title: string) => Effect.promise(() => worker.runPromise(Effect.flatMap(NoteRepository, (rows) => rows.insertVoid({ title })))),
 		writeNoteUnannounced: (title: string) =>
 			Effect.promise(() =>
 				worker.runPromise(Effect.flatMap(SqlClient.SqlClient, (sql) => Effect.asVoid(sql`insert into notes (title) values (${title})`))),

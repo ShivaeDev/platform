@@ -93,7 +93,7 @@ class StoredItem extends Model.Class<StoredItem>("StoredBooksItem")({
 	userId: owner(bucket(Schema.String)),
 }) {}
 
-const makeBooksRepository = makeRepository(StoredItem, { collection: keys });
+export const BooksRepository = defineRepository(StoredItem, { table: keys });
 ```
 
 `owner` puts a person's books into the export of her data and removes them with her account. `bucket` tells a change of Ada's books from a change of Ben's. From then on every read, change and delete names the person too, so code that takes an id from the browser and forgets whose book it is does not compile.

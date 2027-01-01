@@ -5,7 +5,7 @@ import { readSql } from "@shivaedev/sql/readSql.ts";
 import { query } from "#operation.ts";
 import { isAdmin, listsReachable, mayRead, reading } from "#test/notes/Backstage.ts";
 import { caller } from "#test/notes/caller.ts";
-import { membershipRepository, memberships, noteRepository, notes } from "#test/notes/tables.ts";
+import { MembershipRepository, memberships, NoteRepository, notes } from "#test/notes/tables.ts";
 
 const byId = { orderBy: { direction: "asc", field: "id" } } as const;
 const NoteText = Schema.Struct({ text: Schema.String });
@@ -17,7 +17,7 @@ function texts(rows: readonly { readonly text: string }[]) {
 export const everyNote = reading(
 	"every note",
 	Effect.gen(function* () {
-		const rows = yield* (yield* noteRepository).findMany(byId);
+		const rows = yield* (yield* NoteRepository).findMany(byId);
 		return rows.map(({ owner, text }) => `${owner}: ${text}`).join(", ");
 	}),
 );
@@ -26,7 +26,7 @@ export const Of = query("of", {
 	payload: { owner: Schema.String },
 	readPolicy: ({ owner }, viewer) => mayRead(owner, viewer),
 	*run({ owner }) {
-		const { findMany } = yield* noteRepository;
+		const { findMany } = yield* NoteRepository;
 		return yield* reading(`${owner}'s notes`, Effect.map(findMany({ ...byId, where: { owner } }), texts));
 	},
 });
@@ -44,7 +44,7 @@ const Mine = query("mine", {
 	reads: (_payload, viewer) => Option.toArray(viewer).map(({ id }) => notes.bucket.owner(id)),
 	*run() {
 		const person = yield* caller;
-		const { findMany } = yield* noteRepository;
+		const { findMany } = yield* NoteRepository;
 		return yield* reading(
 			`${person}'s own notes`,
 			Effect.map(findMany(byId), (rows) => texts(rows.filter(({ owner }) => owner === person))),
@@ -55,7 +55,7 @@ const Mine = query("mine", {
 const One = query("one", {
 	payload: { id: Schema.Number },
 	*run({ id }) {
-		const { findById } = yield* noteRepository;
+		const { findById } = yield* NoteRepository;
 		return yield* reading(
 			`note ${id}`,
 			Effect.map(Effect.orDie(findById(id)), ({ text }) => text),
@@ -65,7 +65,7 @@ const One = query("one", {
 
 const Wall = query("wall", {
 	*run() {
-		const { findMany } = yield* noteRepository;
+		const { findMany } = yield* NoteRepository;
 		return yield* reading("the wall", Effect.map(findMany(byId), texts));
 	},
 });
@@ -74,8 +74,8 @@ const Lists = query("lists", {
 	*run() {
 		const person = yield* caller;
 		yield* listsReachable(person);
-		const joined = yield* (yield* membershipRepository).findMany({ ...byId, where: { person } });
-		const { findMany } = yield* noteRepository;
+		const joined = yield* (yield* MembershipRepository).findMany({ ...byId, where: { person } });
+		const { findMany } = yield* NoteRepository;
 		return yield* reading(
 			`${person}'s lists`,
 			Effect.map(

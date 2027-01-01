@@ -7,6 +7,7 @@ import { encrypted } from "#encrypted.ts";
 import { owner } from "#owner.ts";
 import { collectRepositoryModels, RepositoryModels } from "#RepositoryModels.ts";
 import { serverOnly } from "#serverOnly.ts";
+import { attempt } from "#test/outcome.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 const Id = Schema.Number;
@@ -24,6 +25,7 @@ function marked(
 export class Note extends Model.Class<Note>("Note")({ authorId: owner(bucket(Schema.String)), id: Id }) {}
 export class NoteHeading extends Model.Class<NoteHeading>("NoteHeading")({ authorId: owner(Schema.String), id: Id }) {}
 export class Step extends Model.Class<Step>("Step")({ id: Id, userId: owner(Schema.NullOr(Schema.String)) }) {}
+export class UnmarkedStep extends Model.Class<UnmarkedStep>("Step")({ id: Id, userId: Schema.NullOr(Schema.String) }) {}
 export class Tag extends Model.Class<Tag>("Tag")({ id: Id, name: Schema.String }) {}
 
 export class TwoOwners extends Model.Class<TwoOwners>("TwoOwners")({ authorId: owner(Schema.String), editorId: owner(Schema.String), id: Id }) {}
@@ -51,5 +53,5 @@ export const host = sqlStory({
 	name: "a host that builds repositories",
 	repositories: Effect.all({}),
 	tables: "",
-	verbs: { ownedAfter },
+	verbs: { built: attempt, ownedAfter },
 });

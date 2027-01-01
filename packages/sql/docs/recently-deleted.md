@@ -16,7 +16,7 @@ export default keepDeleted("lists");
 ```
 
 ```ts
-export const makeLists = makeRepository(List, { keepsDeleted: true, tableName: "lists" });
+export const Lists = defineRepository(List, { keepsDeleted: true, table: "lists" });
 ```
 
 **Both belong in the same release.** Until the new version runs, the old one still deletes for good.

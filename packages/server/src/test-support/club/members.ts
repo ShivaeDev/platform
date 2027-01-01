@@ -10,7 +10,6 @@ import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { encrypted } from "@shivaedev/sql/encrypted.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
 import type { AppModule } from "#AppModule.ts";
 import { print } from "#test/club/printing.ts";
@@ -29,11 +28,8 @@ class Member extends Model.Class<Member>("ClubMember")({
 
 class Room extends Model.Class<Room>("ClubRoom")({ id, name: Schema.String }) {}
 
-const Members = defineRepository({
-	id: "@shivaedev/server/test/club/Members",
-	initialize: makeRepository(Member, { idColumn: "id", tableName: "members" }),
-});
-const Rooms = defineRepository({ id: "@shivaedev/server/test/club/Rooms", initialize: makeRepository(Room, { tableName: "rooms" }) });
+const Members = defineRepository(Member, { table: "members" });
+const Rooms = defineRepository(Room, { table: "rooms" });
 
 const storedMember = Effect.fnUntraced(function* (memberId: number) {
 	const found = yield* (yield* Members).findOne({ where: { id: memberId, userId: anyone } });
@@ -144,6 +140,7 @@ export const membersModule = {
 					id serial primary key, name text not null, address text not null, card bytea not null, passcode text not null, user_id text not null
 				)`,
 			),
+			"004_rooms": SqlClient.SqlClient.use((sql) => sql`create table rooms (id serial primary key, name text not null)`),
 		}),
 	},
 	module: Membership,

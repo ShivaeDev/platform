@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 const Shelfmark = Schema.Literals(["B1", "B2"]).transform([1, 2]);
@@ -17,7 +17,7 @@ export const bookKeys = collection("books", Shelfmark, { room: Book.fields.room 
 
 export const books = sqlStory({
 	name: "books whose table holds short codes",
-	repositories: Effect.all({ books: makeRepository(Book, { collection: bookKeys }) }),
+	repositories: Effect.all({ books: makeRepository(Book, { table: bookKeys }) }),
 	tables: "create table books (id text primary key, room text not null, title text not null)",
 	verbs: {},
 });

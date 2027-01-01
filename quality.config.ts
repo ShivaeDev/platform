@@ -7,6 +7,12 @@ import { platformShell } from "#quality/platformShell.ts";
 export default defineConfig({
 	exceptions: [
 		{
+			"files": ["packages/sql/src/tableOptions.ts"],
+			"reason":
+				"A table that is described wrongly has one error, at the option that is wrong. The repository it would have made takes anything, or every use of it in the app would repeat the error.",
+			"rules": ["biome/lint/suspicious/noExplicitAny"],
+		},
+		{
 			"files": ["packages/kit/kit.css"],
 			"reason":
 				"A control that opens or asks is several elements, and Effect's views return one. `display: contents` takes the box of that one away, so a row or a list still lays out the control itself. The rule warns about it because of tables and buttons that lost their meaning, and this is a span that has none.",

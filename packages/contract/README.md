@@ -73,7 +73,7 @@ A command changes something. It looks the same, and three things are different:
 
 **Several writes belong together.** Put them into one Effect and end it with [`transact()`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#save-several-things-together). Then either all of it is saved or nothing.
 
-**Somebody else may have changed the record.** When the repository has a [`versionColumn`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#stop-two-people-from-overwriting-each-other), take the version that the screen showed in the payload, as `NoteEdit` does. A save on an old version then changes nothing, and the person reads "This was changed or deleted since you loaded it. Refresh and try again." To answer something else, catch `OptimisticConcurrencyError` in `run`.
+**Somebody else may have changed the record.** When the table [counts its edits in `version`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#stop-two-people-from-overwriting-each-other), take the version that the screen showed in the payload, as `NoteEdit` does. A save on an old version then changes nothing, and the person reads "This was changed or deleted since you loaded it. Refresh and try again." To answer something else, catch `OptimisticConcurrencyError` in `run`.
 
 An operation can use another one with `yield* Create.run({ title })`. It runs in the same request, as the same person. When the other is a query with a `readPolicy`, that policy is asked too, and a person who may not read gets its refusal.
 

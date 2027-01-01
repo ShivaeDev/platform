@@ -4,7 +4,7 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { json } from "#json.ts";
 import { jsonb } from "#jsonb.ts";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 class Profile extends Model.Class<Profile>("Profile")({
@@ -54,9 +54,9 @@ export const draft = {
 export const profiles = sqlStory({
 	name: "JSON columns",
 	repositories: Effect.all({
-		profiles: makeRepository(Profile, { collection: collection("profiles", Schema.Number, { owner: Schema.String }) }),
-		rules: makeRepository(Rule, { tableName: "rules" }),
-		turns: makeRepository(Turn, { tableName: "turns" }),
+		profiles: makeRepository(Profile, { table: collection("profiles", Schema.Number, { owner: Schema.String }) }),
+		rules: makeRepository(Rule, { table: "rules" }),
+		turns: makeRepository(Turn, { table: "turns" }),
 	}),
 	tables: `create table profiles (id text primary key, name text not null, note text, owner text not null, details jsonb, "firstSeen" timestamptz not null);
 		create table rules (id integer primary key, name text not null, limits jsonb);

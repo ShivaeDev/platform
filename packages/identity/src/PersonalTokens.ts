@@ -8,11 +8,16 @@ import { AuthenticatedUser } from "#middleware.ts";
 import { PersonalTokenFields } from "#PersonalTokenFields.ts";
 import { ownProfile } from "#server/better-auth/ownProfile.ts";
 import { PersonalTokenRows } from "#server/personal-tokens/Rows.ts";
+import { PersonalTokenStore } from "#server/personal-tokens/service.ts";
 
 const ListTokens = query("list", {
 	*run() {
-		const { id } = yield* SessionUser;
-		return yield* (yield* PersonalTokenRows).ofOwner(id);
+		const { id: owner } = yield* SessionUser;
+		return yield* (yield* PersonalTokenRows).findMany({
+			orderBy: { direction: "desc", field: "createdAt" },
+			select: ["id", "name", "createdAt", "usedAt"],
+			where: { owner },
+		});
 	},
 });
 
@@ -24,7 +29,7 @@ const CreateToken = command("create", {
 			return yield* new Forbidden({ message: "A token needs an account of your own." });
 		}
 		const { id } = yield* SessionUser;
-		return { name, value: yield* (yield* PersonalTokenRows).create(id, name) };
+		return { name, value: yield* (yield* PersonalTokenStore).create(id, name) };
 	},
 });
 
@@ -32,7 +37,7 @@ const RevokeToken = command("revoke", {
 	payload: { id: Schema.String },
 	*run({ id }) {
 		const { id: owner } = yield* SessionUser;
-		yield* (yield* PersonalTokenRows).revoke(owner, id);
+		yield* (yield* PersonalTokenRows).delete({ id, owner });
 	},
 });
 

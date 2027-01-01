@@ -1,10 +1,11 @@
-import { Effect, Schema } from "effect";
+import { Effect, type Layer, Schema } from "effect";
 import { Model } from "effect/schema";
+import type { SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
+import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { int8 } from "@shivaedev/sql/int8.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
 import { sharedWith } from "@shivaedev/sql/sharedWith.ts";
 
@@ -61,33 +62,38 @@ class FlatItem extends Model.Class<FlatItem>("OwnedDataFlatItem")({
 }) {}
 
 // The host keeps one entry per model, so each table gets a model of its own as an application's would.
-function plain(tableName: string) {
-	class Row extends Model.Class<Row>(`OwnedData ${tableName}`)({ id: Schema.Number, userId: owner(Schema.String) }) {}
-	return Effect.asVoid(makeRepository(Row, { tableName }));
+function plain(table: string) {
+	class Row extends Model.Class<Row>(`OwnedData ${table}`)({ id: Schema.Number, userId: owner(Schema.String) }) {}
+	return defineRepository(Row, { table });
 }
 
-// Building a repository is what reports its model to the host, as an application's Layers do at startup.
 export const ownedModels = {
-	accountSettings: Effect.asVoid(makeRepository(AccountSettings, { idColumn: "ownerId", tableName: "account_settings" })),
-	albums: Effect.asVoid(makeRepository(Album, { keepsDeleted: true, tableName: "albums" })),
-	archivedMemos: Effect.asVoid(makeRepository(Memo, { tableName: "archived_memos" })),
-	bookmarks: Effect.asVoid(makeRepository(Bookmark, { tableName: "bookmarks" })),
+	accountSettings: defineRepository(AccountSettings, { idColumn: "ownerId", table: "account_settings" }),
+	albums: defineRepository(Album, { keepsDeleted: true, table: "albums" }),
+	archivedMemos: defineRepository(Memo, { table: "archived_memos" }),
+	bookmarks: defineRepository(Bookmark, { table: "bookmarks" }),
 	comments: plain("comments"),
-	conversations: Effect.asVoid(makeRepository(Conversation, { idColumn: "userId", tableName: "conversations" })),
+	conversations: defineRepository(Conversation, { idColumn: "userId", table: "conversations" }),
 	drafts: plain("drafts"),
-	entries: Effect.asVoid(makeRepository(Entry, { collection: collection("entries", Schema.Number, { listId: Schema.String }) })),
-	flatItems: Effect.asVoid(makeRepository(FlatItem, { tableName: "flat_items" })),
-	flatMembers: Effect.asVoid(makeRepository(FlatMember, { idColumn: "userId", tableName: "flat_members" })),
-	forgotten: Effect.asVoid(makeRepository(Forgotten, { tableName: "forgotten" })),
+	entries: defineRepository(Entry, { table: collection("entries", Schema.Number, { listId: Schema.String }) }),
+	flatItems: defineRepository(FlatItem, { table: "flat_items" }),
+	flatMembers: defineRepository(FlatMember, { idColumn: "userId", table: "flat_members" }),
+	forgotten: defineRepository(Forgotten, { table: "forgotten" }),
 	labels: plain("labels"),
-	memos: Effect.asVoid(makeRepository(Memo, { tableName: "memos" })),
+	memos: defineRepository(Memo, { table: "memos" }),
 	messages: plain("messages"),
-	nights: Effect.asVoid(makeRepository(Night, { tableName: "nights" })),
-	notes: Effect.asVoid(makeRepository(Note, { tableName: "notes" })),
-	phones: Effect.asVoid(makeRepository(Phone, { tableName: "phones" })),
+	nights: defineRepository(Night, { table: "nights" }),
+	notes: defineRepository(Note, { table: "notes" }),
+	phones: defineRepository(Phone, { table: "phones" }),
 	plans: plain("plans"),
 	projects: plain("projects"),
-	reviews: Effect.asVoid(makeRepository(Review, { tableName: "reviews" })),
+	reviews: defineRepository(Review, { table: "reviews" }),
 	revisions: plain("revisions"),
 	tasks: plain("tasks"),
 };
+
+// Building a repository is what reports its model to the host, as an application's Layers do at startup.
+export function reported(model: keyof typeof ownedModels) {
+	const layer: Layer.Layer<never, never, SqlClient.SqlClient> = ownedModels[model].layer;
+	return Effect.void.pipe(Effect.provide(layer));
+}

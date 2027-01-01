@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { CalendarSignIns } from "#server/CalendarSignIns.ts";
+import { beginSignIn } from "#server/calendar/beginSignIn.ts";
 import { GoogleCalendar } from "#server/GoogleCalendar.ts";
 
 // Google's answer goes to this address, so another website must never be one.
@@ -13,7 +13,7 @@ export function connect(appOrigin: string) {
 		if (!isOwnPage(page, appOrigin)) {
 			return yield* Effect.die(new Error("A calendar connection returns to a path of the app or to the scheme of its phone app"));
 		}
-		const state = yield* (yield* CalendarSignIns).begin(owner, page.href);
+		const state = yield* beginSignIn(owner, page.href);
 		return yield* (yield* GoogleCalendar).authorizeUrl(state);
 	});
 }

@@ -1,5 +1,6 @@
 import { DateTime, Effect, Option, Redacted, type Schema } from "effect";
 import { OpenSessions } from "@shivaedev/identity/server/OpenSessions.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { deliverStanding } from "#server/deliverStanding.ts";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import { PushDevices } from "#server/PushDevices.ts";
@@ -23,7 +24,7 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 		return;
 	}
 	const devices = yield* PushDevices;
-	const found = yield* devices.find(Redacted.value(delivery.token));
+	const found = yield* devices.findOne({ where: { owner: anyone, token: Redacted.value(delivery.token) } });
 	if (Option.isNone(found)) {
 		return;
 	}
@@ -35,7 +36,7 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 	// A phone that is lost or lent stays silent once its session has ended, wherever somebody ended it.
 	if (device.session !== null && !(yield* (yield* OpenSessions).isOpen(device.session))) {
 		yield* Effect.logInfo("Nobody is signed in on this device any more, so it is forgotten");
-		yield* devices.forget(device.token);
+		yield* devices.delete({ owner: device.owner, token: device.token });
 		return;
 	}
 	const message = { expiresAt: delivery.expiresAt, placeholder, sealed: delivery.sealed };
@@ -51,6 +52,6 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 	});
 	if (outcome === "gone") {
 		yield* Effect.logInfo("The push provider no longer knows this device, so it is forgotten");
-		yield* devices.forget(device.token);
+		yield* devices.delete({ owner: device.owner, token: device.token });
 	}
 });
