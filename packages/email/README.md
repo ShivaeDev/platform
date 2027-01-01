@@ -41,7 +41,7 @@ The function may read your services, for example to look up a name. Every mail i
 Let a [schedule](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#run-something-at-fixed-times) look once a day for what is due tomorrow, and enqueue a mail for each. A mail that you enqueue weeks ahead with `startAfter` goes out even when the date has changed or the thing is done.
 
 - Give the schedule the `tz` of your users and work out "tomorrow" in the same zone. When people live in different zones, run it every hour and write to those for whom it is nine or later. Keep the date you reminded them of in a column and set it in the same run, so that each gets one mail. Who writes only at nine misses a date that was set at noon. [`AccountClock`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#ask-which-day-it-is-for-them) says which day it is for somebody.
-- Take the addresses from `addresses(userIds)` of `UserDirectory`, which leaves out guests and people who have left.
+- Take the addresses from `addresses(userIds)` of `UserDirectory`, which leaves out guests, people who have left and everybody who has not confirmed their address, because that may be a stranger's. Tell those on the screen what they would miss.
 - End the whole run with `.pipe(transact())` from `@shivaedev/sql/transact.ts`. Then all mails of a morning are enqueued together or not at all, and a second try sends none of them twice.
 
 To try it, press **Run now** on the Jobs page of `/admin`.

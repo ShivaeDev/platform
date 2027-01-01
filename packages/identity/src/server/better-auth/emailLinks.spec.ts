@@ -6,15 +6,17 @@ import { notesAndProjects } from "#test/app/ownedDataTraits.ts";
 import { app, guestApp, passwordMember } from "#test/app/story.ts";
 
 app.it(
-	"alice counts as unconfirmed until she opens the link in her email, which takes her on to the invitation",
+	"alice counts as unconfirmed and the app has no address for her until she opens the link in her email, which takes her on to the invitation",
 	[sendsEmails(), unconfirmed("alice")],
-	function* ({ asksForEmail, opensLink, sees }) {
+	function* ({ addressesOf, asksForEmail, opensLink, sees }) {
 		yield* asksForEmail("alice", "ConfirmAccount", { returnTo: "/invite?code=team" });
 
 		yield* outcomes([
 			["before", () => sees({ cookie: "alice" }), { user: { emailVerified: false } }],
+			["where the app may write to her", () => addressesOf("alice"), ["no address"]],
 			["the link", () => opensLink("ConfirmAccount"), { body: "", location: "/invite?code=team", status: 302 }],
 			["after", () => sees({ cookie: "alice" }), { user: { emailVerified: true } }],
+			["where it may write now", () => addressesOf("alice"), ["alice@example.test"]],
 		]);
 	},
 );
