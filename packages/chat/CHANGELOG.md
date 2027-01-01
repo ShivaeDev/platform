@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.4 - 2027-01-01
+
+### Fixed
+
+- A conversation that opens while its page is still loading no longer reports "Composer reads the shared state of Draft, and nothing supplies it"
+
 ## 0.2.3 - 2027-01-01
 
 ### Changed
