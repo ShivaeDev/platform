@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.121.0 - 2027-01-01
+
+### Added
+
+- The guides that say which package does which job, and how to build a feature, come with the package. They are in `node_modules/@shivaedev/platform/docs` and fit the installed versions. They stood in `docs/framework` of the repository before, so change your links to `packages/platform/docs`.
+- The guide `docs/security.md` says what an app is protected against without your doing, and what you look at yourself. The page of packages also lists the jobs that have no package yet, with what to do until then.
+- The guide `docs/share-with-a-group.md` builds what a flat, a family or a club shares: members, an invitation, the page that joins, leaving and removing.
+
+### Changed
+
+- The guide to pages shows how to split a view into functions and how to name the type of a row.
+- The guide on sharing with a group refuses somebody who is no member with `Forbidden`, which also takes the list off a page that is open.
+
+### Breaking
+
+- `@shivaedev/access`: The permissions of the admin area start with `admin.`, such as `admin.users.read`, and `permission("admin.…")` does not compile. Where you wrote such a name as text, such as `users.read`, add `admin.` before it. Nothing changes where you import `ReadUsers`.
+- `@shivaedev/admin`: On Effect UI, take `withAdmin`, `adminContracts` and `adminRoutes` out of `src/client`. `pnpm generate` brings them. `roleNames` is gone: a role is shown by its name as words, so `super_admin` is "Super admin".
+- `@shivaedev/identity`: The module of the sessions is called `admin.sessions`.
+- `@shivaedev/native`: The password of the Android upload key lies in a file beside its keystore instead of in the Mac's Keychain. The file has the keystore's name and ends in `.password`: `~/keys/notes-upload.password` belongs to `~/keys/notes-upload.jks`. Write it once with `(umask 077; security find-generic-password -s <app id>-android-upload -a <alias> -w > ~/keys/notes-upload.password)` and run `sync`.
+- `@shivaedev/client`: `queryView({ name: "Count", queries, view })` is `part("Count", { queries, view })`. Name its props in `props: { bookId: Schema.Int }`, and draw it with `Count(h, { bookId })` in place of `Count(h, { props: { bookId } })`, or with `Count(h)`. With other props it shows nothing of the last answer until the next one is there. What somebody types into a search goes into `state`, where the last answer stays.
+- `@shivaedev/client`: `contractView("Greetings", Hello, (h, api) => …)` is `part("Greetings", { contract: Hello, view: (h, { api }) => … })`.
+- `@shivaedev/client`: `failures` of a query or a command is `rejections`, each with the words alone: ``{ NoteLocked: ({ owner }) => `Ask ${owner}.` }``. A rejection of your own needs no entry any more, because its own message is shown.
+- `@shivaedev/client`: `live(query)` is gone. Name the query in `queries`, inside `asResult` where the view says itself what it shows until the answer is there.
+- `@shivaedev/client`: `sends(command)` is gone. Give a control `runs: send(command, input)`, and in the `update` of a component write `$.run(send(command, input).pipe(Command.match({ onFailure, onSuccess })))`.
+- `@shivaedev/client`: The action of a notice is `{ label: "Undo", runs: send(command, input) }` in place of `run: command.run(input)`.
+- `@shivaedev/client`: A module that acts for somebody else has no operations of its own on Effect UI. Write `api.diary.mine` or `api.diary.of(person)`.
+- `@shivaedev/account`: Its parts for Effect UI take no `props` around what you hand them, and no empty `{}`: `AccountSection(h)` and `DataSection(h, { warning })`.
+- `@shivaedev/native`: In an app that has Google on the web, the buttons for Google also show in the installed app, and they do nothing in store builds from before this release. With the `updates` part, release a new build and raise `minimumBuild` to it in the same commit, before you deploy.
+- `@shivaedev/identity`: A `SessionCredential` of your own needs `openProvider`, which opens a provider's page in the phone's browser. `startNative` brings it. In a phone shell that you built yourself, write it as [Other origins](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md#a-phone-shell-that-you-built-yourself) shows, or let it fail if you offer no provider.
+- `@shivaedev/photos`: `jpegSize` moved. Import it from `@shivaedev/photos/jpegSize.ts` in place of `@shivaedev/photos/server/jpegSize.ts`.
+- `@shivaedev/admin`: On Effect UI, `besideError` is gone. Write a page at `/admin/errors` that draws `ErrorList(h, { beside: AboutError })`.
+- `@shivaedev/native`: An app on Effect UI no longer passes `parts: [phonesPart(api.phones, client)]` to `sessionApp`. Remove it, because handing `push` to `startNative` is enough, and connect the client with `phones: Phones` from `@shivaedev/push/generated/Phones.ts`.
+- `@shivaedev/sql`: Every read, change and delete of a table with an `owner` says whose rows it means, or does not compile. This changes only an app's server; its screens stay as they are, on React and on Effect UI.
+  - A list: add the owner to `where`, as in `findMany({ where: { userId } })`. The same goes for `findOne`, `count`, `aggregate`, `latestPerGroup`, `recentlyDeleted`, `restore` and a `delete` with a filter.
+  - One row: `findById({ id, userId })`, `update({ id, title, userId }, …)` and `delete({ id, userId })`, also when `idColumn` is only `id`. `idColumn: ["id", "userId"]` can become the plain `id` again. A collection's `item(id)` then takes the plain id as well.
+  - Everybody's rows, in a job, an admin page or a public page: `where: { userId: anyone }`, from `@shivaedev/sql/anyone.ts`. A job that got only an id reads the row with `findOne({ where: { id, userId: anyone } })` and then knows its owner. Never take an id from the browser this way, unless the next line checks who may see the row.
+  - Rows of a list, a family or a team have no owner. Mark that column with `sharedWith` from `@shivaedev/sql/sharedWith.ts`; reads, changes and deletes then name it in the same way. Beside an `owner`, mark it only when everybody in the group may see every one of those rows: a surprise is not shared with the family.
+- `@shivaedev/sql`: `upsert` and `upsertMany` leave a row alone that is somebody else's and stop with a defect. To take it over on purpose, such as a phone that another person signs in on, add `updateWhere: { userId: anyone }`.
+- `@shivaedev/sql`: `delete` and `restore` refuse an entry that is `undefined`, because a lost id would take everything that the rest of the filter matches.
+- `@shivaedev/sql`: `insertOrFind` is there only when `conflictColumns` are part of `idColumn`.
+- `@shivaedev/sql`: `allRows` is gone. Name the rows, or write `` sql`delete from …` ``.
+
 ## 0.120.0 - 2026-12-31
 
 ### Changed

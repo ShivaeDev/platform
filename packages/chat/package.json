@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/chat",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"description": "Conversations for apps on Effect UI",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/chat#readme",
 	"bugs": {

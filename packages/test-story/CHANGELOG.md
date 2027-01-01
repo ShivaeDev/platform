@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.81.4 - 2027-01-01
+
+### Changed
+
+- `focus` and `blur` of a screen take `{ name, role }` too, such as the slider of a chart.
+
 ## 0.81.3 - 2026-12-31
 
 ### Changed

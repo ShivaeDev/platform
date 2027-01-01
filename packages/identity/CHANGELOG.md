@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.86.0 - 2027-01-01
+
+### Added
+
+- `httpRoute(method, path, who, handler)` from `@shivaedev/identity/server/httpRoute.ts` adds a route of your own that says who may call it: `"signedIn"`, a permission or `"anybody"`. A handler that reads `SessionUser` compiles only where the caller is known. It answers the shared errors, keeps every param of the address out of the log, lets no cache keep the answer and lets HTML run no scripts, unless the route sets those headers itself.
+
+  ```ts
+  httpRoute("GET", "/api/orders.csv", "signedIn", ordersAsCsv);
+  ```
+
+### Changed
+
+- The README shows how a seed runs your app's own commands.
+- The guide on a person's day says when a new time zone counts at once.
+
+### Breaking
+
+- The module of the sessions is called `admin.sessions`.
+- A `SessionCredential` of your own needs `openProvider`, which opens a provider's page in the phone's browser. `startNative` brings it. In a phone shell that you built yourself, write it as [Other origins](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md#a-phone-shell-that-you-built-yourself) shows, or let it fail if you offer no provider.
+
 ## 0.85.1 - 2026-12-31
 
 ### Changed
