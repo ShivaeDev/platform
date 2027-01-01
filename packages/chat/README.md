@@ -77,7 +77,7 @@ Chat(
 
 The second argument is who the person writes to: the field says "Write to Dana". What somebody has typed and not sent is kept under `key`, so it has to differ from that of every other conversation in the app.
 
-**Your server stores the message under the `id` that `runs` gets, and returns the first one when it comes twice.** What else `runs` puts in has to be the same on the next try. An id or a time that it makes up there makes the message another one, and it arrives twice.
+**Your server stores the message under the `id` that `runs` gets, and returns the first one when it comes twice,** which [`insertOrFind`](https://github.com/ShivaeDev/platform/tree/main/packages/sql#save-the-same-thing-twice-without-harm) does. What else `runs` puts in has to be the same on the next try. An id or a time that it makes up there makes the message another one, and it arrives twice.
 
 - `onDone` is the message for afterwards. When it is a function of what the command answered, its parameter names the type: `onDone: ({ id }: Sent) => …`. `runs: false` is for somebody who may only read.
 - `failure` is what went wrong and what to do about it: `failure: failure !== null && [failure, Button(h, "Try again", { runs: send(api.assistant.retry, { id }) })]`.
