@@ -1,7 +1,7 @@
 import { Effect, Exit, type Layer, Scope, Stream } from "effect";
 import type { NativeFailed } from "@shivaedev/native/client/NativeFailed.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import type { ScreenSignal } from "@shivaedev/test-story/server/screenSignal.ts";
+import { act } from "#adapters/pageAct.ts";
 
 interface PageRoot {
 	readonly unmount: () => void;

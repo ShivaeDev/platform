@@ -24,14 +24,20 @@ function isComponent(value: unknown): value is PictureComponent {
 	return typeof value === "function";
 }
 
+// An app on Effect UI draws its own with an Effect.
+function isDrawing(value: unknown): value is (words: ReturnType<typeof headlineOf>) => Effect.Effect<PictureElement> {
+	return typeof value === "function";
+}
+
 export const pictureDrawer = Effect.fn("Build.pictureDrawer")(function* (template: string, look: AppLook) {
 	const digest = yield* Digest.Digest;
 	const app = templateWords(template);
 	return Effect.fn("Build.drawPicture")(function* (page: string, share: SharedWords) {
 		const words = headlineOf(share, app);
-		const content: PictureElement = isComponent(share.picture)
+		const standard: PictureElement = isComponent(share.picture)
 			? { key: null, props: words, type: share.picture }
 			: defaultPicture({ ...words, mark: look.mark, name: app.name });
+		const content = isDrawing(share.draws) ? yield* share.draws(words) : standard;
 		const drawing = drawn(look.dressed(content), { ...PICTURE_SIZE, fonts: look.fonts }).pipe(
 			Effect.map((picture) => picture.png),
 			Effect.mapError((failure) => new BuildFailure({ message: `the share picture of ${page} could not be drawn: ${failure.message}` })),
