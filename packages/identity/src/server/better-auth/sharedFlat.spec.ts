@@ -1,7 +1,8 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { sharedFlat } from "#test/app/ownedDataTraits.ts";
+import { flatLoans, sharedFlat } from "#test/app/ownedDataTraits.ts";
 import { app, signedIn } from "#test/app/story.ts";
 
 const onTheList = Effect.gen(function* () {
@@ -33,5 +34,15 @@ app.it(
 			],
 			["members", () => ownersIn("flat_members"), { "flat_members": ["bob"] }],
 		]);
+	},
+);
+
+app.it(
+	"a loan that stays without its borrower needs a model that can read it, or the whole flat's list would fail after one deletion",
+	[signedIn("alice", "bob"), sharedFlat, flatLoans],
+	function* ({ checksCoverage }) {
+		expect(yield* checksCoverage()).toBe(
+			`When a person deletes their account, ON DELETE SET NULL empties columns that refuse null: flat_loans.borrower_id. Write Schema.NullOr in the model, and no "not null" in the migration`,
+		);
 	},
 );

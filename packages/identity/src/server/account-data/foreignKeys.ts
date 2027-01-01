@@ -5,6 +5,7 @@ const ForeignKeyColumn = Schema.Struct({
 	alwaysBinds: Schema.Boolean,
 	column: Schema.String,
 	onDelete: Schema.String,
+	refusesNull: Schema.Boolean,
 	schema: Schema.String,
 	table: Schema.String,
 	target: Schema.Struct({ column: Schema.String, schema: Schema.String, table: Schema.String }),
@@ -17,7 +18,7 @@ export type ForeignKeyColumn = typeof ForeignKeyColumn.Type;
 export const foreignKeys = Effect.fn("Identity.foreignKeys")(function* () {
 	return yield* readSql(ForeignKeyColumn)`
 		select source_schema.nspname as schema, source.relname as table, source_column.attname as column,
-			fk.confdeltype::text as "onDelete",
+			fk.confdeltype::text as "onDelete", source_column.attnotnull as "refusesNull",
 			not exists (
 				select from pg_catalog.pg_attribute other
 				where other.attrelid = fk.conrelid and other.attnum = any(fk.conkey) and other.attnum <> pair.source_key and not other.attnotnull

@@ -193,3 +193,10 @@ export const sharedFlat = tables(
 	insert into flat_members values (:alice, 'hill'), (:bob, 'hill');
 	insert into flat_items values (1, 'hill', :alice), (2, 'hill', :bob)`,
 );
+
+export const flatLoans = tables(
+	"the flat lends things, the migration keeps a loan when its borrower goes, and the model does not expect that",
+	["flatLoans"],
+	`create table flat_loans (id integer primary key, flat_id text not null references flats (id) on delete cascade,
+		borrower_id text references "user" (id) on delete set null)`,
+);

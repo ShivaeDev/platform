@@ -21,7 +21,7 @@ import { app, mappedApp, passwordMember, signedIn } from "#test/app/story.ts";
 const CHAIN = ["projects", "tasks", "comments"] as const;
 const BOTH = ["alice", "bob"];
 const ADVICE =
-	"Mark the column's field with owner from @shivaedev/sql/owner.ts on a model that has a repository, or declare its foreign key ON DELETE SET NULL when the row stays without the person";
+	"If others still need the row when this person deletes their account, write Schema.NullOr in the model and ON DELETE SET NULL in the migration. If it goes with them, mark the field with owner from @shivaedev/sql/owner.ts on a model that has a repository";
 const FORGOTTEN = `Columns refer to a person, but no owned model covers them: public.forgotten.owner_id. ${ADVICE}`;
 const EXPIRED = {
 	answer: "HTTP 404",

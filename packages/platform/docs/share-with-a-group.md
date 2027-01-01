@@ -109,6 +109,7 @@ export const ShoppingRepository = defineRepository({
 This table has no `owner`. That mark is for a row that goes when one person deletes their account:
 
 - On `addedBy`, it would take Ada's milk off Ben's list together with her account. She only wrote it, so leave `addedBy` unmarked and nullable, with `on delete set null` in the migration.
+- On a `createdBy` of the flat itself, it would take the whole flat along, with everybody's things.
 - On `flatId`, it would look for a person with the flat's id, and the things would be in nobody's copy.
 
 ```ts
@@ -240,7 +241,7 @@ const handOver = Effect.fn("Flat.handOver")(function* (userId: string) {
 Then ask what else ends when somebody goes:
 
 - **Who decides then?** Here everybody may remove everybody, which suits a flat. A club wants an organiser: add a `role` to the member, and check it in this command. When the last organiser leaves, `depart` gives the role to somebody else, and the command that changes roles refuses to take it from the last one.
-- **What do they still have or owe?** A borrowed drill looks free once the loan is gone with the account, and a debt is gone with the person. Let `depart` settle that, such as by marking the drill as away.
+- **What do they still have or owe?** A drill that is still at their home stays borrowed, and a debt stays too, because those rows belong to the group like the milk: no `owner`, and a nullable `borrowerId` that becomes null. Show that as "Somebody who left". Let `depart` take back only what nobody waits for, such as a reservation for next week.
 - **What do the others lose?** Say it in the dialog before they press, with `asks`: "Ben still owes you 20 €, and that is forgotten" stops more than "This cannot be undone".
 - **What does the next one see?** Whoever joins later reads everything that is there. Where that is not meant, compare with `joinedAt`.
 
@@ -252,11 +253,12 @@ Then ask what else ends when somebody goes:
 
 ## 7. Prove it
 
-Three stories cover what matters. Ada looks at the screen, and the others act through clients of their own:
+Four stories cover what matters. Ada looks at the screen, and the others act through clients of their own:
 
 1. Ben starts a flat and adds milk. Ada opens his invitation, joins and sees the milk.
 2. Cleo lives elsewhere. She does not see the milk, and ticking it by its id is refused as not found.
 3. Ada removes Ben. His list is empty, and the old link does not let him back in.
+4. Ben deletes his account. Ada still sees everything she saw before, without his name.
 
 When the group does something per day, such as a plan for the week, [a day is a person's](../../identity/docs/account-day.md), and two flatmates who travel have different ones. Give the flat a time zone of its own and count by that.
 

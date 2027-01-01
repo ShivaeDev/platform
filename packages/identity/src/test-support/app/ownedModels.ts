@@ -63,6 +63,12 @@ class FlatItem extends Model.Class<FlatItem>("OwnedDataFlatItem")({
 	id: Schema.Number,
 }) {}
 
+class FlatLoan extends Model.Class<FlatLoan>("OwnedDataFlatLoan")({
+	borrowerId: Schema.String,
+	flatId: sharedWith(Schema.String),
+	id: Schema.Number,
+}) {}
+
 // The host keeps one entry per model, so each table gets a model of its own as an application's would.
 function plain(tableName: string) {
 	class Row extends Model.Class<Row>(`OwnedData ${tableName}`)({ id: Schema.Number, userId: owner(Schema.String) }) {}
@@ -80,6 +86,7 @@ export const ownedModels = {
 	drafts: plain("drafts"),
 	entries: Effect.asVoid(makeRepository(Entry, { collection: collection("entries", Schema.Number, { listId: Schema.String }) })),
 	flatItems: Effect.asVoid(makeRepository(FlatItem, { tableName: "flat_items" })),
+	flatLoans: Effect.asVoid(makeRepository(FlatLoan, { tableName: "flat_loans" })),
 	flatMembers: Effect.asVoid(makeRepository(FlatMember, { idColumn: "userId", tableName: "flat_members" })),
 	forgotten: Effect.asVoid(makeRepository(Forgotten, { tableName: "forgotten" })),
 	labels: plain("labels"),

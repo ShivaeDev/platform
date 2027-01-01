@@ -9,6 +9,6 @@ export class UncoveredUserColumns extends Schema.TaggedError<UncoveredUserColumn
 }) {
 	override get message() {
 		const columns = this.columns.map(({ column, schema, table }) => `${schema}.${table}.${column}`).join(", ");
-		return `Columns refer to a person, but no owned model covers them: ${columns}. Mark the column's field with owner from @shivaedev/sql/owner.ts on a model that has a repository, or declare its foreign key ON DELETE SET NULL when the row stays without the person`;
+		return `Columns refer to a person, but no owned model covers them: ${columns}. If others still need the row when this person deletes their account, write Schema.NullOr in the model and ON DELETE SET NULL in the migration. If it goes with them, mark the field with owner from @shivaedev/sql/owner.ts on a model that has a repository`;
 	}
 }

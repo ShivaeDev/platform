@@ -96,7 +96,7 @@ Leave the person or the family out, and it does not compile. `{ id, userId }` fi
 | is one person's, and the group may see only some, such as a surprise planned for one of them | `owner` alone, on whoever planned it. To show the rows of several people whom you checked, write `userId: { in: others }`, and leave out what the reader may not see yourself                                 |
 | is nobody's, such as a price list                                                            | none                                                                                                                                                                                                          |
 
-**Both marks mean that the group loses the row when the person deletes their account.** That is right for a membership, a vote or a note of one's own. It is wrong for a loan that is still out or an expense that the others share: mark only the group there, and make the person's column nullable with `on delete set null`. A rule for somebody who leaves does not help, because the deletion comes after it.
+**Both marks mean that the group loses the row when the person deletes their account.** That is right for a membership, a vote or a note of one's own. It is wrong for a loan that is still out or an expense that the others share: mark only the group there, and make the person's column `Schema.NullOr` in the model and `on delete set null` in the migration. A rule for somebody who leaves does not help, because the deletion comes after it.
 
 **Nothing tells you that a mark is missing or one too many.** For each id in a new model, ask whether everybody behind it may see the row. If so, mark it.
 

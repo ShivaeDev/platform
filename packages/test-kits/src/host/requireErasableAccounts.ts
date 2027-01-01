@@ -15,7 +15,8 @@ export function requireErasableAccounts<A, E, R>(auth: AuthDeclaration, hostWith
 			const collector = Layer.effectDiscard(Effect.flatMap(RepositoryModels, (models) => Deferred.succeed(collected, models)));
 			const erased = Effect.gen(function* () {
 				const models = yield* Deferred.await(collected);
-				yield* accountData(auth).eraseOwnedRows(NOBODY).pipe(Effect.provideService(RepositoryModels, models));
+				const { check, eraseOwnedRows } = accountData(auth);
+				yield* Effect.andThen(check, eraseOwnedRows(NOBODY)).pipe(Effect.provideService(RepositoryModels, models));
 			}).pipe(Effect.orDie, Effect.withSpan("TestKits.requireErasableAccounts"));
 			return Layer.effectDiscard(erased).pipe(Layer.provideMerge(hostWith(collector)));
 		}),

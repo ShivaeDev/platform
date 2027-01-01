@@ -6,10 +6,11 @@ For the two requests that everybody may make: give me a copy of my data, and del
 
 The ready [account page](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) has a row for it. A person presses it and gets one JSON file with their profile, their sessions, the providers they sign in with and the rows of each table with an owner mark. Passwords, tokens and [fields that never leave the server](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/private-fields.md) are not in it.
 
-**Three things are missing from it, and nothing tells you:**
+**Four things are missing from it, and nothing tells you:**
 
 - Rows that belong to the person only through another row, such as the pictures of a note. Give that table an owner column of its own.
 - Tables that you use only through SQL of your own. Give such a table a model with an owner mark and a repository.
+- What a group keeps although the person's name is on it, such as an expense or a loan. Say so on the page if people expect it there.
 - What plugins of Better Auth store, and fields that you added to the user.
 
 A page of your own asks the `copyLink` command of the `Account` module and opens the address that it answers. **Whoever has that address gets the file,** once and for five minutes, without a session.
