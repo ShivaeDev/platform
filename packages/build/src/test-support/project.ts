@@ -69,6 +69,11 @@ export const project = storyKit({
 		builds: (mode: "native" | "production" = "production") => viteBuild(engine.viteRoot, mode),
 		builtScriptWith: (text: string) => builtScriptWith(engine.root, text),
 		bundledDependencyEntries: () => bundledDependencyEntries(engine.root),
+		copies: Effect.fn("BuildStory.copies")(function* (from: string, to: string) {
+			const fs = yield* FileSystem.FileSystem;
+			const path = yield* Path.Path;
+			yield* fs.copyFile(path.join(engine.root, from), path.join(engine.root, to));
+		}),
 		edits: (file: string, from: string, to: string) => replaceInFile(engine, file, from, to),
 		generatedFile: (file: string) => fileText(engine, file),
 		listRewritten: Effect.fn("BuildStory.listRewritten")(function* (side: keyof typeof LISTS) {

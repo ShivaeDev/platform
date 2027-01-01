@@ -6,7 +6,7 @@ import { Section } from "#opening/Section.ts";
 import { type RowWords, rowWords } from "#rowWords.ts";
 
 // Returns the `<details>`, and its children open below its words. `.open(true)` opens it the first time, and after that it is the person's.
-export function Details<M>(h: Html.H<M>, words: string, said: RowWords = {}) {
+export function Details<M>(h: Html.H<M>, words: string, said: RowWords<M> = {}) {
 	const { attributes, contents } = rowWords(h, words, said, true);
 	return h.details
 		.class("kit-details")

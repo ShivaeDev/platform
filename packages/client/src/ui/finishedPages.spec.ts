@@ -13,6 +13,10 @@ websiteBuild.it(
 	},
 );
 
+websiteBuild.it("a marketing page with live parts is written as it looks before they know anything", [], function* ({ theBuild }) {
+	expect(yield* theBuild.writesLivelyPage()).toStrictEqual(["Guests", "Come in"]);
+});
+
 websiteBuild.it("a marketing page that crashes stops the build and is named", [], function* ({ theBuild }) {
 	expect(yield* theBuild.stopsAtAnUnwrittenPage()).toBe("the page /about failed to render: This page is not written yet");
 });

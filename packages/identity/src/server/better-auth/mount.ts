@@ -11,7 +11,7 @@ import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
 import type { PrepareGuest } from "#server/better-auth/guestHooks.ts";
 import { betterAuthInstance } from "#server/better-auth/instance.ts";
 import { mountedAccountDeletion } from "#server/better-auth/mountedAccountDeletion.ts";
-import { AuthRouteHandler, mountRoutes } from "#server/better-auth/mountRoutes.ts";
+import { mountRoutes } from "#server/better-auth/mountRoutes.ts";
 import { authRouteHandler } from "#server/better-auth/routeHandler.ts";
 import type { SignInPolicy } from "#server/better-auth/signInGate.ts";
 import { tables } from "#server/better-auth/tables.ts";
@@ -32,13 +32,8 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 	mount: BetterAuthMountOptions<E, R> = {},
 ) {
 	const { auth, gate, nativeOrigins, origin, runtime } = yield* betterAuthInstance(declaration, mount);
-	const authRoutes = mountRoutes.pipe(
-		Layer.provide(
-			Layer.succeed(AuthRouteHandler, {
-				handle: authRouteHandler(auth, { nativeOrigins, roles: declaration.roles, runRequest: runtime.runRequest }),
-			}),
-		),
-	);
+	const context = yield* fromStorage(() => auth.$context);
+	const handler = authRouteHandler(auth, { nativeOrigins, roles: declaration.roles, runRequest: runtime.runRequest });
 	const admitsUser = Effect.fn("Identity.admitsUser")((userId: string) =>
 		gate === undefined ? Effect.succeed(true) : gate.admitsUser(userId).pipe(Effect.catch(providerFailure)),
 	);
@@ -48,12 +43,12 @@ const mountAuth = Effect.fn("Identity.mountAuth")(function* <const TOptions exte
 		authTables: tables(declaration.options),
 		nativeOrigins,
 		origin,
-		signInProviders: (yield* fromStorage(() => auth.$context)).socialProviders.map(({ id, name }) => ({ id, name })),
+		signInProviders: context.socialProviders.map(({ id, name }) => ({ id, name })),
 	};
 	return {
 		admitsUser,
 		auth,
-		routes: Layer.merge(authRoutes, copyRoute(declaration, yield* SqlClient.SqlClient)),
+		routes: Layer.merge(mountRoutes(handler, auth.api, context), copyRoute(declaration, yield* SqlClient.SqlClient)),
 		sessions,
 	};
 });

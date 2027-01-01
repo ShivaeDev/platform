@@ -119,3 +119,31 @@ app.it(
 		]);
 	},
 );
+
+app.it(
+	"the log and the traces name the provider that bob comes back from, and hide the word in a password link and in an address that nobody knows",
+	[googleAnswers, passwordMember("bob")],
+	function* ({ diagnosticMentions, gets, googleSignIn, hostStops, linesOf }) {
+		yield* googleSignIn("bob");
+		yield* gets({}, "/api/auth/reset-password/quietriver?callbackURL=/");
+		yield* gets({}, "/api/auth/callback/quietriver");
+		yield* gets({}, "/api/auth/quietriver");
+		yield* hostStops();
+		yield* outcomes([
+			[
+				"routes",
+				() => linesOf("HTTP request"),
+				[
+					"/api/auth/sign-in/social for undefined",
+					"/api/auth/callback/google for undefined",
+					"/api/auth/get-session for undefined",
+					"/api/auth/reset-password/:token for undefined",
+					"/api/auth/callback/:id for undefined",
+					"/api/auth/* for undefined",
+				],
+			],
+			["the callback", () => diagnosticMentions("/api/auth/callback/google"), ["logs", "spans"]],
+			["the word", () => diagnosticMentions("quietriver"), []],
+		]);
+	},
+);

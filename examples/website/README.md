@@ -12,6 +12,7 @@ Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the 
 ## How it works
 
 - **The page is a chain of three scenes.** In the first one people ask for things and watch them grow, in the second they send in Quality against the bugs of an agent, and in the third they draw a flower. `scenes/` has a folder for each. One prompt runs through them: the first scene fills it, the flower in the second is named after it, and the last one hands it over.
+- **The page is there before its script.** The build writes it as finished HTML, as a stranger sees it, and what is live arrives once it is open. So nothing in its first picture may read `window` or need an answer. `public/share.png` is what a chat shows for a link.
 - **A scene shows and hardly tells.** A new sentence has to replace one. Yellow is the visitor or something to press, orange is their agent, and violet is a bug. The drawings lie in `public/art.svg`, most of them where they stand in their scene, and `art(h, name)` puts one there.
 - **The bugs are a small simulation.** `stepped` moves the whole second scene on by one frame, without any clock or chance of its own, so a test can play it. Who has asked their system for less motion gets still pictures of it instead.
 - **The flower is real.** Drawing one makes a guest account, saves the flower and shows it to everybody, and only then the page says that this was Platform. Everybody has one flower, and drawing another one replaces it. The bed shows the newest flowers of other people.

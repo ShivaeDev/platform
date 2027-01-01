@@ -7,7 +7,6 @@ import type { Flower } from "#modules/chalk/Flower.ts";
 import type { Face } from "#modules/chalk/shapes.ts";
 
 interface Stage extends Head {
-	readonly isWatched: boolean;
 	readonly me: typeof Face.Type | undefined;
 	readonly newest: readonly (typeof Flower.Type)[];
 }
@@ -26,8 +25,7 @@ function jar<M>(h: Html.H<M>, petals: Head["petals"]) {
 }
 
 // What the page has just done for them, each beside the thing that it is about.
-function says<M>(h: Html.H<M>, isWatched: boolean) {
-	const [who, how] = isWatched ? ["they saw", "it live"] : ["everybody", "sees it"];
+function says<M>(h: Html.H<M>) {
 	return h.g
 		.key("says")
 		.class("says", "grainy")
@@ -36,13 +34,10 @@ function says<M>(h: Html.H<M>, isWatched: boolean) {
 				.class("told")
 				.children(h.svgText.attrs({ x: "110", y: "356" }).children("you’re"), h.svgText.attrs({ x: "110", y: "376" }).children("logged in")),
 			h.svgText.class("told", "second").attrs({ x: "254", y: "376" }).children("saved"),
-			h.g
-				.class("told", "third")
-				.children(h.svgText.attrs({ x: "322", y: "126" }).children(who), h.svgText.attrs({ x: "322", y: "146" }).children(how)),
 		);
 }
 
-export function flowerStage<M>(h: Html.H<M>, { isWatched, me, newest, ...head }: Stage) {
+export function flowerStage<M>(h: Html.H<M>, { me, newest, ...head }: Stage) {
 	const theirs = newest.filter(({ by }) => by.id !== me?.id);
 	return h.svg
 		.attrs({
@@ -61,6 +56,6 @@ export function flowerStage<M>(h: Html.H<M>, { isWatched, me, newest, ...head }:
 					.key("me")
 					.class("me")
 					.children(standing(h, me, 136)),
-			says(h, isWatched),
+			says(h),
 		);
 }

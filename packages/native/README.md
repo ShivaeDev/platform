@@ -160,7 +160,7 @@ Five parts each bring a plugin of the phone. An app ships only those it names:
 
 | Part           | What people get                                                                                                                   |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `haptics`      | A light tap when something is done                                                                                                |
+| `haptics`      | A light tap when something is done, and a vibration for a timer that ends                                                         |
 | `push`         | [Notifications](#send-notifications), with buttons                                                                                |
 | `storeUpdates` | An offer when the store has a newer version                                                                                       |
 | `tabBar`       | [The phone's own tab bar](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/tab-bar.md) in place of the page's |
@@ -181,7 +181,7 @@ The compiler tells you when the two lists differ, as long as `nativeApp` has no 
 
 Screens never import a part. What they use instead, below, does nothing on the web and in an app without the part, so no screen needs a condition.
 
-### Give a light tap
+### Tap and vibrate
 
 ```tsx
 import { lightTap } from "@shivaedev/native/client/lightTap.ts";
@@ -190,6 +190,26 @@ function save() {
 	saveNote.dispatch(draft);
 	lightTap();
 }
+```
+
+On Effect UI an update runs it, or `Vibrate`, which is long enough to be felt in a pocket:
+
+```ts
+import { LightTap } from "@shivaedev/native/client/ui/LightTap.ts";
+import { Vibrate } from "@shivaedev/native/client/ui/Vibrate.ts";
+
+Logged: ($) => $.evolve({ resting: true }).run(LightTap.make()),
+Rested: ($) => $.evolve({ resting: false }).run(Vibrate.make()),
+```
+
+Both also work in a browser on Android, and in one on an iPhone only the tap.
+
+### Keep the screen on
+
+The screen stays on for as long as `KeepScreenOn` from `@shivaedev/native/client/ui/KeepScreenOn.ts` is on the page. It needs no part, and an iPhone does it from iOS 18.4:
+
+```ts
+view: (h, { running }) => h.main(running && KeepScreenOn(h), Timer(h, {})),
 ```
 
 ### Share a link

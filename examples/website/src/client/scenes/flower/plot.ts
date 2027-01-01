@@ -57,7 +57,7 @@ export function plot<A extends { readonly by: typeof Face.Type; readonly left: n
 			waits: Schema.Boolean,
 		}),
 		name: "Plot",
-		props: Schema.Struct({ bed: Bed, colour: Schema.Literals(COLOURS), isGuest: Schema.Boolean, isWatched: Schema.Boolean, order: Order }),
+		props: Schema.Struct({ bed: Bed, colour: Schema.Literals(COLOURS), isGuest: Schema.Boolean, order: Order }),
 	}).make({
 		init: () => ({ blooms: false, by: null, draws: false, petals: null, planted: false, saves: false, strokes: 0, told: false, waits: false }),
 		subscriptions: ({ model }) => [
@@ -98,7 +98,7 @@ export function plot<A extends { readonly by: typeof Face.Type; readonly left: n
 			},
 		},
 		view: (h, { blooms, by, petals, planted, strokes, told }) => {
-			const { bed, isWatched, order } = h.props;
+			const { bed, order } = h.props;
 			const { mine, newest } = bed;
 			const isBack = petals === null && mine !== null;
 			const [isPlanted, isTold] = [planted || isBack, told || isBack];
@@ -106,7 +106,7 @@ export function plot<A extends { readonly by: typeof Face.Type; readonly left: n
 			return h.div.class("content", shown.length > 0 && "inked", (blooms || isBack) && "blooms", isPlanted && "planted", isTold && "over").children(
 				sheetOf(h, "flower-words").children(headline(h, isTold)),
 				sheetOf(h, "flower-stage").children(
-					flowerStage(h, { dusts: blooms && !isTold, isWatched, me: by ?? mine?.by, newest, petals: shown, strokes }),
+					flowerStage(h, { dusts: blooms && !isTold, me: by ?? mine?.by, newest, petals: shown, strokes }),
 					h.div
 						.class("touch")
 						.attrs({ "aria-label": "Draw your flower", role: "button", tabindex: "0" })

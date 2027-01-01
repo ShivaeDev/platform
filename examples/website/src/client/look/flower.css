@@ -180,9 +180,6 @@
 .second {
 	--wait: 1.1s;
 }
-.third {
-	--wait: 1.7s;
-}
 .planted .told {
 	opacity: 1;
 	transition: opacity 0.3s var(--wait);

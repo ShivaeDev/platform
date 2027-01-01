@@ -5,7 +5,6 @@ import { asResult } from "@shivaedev/client/ui/asResult.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { countOf } from "#client/people.ts";
 import { crowd } from "#client/secret/crowd.ts";
 import { sheetOf } from "#client/sheetOf.ts";
 import { toolIcon } from "#client/tools/icon.ts";
@@ -24,7 +23,7 @@ export function secret(board: ContractClient<typeof Board>) {
 			const here = AsyncResult.getOrElse(people, () => undefined);
 			const others = (here?.creatures ?? []).filter(({ id }) => id !== mine?.by.id);
 			const wereHere = newest.map(({ by }) => by).filter(({ id }) => id !== mine?.by.id && !others.some((other) => other.id === id));
-			const isWatched = countOf(here) > 1;
+			const isWatched = (here?.creatures.length ?? 0) + (here?.watching ?? 0) > 1;
 			return h.div.class("content").children(
 				sheetOf(h, "secret-words").children(
 					h.h2.class("beat").style({ "--wait": "0.1s" }).children("Actually,", h.br, "there’s a secret."),
