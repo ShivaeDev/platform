@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.72.1 - 2027-01-01
+
+### Fixed
+
+- A story that waits for its screen while the person's session ends no longer fails now and then with "All fibers interrupted without error".
+
 ## 0.72.0 - 2027-01-01
 
 ### Added

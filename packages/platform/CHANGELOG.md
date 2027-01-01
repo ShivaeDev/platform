@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.126.0 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/account` from 0.6.4 to 0.6.5.
+- Update `@shivaedev/admin` from 0.58.5 to 0.58.6.
+- Update `@shivaedev/calendar` from 0.3.0 to 0.3.1.
+- Update `@shivaedev/chat` from 0.2.5 to 0.2.6.
+- Update `@shivaedev/client` from 0.10.0 to 0.11.0.
+- Update `@shivaedev/contract` from 0.91.0 to 0.91.1.
+- Update `@shivaedev/email` from 0.22.6 to 0.22.7.
+- Update `@shivaedev/feedback` from 0.4.5 to 0.4.6.
+- Update `@shivaedev/form` from 0.36.1 to 0.36.2.
+- Update `@shivaedev/github` from 0.34.4 to 0.34.5.
+- Update `@shivaedev/identity` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/jobs` from 0.69.6 to 0.69.7.
+- Update `@shivaedev/kit` from 0.8.0 to 0.8.1.
+- Update `@shivaedev/mcp` from 0.28.5 to 0.28.6.
+- Update `@shivaedev/native` from 0.29.3 to 0.29.4.
+- Update `@shivaedev/photos` from 0.4.5 to 0.4.6.
+- Update `@shivaedev/push` from 0.10.0 to 0.10.1.
+- Update `@shivaedev/react` from 0.109.5 to 0.109.6.
+- Update `@shivaedev/server` from 0.87.2 to 0.87.3.
+- Update `@shivaedev/sql` from 0.81.0 to 0.81.1.
+- Update `@shivaedev/table` from 0.3.3 to 0.3.4.
+- Update `@shivaedev/webhooks` from 0.19.9 to 0.19.10.
+
+### Breaking
+
+- `@shivaedev/client`: `AtComputer` from `ui/AtComputer.ts` takes the place of `atComputer` from `ui/atComputer.ts`. A shell that had it among its `subscriptions` writes `reads: { computer: AtComputer }`, takes `computer` from `h.reads` and drops the message and the model for it. A page or a part writes `queries: () => ({ computer: AtComputer })`.
+
 ## 0.125.0 - 2027-01-01
 
 ### Changed

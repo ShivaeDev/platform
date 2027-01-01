@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.11.0 - 2027-01-01
+
+### Added
+
+- `now` and `everySecond` from `ui/now.ts` are the time among the `queries` of a page or a part, and move on while it is open. An app deletes the atom that it wrote for this.
+- `queries` of a page or a part takes what `UiAtom.share` made, such as `AtComputer`, `Opening` or `Theme`.
+
+### Changed
+
+- `set` takes any command of Effect UI that needs nobody signed in, so `HtmlCommand.Focus.make({ ref })` needs no `Command.asNoop`.
+
+### Fixed
+
+- A page whose code breaks while it loads tells the host, so it stands among the app's errors. Code that did not come over the network stays out of them, as before.
+- a part hears what it is told between its first drawing and the moment it starts to listen.
+- a part with something in `queries` that is no query says so in the first line of the error, as a page does.
+- The focus stays at the start of a page that has just opened, and no longer jumps to a control further down.
+
+### Breaking
+
+- `AtComputer` from `ui/AtComputer.ts` takes the place of `atComputer` from `ui/atComputer.ts`. A shell that had it among its `subscriptions` writes `reads: { computer: AtComputer }`, takes `computer` from `h.reads` and drops the message and the model for it. A page or a part writes `queries: () => ({ computer: AtComputer })`.
+
 ## 0.10.0 - 2027-01-01
 
 ### Added

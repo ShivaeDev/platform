@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.109.6 - 2027-01-01
+
+### Changed
+
+- its `tailwind.css` leaves the `computer:` variant to the one of `admin`. Whoever imports it by hand imports both.
+
 ## 0.109.5 - 2027-01-01
 
 ### Changed

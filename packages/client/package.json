@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/client",
-	"version": "0.10.0",
+	"version": "0.11.0",
 	"description": "An app's session, connection and page in the browser, before any view library",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/client#readme",
 	"bugs": {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4 - 2027-01-01
+
+### Fixed
+
+- An open filter list closes when the keyboard leaves it, so it no longer covers the headings.
+- The word in the empty search box is as easy to read as in other fields.
+
 ## 0.3.3 - 2027-01-01
 
 ### Fixed
