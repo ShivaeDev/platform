@@ -153,3 +153,26 @@ uses.it("a match that is taken back takes its notice along, and Show leads there
 	yield* ada.waits("1 second");
 	expect(yield* ada.sees()).not.toContain("You both said yes");
 });
+
+uses.it(
+	"her phone taps once for everything that worked, also for the same words again, and neither for a refusal nor for news",
+	[opens("/fault/rows")],
+	function* ({ ada, theApp, theServer }) {
+		yield* theApp.countsTaps();
+		yield* ada.presses("a one");
+		yield* ada.presses("a one");
+		const worked = yield* theApp.countsTaps();
+		yield* theServer.breaks("notes.write", down);
+		yield* ada.presses("a two");
+		const refused = yield* theApp.countsTaps();
+		yield* ada.goes("/swipe");
+		yield* ada.presses("no");
+		yield* ada.presses("yes");
+		yield* outcomes([
+			["worked", worked, 2],
+			["refused", refused, 0],
+			["news", () => ada.finds("You both said yes to “Heat”."), ["You both said yes to “Heat”."]],
+			["taps with the news", () => theApp.countsTaps(), 0],
+		]);
+	},
+);

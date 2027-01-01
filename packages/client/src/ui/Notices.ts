@@ -20,7 +20,7 @@ type Pressed = NoticeButton | NoticeLink | "newerPage";
 interface Posted {
 	readonly button?: Omit<NoticeButton, "pending"> | NoticeLink | "newerPage" | undefined;
 	readonly id: string;
-	readonly kind: "failure" | "newVersion" | "success";
+	readonly kind: "failure" | "news" | "newVersion" | "success";
 	readonly message: string;
 	readonly stays?: boolean | undefined;
 }
@@ -43,6 +43,7 @@ type OpenNotices = Readonly<Record<string, OpenNotice>>;
 
 // The notices that stand in the corner. A toast holds plain data, so what its button does waits here under the toast's id.
 export const openNotices = Atom.make<OpenNotices>({}).pipe(Atom.keepAlive);
+export const successes = Atom.make(0).pipe(Atom.keepAlive);
 
 export class Notices extends Context.Service<
 	Notices,
@@ -85,19 +86,20 @@ export class Notices extends Context.Service<
 						toaster.update({ description: why, id, priority: "high", timeout: STAYS_UNTIL_CLOSED, type: "failure" }),
 					),
 				isOpen: (id) => id in registry.get(openNotices),
-				post: (posted) => {
+				post: Effect.fnUntraced(function* (posted) {
 					const { button, id, kind, message } = posted;
-					return Effect.andThen(
-						open(id, { button: typeof button === "object" && "run" in button ? { ...button, pending: false } : button }),
-						toaster.add({
-							id,
-							priority: kind === "failure" ? "high" : "low",
-							timeout: timeoutOf(posted),
-							title: message,
-							type: kind,
-						}),
-					);
-				},
+					if (kind === "success") {
+						registry.update(successes, (count) => count + 1);
+					}
+					yield* open(id, { button: typeof button === "object" && "run" in button ? { ...button, pending: false } : button });
+					yield* toaster.add({
+						id,
+						priority: kind === "failure" ? "high" : "low",
+						timeout: timeoutOf(posted),
+						title: message,
+						type: kind,
+					});
+				}),
 				press: (id) =>
 					Effect.suspend(() => {
 						const button = buttonOf(id);

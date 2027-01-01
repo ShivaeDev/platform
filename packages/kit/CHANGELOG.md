@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.2 - 2027-01-01
+
+### Fixed
+
+- The README says when a dialog's button needs a key, so that the dialog stays open while somebody else renames what it is about.
+- The question whose text to save stays in sight at the bottom of the window while its form is longer than that.
+
 ## 0.7.1 - 2027-01-01
 
 ### Fixed

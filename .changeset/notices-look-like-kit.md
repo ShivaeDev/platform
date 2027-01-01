@@ -10,7 +10,8 @@
 
 ### Added
 
-- `@shivaedev/kit`: `.kit-notices` and `.kit-notice` are the corner with the notices and one of them, for your CSS. `data-type` on a notice is `"success"`, `"failure"` or `"newVersion"`, and `--kit-notice-stays` is the time until it goes, while that time runs.
+- `@shivaedev/client`: `atSuccess` from `@shivaedev/client/ui/atSuccess.ts`, among the `subscriptions` of the component around your pages, hears each command that says it worked. A light tap of the phone that stood in your view of a notice goes there.
+- `@shivaedev/kit`: `.kit-notices` and `.kit-notice` are the corner with the notices and one of them, for your CSS. `data-type` on a notice is `"success"`, `"failure"`, `"news"` or `"newVersion"`, and `--kit-notice-stays` is the time until it goes, while that time runs.
 
 ### Changed
 

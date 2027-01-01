@@ -168,6 +168,8 @@ Logged: ($) => $.evolve({ resting: true }).run(LightTap.make()),
 Rested: ($) => $.evolve({ resting: false }).run(Vibrate.make()),
 ```
 
+For a tap with every notice that says something worked, the component around your pages has `subscriptions: () => [atSuccess(() => Message.Worked())]`, with `atSuccess` from `@shivaedev/client/ui/atSuccess.ts`, and `Worked: ($) => $.run(LightTap.make())` among its updates.
+
 ### Keep the screen on
 
 The screen stays on for as long as `KeepScreenOn` is on the page. It needs no part:

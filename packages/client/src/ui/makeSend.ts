@@ -55,14 +55,15 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 		yield* unsent.in(id).length > 0 ? offersRetry(id, message) : notices.close(id);
 	});
 	function says({ command, news }: Sending, { action, message }: Notice) {
+		const kind = news === undefined ? "success" : "news";
 		if (action === undefined || "href" in action) {
-			return notices.post({ button: action, id: news === undefined ? `${command}: ${message}` : command, kind: "success", message });
+			return notices.post({ button: action, id: news === undefined ? `${command}: ${message}` : command, kind, message });
 		}
 		actions += 1;
 		const notice = news === undefined ? `${command} #${actions}` : command;
 		const { sends } = action.runs;
 		const run = Effect.flatMap(wayOf(sends.way), (way) => Effect.ignoreCause(send({ ...way, ...sends }, { notice, sender: { gone: false } })));
-		return notices.post({ button: { label: action.label, run }, id: notice, kind: "success", message });
+		return notices.post({ button: { label: action.label, run }, id: notice, kind, message });
 	}
 	function isLeftToTheCorner({ control }: Sending, { sender }: By, { kind, message }: ToldFailure) {
 		const elsewhere = sender.gone || control === undefined || (!control.asks && kind !== "refused");

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.21 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/http` from 0.29.0 to 0.29.1.
+- Update `@shivaedev/sql` from 0.80.0 to 0.80.1.
+
 ## 0.2.20 - 2027-01-01
 
 ### Changed

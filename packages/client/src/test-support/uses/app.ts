@@ -28,6 +28,7 @@ import { ShoppingPage } from "#test/uses/ShoppingPage.ts";
 import { SimulationPage } from "#test/uses/SimulationPage.ts";
 import { SoundPage } from "#test/uses/SoundPage.ts";
 import { SwipePage } from "#test/uses/SwipePage.ts";
+import { Taps } from "#test/uses/Taps.ts";
 import { TestersPage } from "#test/uses/TestersPage.ts";
 import { TownPage } from "#test/uses/TownPage.ts";
 import { TrendsPage } from "#test/uses/TrendsPage.ts";
@@ -134,6 +135,6 @@ export function usesApp(auth: VisitorAuth) {
 			WaterPage,
 			WorkoutPage,
 		},
-		shell: (h, shown) => h.div(h.a.attr("href", "/front").children("Elsewhere"), MatchArrivals(h, { listId: "films" }), shown),
+		shell: (h, shown) => h.div(h.a.attr("href", "/front").children("Elsewhere"), MatchArrivals(h, { listId: "films" }), Taps(h, {}), shown),
 	});
 }
