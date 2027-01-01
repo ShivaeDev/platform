@@ -5,15 +5,16 @@ import { SessionUser } from "@shivaedev/identity/identity.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { NOTE_LIFETIME_SECONDS } from "#modules/chalk/noteLifetime.ts";
 import { correctStartTime } from "#modules/chalk/server/correctStartTime.ts";
+import { countAgainstRateLimit } from "#modules/chalk/server/countAgainstRateLimit.ts";
 import { insertNote } from "#modules/chalk/server/insertNote.ts";
 import { SweepNoteQueue } from "#modules/chalk/server/jobs.ts";
 import { LineRepository, NoteRepository } from "#modules/chalk/server/repositories.ts";
-import { spendSave } from "#modules/chalk/server/spendSave.ts";
 import { type LineUpdate, LineUpdates, MAX_PIECES_PER_LINE } from "#modules/chalk/shapes.ts";
 
 type Update = typeof LineUpdate.Type;
 
-// Every piece has its own job, so a line disappears in the order in which it was drawn. The job removes the first `pieceCount` pieces.
+// Every piece has its own job, so a line disappears in the order in which it was drawn. `pieceCount` is how many pieces the line had when
+// this one was saved, and the job makes sure that they are all gone.
 function enqueueSweep(noteId: number, pieceCount: number) {
 	return SweepNoteQueue.enqueue({ id: noteId, pieceCount }, { startAfter: NOTE_LIFETIME_SECONDS });
 }
@@ -57,14 +58,15 @@ const continueLine = Effect.fn("Chalk.continueLine")(function* (noteId: number, 
 	return noteId;
 });
 
-// The browser saves a line piece by piece while the visitor draws it, and each request costs them one save. Everything in chalk is a note, a text or a
-// line. The first piece creates the note, later ones extend its row in `lines`, and when the line is done, all pieces are copied to the note. The last
-// request may have no new points and only say `done`. A line with the most pieces it can have ignores further ones.
+// The browser saves a line piece by piece while the visitor draws it, and each request takes one save from their rate limit. Everything in chalk is a
+// note, a text or a line. The first piece creates the note, later ones extend its row in `lines`, and when the line is done, all pieces are copied to
+// the note, which is then "live". The last request may have no new points and only say `done`. A line with the most pieces it can have ignores
+// further ones.
 export const DrawLines = command("drawLines", {
 	payload: LineUpdates,
 	*run({ lines }) {
 		const savedAt = yield* DateTime.now;
-		const { savesLeft } = yield* spendSave;
+		const { savesLeft } = yield* countAgainstRateLimit;
 		const noteIds = yield* Effect.forEach(lines, (line) =>
 			line.noteId === null ? startLine(line, savedAt) : continueLine(line.noteId, line, savedAt),
 		).pipe(transact());

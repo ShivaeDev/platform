@@ -14,9 +14,9 @@ function toLineUpdate({ beganAt, colour, isBeingDrawn, noteId, points, savedPoin
 }
 
 // The server keeps each drawn line as a note. A line is saved while it is drawn, each time only its new points, which are one piece of it. One save
-// runs at a time and takes the new points of all lines, so many quick lines don't queue up. This returns the `lines` to send and the `drawing` in
-// which they are marked as being saved, or nothing while a save is running or no point is new.
-export function nextLineSave(drawing: DrawingState) {
+// runs at a time and takes the new points of all lines, so many quick lines don't queue up. This takes the `lines` to send out of the `drawing` and
+// returns both, the drawing with those lines marked as being saved, or nothing while a save is running or no point is new.
+export function takeUnsavedPieces(drawing: DrawingState) {
 	const linesToSave = drawing.lines.filter(hasSomethingToSave).slice(0, MAX_LINES_PER_SAVE);
 	if (linesToSave.length === 0 || drawing.lines.some(isBeingSaved)) {
 		return undefined;
@@ -29,8 +29,8 @@ export function nextLineSave(drawing: DrawingState) {
 }
 
 // `noteIds` has the id of each line of the save, in the same order. `ownNoteIdsOnBoard` are the lines that the page already shows from the server's
-// copy. They leave this window's own lines once their last piece is saved, so that nothing is drawn twice. The newest line stays, because a tap that follows is compared with it
-// to see whether it is the dot of an i.
+// copy. Once the last piece of such a line is saved, it is removed from this window's `drawing`, so that nothing is drawn twice. The newest line stays,
+// because a tap close to it is the dot of an i.
 export function applyLinesSaved(drawing: DrawingState, noteIds: readonly number[], ownNoteIdsOnBoard: readonly number[]): DrawingState {
 	const savedLines = drawing.lines.filter(isBeingSaved);
 	const lines = drawing.lines
@@ -53,7 +53,7 @@ export function dropRefusedLines(drawing: DrawingState): DrawingState {
 	return { ...drawing, lines: drawing.lines.filter((line) => !isBeingSaved(line)) };
 }
 
-export function endLinesAtLastSentPiece(drawing: DrawingState): DrawingState {
+export function dropPointsTheServerRefuses(drawing: DrawingState): DrawingState {
 	const lines = drawing.lines.flatMap((line) => {
 		const sentPointCount = line.pieceBeingSaved?.pointCountAfterSave ?? line.savedPointCount;
 		return sentPointCount === 0 ? [] : [{ ...line, isBeingDrawn: false, points: line.points.slice(0, sentPointCount) }];

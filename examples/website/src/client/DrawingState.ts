@@ -19,7 +19,8 @@ const Line = Schema.Struct({
 
 // What this window's visitor is drawing on one sheet, a region of the page. Everything in chalk on the page is a note: a drawn line or a text. A line
 // stays in `lines` until the copy on the server is shown instead, and `noteEditorPlacement` is where the form to write a text is open. A line begins
-// at `x` and `y`, thousandths of the sheet's width and height, and may lie outside the sheet. Its points count from there in thousandths of the
+// at `x` and `y`, thousandths of the sheet's width and height, and may lie outside the sheet, but not so far
+// that the server refuses it (`START_POSITION_RANGE`). Its points count from there in thousandths of the
 // width, so it keeps its start as `yInWidthUnits` too. Each save sends the new points of a line as one piece. The server answers the first one with
 // the line's `noteId`; `key` counts the lines of this window.
 export const DrawingState = Schema.Struct({
@@ -103,8 +104,10 @@ function endLine(drawing: DrawingState, line: Line, phase: ChalkTouch["phase"]):
 }
 
 // Three points or more make a line. One that grows too long goes on as a new line. A tap with chalk or pencil opens the note editor, except close to
-// the line just drawn (`canDotLastLine`), where it is the dot of an i. The tap is then already the last of `lines`, and the line before it gets the dot. A tap with another tool leaves a dot too. When the browser takes a touch to
-// scroll the page ("cancelled"), a line that is not sent yet disappears. A used up rate limit stops all drawing.
+// the line just drawn (`canDotLastLine`), where it is the dot of an i. The tap is then already the last of `lines`, and is compared with the line
+// before it. A tap with another tool leaves a dot too, and a dot is the tap and a tiny move out and back (`DOT_POINTS`), which makes it long enough
+// to see. When the browser takes a touch to scroll the page ("cancelled"), a line that is not sent yet disappears. A used up rate limit stops all
+// drawing.
 export function applyTouch(drawing: DrawingState, style: LineStyle & { readonly isRateLimitUsedUp: boolean }, touch: ChalkTouch): DrawingState {
 	if (touch.phase === "downElsewhere") {
 		return { ...drawing, canDotLastLine: false, noteEditorPlacement: null };

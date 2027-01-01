@@ -15,6 +15,11 @@ function fillCircle(context: CanvasRenderingContext2D, colour: string, [x, y]: P
 	context.fill();
 }
 
+function openDoorwayToRoom(context: CanvasRenderingContext2D, [x, y]: Point, tunnelWidth: number, colour: string) {
+	context.fillStyle = colour;
+	context.fillRect(x - 12, y - tunnelWidth / 2, 26, tunnelWidth);
+}
+
 // The tunnel and, at its end, the round room where the janitor waits.
 export function paintEmptyTunnel(context: CanvasRenderingContext2D, points: readonly Point[], tunnelWidth: number) {
 	const [endX, endY] = points.at(-1) ?? [0, 0];
@@ -33,7 +38,7 @@ export function paintEmptyTunnel(context: CanvasRenderingContext2D, points: read
 		context.ellipse(endX + JANITOR_ROOM_WIDTH_PX / 2, endY - 4, JANITOR_ROOM_WIDTH_PX / 2 + 12 + marginPx, 30 + marginPx, 0, 0, FULL_CIRCLE);
 		context.fill();
 	}
-	context.fillRect(endX - 12, endY - tunnelWidth / 2, 26, tunnelWidth);
+	openDoorwayToRoom(context, [endX, endY], tunnelWidth, darkInside.colour);
 }
 
 interface CrawlerPose {
@@ -60,7 +65,8 @@ function paintYouLabel(context: CanvasRenderingContext2D, { position: [x, y], ra
 }
 
 function paintLegs(context: CanvasRenderingContext2D, { drawnAtMs, colour }: Crawler, { position: [x, y], radius, timeMs }: CrawlerPose) {
-	const swing = Math.sin((timeMs / 1000) * 14 + drawnAtMs) * radius * 0.35;
+	const offsetFromOtherCrawlers = drawnAtMs;
+	const swing = Math.sin((timeMs / 1000) * 14 + offsetFromOtherCrawlers) * radius * 0.35;
 	context.strokeStyle = CHALK_COLOURS[colour];
 	context.lineWidth = Math.max(1, radius * 0.28);
 	context.beginPath();
@@ -71,7 +77,7 @@ function paintLegs(context: CanvasRenderingContext2D, { drawnAtMs, colour }: Cra
 	context.stroke();
 }
 
-// A crawler is one piece of somebody's chalk, drawn as a caterpillar on its way to the janitor.
+// A crawler is one piece of somebody's chalk, drawn as a round bug with two legs on its way to the janitor. Only some have an eye.
 export function paintCrawler(context: CanvasRenderingContext2D, crawler: Crawler, pose: CrawlerPose) {
 	const { hasEye, hasYouLabel, position, radius } = pose;
 	if (radius > MIN_RADIUS_WITH_LEGS_PX) {
@@ -89,7 +95,7 @@ export function paintCrawler(context: CanvasRenderingContext2D, crawler: Crawler
 	}
 }
 
-export function paintDust(context: CanvasRenderingContext2D, colour: Crawler["colour"], [x, y]: Point, progress: number) {
+export function paintDustOfSweptCrawler(context: CanvasRenderingContext2D, colour: Crawler["colour"], [x, y]: Point, progress: number) {
 	context.globalAlpha = 1 - progress;
 	for (let grain = 0; grain < DUST_GRAINS; grain += 1) {
 		const angle = (grain * FULL_CIRCLE) / DUST_GRAINS;
