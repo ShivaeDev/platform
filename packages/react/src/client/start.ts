@@ -2,7 +2,7 @@ import { RegistryProvider } from "@effect/atom-react";
 import { createElement, type ReactNode } from "react";
 import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { pageRoot } from "@shivaedev/client/adapters/pageRoot.ts";
-import { tracePage } from "@shivaedev/client/adapters/tracePage.ts";
+import { tracePage } from "@shivaedev/client/ui/tracePage.ts";
 
 interface StartClientOptions {
 	readonly serviceName?: string;

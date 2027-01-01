@@ -3,8 +3,8 @@ import type { Router } from "effect/ui";
 import { BrowserRouter } from "effect/ui/html";
 import { browserErrors } from "#adapters/browserErrors.ts";
 import { pageRoot } from "#adapters/pageRoot.ts";
-import { tracePage } from "#adapters/tracePage.ts";
 import type { SessionApp } from "#ui/sessionApp.ts";
+import { tracePage } from "#ui/tracePage.ts";
 
 export interface OpenAppOptions {
 	readonly serviceName?: string;
