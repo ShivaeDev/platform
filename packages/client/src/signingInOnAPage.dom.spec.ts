@@ -59,6 +59,7 @@ shelf.it("somebody who signs in after her sees what is theirs on the same page",
 
 	yield* outcomes([
 		["the field", () => ada.written("Note"), "of a stranger"],
+		["the signature", () => ada.sees(), expect.stringContaining("Signed Bob")],
 		["greeted", () => ada.sees(), expect.stringContaining("Hello Bob")],
 		["theirs", () => ada.sees(), expect.stringContaining("text of mine")],
 	]);

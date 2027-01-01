@@ -4,6 +4,7 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Html } from "effect/ui/html";
 import { connectionRenewals } from "@shivaedev/contract/renewConnection.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
+import type { Auth } from "#Auth.ts";
 import { checksSession } from "#adapters/checksSession.ts";
 import { ShelfRoute } from "#test/shelf/Route.ts";
 import type { ShelfServer } from "#test/shelf/server.ts";
@@ -21,10 +22,14 @@ const tries = Effect.fnUntraced(function* () {
 });
 
 // A finished page for everybody. Somebody writes into it before they say who they are, and then it also shows what is theirs.
-export function guestbook({ reads }: ShelfServer) {
+export function guestbook({ reads }: ShelfServer, auth: Pick<Auth, "session">) {
 	const Mine = part("Mine", {
 		queries: () => ({ mine: asResult(reads("mine")) }),
 		view: (h, { mine }) => h.p(AsyncResult.getOrElse(mine, () => "Nothing read yet")),
+	});
+	const Signature = part("Signature", {
+		queries: () => ({ who: asResult(auth.session.atom) }),
+		view: (h, { who }) => h.p(`Signed ${AsyncResult.getOrElse(who, () => null)?.user.name ?? "by nobody"}`),
 	});
 	const Greeting = Html.component({
 		message: Schema.Never,
@@ -47,6 +52,7 @@ export function guestbook({ reads }: ShelfServer) {
 				h.h1(title),
 				checksSession(Greeting(h, {})),
 				h.input.attr("aria-label", "Note"),
+				Signature(h),
 				Button(h, "Try it", { runs: send(tries, undefined, { says: (renewals) => `Sent after ${renewals} new connection` }) }),
 				h.a.attr("href", `${ShelfRoute.GuestbookPage.href()}#more`).children("Further down"),
 				h.a.attr("href", ShelfRoute.BooksPage.href()).children("To the books"),

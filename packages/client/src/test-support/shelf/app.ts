@@ -27,7 +27,7 @@ export function shelfApp(auth: Auth, server: ShelfServer) {
 	return sessionApp(ShelfRoute, {
 		auth,
 		client: connect({}, { url: "http://shelf.test/rpc", webSocketConstructor: openSocket }).client,
-		pages: { ...bookPages, ...crashingPages, ...plainPages, ...readingPages(server), GuestbookPage: guestbook(server) },
+		pages: { ...bookPages, ...crashingPages, ...plainPages, ...readingPages(server), GuestbookPage: guestbook(server, auth) },
 		shell: (h, shown) => h.div(menu(h), shown),
 	});
 }
