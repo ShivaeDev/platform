@@ -58,6 +58,23 @@ it(
 );
 
 it(
+	"what is deleted leads to another page, and no field there takes the focus",
+	[
+		draws((h, has) =>
+			has("deleted")
+				? Input(h, "New note")
+				: h.div(Button(h, "Delete", { asks, onDone: says("deleted"), runs: send(api.queue.remove, { id: "a" }) }), Button(h, "Back")),
+		),
+	],
+	function* (page) {
+		yield* page.presses("Delete");
+		yield* page.goesTo("/notes");
+		yield* page.presses("Yes");
+		expect([page.told(), page.focused()]).toStrictEqual(["deleted", "nothing"]);
+	},
+);
+
+it(
 	"a page stops drawing an open dialog, and is there again with the focus where it was",
 	[
 		draws((h, has) => [

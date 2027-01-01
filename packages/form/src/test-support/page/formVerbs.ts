@@ -37,6 +37,7 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 	}
 	return {
 		...screen,
+		alerts: () => [...openPage(engine).root.querySelectorAll("[role=alert]")].map(({ textContent }) => textContent),
 		answers: () => act("the server answers the save it held", server.answers),
 		comesBack: () =>
 			act(

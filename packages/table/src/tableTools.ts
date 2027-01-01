@@ -17,6 +17,7 @@ interface Asked {
 interface Parts<M> {
 	readonly clear: (button: Button<M>) => Button<M>;
 	readonly filter: (input: Input<M>, key: string, words: string) => Content<M>;
+	readonly list: (box: Box<M>) => Box<M>;
 	readonly listId: (key: string) => string;
 	readonly search: (input: Input<M>) => Content<M>;
 	readonly tools: (box: Box<M>) => Box<M>;
@@ -41,7 +42,7 @@ export function tableTools<M>(h: Html.H<M>, { columns, lines, matching, state }:
 			return false;
 		}
 		const id = parts.listId(key);
-		return h.div.key(key).children(
+		return parts.list(h.div.key(key)).children(
 			h.button
 				.class("table-press table-filter")
 				.attrs({ "data-picked": picked.length > 0 ? "" : undefined, popovertarget: id, type: "button" })

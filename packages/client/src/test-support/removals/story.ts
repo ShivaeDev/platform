@@ -53,6 +53,12 @@ export const removalsStory = storyKit({
 			const held = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter", repeat: true });
 			return document.activeElement?.dispatchEvent(held) === true ? "it presses" : "it does nothing";
 		},
+		opensPage: () => {
+			story.tell("another page opens, and the router puts the focus on its start");
+			history.pushState(null, "", "/another");
+			document.body.tabIndex = -1;
+			document.body.focus();
+		},
 		uses: (words: string) => {
 			story.tell(`somebody uses ${words}`);
 			control(words).focus();

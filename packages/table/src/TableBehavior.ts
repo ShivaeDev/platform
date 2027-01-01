@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { Component, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
+import { ClosesBehind } from "#ClosesBehind.ts";
 import { Sort, TableState, wordsPicked } from "#TableState.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -35,6 +36,7 @@ export const TableBehavior = Html.component({
 			return input.checked(on).on("change", ({ checked }) => Message.Filtered({ key, on: checked, words }));
 		}),
 		firstMore: p.part("tr", (row) => row.ref(FirstMore).attr("tabindex", "-1")),
+		list: p.part("div", (list) => list.onMount(ClosesBehind())),
 		listId: (key: string) => p.id("filter", key),
 		more: p.part("button", (button) => button.on("click", Message.Opened())),
 		root: p.part("div", (root) => root),

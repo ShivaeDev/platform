@@ -58,10 +58,12 @@ export function filled(rules: FormRules, state: FormState, props: FormProps, fil
 
 // A field says what is wrong once the person has left it, not while they still type.
 export function left(rules: FormRules, state: FormState, props: FormProps, { id, path }: { readonly id: string; readonly path: string }): FormState {
-	const { asked, submitted } = state;
-	if (submitted || asked.includes(id) || !(path in state.typed)) {
+	const { asked, submitted, told } = state;
+	const known = submitted || asked.includes(id);
+	const toldSinceTyping = told !== null;
+	if (!(path in state.typed) || (known && toldSinceTyping)) {
 		return state;
 	}
-	const next = { ...state, asked: [...asked, id].sort(Order.String) };
+	const next = known ? state : { ...state, asked: [...asked, id].sort(Order.String) };
 	return id in rules.reading(state, props).wrong ? { ...next, told: { again: false, id, what: "left" } } : next;
 }

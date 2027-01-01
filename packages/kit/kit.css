@@ -2319,7 +2319,9 @@
 		.kit-choice:has(:checked),
 		.kit-choices[data-joined] > .kit-choice:has(:checked),
 		.kit-menu-item[data-highlighted],
-		.kit-search-item[data-highlighted] {
+		.kit-search-item[data-highlighted],
+		.kit-button[aria-pressed="true"],
+		.kit-tab-bar :is(a, button)[aria-current]:not([aria-current="false"]) {
 			color: HighlightText;
 			forced-color-adjust: none;
 			background: Highlight;
