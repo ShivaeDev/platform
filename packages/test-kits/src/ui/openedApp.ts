@@ -11,7 +11,9 @@ import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import type { ScreenClock } from "@shivaedev/test-story/server/watchedClock.ts";
 import { connectionActivity } from "#contract/adapters/connectionActivity.ts";
 import { visitorFetch } from "#contract/adapters/visitorFetch.ts";
+import { replyGates } from "#contract/replyGates.ts";
 import { componentWork } from "#ui/adapters/componentWork.ts";
+import { heldSocket } from "#ui/adapters/heldSocket.ts";
 import { pageSocket } from "#ui/adapters/pageSocket.ts";
 import { mountedApp } from "#ui/mountedApp.ts";
 import { outlineFaults } from "#ui/outlineFaults.ts";
@@ -27,9 +29,15 @@ export interface OpenedAppOptions {
 // Opens the whole app in the page of the story, as this visitor's browser would, against a running host.
 export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock, host, route, visitor }: OpenedAppOptions) {
 	const { pending: transport } = yield* visitorFetch(host.origin, visitor);
-	yield* pageSocket(yield* Effect.provide(Socket.WebSocketConstructor, visitor.webSocketConstructor));
+	const gates = yield* replyGates;
+	const connects = yield* Effect.provide(Socket.WebSocketConstructor, visitor.webSocketConstructor);
+	let sockets = 0;
+	yield* pageSocket((address) => {
+		sockets += 1;
+		return heldSocket(connects(address), String(sockets), gates);
+	});
 	yield* Effect.addFinalizer(() => forgetSession);
-	const tracked = yield* connectionActivity({ connect: (_: undefined) => app.client });
+	const tracked = yield* connectionActivity({ connect: (_: undefined) => app.client }, gates.activity);
 	const work = yield* componentWork;
 	let page: AtomRegistry | undefined;
 	const opened = mountedApp(app, route, {
@@ -71,6 +79,7 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 			return { ...driver, settle };
 		},
 		history,
+		holds: gates.holds,
 		view: { container, unmount },
 		visits: (address: string) =>
 			Effect.sync(() => {

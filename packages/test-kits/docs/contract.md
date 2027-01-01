@@ -48,7 +48,7 @@ const page = yield* openedApp({ app, host, route: "/notes", visitor: alice });
 const screen = page.driver(story.tell);
 ```
 
-`page.driver`, `page.visits`, `page.history`, `page.view` and `clock` are the same as above. `page.announced()` is what a screen reader was told last about the page that opened.
+`page.driver`, `page.visits`, `page.holds`, `page.history`, `page.view` and `clock` are the same as above. `page.announced()` is what a screen reader was told last about the page that opened.
 
 For an app that talks to no host, `mountedApp(app, "/notes")` from `@shivaedev/test-kits/ui/mountedApp.ts` only shows it, and you bring the client and the driver.
 
