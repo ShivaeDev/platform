@@ -18,7 +18,7 @@ notesScreen.it(
 );
 
 notesScreen.it(
-	"when alice's note changes on her phone while she renames it on her laptop, saving keeps her draft and asks her to refresh, and then her title is saved",
+	"when alice's note changes on her phone while she renames it on her laptop, saving keeps her draft and asks her to refresh, and then her title is saved once she keeps it",
 	[],
 	function* ({ click, enter, notesOnHerPhone, notices, opensNote, savesNote, settle, sync, value }) {
 		yield* settle();
@@ -35,6 +35,7 @@ notesScreen.it(
 		]);
 		yield* click({ name: "Refresh", role: "button" });
 		yield* settle();
+		yield* click({ name: "Keep mine", role: "button" });
 		yield* savesNote();
 
 		yield* outcomes([
