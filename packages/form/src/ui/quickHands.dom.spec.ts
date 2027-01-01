@@ -181,7 +181,7 @@ forms.it("a choice that a picker of the app has emptied asks for one in words", 
 	yield* presses("No stars");
 	yield* presses("Save");
 
-	expect(said()).toBe("Not saved. Stars: Pick one.");
+	expect(said()).toBe("Stars: Pick one.");
 });
 
 forms.it(
