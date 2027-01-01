@@ -1,7 +1,7 @@
 import { moduleWith } from "#test/moduleWith.ts";
 
 const PREAMBLE = `import { type Brand, Effect, type Schema } from "effect";
-import { today } from "@acme/days/clock.ts";
+import { thisWeek, today } from "@acme/days/clock.ts";
 import type { Id } from "#modules/catalog/ids.ts";
 import type { Blob, ItemCode, ItemPrice, StoredComputed } from "#modules/catalog/model.ts";
 
@@ -48,6 +48,7 @@ const RETURNED = {
 	price: "({ cents: 1 } as ItemPrice)",
 	prices: "<Record<ItemCode, number>>({})",
 	reached: "(today)",
+	reserved: "<{ readonly taken: readonly (typeof thisWeek)[]; readonly mine: typeof thisWeek | null }>({ mine: null, taken: [thisWeek] })",
 	settings: "<Schema.JsonObject>({})",
 	slug: `<\`slug-\${string}\`>("slug-a")`,
 	stored: "({ parts: [1, 2], total: 3 } as unknown as StoredComputed)",
@@ -61,22 +62,29 @@ export const catalogProject: Readonly<Record<string, string>> = {
 		preamble: PREAMBLE,
 		wire: "generated",
 	}),
-	"node_modules/@acme/days/clock.d.ts": `import type { Day } from "./day.js";
+	"node_modules/@acme/days/clock.d.ts": `import type { Day, Days } from "./day.js";
 
 export declare const today: Day;
+export declare const thisWeek: Days;
 `,
-	"node_modules/@acme/days/clock.js": `import { Day } from "./day.js";
+	"node_modules/@acme/days/clock.js": `import { Day, Days } from "./day.js";
 
 export const today = Day.make("2026-11-10");
+export const thisWeek = Days.make({ from: today, to: today });
 `,
 	"node_modules/@acme/days/day.d.ts": `import { Schema } from "effect";
 
 export declare const Day: Schema.brand<Schema.String, "Day">;
 export type Day = typeof Day.Type;
+export declare const Days: Schema.brand<Schema.Struct<{ readonly from: typeof Day; readonly to: typeof Day }>, "Days">;
+export type Days = typeof Days.Type;
 `,
 	"node_modules/@acme/days/day.js": `import { Schema } from "effect";
 
 export const Day = Schema.String.pipe(Schema.brand("Day"));
+export const Days = Schema.Struct({ from: Day, to: Day })
+	.check(Schema.makeFilter(({ from, to }) => from <= to))
+	.pipe(Schema.brand("Days"));
 `,
 	"node_modules/@acme/days/package.json": `{ "exports": { "./*.ts": { "types": "./*.d.ts", "default": "./*.js" } }, "name": "@acme/days", "type": "module" }
 `,

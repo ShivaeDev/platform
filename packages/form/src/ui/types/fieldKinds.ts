@@ -1,4 +1,5 @@
 import type { Redacted, Schema } from "effect";
+import type { Days } from "@shivaedev/kit/calendar/Day.ts";
 
 export type Fields = Schema.Struct.Fields;
 export type Key = string | number;
@@ -33,5 +34,7 @@ export type KindOf<S> = S extends { readonly schema: infer Inner }
 export type Optional<S> = S extends Fields[string] ? (Nothing extends Schema.Struct.Type<{ readonly field: S }> ? true : false) : false;
 export type Defaulted<S extends Fields[string]> =
 	Optional<S> extends true ? false : Nothing extends Schema.Struct.MakeIn<{ readonly field: S }> ? true : false;
-export type StructOf<S> = Optional<S> extends true ? never : Bare<S> extends Schema.Struct<infer F extends Fields> ? F : never;
+// A span of days is one answer and no group of fields.
+export type StructOf<S> =
+	Optional<S> extends true ? never : S extends { readonly Type: Days } ? never : Bare<S> extends Schema.Struct<infer F extends Fields> ? F : never;
 export type ElementOf<S> = Optional<S> extends true ? never : Bare<S> extends Schema.$Array<infer Item> ? Item["Type"] : never;

@@ -27,6 +27,8 @@ function fits(plan: Plan, draft: unknown): boolean {
 			return Array.isArray(draft) && draft.every((each) => typeof each === "string");
 		case "many":
 			return Array.isArray(draft);
+		case "days":
+			return draft === null || plan.isSpan(draft);
 		case "flag":
 			return draft === null || typeof draft === "boolean";
 		case "moment":

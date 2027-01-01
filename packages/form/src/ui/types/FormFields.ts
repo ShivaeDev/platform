@@ -1,8 +1,11 @@
 import type { Schema } from "effect";
 import type { View } from "effect/ui";
+import type { Day } from "@shivaedev/kit/calendar/Day.ts";
 import type { CaseFields, CaseNames } from "#ui/types/CaseFields.ts";
+import type { Choices, Typed } from "#ui/types/Choices.ts";
+import type { DayField, DaysField, IsDay, IsDays } from "#ui/types/dayFields.ts";
 import type { Constant, ElementOf, Fields, Fixed, IsText, Key, KindOf, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
-import type { Choices, IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets, Typing } from "#ui/types/fieldOptions.ts";
+import type { IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets } from "#ui/types/fieldOptions.ts";
 import type { Own } from "#ui/types/ownControl.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
 import type { Always, Left, Piece, ShownIn, Shows } from "#ui/types/Shows.ts";
@@ -32,16 +35,9 @@ type Empty<S extends Fields[string]> = null extends S["Type"] ? null : Optional<
 type Open<S extends Fields[string]> = null extends S["Type"] ? "null" : Optional<S> extends true ? "null" : never;
 
 // One signature, because of two an error names only the last, and the pairs that a page makes with `map` would be read as plain arrays.
-type TextField<P extends string, T, All> = (
-	label: string,
-	given?: Choices<T> | (NotWords & Sets<T, All> & Typing),
-	more?: Look & Looks<T> & Sets<T, All>,
-) => Piece<P>;
+type TextField<P extends string, T, All> = (label: string, given?: Typed<T, All>, more?: Look & Looks<T> & Sets<T, All>) => Piece<P>;
 
-// Words by number are for a schema that lists its numbers. Of any other number nobody can say that each has its word.
-type NotWords = Readonly<Record<number, 'Write the choices as pairs: [[1, "1 star"], [2, "2 stars"]]'>>;
-
-type NoControl<P extends string> = (label: "No control fits this by itself: write .draw(label, control)") => Piece<P>;
+type NoControl<P extends string> = (label: "No control fits this by itself: write .draw(label, control)", ...more: readonly unknown[]) => Piece<P>;
 
 type ItemsField<P extends string, T> =
 	Fixed<T> extends true
@@ -54,7 +50,14 @@ type ItemsField<P extends string, T> =
 
 type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]> = [Value<T>] extends [boolean]
 	? (label: string, more?: Look & Sets<boolean, All>) => Piece<P>
-	: IsMoment<T> extends true
+	: IsDays<T> extends true
+		? DaysField<T, All, Piece<P>>
+		: IsDay<T> extends true
+			? DayField<T, All, Piece<P>>
+			: WrittenField<P, S, All, T>;
+
+type WrittenField<P extends string, S extends Fields[string], All, T> =
+	IsMoment<T> extends true
 		? MomentField<T, Piece<P>>
 		: IsSecret<T> extends true
 			? SecretField<Piece<P>>
@@ -74,6 +77,17 @@ type Labelled<P extends string, S extends Fields[string], All> = [KindOf<S>] ext
 
 type NobodyTypes<Kind> = Kind extends `${infer Name} by ${infer Control}` ? `Nobody types a ${Name}: write .draw(label, ${Control})` : never;
 
+// Two fields for one span may be in the wrong order, and nobody sees in them which days are taken. Where the last day may be open, they are two.
+type SpanInTwo<F, K> = K extends "from" | "to"
+	? F extends { readonly from: { readonly Type: Day }; readonly to: { readonly Type: Day } }
+		? true
+		: false
+	: false;
+type OneField<P extends string> = (
+	label: "From one day to another is one field: write days: Days in the payload, from @shivaedev/identity/day.ts",
+	...more: readonly unknown[]
+) => Piece<P>;
+
 type Implied<P extends string, S extends Fields[string], All> = [CaseNames<S>] extends [never]
 	? [ElementOf<S>] extends [never]
 		? SingleField<P, S, All>
@@ -87,6 +101,8 @@ interface Read<out T> {
 
 export type FormFields<F extends Fields, P extends string = "", All = Schema.Struct.Type<F>> = {
 	readonly [K in keyof F & string as Constant<F[K]["Type"]> extends true ? never : K]: [StructOf<F[K]>] extends [never]
-		? Labelled<`${P}${K}`, F[K], All> & { readonly draw: Draw<`${P}${K}`, F[K]["Type"], KindOf<F[K]>> } & Read<F[K]["Type"]>
+		? (SpanInTwo<F, K> extends true ? OneField<`${P}${K}`> : Labelled<`${P}${K}`, F[K], All>) & {
+				readonly draw: Draw<`${P}${K}`, F[K]["Type"], KindOf<F[K]>>;
+			} & Read<F[K]["Type"]>
 		: FormFields<StructOf<F[K]>, `${P}${K}.`, All>;
 };

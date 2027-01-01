@@ -1,7 +1,7 @@
-import type { Common, PickPlan, WholePlan } from "#ui/schema/Plan.ts";
+import type { Common, DaysPlan, PickPlan, WholePlan } from "#ui/schema/Plan.ts";
 import { isTyped, type Place, settle, type Walk } from "#ui/schema/walk.ts";
 
-type Picked = Common & (PickPlan | WholePlan);
+type Picked = Common & (DaysPlan | PickPlan | WholePlan);
 
 function nothingPicked({ nullable, optional }: Common) {
 	if (optional) {

@@ -23,11 +23,11 @@ export function numberReader(ast: SchemaAST.AST): Read {
 	return reads(NumberFromInput.pipe(Schema.decodeTo(Schema.make<Schema.Codec<number>>(ast))));
 }
 
-export function pickReader(ast: SchemaAST.AST): Read {
+export function pickReader(ast: SchemaAST.AST, empty = "Pick one"): Read {
 	const read = reader(ast);
 	const own = ast.annotations?.message;
 	return (draft) => {
 		const result = draft === undefined ? undefined : read(draft);
-		return result === undefined || (draft === null && "wrong" in result) ? { wrong: typeof own === "string" ? own : "Pick one" } : result;
+		return result === undefined || (draft === null && "wrong" in result) ? { wrong: typeof own === "string" ? own : empty } : result;
 	};
 }

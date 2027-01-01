@@ -2,7 +2,7 @@ import { Order } from "effect";
 import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { itemsIn } from "#ui/schema/valuesIn.ts";
-import type { Fill } from "#ui/state/Fill.ts";
+import type { Fill, Filled } from "#ui/state/Fill.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import type { FormRules } from "#ui/state/formRules.ts";
@@ -52,8 +52,11 @@ function filledBy(rules: FormRules, state: FormState, props: FormProps, fill: Fi
 	};
 }
 
-export function filled(rules: FormRules, state: FormState, props: FormProps, fills: readonly Fill[]): FormState {
-	return fills.reduce((now, fill) => filledBy(rules, now, props, fill), state);
+export function filled(rules: FormRules, state: FormState, props: FormProps, fills: readonly Filled[]): FormState {
+	return fills.reduce(
+		(now, fill) => (typeof fill === "function" ? filledBy(rules, now, props, fill) : typed(rules, now, props, { ...fill, at: null })),
+		state,
+	);
 }
 
 // A field says what is wrong once the person has left it, not while they still type.

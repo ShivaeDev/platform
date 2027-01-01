@@ -2,6 +2,7 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { Button } from "@shivaedev/kit/Button.ts";
 import type { ButtonLook } from "@shivaedev/kit/buttonLook.ts";
+import type { Days } from "@shivaedev/kit/calendar/Day.ts";
 import type { Icon } from "@shivaedev/kit/Icon.ts";
 import { IconButton } from "@shivaedev/kit/IconButton.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
@@ -20,9 +21,13 @@ function rowOf(h: Drawing["h"]) {
 
 type SaveLook = ButtonLook & ({ readonly icon: Icon; readonly label: "hidden" } | { readonly icon?: Icon; readonly label?: never });
 
+type WordsFor<TFills> = [Extract<TFills[keyof TFills], Days>] extends [never]
+	? string
+	: 'Days are picked in two presses, so the person says when to save: write save("Save")';
+
 export interface Pieces<TFills, M = never> {
 	// Saves whenever the person is done with a field, and says how that went. Such a form has no `save`.
-	readonly autosave: (words?: string) => View.BuilderRef<M, Shows<Itself>>;
+	readonly autosave: (...words: string extends WordsFor<TFills> ? [words?: string] : [WordsFor<TFills>]) => View.BuilderRef<M, Shows<Itself>>;
 	readonly dirty: boolean;
 	readonly h: Html.H<M>;
 	readonly row: ReturnType<typeof rowOf>;

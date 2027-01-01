@@ -39,7 +39,7 @@ The migration renames the table to `lists_with_deleted` and puts a view with the
 
 A cleanup of your own, such as for somebody who leaves a group, has to name `lists_with_deleted` where it looks for the lists. The copy of a person's data and the deletion of an account include deleted rows by themselves.
 
-A name is free again after the delete. If somebody has taken it since, `restore` fails with the same violation as an `insert`, so [give it the same message](https://github.com/ShivaeDev/platform/tree/main/packages/sql#save-several-things-together).
+A name is free again after the delete, and so are the days of a booking that an `exclude` constraint guards. If somebody has taken them since, `restore` fails with the same violation as an `insert`, so [give it the same message](https://github.com/ShivaeDev/platform/tree/main/packages/sql#save-several-things-together).
 
 ## What changes in your SQL
 
