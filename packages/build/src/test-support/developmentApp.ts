@@ -155,7 +155,7 @@ export const developmentApp = storyKit({
 				return { serverListens: yield* fs.exists(join(state.root, "listening.txt")) };
 			}),
 			portIsTaken: Effect.fn("DevelopmentStory.portIsTaken")(function* () {
-				const taken = yield* loopbackServer(createServer());
+				const taken = yield* loopbackServer(createServer((_request, response) => response.end("<p>Another page")));
 				const child = yield* run(true, { "WEB_PORT": new URL(taken).port });
 				return yield* child.exitCode;
 			}),

@@ -22,7 +22,7 @@ const listen = Effect.fn("Build.listen")(function* (server: ViteDevServer) {
 		Effect.catchIf(
 			({ message }) => message.endsWith("is already in use"),
 			Effect.fnUntraced(function* ({ message }) {
-				const holder = (yield* Effect.promise(() => whoRuns(server.config))) ?? "another program";
+				const holder = yield* Effect.promise(() => whoRuns(server.config));
 				return yield* new BuildFailure({
 					message: `${message} by ${holder}. To run this app beside it, set a PORT and a PUBLIC_URL of its own in .env.local.`,
 				});

@@ -4,6 +4,7 @@ import { localSettings } from "@shivaedev/environment/adapters/localSettings.ts"
 import type { DefinedAuth, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import type { AppDescription } from "#AppDescription.ts";
 import { UnknownCommand } from "#UnknownCommand.ts";
+import { unansweredSeed } from "#unansweredSeed.ts";
 import type { WebOptions } from "#WebOptions.ts";
 import { WrongSetting, wrongSetting } from "#WrongSetting.ts";
 import type { WorkerDescription } from "#workerHost.ts";
@@ -45,7 +46,7 @@ const migrate = Effect.fnUntraced(function* (app: AppDescription) {
 
 const migrateAndSeed = Effect.fnUntraced(function* (app: AppDescription, seed: Effect.Effect<unknown, unknown, unknown>) {
 	const { migratedSeed } = yield* Effect.promise(() => import("#migratedSeed.ts"));
-	yield* migratedSeed(app, seed);
+	yield* Effect.mapError(migratedSeed(app, seed), unansweredSeed);
 });
 
 const admin = Effect.fnUntraced(function* (auth: RoleAuthDeclaration<string>, role: string) {
