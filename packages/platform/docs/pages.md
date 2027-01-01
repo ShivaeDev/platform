@@ -93,7 +93,7 @@ A page that moved, or whose address you change, keeps its old one, for the links
 ```ts
 export const AppRoute = Router.navigable(
 	Route.union(
-		routes,
+		{ ...accountRoutes, ...routes },
 		Route.redirect("/b/:id", ({ id }): Page => AppRoute.BookPage({ params: { bookId: Number(id) } })),
 	),
 );

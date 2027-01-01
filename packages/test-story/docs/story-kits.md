@@ -4,7 +4,7 @@ For someone who starts a kit for an engine that is no page of an app, or changes
 
 ## The smallest kit
 
-An engine is anything that a story can start and move:
+An engine is anything that a story can start and move. This one is plain data:
 
 ```ts
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -28,70 +28,31 @@ export function sailsAreTurning() {
 }
 ```
 
-`create` and a trait may be generators that yield Effects. Open services there and keep them on the engine: a verb that builds its own tests a different one.
+`create` and a trait may be generators that yield Effects. What they open closes when the story ends. Open services there and keep them on the engine: a verb that builds its own tests a different one.
 
-## What a failure tells
+For a library, the engine is its own services. `create` opens the real ones, each verb calls one thing from the public API, and a fake stands only where the package talks to the outside. The [backfill kit](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/src/test-support/migrationStory.ts) in `test-sql` is an example.
 
-A failure prints the traits and then every call to a verb, by its name and its plain arguments: `mill.grinds(3)` is the line `grinds 3`. Verbs in an object take its name first, so `alice.opens("my notes")` reads `alice opens "my notes"`. Name a verb so that this line makes sense, and it needs no text of its own.
+A failure prints each verb by its name and plain arguments: `mill.grinds(3)` is the line `grinds 3`. When that says too little, `story.tell("the timer fires")` from the second argument of `verbs` adds a line.
 
-A readout that answers at once adds no line, and neither does the condition of `story.runUntil`. Effects, functions and class instances among the arguments are left out, and long texts and lists are cut.
+## The hooks that need a word
 
-When the call says too little, such as for a step that happens later, `story.tell("the timer fires")` adds a line. Told by a verb while it runs, that line replaces the verb's own.
+`storyKit` infers every type from the one definition. A story opens `around`, runs `create`, and then for each stage applies its traits and runs its `after` hook.
 
-## The hooks of a kit
-
-`storyKit(definition)` from `@shivaedev/test-story/server/storyKit.ts` infers the types of the engine, the stages, the verbs and the services from one definition.
-
-A story runs its hooks in this order: `around` opens, `create` runs, then each stage applies its traits and runs its `after` hook, then the body runs. Everything that these open closes in reverse order when the story ends, however it ends.
-
-| Hook                   | What it is for                                                                                                                                                                                             |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`                 | What failures call the engine, and the start of every test's name: `Bakery Story: …`.                                                                                                                      |
-| `create()`             | Starts a fresh engine for each story.                                                                                                                                                                      |
-| `stages`               | The order in which traits are applied. Put a stage before the ones that need what it makes; the order in the spec does not matter.                                                                         |
-| `after`                | One hook per stage, for what follows from that stage's traits. It runs even when a story names none of them. When it returns an Effect `Context`, later stages and the body get those services.            |
-| `verbs(engine, story)` | The verbs and readouts that the spec receives.                                                                                                                                                             |
-| `inspect`              | What a failure shows of the engine. For a page, return `pageState(root)`: its text, dialogs and notices, and what stands in its fields. Without it, the failure prints a short summary. Leave secrets out. |
-| `layer`                | The services that hooks, traits and bodies use. A test file opens it once and its stories share it. A hook or trait that needs a service it does not provide does not compile.                             |
-| `around(effect)`       | Wraps the whole story, for example in a database of its own.                                                                                                                                               |
-| `clock`                | Where the story's clock starts: 0 ms unless you pass a UTC `DateTime`. A story's own `clock` option wins.                                                                                                  |
-| `run`                  | For an engine that moves in steps; see [below](#an-engine-that-moves-in-steps).                                                                                                                            |
-| `runIf`                | A requirement `{ configured, requirement }` for all stories of the kit. When it is not met, the stories are skipped before anything starts, and one line says what to set.                                 |
-
-`create`, `after`, `inspect` and the functions in `run` can each be a plain function, a generator, or a function that returns an Effect.
-
-Every story also has Effect's crypto services with a fixed random seed, so a command that makes an invite code makes the same one each time. UUIDv7 and ULID read the clock as well; pin it to state a complete value.
+| Hook      | What it is for                                                                                                                                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stages`  | The order in which traits are applied. Put a stage before the ones that need what it makes.                                                                                                                                             |
+| `after`   | One hook per stage, for what follows from its traits, such as the start of an app once they have chosen its database. It also runs without a trait. The services of a returned `Context` are then there for later stages and the story. |
+| `inspect` | What a failure shows of the engine, in logs that many people read. Leave secrets out.                                                                                                                                                   |
+| `layer`   | Services that a test file opens once for all its stories. They run in real time and do not follow the story's clock.                                                                                                                    |
+| `clock`   | Where the story's clock starts. Without it that is 1970.                                                                                                                                                                                |
 
 ## An app on its own database
 
-Keep one application kit in the app's `test-support/`, and give a screen or a feature its own kit on top of the same host. The starter's [application kit](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/application.ts) starts the real host with a fake outside service, and its people talk to it over HTTP:
-
-```ts
-export const app = storyKit({
-	...postgres,
-	*create() {
-		const sourceApi = yield* fakeHttpService({
-			routes: { post: { path: "/posts/:id", reply: () => ({ body: { title: "A note from outside" } }) } },
-		});
-		yield* routeOutbound({ "jsonplaceholder.typicode.com": sourceApi.url });
-		const host = yield* startHost();
-		const visitor = yield* notesRequests(yield* host.visitor());
-		return { host, people: new Map([["visitor", visitor]]), sourceApi };
-	},
-	name: "app",
-	stages: ["accounts", "source"],
-	verbs: ({ people, sourceApi }, story) => appVerbs(people, sourceApi, story),
-});
-```
-
-`postgres` is [`appTestDatabase(app)`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits). It gives each story a copy of the migrated database, so the host and the worker commit for real. It drops the copy after both have closed. `startHost`, `notesRequests` and `appVerbs` are the app's own.
-
-- **The clock starts now**, which `postgres` sets because Better Auth reads the wall clock and would call a session from 1970 expired.
-- **A repository on one connection** can use `withTestTransaction` instead, which rolls back and is faster. A story whose traits choose an empty or a migrated database uses [`storyDatabase`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits): return its `acquire` from the `after` hook of a database stage, before the stage that starts the app. [test-sql](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md) explains all three.
+Keep one application kit for the app, as the starter's [`app`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/modules/notes/test-support/application.ts) is, and give a screen or a feature its own kit on top of the same host. Its `...postgres` is [`appTestDatabase(app)`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits), which gives each story a copy of the migrated database and a clock in 2026. [test-sql](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/README.md) also has the faster way for a repository on one connection, and the one for a story that begins on an empty database.
 
 ## One host for the whole file
 
-Starting a host and a database takes longer than most stories. When the stories only follow people who use the app, start both in the kit's `layer`, which a spec file opens once, and give each story people that no other story has:
+Starting a host and a database takes longer than most stories. When the stories only follow people who use the app, start both in the kit's `layer` and give each story people that no other story has:
 
 ```ts
 class SharedHost extends Context.Service<SharedHost, NotesServer>()("app/test-support/SharedHost") {}
@@ -109,17 +70,11 @@ export const notes = storyKit({
 });
 ```
 
-`newPeople` is the app's own. It counts the stories, so that `alice` has the address `alice.1@app.test` in the first story and `alice.2@app.test` in the second, and it clears what everybody sees, such as a shared list. The [phone kit](https://github.com/ShivaeDev/platform/blob/main/packages/native/src/test-support/shell/story.ts) of `native` works this way.
-
-Keep a host per story when the story starts, stops or configures it, or when it is about everybody's rows, such as a list of all users. The clock is another reason: the shared host was started outside the story and does not follow the story's clock.
-
-## A library package
-
-A library has an engine too: its own services. `create` or a trait opens the real ones, each verb calls one thing from the public API, and a fake stands only where the package talks to the outside. The [backfill kit](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/src/test-support/migrationStory.ts) in `test-sql` is an example.
+`newPeople` is the app's own. It counts the stories, so that `alice` has the address `alice.1@app.test` in the first story and `alice.2@app.test` in the second, and it clears what everybody sees, such as a shared list. The [phone kit](https://github.com/ShivaeDev/platform/blob/main/packages/native/src/test-support/shell/story.ts) of `native` works this way. A story that moves the clock needs a host of its own.
 
 ## An engine that moves in steps
 
-A simulation does nothing until somebody moves it. Its `run` hook says how, and a verb calls `story.runUntil(condition, { maxSteps })`:
+A simulation does nothing until somebody moves it. Its `run` hook says how, and a verb calls `story.runUntil`:
 
 ```ts
 run: {
@@ -139,23 +94,15 @@ verbs: (state, story) => ({
 }),
 ```
 
-- `step(engine, tell)` moves the engine once and tells what happened.
-- `failed(engine)` returns a sentence when the engine is broken for good. The story then fails with that sentence, even when the condition holds as well.
-- `maxSteps` ends a run that never gets there, and `diagnose(engine)` says why it has not.
-
-The condition is checked before each step, so a run that is already done takes none. A typed failure of `step` stays a typed failure that the story can expect.
-
-## More traits in a story
-
-Every body also receives `story`. `yield* story.apply(traits)` gives the running engine more traits.
+`failed` returns a sentence when the engine is broken for good, and the story fails with it even when the condition holds as well. `diagnose` says why a run that used up `maxSteps` has not got there.
 
 ## Answers in your own words
 
-`answered(effect)` from `@shivaedev/test-story/server/answers.ts` names a failure by its tag or its message. A kit whose domain has better words gives `captureOutcome(effect, renderers)` from `@shivaedev/test-story/server/captureOutcome.ts` its own `onSuccess`, `onFailure`, `onDefect` and `onInterrupt`. `answerOf` and `renderOutcome` do the same for an `Exit` that the kit already holds. A failed `expect` inside the effect never becomes an answer; it fails the story.
+`answered(effect)` names a failure by its tag or its message. A kit whose domain has better words gives `captureOutcome(effect, renderers)` from `@shivaedev/test-story/server/captureOutcome.ts` its own. Both let a failed `expect` inside the effect fail the story, which an `Effect.exit` of your own would hide.
 
 ## Git in a temporary folder
 
-Git reads the developer's own configuration, and inside a hook it even works on the outer repository. Run each git command of a kit through `isolatedGit` from `@shivaedev/test-story/server/isolatedGit.ts`, so that it behaves the same everywhere:
+**Inside a git hook, a plain `git` in a story works on the repository that the hook belongs to,** whatever its folder, and elsewhere it reads the developer's own configuration. Run each git command of a kit through `isolatedGit` from `@shivaedev/test-story/server/isolatedGit.ts`:
 
 ```ts
 const run = yield* isolatedGit(repository, ["-c", "user.name=Story", "-c", "user.email=story@example.com", "commit", "--quiet", "--message", "Add the README"]);
@@ -164,13 +111,4 @@ if (run.exitCode !== 0) {
 }
 ```
 
-It succeeds whatever the exit code is, so check it. The kit's `layer` must include `NodeServices.layer` from `@effect/platform-node`. A third argument hands variables to git on purpose, such as `{ GIT_CONFIG_GLOBAL: guardConfig }`.
-
-A program under test that runs git itself needs the same protection: `isolatedGitCommand(["pnpm", "install"])` gives you a command line to spawn, and `isolatedGitEnvironment()` the variables for a spawn's `env`.
-
-## What a failure can and cannot show
-
-- `inspect` runs before the story's resources close, so it may read them. Only when the cleanup itself fails does it run afterwards.
-- State longer than 2,000 characters goes to a file in `node_modules/.cache/test-story/`, and the failure names it.
-- A failure of the kit's `layer` comes before any story, so it prints no story.
-- A story also fails when Effect logs `Unhandled error in atom finalizer` while it runs or closes. A kit that replaces `console.log` hides that line; let it call through.
+It succeeds whatever the exit code is, so check it. A program under test that runs git itself needs the same: `isolatedGitCommand(["pnpm", "install"])` gives you the command line, and `isolatedGitEnvironment()` the variables.

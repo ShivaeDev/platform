@@ -4,7 +4,7 @@ The admin [Jobs page](https://github.com/ShivaeDev/platform/tree/main/packages/a
 
 ## Read and retry
 
-`PgBossInspection` reads the queues; provide its `layer` to the service that uses it. In an app whose [description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), the host brings the connection. A script of its own provides `pgBossLayer` from `@shivaedev/jobs/server/service.ts` too.
+`PgBossInspection` counts and lists the jobs of a queue. Provide its `layer` to the service that uses it. In an app whose [description has `jobs`](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs), the host brings the connection. A script of its own provides `pgBossLayer` from `@shivaedev/jobs/server/service.ts` too.
 
 ```ts
 import { Effect } from "effect";
@@ -22,35 +22,16 @@ export const retryFailedWelcomes = Effect.gen(function* () {
 });
 ```
 
-| To know                              | Call                                                                                   |
-| ------------------------------------ | -------------------------------------------------------------------------------------- |
-| how many wait, run and failed, now   | `inspection.counts(queue)`                                                             |
-| the same for many queues             | `inspection.health([queue, …])`                                                        |
-| what runs, and how long it has left  | `inspection.activeJobs(queue, { limit })`                                              |
-| what failed, and why                 | `inspection.failedJobs(queue, { limit })`                                              |
-| what landed in the dead-letter queue | `inspection.deadLetteredJobs(queue, { limit })`, with the first job's id as `sourceId` |
-| one job                              | `inspection.getJob(queue, id)`                                                         |
+This is one page, newest first. Pass `Option.getOrUndefined(failed.next)` as `cursor` for the following one.
 
-`health` counts a failed job once: `deadLetteredCount` has only the jobs that pg-boss has removed since, of which nothing but the copy in the dead-letter queue is left.
+Payloads come wrapped in `Redacted`. `decodeJobs` unwraps them and masks what is secret, and a payload that no longer fits the queue's Schema is `None`. `inspection.storedJobs` gives them unmasked, so keep its result on the server.
 
-A list gives one page, newest first (`activeJobs`: longest running first); pass `Option.getOrUndefined(page.next)` as `cursor` for the following one. Payloads come wrapped in `Redacted`. `decodeJobs(queue)`, or `decodeJob(queue)` for one, unwraps them and masks what is secret. `data` is then an `Option`: `None` means that the stored payload no longer fits the queue's Schema. `storedJobs` gives them unmasked, so keep its result on the server.
-
-`retry` takes the id of the failed job, not of its copy in the dead-letter queue. When the job then succeeds, the copy goes away by itself.
+`retry` takes the id of the failed job. A job from `deadLetteredJobs` is a copy with an id of its own, and the one to retry is its `sourceId`.
 
 ## Run a schedule by hand
 
-```ts
-yield* RemoveDrafts.runNow;
-```
-
-It runs once now, and the timetable stays as it is. To remove a queue or a schedule, list its name under [`retiredJobs`](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/README.md#rename-remove-or-change-a-queue).
+`yield* RemoveDrafts.runNow` runs it once now, and the timetable stays as it is.
 
 ## Follow a job in traces
 
-Every attempt is a trace of its own, named after the queue, with `job.id`, `job.queue` and `job.attempt`. It links to the span that enqueued the job, so you get from a request to its job and back. To give that span a name of its own, wrap the enqueue:
-
-```ts
-yield* SendWelcome.enqueue({ userId }).pipe(Effect.withSpan("Welcome.enqueue", { kind: "producer" }));
-```
-
-The log lines `Job attempt failed` and `Job attempt hit its 60s deadline` carry the same three values and `job.outcome`. A handler's failure is logged but not sent to an `ErrorReporter`; report it in the handler if you want that.
+Every attempt is a trace of its own, named after the queue, with `job.id`, `job.queue` and `job.attempt`. It links to the span that enqueued the job, so you get from a request to its job and back. The log lines of a failed attempt carry the same three values.

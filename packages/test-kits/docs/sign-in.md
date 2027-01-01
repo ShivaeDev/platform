@@ -4,9 +4,7 @@ For someone whose story starts with a person who is already signed in, or is abo
 
 ## Start signed in
 
-A story that starts the whole app writes [`host.signedIn("alice")`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app) and needs nothing else from here.
-
-On another host, `mintUser` takes the application's own auth declaration and returns `alice@app.test`, signed in with the declaration's default role:
+A story that starts the whole app writes [`host.signedIn("alice")`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app), with the same options as here. In a kit that does not start the whole app, `mintUser` takes the application's own auth declaration and returns `alice@app.test`, signed in with the declaration's default role:
 
 ```ts
 import { AUTH_TEST_SECRET, mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
@@ -18,30 +16,13 @@ const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", {
 ```
 
 - **The host** runs with `BETTER_AUTH_SECRET` set to `AUTH_TEST_SECRET`; otherwise it refuses the session.
-- **`providerAccounts`** links accounts as if the person had signed in there. The tokens are stored as Better Auth stores them, encrypted when the declaration says so.
-- **`password`** gives her a password, for a story that asks for it. Without one, she can only use the session she has.
-- **`emailVerified: false`** leaves her address unconfirmed.
-- **What you get** is the user, the session, its token, and `headers` and `cookies` for a client.
+- **`origin`** is the address that the person sees, because the cookie belongs to that host.
+- **`providerAccounts`** links accounts as if the person had signed in there.
+- **`password`** is for a story that asks for it. Without one, she can only use the session she has.
 
-For an HTTP visitor, put the cookies into its jar. Mint with the visitor's public URL, because the cookie belongs to that host:
+The answer has the user, the session, and its `headers` and `cookies` for a client, such as `visitor.seedCookies(cookies)`.
 
-```ts
-const ada = yield* httpVisitor(upstream, { baseUrl: publicUrl });
-const { cookies } = yield* mintUser(AppAuth, { origin: publicUrl }, "ada");
-yield* ada.seedCookies(cookies);
-```
-
-`sessionCookie(cookies)` from `@shivaedev/test-kits/identity/sessionCookie.ts` finds the session cookie in any list of cookies, whether or not the host sets secure ones, so that no kit spells its name.
-
-## Other people and sessions
-
-These take a Better Auth instance: the application's own, or `storyAuth(declaration, host)`.
-
-| You want                                     | Use                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------ |
-| A user with fields of your own               | `signedInUser(auth, fields)`                                                         |
-| The same user again, after a session ran out | `signInAgain(auth, userId)`, on the story's clock                                    |
-| A user with a password                       | `passwordUser`. Give it a `passwordHash` when hashing is not what the story is about |
+A user with fields of your own comes from `signedInUser(auth, fields)`, and the same user again after a session ran out from `signInAgain(auth, userId)`. Both take a Better Auth instance: the application's own, or `storyAuth(declaration, host)`. All three are in the same module.
 
 ## Sign in through another provider
 
@@ -55,10 +36,6 @@ const provider = yield* fakeOauthProvider({
 });
 ```
 
-Give Better Auth `provider.credentials`. With OIDC, use its `genericOAuth` plugin with `discoveryUrl: provider.discoveryUrl`, the scopes `openid`, `profile` and `email`, and `requireIdTokenVerification: true`. For GitHub and Google, keep the real client and [route](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#send-outside-requests-to-the-fake) the provider's hosts to `provider.server.url`: `github.com` and `api.github.com`, or `accounts.google.com` and `oauth2.googleapis.com`.
+Give Better Auth `provider.credentials`. For GitHub and Google, keep the real client and [route](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#send-outside-requests-to-the-fake) the provider's hosts to `provider.server.url`: `github.com` and `api.github.com`, or `accounts.google.com` and `oauth2.googleapis.com`. For another OIDC provider, use the `genericOAuth` plugin with `discoveryUrl: provider.discoveryUrl`, the scopes `openid`, `profile` and `email`, and `requireIdTokenVerification: true`.
 
-- The person agrees, unless you yield `provider.refuseConsent()` before the visit.
-- A code works once, for a minute of the story's clock. Move the clock between the redirect and the callback to let it expire.
-- `profile` may be a function of the authorization request, for a story with several people.
-- `routes` adds endpoints of the provider, such as its organizations, and `provider.server` has the controls of [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service).
-- Refreshed tokens and signing out at the provider are not part of it.
+The person agrees, unless you yield `provider.refuseConsent()` before the visit. A code works for a minute of the story's clock, so move the clock between the redirect and the callback to let it expire. `profile` may be a function, for a story with several people, and `routes` adds endpoints of the provider, such as its organizations.

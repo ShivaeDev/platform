@@ -21,16 +21,7 @@ const client = GitHub.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.pro
 await Effect.runPromise(createIssue.pipe(Effect.provide(client)));
 ```
 
-Install `@shivaedev/github` beside `effect`.
-
-`GitHubToken.layer()` reads `GH_TOKEN`, then `GITHUB_TOKEN`. When neither is set, it calls GitHub without a token, so a private repository answers "not found". A variable with another name is a `Config`:
-
-```ts
-import { Config } from "effect";
-import { GitHubToken } from "@shivaedev/github/GitHubToken.ts";
-
-const token = GitHubToken.layer(Config.option(Config.Redacted("BOT_GITHUB_TOKEN")));
-```
+`GitHubToken.layer()` reads `GH_TOKEN`, then `GITHUB_TOKEN`. **When neither is set, it calls GitHub without a token,** so a private repository answers "not found". For another variable, pass `Config.option(Config.Redacted("BOT_GITHUB_TOKEN"))`.
 
 Provide the client once around the application. It remembers answers and when GitHub said to wait, and a second client would not know it.
 
@@ -48,7 +39,7 @@ import { githubApp } from "@shivaedev/github/githubApp.ts";
 const appClient = GitHub.layer.pipe(Layer.provideMerge(githubApp()), Layer.provide(FetchHttpClient.layer), Layer.provide(NodeCrypto.layerSignature));
 ```
 
-`webHost` provides `NodeCrypto.layerSignature` itself. A missing variable or an unusable key fails at the start and names the variable. Tokens are fetched and renewed for you.
+`webHost` provides `NodeCrypto.layerSignature` itself. Tokens are fetched and renewed for you.
 
 An App that many accounts install leaves `GITHUB_APP_INSTALLATION_ID` unset and asks for a client per installation:
 
@@ -62,30 +53,19 @@ const latestCommit = Effect.fn("latestCommit")(function* (installationId: number
 });
 ```
 
-`scope` asks for less than the App may do, and can be left out. Call `installation` for each operation instead of keeping the client: an unused one is dropped after 30 minutes. Without an installation ID, `GitHub` itself can only call what belongs to the App, such as `/app/installations`.
-
-When GitHub refuses the App, the operation fails with `GitHubAppError`, and its `detail` is GitHub's own reason, such as "This installation has been suspended".
+`scope` asks for less than the App may do, and can be left out. Call `installation` in each operation; the client behind it is kept for you. Without an installation ID, `GitHub` itself can only call what belongs to the App, such as `/app/installations`.
 
 ## Read
 
-`read(path)` reaches any address of [GitHub's REST API](https://docs.github.com/en/rest). For what most applications read there are methods that need no schema: `getIssue`, `getPullRequest`, `getCommit`, `compareCommits`, `getTree` and `getCollaboratorPermission`.
+`read(path)` reaches any address of [GitHub's REST API](https://docs.github.com/en/rest), and you decode the answer as above. What most applications read has a method that needs no schema, such as `getIssue`, `getPullRequest`, `getCommit` and `listIssues`.
 
-```ts
-import { Effect } from "effect";
-import { GitHub } from "@shivaedev/github/github/service.ts";
-
-const isMerged = Effect.gen(function* () {
-	const github = yield* GitHub;
-	const pull = yield* github.getPullRequest("acme", "widgets", 12);
-	return pull.merged;
-});
-```
-
-Ask `merged`, not `mergeCommitSha`: an open pull request has one too, for GitHub's test merge. `compareCommits` can return fewer commits than there are, so compare them with `totalCommits`.
+- **Ask a pull request for `merged`, not for `mergeCommitSha`.** An open one has that too, for GitHub's test merge.
+- **`compareCommits` can return fewer commits than there are,** so compare them with `totalCommits`.
+- An answer over 32 MiB fails. For a file that a stranger may have written, give `read` a lower limit in bytes as its second argument.
 
 ### Lists
 
-`listBounded` reads up to a number of pages and says in `truncated` whether GitHub has more:
+`listBounded` reads up to a number of pages, here 2, and says in `truncated` whether GitHub has more:
 
 ```ts
 import { Effect, Schema } from "effect";
@@ -101,28 +81,9 @@ const artifacts = Effect.gen(function* () {
 
 `arrayKey` names the list when GitHub wraps it in an object. One item that does not match the schema fails the whole call.
 
-`listIssues`, `listCommits` and `listPullRequestFiles` need no schema. They give the pages as a `Stream`, which fetches the next one only when you want it.
-
 ### GraphQL
 
-```ts
-import { Effect, Schema } from "effect";
-import { GitHub } from "@shivaedev/github/github/service.ts";
-
-const Viewer = Schema.Struct({ viewer: Schema.Struct({ login: Schema.String }) });
-
-const viewer = Effect.gen(function* () {
-	const github = yield* GitHub;
-	const response = yield* github.graphql("query { viewer { login } }", {});
-	return yield* response.decode(Viewer);
-});
-```
-
-You get `{ data, errors }`. GitHub can answer a part and refuse the rest, so make what may be refused nullable in the schema, and look at `errors`.
-
-### Large answers
-
-An answer over 32 MiB fails with `ResponseBodyTooLarge`. `read` takes a lower limit in bytes as its second argument, for a file that a stranger may have written.
+`github.graphql(query, variables)` is decoded like a write, and gives `{ data, errors }`. **GitHub can answer a part and refuse the rest,** so make what may be refused nullable in the schema, and look at `errors`.
 
 ## Keep one comment on a pull request
 
@@ -148,62 +109,33 @@ const report = Effect.fn("report")(function* (failed: readonly { readonly name: 
 });
 ```
 
-A test's name or error can come from a stranger's pull request. `tableCell` and `codeSpan` show it as plain code, so it can mention nobody and break no table.
-
-An App that may not comment fails with `GitHubPermissionDenied`, and a locked conversation with `GitHubConversationLocked`.
+**A test's name or error can come from a stranger's pull request.** `tableCell`, and `codeSpan` outside a table, show it as plain code, so it can mention nobody and break no table.
 
 ## Download a workflow's artifact
 
-```ts
-import { Effect } from "effect";
-import { GitHub } from "@shivaedev/github/github/service.ts";
+`github.downloadArtifactArchive({ owner, repo, artifactId, byteLimit })` gives `{ path, bytes }` for each file, in memory. `byteLimit` is for the download; the unpacked files may hold 100 MiB together unless you set `totalSizeLimit`. An artifact that is gone fails with `GitHubArtifactError` and the `status` 404 or 410.
 
-const files = Effect.gen(function* () {
-	const github = yield* GitHub;
-	return yield* github.downloadArtifactArchive({ owner: "acme", repo: "widgets", artifactId: 7, byteLimit: 10 * 1024 * 1024 });
-});
-```
-
-You get `{ path, bytes }` for each file, in memory. `byteLimit` is for the download; the unpacked files may hold 100 MiB together unless you set `totalSizeLimit`. An artifact that is gone fails with `GitHubArtifactError` and the `status` 404 or 410.
-
-An artifact can come from a stranger's pull request. An archive with a path that leaves its folder, a link or a decompression bomb gives no files at all, but what is inside a file is still theirs.
+An archive that tries to leave its folder or to fill your memory gives no files at all. What is inside a file can still come from a stranger's pull request, so decode it with a Schema.
 
 ## Receive a webhook
 
-Use [`@shivaedev/webhooks`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme), which also keeps deliveries and runs them as jobs. In a server without it, `verifyWebhook` checks the signature:
-
-```ts
-import { Effect, type Redacted, Schema } from "effect";
-import { verifyWebhook } from "@shivaedev/github/verifyWebhook.ts";
-
-const WorkflowRun = Schema.fromJsonString(Schema.Struct({ action: Schema.String, workflow_run: Schema.Struct({ id: Schema.Number }) }));
-
-const received = Effect.fn("received")(function* (rawBody: Uint8Array, signature: string | undefined, secret: Redacted.Redacted<string>) {
-	yield* verifyWebhook(rawBody, signature, secret);
-	return yield* Schema.decodeUnknownEffect(WorkflowRun)(new TextDecoder().decode(rawBody));
-});
-```
-
-`signature` is the header `X-Hub-Signature-256`. Pass the bytes as they came: JSON that was parsed and written again has another signature. Outside `webHost`, provide `NodeCrypto.layerMac` from `@effect/platform-node`.
+Use [`@shivaedev/webhooks`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme), which also keeps deliveries and runs them as jobs. In a server without it, `verifyWebhook` from `@shivaedev/github/verifyWebhook.ts` checks the signature. Give it the bytes as they came, because JSON that was parsed and written again has another signature.
 
 ## When GitHub says to wait
 
-A call over the rate limit fails with `GitHubRateLimited`, and `retryAt` says when to come back. Until then, calls under the same limit fail at once without reaching GitHub. The client does not wait for you, so a job sleeps until then or tries again later:
+A call over the rate limit fails with `GitHubRateLimited`. The client does not wait for you. In a job, let pg-boss wait with [`RetryAt`](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#when-a-job-fails), which uses up no try:
 
 ```ts
-import { DateTime, Effect } from "effect";
+import { Effect } from "effect";
+import { RetryAt } from "@shivaedev/jobs/server/definition.ts";
 
 const patient = createIssue.pipe(
-	Effect.catchTag("GitHubRateLimited", ({ retryAt }) =>
-		Effect.gen(function* () {
-			const now = yield* DateTime.now;
-			yield* Effect.sleep(DateTime.distance(now, retryAt));
-			return yield* createIssue;
-		}),
-	),
+	Effect.catchTag("GitHubRateLimited", ({ retryAt }) => Effect.fail(new RetryAt({ at: retryAt, reason: "GitHub's rate limit" }))),
 );
 ```
 
-To see how many calls are left, `read("/rate_limit")`, which GitHub does not count.
+Everything else that GitHub refuses fails with a class from `@shivaedev/http/errors.ts`, such as `RemoteNotFound`.
 
-Everything else that GitHub refuses fails with a class from [`@shivaedev/http/errors.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme), such as `RemoteNotFound`. GitHub answers "not found" also for a private repository that the token may not see.
+## Test it
+
+`fakeGitHubApp` from test-kits [stands in for GitHub](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md), and your real client talks to it.

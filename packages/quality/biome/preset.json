@@ -458,7 +458,7 @@
 						"maximumStatements": 2
 					}
 				},
-				"useElseIf": "error",
+				"useElseIf": { "fix": "none", "level": "error" },
 				"useExhaustiveSwitchCases": {
 					"fix": "none",
 					"level": "error",
@@ -583,7 +583,7 @@
 				"useAtIndex": { "fix": "none", "level": "error" },
 				"useBlockStatements": "error",
 				"useCollapsedElseIf": "error",
-				"useCollapsedIf": "error",
+				"useCollapsedIf": { "fix": "none", "level": "error" },
 				"useComponentExportOnlyModules": "error",
 				"useConsistentArrayType": {
 					"fix": "none",

@@ -5,10 +5,6 @@ One press, no address and no password: a visitor becomes a guest, looks around i
 1. **Say who a guest is.** Name the guests in `defineAuth`, with a role of their own:
 
    ```ts
-   import { role } from "@shivaedev/access/role.ts";
-   import { roleSet } from "@shivaedev/access/roleSet.ts";
-   import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
-
    export const Member = role("member", [PublishNotes]);
    export const Guest = role("guest", []);
 
@@ -22,54 +18,37 @@ One press, no address and no password: a visitor becomes a guest, looks around i
 
    Guests need one more column, so [write the migration](https://github.com/ShivaeDev/platform/tree/main/packages/identity#change-your-auth-options-later).
 
-2. **Close what costs money or leaves the app.** Protect mails, calls to other companies, invitations and AI with a [permission](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) that members have and guests lack. The server then answers `Forbidden`, and `useCan` hides the button.
+2. **Close what costs money or leaves the app.** Protect mails, calls to other companies, invitations and AI with a [permission](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something) that members have and guests lack. Otherwise a stranger can use them without an account.
 
-3. **Fill the app.** `prepareGuest` runs as the new guest before they are let in, so it makes their first data with the operations and services you have:
+3. **Fill the app.** `prepareGuest` runs as the new guest before they are let in, so it makes their first data with the operations and services you have. If it fails, they are not let in and can press again.
 
    ```ts
    const { routes, sessions } = yield* betterAuthMount(AppAuth, { prepareGuest: exampleNotes });
    ```
 
-   In an app that [keeps time zones](account-day.md), `AccountPreferencesStore` already answers with the visitor's time zone here, so make the example's times in it.
+   In an app that [keeps time zones](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md), `AccountPreferencesStore` already answers with the visitor's time zone here, so make the example's times in it.
 
-   The guest waits for it. If it fails, they are not let in and can press again.
-
-4. **Put the button on your page.** `startGuest` works in the app that [`sessionApp`](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) made, with the `auth` it has:
+4. **Put the button on your page.** `startGuest()` ends once the server knows the visitor as the guest, so you can save at once what they made before:
 
    ```ts
+   import { Effect } from "effect";
+   import { checksSession } from "@shivaedev/client/adapters/checksSession.ts";
    import { send } from "@shivaedev/client/ui/send.ts";
    import { startGuest } from "@shivaedev/client/ui/startGuest.ts";
-   import { Button } from "@shivaedev/kit/Button.ts";
 
-   Button(h, "Try it", { runs: send(startGuest) });
-   ```
-
-   It ends once the server knows the visitor as the guest, so you can save at once what they made before they had an account:
-
-   ```ts
    const saveWish = ({ text }: { readonly text: string }) => Effect.andThen(startGuest(), api.wishes.save.run({ text }));
 
-   const WishPage = page("/", {
-   	prerendered: true,
-   	state: { text: "" },
-   	title: "Make a wish",
-   	view: (h, { set, text, title }) =>
-   		h.main(
-   			h.h1(title),
-   			Input(h, "Your wish").value(text).on("input", ({ value }) => set({ text: value })),
-   			checksSession(Button(h, "Try it", { onDone: set({ text: "" }), runs: send(saveWish, { text }) })),
-   		),
-   	who: "anybody",
-   });
+   // in the view of a page with `prerendered: true` and `who: "anybody"`
+   checksSession(Button(h, "Try it", { runs: send(saveWish, { text }) })),
    ```
 
-   [`checksSession`](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) tells the compiler that you thought of visitors, because `wishes.save` needs somebody signed in. Such a page has to be [`prerendered: true`](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript): only that one stays open, with the text and with what a refusal says. Every other page is made anew when the visitor becomes a guest. A React screen runs `auth.actions.startGuest`, like `auth.actions.signIn`.
+   `checksSession` tells the compiler that you thought of visitors, because `wishes.save` needs somebody signed in. A button that only starts the guest does without it: `send(startGuest)`. Take a [finished page](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript) when you save something: every other page is made anew when the visitor becomes a guest, and a refusal would go unseen. A React screen runs `auth.actions.startGuest`.
 
-   A guest who presses again stays the guest they are, and a member stays signed in as themselves. One address starts five guests an hour.
+   Who is a guest or a member already stays who they are. One address starts five guests an hour.
 
-With `auth` and `jobs` in the description, the framework erases every hour the guests who came a day ago, and with them [all they own](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md). An app without jobs runs `eraseOldGuests(AppAuth)` from `@shivaedev/identity/server/better-auth/eraseOldGuests.ts` itself.
+With `auth` and `jobs` in the description, the framework erases the guests who came a day ago, and with them [all they own](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md). **An app without jobs keeps them for good** unless it runs `eraseOldGuests(AppAuth)` from `@shivaedev/identity/server/better-auth/eraseOldGuests.ts` itself, provided with `mountedAccountDeletion(AppAuth)` from the same folder.
 
-A guest cannot [connect a program](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app) such as Claude: the page says that this needs an account of their own, and the server refuses it. Guests get no mail, and the admin area leaves them out: its people, its sessions, its new people and what is used. A number that you [count yourself](https://github.com/ShivaeDev/platform/tree/main/packages/admin#count-what-people-use) includes them, so `countUsage("Demos started", 1)` in `prepareGuest` tells you how many came.
+The admin area leaves guests out of its people and numbers. To know how many came, call [`countUsage("Demos started", 1)`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#count-what-people-use) in `prepareGuest`.
 
 ## Give the guest somebody to meet
 
@@ -83,4 +62,4 @@ const nora = yield* (yield* UserProvisioning).createGuest("Nora");
 yield* writeNote("Milk and bread").pipe(asUser({ ...nora, permissions: [], role: Guest.name }));
 ```
 
-Provide `UserProvisioning` with `mountedUserProvisioning(AppAuth)`. Nobody can sign in as these people, and they leave after a day like every guest.
+Provide `UserProvisioning` with `mountedUserProvisioning(AppAuth)` from `@shivaedev/identity/server/better-auth/mountedUserProvisioning.ts`. Nobody can sign in as these people, and they leave after a day like every guest.

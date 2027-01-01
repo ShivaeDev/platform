@@ -17,6 +17,10 @@ function pressedOn(target: EventTarget | null) {
 	return target instanceof Element ? (target.closest("button, a, input, select, textarea, label, [role^=menuitem]") ?? target) : null;
 }
 
+export function lastPressed() {
+	return before?.on ?? null;
+}
+
 function starts({ clientX: x, clientY: y, target, timeStamp: at }: PointerEvent) {
 	const on = pressedOn(target);
 	const isSame = before !== undefined && at - before.at < SOON && Math.hypot(x - before.x, y - before.y) < NEAR;
