@@ -58,6 +58,7 @@ updates.it(
 			["my-app's script", () => file("package.json"), expect.stringContaining('"ship": "node ship.ts"')],
 			["the starter's new script", () => file("package.json"), expect.stringContaining('"ship:check": "node check.ts"')],
 			["both pins", () => file("pnpm-workspace.yaml"), expect.stringMatching(/ {2}"?fontsource-inter"?: 5\.0\.0\n {2}"?railway"?: 9\.5\.0\n/u)],
+			["the disk's name", () => answer(), expect.stringContaining("Kept the name postgres-data of the database's disk")],
 			["the database's disk", () => file(".railway/project.ts"), expect.stringContaining('volume("postgres-data")')],
 			["the switch in use", () => exists("src/client/ui/switch.tsx"), true],
 			["the slider only the starter used", () => exists("src/client/ui/slider.tsx"), false],
