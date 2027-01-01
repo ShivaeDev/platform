@@ -10,8 +10,13 @@ function isLong(mine: unknown) {
 	return typeof mine === "string" && mine.length > A_LINE;
 }
 
+// The form draws no name for a control that the page draws by itself, so "heroImage" is then "Hero image".
 function nameOf({ names }: Drawn, field: string): string {
-	return [...names].find(([path]) => isInside(path, field))?.[1] ?? "something";
+	const words = field
+		.slice(field.lastIndexOf(".") + 1)
+		.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, " ")
+		.toLowerCase();
+	return [...names].find(([path]) => isInside(path, field))?.[1] ?? `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
 }
 
 export function overtakenWords({ drawn, form }: Pick<Drawing, "drawn" | "form">): string {
