@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.36.0 - 2027-01-01
+
+### Added
+
+- A PNG at `public/share.png` is the picture that a chat shows for a link to your first page.
+
+### Fixed
+
+- `shivaedev-build generate` removes a list that the app stopped using, such as `src/generated/client/modules.ts` after an app left React. It stayed in existing checkouts before, and the type check failed on its imports.
+- Find the schema of a brand that a package's service returns, although the module does not import that schema.
+
 ## 0.35.0 - 2027-01-01
 
 ### Added

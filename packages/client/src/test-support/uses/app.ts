@@ -15,7 +15,7 @@ import { EntryPage } from "#test/uses/EntryPage.ts";
 import { EveningPage } from "#test/uses/EveningPage.ts";
 import { FaultPage } from "#test/uses/FaultPage.ts";
 import { FeedPage } from "#test/uses/FeedPage.ts";
-import { FrontPage } from "#test/uses/FrontPage.ts";
+import { FrontPage, SpacesPage } from "#test/uses/FrontPage.ts";
 import { HelloPage } from "#test/uses/HelloPage.ts";
 import { MatchArrivals } from "#test/uses/MatchArrivals.ts";
 import { MessagesPage } from "#test/uses/MessagesPage.ts";
@@ -73,6 +73,7 @@ export const UsesRoute = Router.navigable(
 		SignInPage: Route.make("/sign-in"),
 		SimulationPage: Route.make("/simulation"),
 		SoundPage: Route.make("/sound"),
+		SpacesPage: Route.make("/spaces"),
 		SwipePage: Route.make("/swipe"),
 		TestersPage: Route.make("/testers"),
 		TownPage: Route.make("/town"),
@@ -124,6 +125,7 @@ export function usesApp(auth: VisitorAuth) {
 			SignInPage: plain("/sign-in", "Sign in", "signedOut"),
 			SimulationPage,
 			SoundPage,
+			SpacesPage,
 			SwipePage,
 			TestersPage,
 			TownPage,

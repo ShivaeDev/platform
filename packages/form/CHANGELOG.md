@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.34.1 - 2027-01-01
+
+### Fixed
+
+- A refused save opens the closed section in which the wrong field stands.
+
 ## 0.34.0 - 2027-01-01
 
 ### Added

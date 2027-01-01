@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.124.0 - 2027-01-01
+
+### Changed
+
+- `files/named-after-export` says the file name that passes, so a file is renamed once.
+- A test without a page that reaches a component shows the files on the way, and names the last one that you can edit instead of a generated one.
+- `useFormMethod` says to write `method="post"`.
+- `tests/story-specs` takes `themeStory` for the story kit that it is.
+
+### Fixed
+
+- A file that makes an agent with `AgUiServer.agent` may call the native `toLayer` of its toolkit, as a file that asks a `LanguageModel` already may.
+
+### Quality rules
+
+- `boundaries/clock-in-queries` reports a query of an application that compares something with `DateTime.now`, `DateTime.isPast`, `DateTime.isFuture` or `Clock.currentTimeMillis`, also in the functions and the methods of services that it calls, because an open page then keeps an answer whose time is over. Ask `isAhead(moment)` for each row, or `AccountClock.today` for the person's day. A window that `DateTime.subtract` counts back from now, a moment that is only written down, a cache that a module keeps in memory, commands and tests are left alone.
+
 ## 0.123.0 - 2027-01-01
 
 ### Changed

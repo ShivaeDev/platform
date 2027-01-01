@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.89.0 - 2027-01-01
+
+### Added
+
+- Run an open query again at the moments that it asked about with `isAhead`.
+
 ## 0.88.0 - 2027-01-01
 
 ### Added
