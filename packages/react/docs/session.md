@@ -1,6 +1,6 @@
 # The session
 
-Who is signed in decides what the app shows and which connection it uses. An app from create-app has everything on this page in `src/client/main.tsx`, `src/client/App.tsx` and `src/client/accountModule.tsx`.
+Who is signed in decides what the app shows and which connection it uses. An app that was made with React has everything on this page in `src/client/main.tsx`, `src/client/App.tsx` and `src/client/accountModule.tsx`. On Effect UI, [`client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) holds the session and [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) has the pages.
 
 ## Know who is signed in
 

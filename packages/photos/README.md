@@ -49,7 +49,7 @@ export function WriteEntry() {
 }
 ```
 
-`PhotoInput` is a plain `label`. Give it the `className` of your buttons, in an app from `create-app` `buttonVariants({ variant: "outline" })`, so everybody sees that it can be pressed.
+`PhotoInput` is a plain `label`. Give it the `className` of your buttons, such as `buttonVariants({ variant: "outline" })`, so everybody sees that it can be pressed.
 
 `photos.upload` sends the photos and gives their ids to your command. When the connection drops, the save fails like any other, and pressing Save again sends only the photos that have not arrived.
 

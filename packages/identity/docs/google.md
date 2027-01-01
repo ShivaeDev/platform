@@ -11,7 +11,7 @@ export const AppAuth = defineAuth({
 });
 ```
 
-On the sign-in page, [`SignInWays`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-in-with-google) shows the button. The [account page](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) lets people add and remove Google by itself. There is no migration to write.
+On Effect UI, the pages of [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) show the button and let people add and remove Google. On a sign-in page in React, [`SignInWays`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-in-with-google) shows the button. React's [account page](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) lets people add and remove Google by itself. There is no migration to write.
 
 Without the keys the app runs as before and shows nothing about Google. So nobody needs them to work on the app.
 
