@@ -1,5 +1,8 @@
 import { Schema } from "effect";
 import { Day, Days } from "@shivaedev/identity/day.ts";
+import { LaterGrid } from "@shivaedev/kit/adapters/LaterGrid.ts";
+
+await LaterGrid.preload();
 
 export const TODAY = Day.make("2027-01-11");
 

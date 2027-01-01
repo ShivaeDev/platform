@@ -1,3 +1,4 @@
+import "#test/calendarHere.ts";
 import { expect } from "vitest";
 import { Day, Days } from "@shivaedev/identity/day.ts";
 import { DaysPicker } from "#DaysPicker.ts";

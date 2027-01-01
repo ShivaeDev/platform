@@ -419,8 +419,14 @@
 		gap: 0.5rem;
 		inline-size: 100%;
 		max-inline-size: 22rem;
+		/* As high as the longest month, so nothing below it moves when it arrives or when somebody turns the month. */
+		min-block-size: 21.625rem;
 		font-size: 0.875rem;
 		outline: none;
+
+		@media (pointer: coarse) {
+			min-block-size: 23.625rem;
+		}
 
 		& table {
 			inline-size: 100%;

@@ -1,8 +1,9 @@
 import type { Html } from "effect/ui/html";
+import { LaterGrid } from "#adapters/LaterGrid.ts";
 import { standsAs } from "#adapters/standsAs.ts";
 import { trusted } from "#adapters/trusted.ts";
 import type { Day, Days } from "#calendar/Day.ts";
-import { Grid } from "#calendar/Grid.ts";
+import { heldPlace } from "#calendar/heldPlace.ts";
 import type { FieldOptions } from "#Field.ts";
 import { Group } from "#Group.ts";
 import { nameOf } from "#naming/nameOf.ts";
@@ -39,7 +40,8 @@ export function calendarField<M>(h: Html.H<M>, words: string, { onPick, own = []
 	return Group(h, words, { ...said, hasStatus: true }, ({ id }) =>
 		standsAs(
 			h,
-			Grid(h, {
+			LaterGrid(h, {
+				fallback: (result) => heldPlace(h, name, result),
 				onEmit: { Picked: ({ days }) => onPick(trusted<Days>(days)) },
 				props: {
 					id,
