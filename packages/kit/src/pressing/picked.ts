@@ -2,8 +2,8 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { trusted } from "#adapters/trusted.ts";
 import { Holder } from "#holding/Holder.ts";
-import { idsOf } from "#naming/idsOf.ts";
 import { nameOf } from "#naming/nameOf.ts";
+import { aboutPick } from "#pressing/aboutPick.ts";
 import type { Picking } from "#pressing/Pressing.ts";
 import { pressOf } from "#pressing/pressOf.ts";
 import type { Settled } from "#pressing/Settled.ts";
@@ -14,18 +14,19 @@ interface Picked<M, V> {
 	readonly onPick: (value: V) => M;
 }
 
-// A choice that is saved at once shows what somebody picked, and moves back when the command fails.
+// A choice that is saved at once shows what somebody picked, and moves back when the command fails. `among` are values that somebody could pick.
 export function picked<M, V, A, R, R2>(
 	h: Html.H<M>,
 	words: string,
-	{ onDone, onPick, runs, value }: Picking<M, V, A, R> & { readonly value: V | null },
-	draw: (picked: Picked<M, V>) => View.BuilderRef<M, R2>,
+	{ value, ...pick }: Picking<M, V, A, R> & { readonly value: V | null },
+	among: readonly V[],
+	draw: (picked: Picked<M, V>) => View.BuilderRef<M, R2> | View.Element<M, R2>,
 ): View.BuilderRef<M, Settled<R> | R2> | View.Element<M, Settled<R> | R2> {
-	if (runs === undefined) {
-		return draw({ busy: undefined, chosen: value, onPick });
+	if (pick.runs === undefined) {
+		return draw({ busy: undefined, chosen: value, onPick: pick.onPick });
 	}
-	const about = value === null ? "" : idsOf(runs(value).args);
-	return Holder<M, Settled<R> | R2>(h, nameOf(h, { about, kind: "change", said: "", words }), {
+	const { onDone, runs } = pick;
+	return Holder<M, Settled<R> | R2>(h, nameOf(h, { about: aboutPick(pick, among), kind: "change", said: "", words }), {
 		control: ({ me, running, tell, wants }) =>
 			draw({
 				busy: running ? "true" : undefined,

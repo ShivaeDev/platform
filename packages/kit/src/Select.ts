@@ -22,16 +22,22 @@ export function Select<M, const V extends number | string | null, A = never, R =
 	return SelectBox(h)
 		.children(choices.map(([value, word]) => h.option.key(`${value}`).attr("value", textOf(value)).children(word)))
 		.forward((select) =>
-			picked<M, V, A, R, never>(h, words, pick, ({ busy, chosen, onPick }) => {
-				const drawn = select
-					.attr("aria-busy", busy)
-					.value(textOf(chosen))
-					.on("change", ({ value }) => {
-						const found = choices.find(([each]) => textOf(each) === value);
-						return found === undefined ? undefined : onPick(found[0]);
-					});
-				return Field(h, words, field, (attributes) => drawn.attrs(attributes));
-			}),
+			picked<M, V, A, R, never>(
+				h,
+				words,
+				pick,
+				choices.map(([each]) => each),
+				({ busy, chosen, onPick }) => {
+					const drawn = select
+						.attr("aria-busy", busy)
+						.value(textOf(chosen))
+						.on("change", ({ value }) => {
+							const found = choices.find(([each]) => textOf(each) === value);
+							return found === undefined ? undefined : onPick(found[0]);
+						});
+					return Field(h, words, field, (attributes) => drawn.attrs(attributes));
+				},
+			),
 		);
 }
 

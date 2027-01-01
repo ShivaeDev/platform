@@ -36,6 +36,7 @@ export const api = {
 		create: command("changesets.create", {}, () => ({ id: "new", title: "New changeset" })),
 		discard: command("changesets.discard", Id, () => null),
 	},
+	descriptors: { reorder: command("descriptors.reorder", { slugs: Schema.Array(Schema.String) }, () => null) },
 	household: {
 		create: command("household.create", { id: NewId, name: Name }, ({ name }) => ({ name })),
 		leave: command("household.leave", Id, () => null),
@@ -52,8 +53,14 @@ export const api = {
 					? plansImport.run(input)
 					: Effect.fail(new BadRequest({ field: "code", message: "This is not a plan code." })),
 		},
+		sort: command("plans.sort", { steps: Schema.Array(Schema.Struct(Id)) }, () => null),
 	},
-	queue: { clear: command("queue.clear", {}, () => null), remove: command("queue.remove", Id, () => null) },
+	queue: {
+		add: command("queue.add", { ...Id, count: Schema.Int }, () => null),
+		clear: command("queue.clear", {}, () => null),
+		remove: command("queue.remove", Id, () => null),
+	},
+	settings: { timeZone: command("settings.timeZone", { zone: Schema.String }, () => null) },
 	spaces: { leave: command("spaces.leave", Id, () => null) },
 	verdicts: {
 		rate: command(

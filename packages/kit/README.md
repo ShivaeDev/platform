@@ -110,6 +110,55 @@ Card(h, "Flaky tests", { action: Button(h, "Refresh"), description: "This week" 
 
 `List` holds rows that somebody presses or switches. A `Button` in it, such as "Show all", is a row with its words in the middle. `Card` holds anything else. Both are only the box when they have no title. A row with a button of its own beside it is `Row(h).children(ListRow(h, plan.name), IconButton(h, `Pin ${plan.name}`, { icon: PinIcon }))` in the list, and one to read is `ListItem(h, "Milk").children(Button(h, "Bring back"))`, which says "Milk" before the button to somebody who cannot see the row.
 
+A row that opens on the spot is `Details`. It remembers by itself whether it is open, `.open(true)` opens it at first, and the browser finds the words in it:
+
+```ts
+Details(h, "Stack", { hint: "12 lines" }).children(h.pre(stack), CopyButton(h, "Copy stack", { text: stack }));
+```
+
+`.on("toggle", …)` tells the page. It also arrives once for a section that is open from the start.
+
+`CopyButton` copies its `text`, says "Copied" for a moment, and shows the text, selected, where the browser refuses. `text` is also an Effect that makes it on the press: `CopyButton(h, "Copy all plans", { text: codeOf(plans) })`. It waits for it and says why it failed.
+
+## Rows that somebody puts in order
+
+```ts
+SortableList(
+	h,
+	"Exercises",
+	plan.exercises,
+	{
+		id: ({ id }) => id,
+		name: ({ name }) => name,
+		runs: (sorted) => send(api.plans.sort, { exerciseIds: sorted.map(({ id }) => id), id: plan.id }),
+	},
+	({ name, sets }, at) => h.span(`${at + 1}. ${name}, ${sets} sets`),
+);
+```
+
+Your own data goes in, and `runs` or `onPick` gets all of it back in the new order. Send the whole order, because several quick moves are saved as one. As with `Choices`, a saved order shows at once and goes back when the command fails.
+
+- **`id`**, a string or a number, tells the rows apart, so nothing in a row needs a `.key`, and **`name`** is what a screen reader calls one.
+- **The last function** draws one thing or a list of them, which stand side by side. The first takes the space that is left, so a number belongs into the words, as here. What belongs below each other goes into one `h.div`. `at` counts from 0. The kit adds the grip, for a finger, a mouse and the keyboard.
+- **`disabled: running && "Pause to reorder"`** stops the grips alone and says why below the heading. What you draw in a row still works.
+- **`action`** stands beside the heading, as in a `Card`, and **`label: "hidden"`** is for a page that says the title already.
+- A divider is one of the rows, `[...order, "later", ...saved]`, and `row === "later"` tells it from the others. It has a grip as well: moved up, it puts more below itself.
+
+## One of very many
+
+`Combobox` takes what `Select` takes, and somebody types to find it. A third word beside a choice is shown and found too:
+
+```ts
+Combobox(h, "Item", [[null, "No item"], ...items.map(({ slug, title }) => [slug, title, slug] as const)], {
+	onPick: (slug) => Message.Picked({ slug }),
+	value: slug,
+});
+```
+
+The `as const` keeps a value and its words a pair where a list is spread into another or stands in a constant of its own. `value` may be any `string` that the server stored.
+
+The `as const` is for choices that you make with `map` and put behind another one. Somebody who types a name to its end and leaves the field has picked it, and who empties the field has picked `null` where that is a choice. Where `value` is a list, somebody picks several, and `onPick` or `runs` gets the whole list. A chosen one that is no longer among the choices is shown by its value until somebody takes it away.
+
 ## Set it up
 
 ```sh
@@ -159,6 +208,10 @@ You don't need Tailwind. With it, a class that you chain onto a control wins ove
 | `Choices(h, words, [["day", "Day"], ["week", "Week"]], { value, onPick })`                                                                                 | One of several, as a bar. `[null, "All"]` is the choice for none. In a `List` it is a row, with its words and a `hint` before it.                      |
 | `Select(h, words, [["ie", "Ireland"]], { value, onPick })`                                                                                                 | One of many, as a list that opens. `value: null` until somebody picked.                                                                                |
 | `List(h, title)` with `ListRow(h, words, { value, hint, icon })` and `ListLink(h, words, { href })`                                                        | The box for the rows.                                                                                                                                  |
+| `Details(h, words, { value, hint, icon })`                                                                                                                 | The `<details>`.                                                                                                                                       |
+| `SortableList(h, title, values, { id, name, runs, disabled, action, label }, draw)`                                                                        | The box with its rows.                                                                                                                                 |
+| `Combobox(h, words, [["ie", "Ireland", "Dublin"]], { value, onPick, hint, error, label })`                                                                 | Nothing. One or several of very many, which somebody finds by typing.                                                                                  |
+| `CopyButton(h, words, { text, size, variant })`                                                                                                            | A `<button>`.                                                                                                                                          |
 | `Card(h, title, { description, action })`                                                                                                                  | The box below its heading.                                                                                                                             |
 | `Badge(h, words, { variant })`, `Notice(h, words, { tone })` with `"info"`, `"success"` or `"danger"`, `Loading(h, words)`, `Failure(h, words, { retry })` | What they say.                                                                                                                                         |
 | `Meter(h, words, { value: 7, max: 12, says: "7 of 12" })`                                                                                                  | The bar. It has the color of its text. `label: "hidden"` hides what it `says` too.                                                                     |
