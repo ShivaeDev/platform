@@ -295,6 +295,10 @@ send(api.films.answer, { id, value }, { about: id });
 view: (h, { notes, sending }) => h.ul.children(...notes.filter(({ id }) => !sending(api.notes.remove, { id })).map(row)),
 ```
 
+A `Switch` turns at once and stays so until the query says it. Words beside it that repeat what it says, such as "On", lag behind unless they follow `sending` too.
+
+A list of children holds no other list, so spread what comes from a `map`: `(close) => [h.h2("Notes"), ...notes.map(row)]`. The compiler only says so at the end of a long message.
+
 `coming` has the inputs of a command that is on its way, the oldest first, for just as long. Use it for what is to show before the server has it, such as a name that is being added or an order that is being saved. Nothing has to be taken back when the server refuses:
 
 ```ts
