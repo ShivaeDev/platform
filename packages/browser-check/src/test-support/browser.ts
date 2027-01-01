@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem } from "effect";
-import { TestClock } from "effect/testing";
+import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type CliRun, runCli } from "#test/runCli.ts";
 import { startHost } from "#test/startHost.ts";
@@ -56,14 +56,17 @@ export const browser = storyKit({
 				return runsAt(url, []);
 			},
 			checksTheStartingApp: Effect.fn("BrowserStory.checksTheStartingApp")(function* () {
-				story.tell("browser-check looks at an app that starts a moment later");
-				const { url } = yield* Effect.scoped(startHost);
-				const server = createServer((_request, response) => response.end("<h1>Notes</h1>"));
-				yield* Effect.addFinalizer(() => Effect.sync(() => server.close().closeAllConnections()));
-				const starts = TestClock.withLive(Effect.sleep("3 seconds")).pipe(
-					Effect.andThen(Effect.sync(() => server.listen(Number(new URL(url).port), "127.0.0.1"))),
-				);
-				yield* Effect.all([starts, runsAt(url, ["--text", "Notes"])], { concurrency: "unbounded", discard: true });
+				story.tell("browser-check looks at an app that refuses its first visits");
+				let refusals = 3;
+				const server = createServer((_request, response) => {
+					refusals -= 1;
+					if (refusals >= 0) {
+						response.destroy();
+					} else {
+						response.end("<h1>Notes</h1>");
+					}
+				});
+				yield* runsAt(yield* loopbackServer(server), ["--text", "Notes"]);
 			}),
 			checksTheStoppedApp: () => {
 				story.tell("browser-check looks at an app that is not running");
