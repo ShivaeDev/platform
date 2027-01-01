@@ -24,6 +24,7 @@ export function readPage(source: string) {
 		named: tagged(html, "meta", "name", "content"),
 		root: root?.replaceAll(/<!--.*?-->/gsu, "") ?? "not prerendered",
 		shared: tagged(html, "meta", "property", "content"),
+		styles: [...html.matchAll(/<style>(?<rules>.*?)<\/style>/gsu)].map(({ groups }) => groups?.rules?.trim()),
 		title: title?.own,
 		titleOfOtherPages: title?.otherPages,
 	};

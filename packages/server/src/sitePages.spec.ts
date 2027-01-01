@@ -10,7 +10,7 @@ const UNFRAMED = ["DENY", "frame-ancestors 'none'"];
 const APP = { body: APP_PAGE, cached: "no-store", frames: UNFRAMED, status: 200 };
 const STARTED = { ...APP, body: STARTED_PAGE };
 const FOREVER = { cached: "public, max-age=31536000, immutable", frames: [], status: 200 };
-const WELCOME = { body: "welcome to the notes", cached: "private, no-cache", frames: UNFRAMED, status: 200, varies: "Cookie" };
+const WELCOME = { body: "welcome to the notes", cached: "private, no-cache", frames: UNFRAMED, status: 200, varies: "Cookie, Accept-Encoding" };
 
 notesApp.it(
 	"a new release shows at once: pages are asked for again and never framed by another site, and only files named after their content are kept forever",
@@ -62,7 +62,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a browser that reads brotli gets the build's packed copy of a script, and the plain file where there is none or it asks for a part",
+	"a browser that reads brotli gets a page packed and the build's packed copy of a script, and the plain file where there is none or it asks for a part",
 	[servesSite],
 	function* ({ asksFor }) {
 		const brotli = { "accept-encoding": "gzip, deflate, br, zstd" };
@@ -76,6 +76,7 @@ notesApp.it(
 			varies: "Accept-Encoding",
 		};
 		yield* outcomes([
+			["a page", () => asksFor("/terms", { headers: { ...page, ...brotli } }), { packedWith: "br", status: 200, varies: "Accept-Encoding" }],
 			["the script", () => asksFor(script, { headers: brotli }), packed],
 			["the script, for a browser without brotli", () => asksFor(script, { headers: { "accept-encoding": "gzip" } }), plain],
 			["a part of it", () => asksFor(script, { headers: { ...brotli, range: "bytes=0-6" } }), { ...plain, body: "console", status: 206 }],
@@ -97,7 +98,7 @@ notesApp.it(
 			cached: "private, no-cache",
 			contentType: "text/html; charset=utf-8",
 			status: 200,
-			varies: "Cookie",
+			varies: "Cookie, Accept-Encoding",
 		};
 		yield* outcomes([
 			["the picture of a page", () => asksFor("/prerendered/assets/share-a1b2c3d4e5f6.png"), { ...FOREVER, contentType: "image/png" }],
@@ -155,13 +156,13 @@ notesApp.it(
 			["a visitor without cookies", () => asksFor("/", { headers: page }), WELCOME],
 			["sessions looked up", () => sessionLookups(), []],
 			["a visitor with an old cookie", () => asksFor("/", { headers: { ...page, cookie: "session=bob" } }), WELCOME],
-			["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...STARTED, varies: "Cookie" }],
+			["alice", () => asksFor("/", { headers: { ...page, cookie: "session=alice" } }), { ...STARTED, varies: "Cookie, Accept-Encoding" }],
 			["alice at a page of the app", () => asksFor("/notes", { headers: { ...page, cookie: "session=alice" } }), STARTED],
 			["a visitor with an old cookie there", () => asksFor("/notes", { headers: { ...page, cookie: "session=bob" } }), APP],
 			[
 				"alice with an invitation",
 				() => asksFor("/join/k3Jx-9", { headers: { ...page, cookie: "session=alice" } }),
-				{ ...STARTED, varies: "Cookie" },
+				{ ...STARTED, varies: "Cookie, Accept-Encoding" },
 			],
 		]);
 	},

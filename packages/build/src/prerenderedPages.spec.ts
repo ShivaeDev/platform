@@ -6,7 +6,7 @@ import { marketingPages, pricingPageWithLoader, project } from "#test/project.ts
 const SHARE_PICTURE = "%PUBLIC_ORIGIN%/prerendered/assets/share-[hash].png";
 
 project.it(
-	"vite build writes each marketing page, the page to sign up and an invitation as a page of its own that the browser hydrates, with its title and a picture for shared links, and lists the marketing pages for the server, the service worker and search engines",
+	"vite build writes each marketing page, the page to sign up and an invitation as a page of its own that the browser hydrates, with its title, its styles and a picture for shared links, and lists the marketing pages for the server, the service worker and search engines",
 	[marketingPages],
 	function* ({ builds, generatedFile, pageKinds, pagesForSearchEngines, pictureSize, prerendered, prerenderedPage, prerenderedPaths }) {
 		expect(yield* builds()).toBe("built");
@@ -21,7 +21,13 @@ project.it(
 			[
 				"the welcome page",
 				() => prerenderedPage("index.html"),
-				{ loadsTheApp: true, root: '<main><h1>Welcome to Tally</h1><a href="/about">About Tally</a></main>', title: "Tally" },
+				{
+					links: expect.not.objectContaining({ stylesheet: expect.anything() }),
+					loadsTheApp: true,
+					root: '<main><h1>Welcome to Tally</h1><a href="/about">About Tally</a></main>',
+					styles: ["h1 { color: teal }"],
+					title: "Tally",
+				},
 			],
 			[
 				"the about page",
@@ -38,7 +44,7 @@ project.it(
 				() => prerenderedPage("join/$code.html"),
 				{ named: { robots: "noindex" }, root: "<h1>Create an account</h1>", title: "You are invited", titleOfOtherPages: "Tally" },
 			],
-			["any other page, in a chat", () => prerenderedPage("app.html"), { shared: { "og:image": SHARE_PICTURE, "og:title": "Tally" } }],
+			["any other page, in a chat", () => prerenderedPage("app.html"), { shared: { "og:image": SHARE_PICTURE, "og:title": "Tally" }, styles: [] }],
 			[
 				"a page on the home screen",
 				() => prerenderedPage("sign-up.html"),

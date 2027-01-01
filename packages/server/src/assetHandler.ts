@@ -2,6 +2,7 @@ import { Effect, Path } from "effect";
 import {
 	Headers,
 	HttpBody,
+	HttpMiddleware,
 	HttpPlatform,
 	HttpServerError,
 	HttpServerRequest,
@@ -82,5 +83,5 @@ export const assetHandler = Effect.fnUntraced(function* (options: AssetOptions) 
 			return HttpServerResponse.setHeader(yield* staticFile(visiting, pathname), "vary", "Cookie");
 		}
 		return HttpServerResponse.setHeaders(page.response, pageHeaders(page.visitors));
-	}).pipe(Effect.catch(HttpServerRespondable.toResponse));
+	}).pipe(Effect.catch(HttpServerRespondable.toResponse), HttpMiddleware.compression());
 });

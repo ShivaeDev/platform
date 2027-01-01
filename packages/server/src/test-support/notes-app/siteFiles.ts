@@ -15,6 +15,8 @@ export const STARTED_PAGE = APP_PAGE.replace("<head>", `<head>${START}`);
 
 export const NOTE_PAGE = APP_PAGE.replace("</head>", '<link rel="modulepreload" crossorigin href="/assets/NotePage-a1b2c3d4.js"></head>');
 
+const TERMS = "Be kind to the notes. ".repeat(100);
+
 const FILES = {
 	".well-known/apple-app-site-association": '{"applinks":{"details":[]}}',
 	"assets/app-a1b2c3d4.js": "console.log('notes')",
@@ -45,11 +47,13 @@ const FILES = {
 			{ file: "about.html", kind: "marketing", path: "/about" },
 			{ file: "join/$code.html", kind: "invitation", path: "/join/$code" },
 			{ file: "reset-password.html", kind: "signedOut", path: "/reset-password" },
+			{ file: "terms.html", kind: "marketing", path: "/terms" },
 			{ file: "sitemap.xml", kind: "marketing", path: "/sitemap.xml" },
 		],
 	}),
 	"prerendered/reset-password.html": "this link has expired",
 	"prerendered/sitemap.xml": "<loc>%PUBLIC_ORIGIN%/about</loc>",
+	"prerendered/terms.html": TERMS,
 	"release-a1b2c3d4.html": "the release notes",
 	"service-worker.js": "self.addEventListener('fetch', () => {})",
 };
