@@ -51,7 +51,14 @@ Sign in and open `/admin`. It has the people, errors, jobs and sessions of the a
 
 ## Deploy it
 
-[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) goes through the first deploy and the values that the app needs there. `.railway/project.ts` describes what runs.
+[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) goes through the first deploy. `.railway/project.ts` describes the services, and they need these shared variables:
+
+| Shared variable      | Used by     | Value                                                                     |
+| -------------------- | ----------- | ------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | web         | The output of `openssl rand -base64 32`                                   |
+| `EMAIL_FROM`         | worker      | A sender on your Resend domain, such as `Accounts <accounts@example.com>` |
+| `PUBLIC_URL`         | web, worker | The address that people open, such as `https://app.example.com`           |
+| `RESEND_API_KEY`     | worker      | Your Resend API key                                                       |
 
 ## Keep it up to date
 
