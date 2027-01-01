@@ -42,7 +42,3 @@ const Invitation = Schema.Struct({ email: Schema.String, role: AppAccess.Role })
 ```
 
 `yield* AppAccess.resolve(stored)` reads a name and gives the role with its permissions.
-
-## Refuse without `@shivaedev/identity`
-
-A server with a sign-in of its own fails with `unauthorized()` or `forbidden(PublishNotes)` from `@shivaedev/access/refusal.ts`.

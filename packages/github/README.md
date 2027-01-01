@@ -117,7 +117,7 @@ An archive that tries to leave its folder or to fill your memory gives no files 
 
 ## Receive a webhook
 
-Use [`@shivaedev/webhooks`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme), which also keeps deliveries and runs them as jobs. In a server without it, `verifyWebhook` from `@shivaedev/github/verifyWebhook.ts` checks the signature. Give it the bytes as they came, because JSON that was parsed and written again has another signature.
+Use [`@shivaedev/webhooks`](https://github.com/ShivaeDev/platform/tree/main/packages/webhooks#readme), which also keeps deliveries and runs them as jobs.
 
 ## When GitHub says to wait
 
