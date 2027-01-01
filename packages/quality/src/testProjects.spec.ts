@@ -97,6 +97,9 @@ vitestProjectsStory.it(
 				{ content: 'import { App } from "./App.tsx";\nexport const opens = App;\n', path: "src/kit.ts" },
 				{ content: `import "./kit.ts";\n${PASSES}`, path: "src/totals.spec.ts" },
 				{ content: PASSES, path: "src/orders.spec.tsx" },
+				{ content: 'export * from "../App.tsx";\n', path: "src/generated/screens.ts" },
+				{ content: 'import "./generated/screens.ts";\n', path: "src/app.ts" },
+				{ content: `import "./app.ts";\n${PASSES}`, path: "src/app.spec.ts" },
 				{
 					content:
 						'import { it } from "vitest";\nconst address = import.meta.resolve("./theme.css");\nit("knows where the theme is", () => console.log(address));\n',
@@ -116,6 +119,12 @@ vitestProjectsStory.it(
 				() => output(),
 				expect.stringContaining("src/kit.ts imports ./App.tsx, which needs a page, and this test runs without one. Put .dom"),
 			],
+			[
+				"report of an import through a generated file",
+				() => output(),
+				expect.stringContaining("src/app.ts imports ./generated/screens.ts, which needs a page, and this test runs without one. Put .dom"),
+			],
+			["way through it", () => output(), expect.stringContaining("src/app.spec.ts > src/app.ts > src/generated/screens.ts > src/App.tsx")],
 		]);
 	},
 );

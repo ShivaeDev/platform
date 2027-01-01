@@ -46,7 +46,9 @@ export function isKnown(index: RuleIndex, rule: string): boolean {
 }
 
 export function unknownRules(index: RuleIndex, ids: readonly string[]): readonly string[] {
-	return ids.filter((id) => !isKnown(index, id)).map((id) => `${id}: no built-in or local rule has this id.`);
+	return ids
+		.filter((id) => !isKnown(index, id))
+		.map((id) => `${id}: no built-in or local rule has this id. Write it whole, as lint prints it above its findings.`);
 }
 
 export function skipped(index: RuleIndex, rule: string): boolean {

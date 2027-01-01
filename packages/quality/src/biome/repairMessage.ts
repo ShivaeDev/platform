@@ -27,6 +27,8 @@ const REPAIRS: Readonly<Record<string, (message: string, path: string) => string
 	"lint/nursery/noUnsafeReturn": (message) => `${message} ${GIVE_A_TYPE}`,
 	"lint/nursery/noUnsafeTypeAssertion": (message) =>
 		`${message} Nothing checks this one. If the value already fits the type, let TypeScript check it: const item: Item = value. Decode data from outside with its Schema, brand a value with the brand's make, and narrow anything else with a type guard.`,
+	"lint/nursery/useFormMethod": (message) =>
+		`${message} Write method="post", so that what people typed never stands in the address when they send the form before its script is there.`,
 	// Biome asks for `export from`, which structure/no-barrel refuses.
 	"lint/style/noExportedImports": () =>
 		"Exports an import, which gives it a second name. Import it from the module that defines it wherever it is used.",
