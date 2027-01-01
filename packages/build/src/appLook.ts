@@ -33,7 +33,7 @@ function weightOf(rules: string): Weight {
 	return WEIGHTS.find((weight) => `${weight}` === named) ?? (named === "bold" ? 700 : 400);
 }
 
-const fileIn = Effect.fn("Build.fileIn")(function* (outDir: string, address: string) {
+export const fileIn = Effect.fn("Build.fileIn")(function* (outDir: string, address: string) {
 	const fs = yield* FileSystem.FileSystem;
 	const path = yield* Path.Path;
 	const file = path.join(outDir, address);
