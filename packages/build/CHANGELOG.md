@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.38.0 - 2027-01-01
+
+### Added
+
+- Two apps run at once when the second has `PORT=3100` and `PUBLIC_URL=http://127.0.0.1:5273` in its `.env.local`. The dev server takes its port from `PUBLIC_URL`, so links in mails, sign-in and the page agree.
+
+### Fixed
+
+- `pnpm generate` refuses an exported registration of a mail queue without `satisfies AppModule`, which it left out without a word.
+
+### Breaking
+
+- `appViteConfig(plugins, { webPort: 5273 })` is `appViteConfig(plugins)` with `PUBLIC_URL=http://127.0.0.1:5273` in `.env.local`.
+
 ## 0.37.0 - 2027-01-01
 
 ### Added

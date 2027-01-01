@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.20 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/environment` from 0.4.1 to 0.5.0.
+- Update `@shivaedev/sql` from 0.79.1 to 0.80.0.
+
 ## 0.2.19 - 2027-01-01
 
 ### Changed

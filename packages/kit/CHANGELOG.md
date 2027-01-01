@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 - 2027-01-01
+
+### Fixed
+
+- The `value` of a list row stays on the right when the words beside it are long. It dropped below them, so a column of amounts no longer lined up.
+- The button that adds a photo fills its whole tile in a dialog too.
+
 ## 0.7.0 - 2027-01-01
 
 ### Added
