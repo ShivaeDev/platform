@@ -6,7 +6,7 @@ import { CREATURE_FLIGHT_MS, linePosition, lineViewBox, lineWritingMs } from "#c
 import { creatureAtToolTip } from "#client/movingCreature.ts";
 import { pieceSvgPaths } from "#client/pieceSvgPaths.ts";
 import type { Tool } from "#client/tools/toolbox.ts";
-import type { ShownWiperPath } from "#client/wiperPathsByNote.ts";
+import type { ShownWiperPath, WiperPathsByNote } from "#client/wiperPathsByNote.ts";
 import { wrapText } from "#client/wrapText.ts";
 import type { Pieces, PublicNote } from "#modules/chalk/shapes.ts";
 
@@ -17,16 +17,10 @@ export interface NoteDisplay<M> {
 	readonly isReplay?: boolean;
 	readonly onWipe?: ((note: { readonly id: number }) => M) | undefined;
 	readonly openedAtMs: number;
-	readonly wiperPathsByNote: ReadonlyMap<number, readonly ShownWiperPath[]>;
+	readonly wiperPathsByNote: WiperPathsByNote;
 }
 
-const NO_WIPER_PATHS: readonly ShownWiperPath[] = [];
 const SWEEPING_PER_WRITING_TIME = 0.6;
-
-function textSize(text: string | null) {
-	const lines = wrapText(text ?? "");
-	return { letterCount: Math.max(...lines.map((line) => line.length)), lineCount: lines.length };
-}
 
 function writingDurationMs({ pieces, text }: Note) {
 	return text === null ? lineWritingMs(pieces?.flat().length ?? 0) : 300 + text.length * 55;
@@ -55,17 +49,19 @@ function creatureAlongLine<M>(h: Html.H<M>, { creature: visitor, tool }: Note, p
 
 function creatureAtNote<M>(h: Html.H<M>, note: Note, isFresh: boolean, isReplay: boolean, writingMs: number) {
 	const { pieces, stage } = note;
-	if (pieces === null) {
-		const writer = isFresh && flyingCreature(h, note.creature, "chalk");
-		return stage === "swept" ? flyingCreature(h, JANITOR, "wiper") : writer;
+	if (pieces === null && stage === "swept") {
+		return flyingCreature(h, JANITOR, "wiper");
 	}
-	return stage !== "swept" && isFresh && isReplay && creatureAlongLine(h, note, pieces, writingMs);
+	if (pieces === null) {
+		return isFresh && flyingCreature(h, note.creature, "chalk");
+	}
+	return isFresh && isReplay && creatureAlongLine(h, note, pieces, writingMs);
 }
 
 function noteElement<M>(
 	h: Html.H<M>,
 	note: Note,
-	wiperPaths: readonly ShownWiperPath[],
+	wiperPaths: readonly ShownWiperPath[] | undefined,
 	isFresh: boolean,
 	openedAtMs: number,
 	isReplay: boolean,
@@ -74,7 +70,7 @@ function noteElement<M>(
 	const { colour, id, stage, pieces, text, x, y } = note;
 	const isText = pieces === null;
 	const isSwept = stage === "swept";
-	const { letterCount, lineCount } = isText ? textSize(text) : { letterCount: 0, lineCount: 1 };
+	const lines = wrapText(text ?? "");
 	const writingMs = writingDurationMs(note) * (isSwept ? SWEEPING_PER_WRITING_TIME : 1);
 	return h.div
 		.key(`note-${id}`)
@@ -82,14 +78,17 @@ function noteElement<M>(
 		.attr("data-note", `${id}`)
 		.style({
 			"--chalk-colour": CHALK_COLOURS[colour],
-			"--letter-count": `${letterCount}`,
-			"--line-count": `${lineCount}`,
+			"--letter-count": `${Math.max(...lines.map((line) => line.length))}`,
+			"--line-count": `${lines.length}`,
 			"--writing-duration": `${writingMs}ms`,
 			"--x": `${x / 10}%`,
 			"--y": `${y / 10}%`,
 		})
 		.children(
-			isText && h.div.class("note-text").children(chalkLetters(h, note, { openedAtMs, wiperPaths }, { startDelayMs: CREATURE_FLIGHT_MS, writingMs })),
+			isText
+				&& h.div
+					.class("note-text")
+					.children(chalkLetters(h, note, { openedAtMs, wiperPaths: wiperPaths ?? [] }, { startDelayMs: CREATURE_FLIGHT_MS, writingMs })),
 			isText && h.small.class("note-author").children(note.creature.name),
 			onWipe !== undefined
 				&& stage === "live"
@@ -112,6 +111,5 @@ export function noteView<M>(h: Html.H<M>, note: Note, { isFresh, openedAtMs, isR
 	if (isOnlyOnCanvas || isHiddenText) {
 		return null;
 	}
-	const pathsOverText = pieces === null ? wiperPathsByNote.get(note.id) : undefined;
-	return h.lazy(noteElement, note, pathsOverText ?? NO_WIPER_PATHS, isNew, openedAtMs, isReplay, onWipe);
+	return h.lazy(noteElement, note, wiperPathsByNote.get(note.id), isNew, openedAtMs, isReplay, onWipe);
 }

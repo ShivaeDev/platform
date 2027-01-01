@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.125.0 - 2027-01-01
+
+### Added
+
+- `imports/manifest` reports a module of ours without the package that it needs from the app, such as `BarcodeScanner` without `zxing-wasm` or the phone part `haptics` without its plugin.
+
+### Changed
+
+- `quality ci`, which `pnpm ready` runs, starts the tests only once the lint, the types, the build and the peers pass. The tests are the slowest part, and after the repair they had to run again.
+- When a test without a page reaches a component through your app, the message names the import in `test-support` to change, and no longer a file of the app.
+- `files/named-after-export` no longer suggests a name that differs from a file beside it only in capitals.
+
+### Fixed
+
+- `quality fix` no longer changes what three `if`s in a row or inside each other do. Biome's fixes for `useElseIf` and `useCollapsedIf` wrote the middle one twice, so its block ran twice or its condition was asked twice. Both findings stay, and you join the `if`s yourself. Look through your code once for two blocks in a row with the same condition.
+
 ## 0.124.0 - 2027-01-01
 
 ### Changed

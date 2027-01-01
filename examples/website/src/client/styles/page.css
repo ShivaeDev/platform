@@ -61,7 +61,6 @@ body {
 }
 .kit-input[aria-invalid="true"]:focus-visible {
 	outline-color: var(--destructive);
-	box-shadow: none;
 }
 
 .page {
@@ -165,7 +164,7 @@ nav > b {
 .not-found a {
 	color: var(--primary);
 }
-.not-found .creature {
+:is(.not-found, .look-preview) .creature {
 	block-size: 110px;
 }
 
@@ -186,7 +185,6 @@ nav > b {
 }
 .kit-popover {
 	inline-size: 380px;
-	max-inline-size: calc(100vw - 16px);
 	max-block-size: min(720px, calc(100dvh - 130px));
 }
 .look-preview {
@@ -194,9 +192,6 @@ nav > b {
 	gap: 22px;
 	justify-items: center;
 	padding-block-start: 26px;
-}
-.look-preview .creature {
-	block-size: 110px;
 }
 .colour-options .kit-choices {
 	display: grid;
@@ -211,17 +206,14 @@ nav > b {
 .colour-options span {
 	display: block;
 	aspect-ratio: 1;
-	cursor: pointer;
 	border-radius: 50%;
 }
 .look-options label {
-	display: grid;
 	justify-items: center;
 	padding-block: 6px 3px;
 	font-size: 11px;
 	color: var(--muted-foreground);
 	white-space: nowrap;
-	cursor: pointer;
 	border-radius: 9px;
 }
 .colour-options :checked + span {
@@ -243,9 +235,6 @@ nav > b {
 	color: var(--foreground);
 	background: var(--accent);
 	box-shadow: inset 0 0 0 1.5px var(--primary);
-}
-.look-options label:has(:focus-visible) {
-	outline: 2px solid var(--ring);
 }
 .colour-options :focus-visible + span {
 	outline-color: var(--ring);

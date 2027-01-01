@@ -1,5 +1,4 @@
 import type { Html } from "effect/ui/html";
-import type { WritingTiming } from "#client/lineAnimation.ts";
 import type { Box } from "#client/placeOnSheet.ts";
 import { wiperMask } from "#client/wiperMask.ts";
 import type { ShownWiperPath } from "#client/wiperPathsByNote.ts";
@@ -23,7 +22,7 @@ export function chalkLetters<M>(
 	h: Html.H<M>,
 	note: typeof PublicNote.Type,
 	wiping: { readonly openedAtMs: number; readonly wiperPaths: readonly ShownWiperPath[] },
-	{ startDelayMs, writingMs }: WritingTiming,
+	{ startDelayMs, writingMs }: { readonly startDelayMs: number; readonly writingMs: number },
 ) {
 	const text = note.text ?? "";
 	const lines = wrapText(text);

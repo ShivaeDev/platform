@@ -5,10 +5,15 @@ import { JANITOR_ROOM_WIDTH_PX } from "#client/tunnel/path.ts";
 type Point = readonly [number, number];
 
 const FULL_CIRCLE = Math.PI * 2;
-const EARTH_RIM = { colour: "#80603f", marginPx: 3 };
-const DARK_INSIDE = { colour: "#221914", marginPx: 0 };
 const MIN_RADIUS_WITH_LEGS_PX = 4;
 const DUST_GRAINS = 6;
+
+function fillCircle(context: CanvasRenderingContext2D, colour: string, [x, y]: Point, radius: number) {
+	context.fillStyle = colour;
+	context.beginPath();
+	context.arc(x, y, radius, 0, FULL_CIRCLE);
+	context.fill();
+}
 
 // The tunnel and, at its end, the round room where the janitor waits.
 export function paintEmptyTunnel(context: CanvasRenderingContext2D, points: readonly Point[], tunnelWidth: number) {
@@ -17,7 +22,9 @@ export function paintEmptyTunnel(context: CanvasRenderingContext2D, points: read
 	for (const point of points) {
 		path.lineTo(...point);
 	}
-	for (const { colour, marginPx } of [EARTH_RIM, DARK_INSIDE]) {
+	const earthRim = { colour: "#80603f", marginPx: 3 };
+	const darkInside = { colour: "#221914", marginPx: 0 };
+	for (const { colour, marginPx } of [earthRim, darkInside]) {
 		context.strokeStyle = colour;
 		context.fillStyle = colour;
 		context.lineWidth = tunnelWidth + 2 * marginPx;
@@ -26,8 +33,7 @@ export function paintEmptyTunnel(context: CanvasRenderingContext2D, points: read
 		context.ellipse(endX + JANITOR_ROOM_WIDTH_PX / 2, endY - 4, JANITOR_ROOM_WIDTH_PX / 2 + 12 + marginPx, 30 + marginPx, 0, 0, FULL_CIRCLE);
 		context.fill();
 	}
-	const doorway = [endX - 12, endY - tunnelWidth / 2, 26, tunnelWidth] as const;
-	context.fillRect(...doorway);
+	context.fillRect(endX - 12, endY - tunnelWidth / 2, 26, tunnelWidth);
 }
 
 interface CrawlerPose {
@@ -41,14 +47,9 @@ interface CrawlerPose {
 
 function paintEye(context: CanvasRenderingContext2D, { pointAhead, position: [x, y], radius }: CrawlerPose) {
 	const facing = Math.sign(pointAhead[0] - x) || 1;
-	const white = { colour: "#fffdf2", offset: 0.3, size: 0.44 };
-	const pupil = { colour: "#1b2225", offset: 0.44, size: 0.22 };
-	for (const { colour, offset, size } of [white, pupil]) {
-		context.fillStyle = colour;
-		context.beginPath();
-		context.arc(x + facing * radius * offset, y - radius * 0.25, radius * size, 0, FULL_CIRCLE);
-		context.fill();
-	}
+	const eyeY = y - radius * 0.25;
+	fillCircle(context, "#fffdf2", [x + facing * radius * 0.3, eyeY], radius * 0.44);
+	fillCircle(context, "#1b2225", [x + facing * radius * 0.44, eyeY], radius * 0.22);
 }
 
 function paintYouLabel(context: CanvasRenderingContext2D, { position: [x, y], radius }: CrawlerPose) {
@@ -70,15 +71,13 @@ function paintLegs(context: CanvasRenderingContext2D, { drawnAtMs, colour }: Cra
 	context.stroke();
 }
 
+// A crawler is one piece of somebody's chalk, drawn as a caterpillar on its way to the janitor.
 export function paintCrawler(context: CanvasRenderingContext2D, crawler: Crawler, pose: CrawlerPose) {
 	const { hasEye, hasYouLabel, position, radius } = pose;
 	if (radius > MIN_RADIUS_WITH_LEGS_PX) {
 		paintLegs(context, crawler, pose);
 	}
-	context.fillStyle = CHALK_COLOURS[crawler.colour];
-	context.beginPath();
-	context.arc(...position, radius, 0, FULL_CIRCLE);
-	context.fill();
+	fillCircle(context, CHALK_COLOURS[crawler.colour], position, radius);
 	context.strokeStyle = "#0005";
 	context.lineWidth = 1;
 	context.stroke();
@@ -90,17 +89,13 @@ export function paintCrawler(context: CanvasRenderingContext2D, crawler: Crawler
 	}
 }
 
-// What is left of a piece of chalk that was removed: a few grains that fly apart and fade while `progress` goes from 0 to 1.
 export function paintDust(context: CanvasRenderingContext2D, colour: Crawler["colour"], [x, y]: Point, progress: number) {
 	context.globalAlpha = 1 - progress;
-	context.fillStyle = CHALK_COLOURS[colour];
 	for (let grain = 0; grain < DUST_GRAINS; grain += 1) {
 		const angle = (grain * FULL_CIRCLE) / DUST_GRAINS;
 		const grainX = x + Math.cos(angle) * 22 * progress;
 		const grainY = y - 8 * progress + Math.sin(angle) * 16 * progress;
-		context.beginPath();
-		context.arc(grainX, grainY, 2.4 * (1 - progress) + 0.6, 0, FULL_CIRCLE);
-		context.fill();
+		fillCircle(context, CHALK_COLOURS[colour], [grainX, grainY], 2.4 * (1 - progress) + 0.6);
 	}
 	context.globalAlpha = 1;
 }

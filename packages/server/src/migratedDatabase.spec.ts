@@ -94,3 +94,13 @@ deployedDatabase.it(
 		expect(yield* countedAttempts()).toStrictEqual([]);
 	},
 );
+
+deployedDatabase.it(
+	"the demo data of an empty database is made after its migration, with a service of one of the app's modules",
+	[],
+	function* ({ seeds, titles }) {
+		yield* seeds();
+
+		expect(yield* titles()).toStrictEqual([{ title: "Buy milk" }]);
+	},
+);

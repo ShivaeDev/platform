@@ -108,14 +108,7 @@ Against a database that is not on your machine it also needs the web server's `P
 
 **Demo people on your own computer** come from `defineSeed` in `@shivaedev/identity/server/better-auth/defineSeed.ts`, as in the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/seed.ts). Its `run` is an Effect that runs as each of them, so make their first data there with your own commands. It refuses a database on any other computer.
 
-The seed runs without the host, so give `run` the services of the modules whose commands it calls:
-
-```ts
-import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
-
-const services = Layer.mergeAll(clubsRegistration.services, filmsRegistration.services).pipe(Layer.provideMerge(NodeCrypto.layer));
-const run = firstClub.pipe(Effect.provide(services));
-```
+The seed has everything that your app's modules bring, so `run` calls a command as any other code of the server does, such as `yield* Create.run({ title: "Buy milk" })`. What it queues waits for the worker.
 
 ## Decide who may sign in
 

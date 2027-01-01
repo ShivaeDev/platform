@@ -25,12 +25,7 @@ const CLOSED_EYES = darkLine("M20 32q5 4 10 0M32 32q5 4 10 0");
 const CHEEKS = filledShape(circlePairPath(20.5, 41.5, 38.5, 3), TONGUE_COLOUR, ".55");
 const GLASSES = [outlinedShape(circlePairPath(24, 38, 31.5, 6.3), DARK_COLOUR, 2, "#dff3f660"), darkLine("M30.2 30.5q1-1 1.7 0M44.3 30.5 48.5 29")];
 
-interface FaceStates {
-	readonly asleep: readonly Shape[];
-	readonly awake: readonly Shape[];
-}
-
-const FACE_SHAPES: Record<(typeof FACES)[number], FaceStates> = {
+const FACE_SHAPES: Record<(typeof FACES)[number], Record<"asleep" | "awake", readonly Shape[]>> = {
 	cyclops: {
 		asleep: [darkLine("M22.5 31q8.5 7 17 0", 2.4), darkLine("M29 43h4")],
 		awake: [

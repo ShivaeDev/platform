@@ -3,7 +3,7 @@ import { Button } from "@shivaedev/kit/Button.ts";
 import { IconButton } from "@shivaedev/kit/IconButton.ts";
 import { Popover } from "@shivaedev/kit/Popover.ts";
 import { CHALK_COLOURS } from "#client/chalkColours.ts";
-import { type TokenBucket, tokenRing } from "#client/tokenBucket.ts";
+import { type RateLimit, tokenRing } from "#client/tokenBucket.ts";
 import { paletteIcon, toolIcon } from "#client/tools/icon.ts";
 import { isDrawingTool, isWipingTool, type Tool, type ToolInHand } from "#client/tools/toolbox.ts";
 import { COLOURS, DRAWING_TOOLS, STRENGTHS, WIPING_TOOLS } from "#modules/chalk/shapes.ts";
@@ -29,11 +29,9 @@ function plainIcon<M>(h: Html.H<M>) {
 }
 
 function selectTool(hand: ToolInHand, tool: Tool): ToolInHand {
-	if (tool === "wiper") {
-		return { ...hand, lastTool: tool, strength: 1, tool };
-	}
-	const isSameKind = hand.tool !== "none" && isDrawingTool(tool) === isDrawingTool(hand.tool);
-	return { ...hand, lastTool: tool, strength: isSameKind ? hand.strength : 2, tool };
+	const isSameKind = isDrawingTool(tool) === isDrawingTool(hand.tool);
+	const strength = isSameKind ? hand.strength : 2;
+	return { ...hand, lastTool: tool, strength: tool === "wiper" ? 1 : strength, tool };
 }
 
 function selectColour(hand: ToolInHand, colour: ToolInHand["colour"]): ToolInHand {
@@ -87,13 +85,12 @@ function strengthChoices<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandCha
 function toolbox<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandChanged<M>) {
 	return h.div
 		.class("toolbox")
-		.style({ "--chalk-colour": CHALK_COLOURS[hand.colour] })
 		.children(toolChoices(h, hand, handChanged), colourChoices(h, hand, handChanged), strengthChoices(h, hand, handChanged));
 }
 
 // The round draw button, and while a tool is in hand a smaller one that opens the toolbox. Pressing the draw button again puts the tool down, so that
 // a finger scrolls the page instead of drawing. The ring around it shows how many more saves the visitor's rate limit allows.
-export function toolbar<M>(h: Html.H<M>, hand: ToolInHand, bucket: typeof TokenBucket.Type, handChanged: HandChanged<M>) {
+export function toolbar<M>(h: Html.H<M>, hand: ToolInHand, rateLimit: typeof RateLimit.Type, handChanged: HandChanged<M>) {
 	const isHolding = hand.tool !== "none";
 	return h.div
 		.key("toolbar")
@@ -108,9 +105,9 @@ export function toolbar<M>(h: Html.H<M>, hand: ToolInHand, bucket: typeof TokenB
 				),
 			Button(h, isHolding ? "done" : "draw", { icon: (icon) => toolIcon(icon, hand.lastTool), variant: "ghost" })
 				.key("draw")
-				.class("draw-button", bucket.isEmpty && "is-out-of-tokens")
+				.class("draw-button", rateLimit.isUsedUp && "is-out-of-tokens")
 				.attr("aria-pressed", `${isHolding}`)
 				.on("click", handChanged({ ...hand, tool: isHolding ? "none" : hand.lastTool })),
-			tokenRing(h, bucket),
+			tokenRing(h, rateLimit),
 		);
 }

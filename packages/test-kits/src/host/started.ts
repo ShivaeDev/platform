@@ -39,7 +39,8 @@ const signedInVisitor = Effect.fnUntraced(function* <TAuth extends AuthDeclarati
 	const { cookies, user } = yield* mintUser(auth, { origin }, name, options);
 	const person = yield* visitor();
 	yield* person.seedCookies(cookies);
-	return { ...person, user };
+	const access = auth.roles === undefined ? {} : yield* Effect.orDie(auth.roles.resolve(options?.role ?? auth.defaultRole));
+	return { ...person, user: { ...user, ...access } };
 });
 
 export interface StartedHost<TServices, TAuth extends AuthDeclaration> extends StoryProcess<TServices> {

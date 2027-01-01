@@ -11,7 +11,8 @@ const SPRAY_DROPS_PATH = [
 	ellipsePath(-9, 43, 1.5),
 ].join("");
 
-const TOOL_SHAPES: Record<Tool, readonly Shape[]> = {
+// The tool in the hand of a creature, in the units of the viewBox in creature.ts.
+export const TOOL_SHAPES: Record<Tool, readonly Shape[]> = {
 	chalk: [outlinedShape("M12 49 1 59", CHALK_COLOUR, 6)],
 	drop: [
 		filledShape("M4 44C9 51 11.5 53 11.5 57a7.5 7.5 0 0 1-15 0C-3.5 53-1 51 4 44Z", "#9fd4e8"),
@@ -38,11 +39,6 @@ const TOOL_SHAPES: Record<Tool, readonly Shape[]> = {
 		{ ...filledShape(roundedRectPath(-10, 55, 28, 6, 2), "#e4e1d6"), transform: WIPER_TILT },
 	],
 };
-
-// The tool in the hand of a creature, in the units of the viewBox in creature.ts.
-export function toolShapes(tool: Tool) {
-	return TOOL_SHAPES[tool];
-}
 
 // Where the tool touches the chalkboard, as x and y from the top left corner of the creature's picture of 80 by 72 units.
 export const TOOL_TIPS: Record<Tool, readonly [number, number]> = {

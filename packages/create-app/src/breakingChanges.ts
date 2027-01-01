@@ -46,15 +46,18 @@ function codeOf(entry: string) {
 	return [...entry.matchAll(/`(?<code>[^`]+)`/gu)].map(({ groups }) => groups?.code ?? "").join(" ");
 }
 
-function filesConcerned(entry: string, owner: string, uses: Uses) {
+function filesConcerned(entry: string, owner: string, uses: Uses, wasInstalled: boolean) {
 	const code = codeOf(entry);
 	const modules = [...uses.keys()].filter(
 		(use) => use.endsWith(".ts") && (code.includes(use) || (packageOf(use) === owner && code.includes(use.slice(owner.length + 1)))),
 	);
-	return new Set([...modules, ...words(code).map((word) => `${owner} ${word}`)].flatMap((use) => [...(uses.get(use) ?? [])]));
+	const named = [...uses.keys()].filter((use) => {
+		const [name, word = ""] = use.split(" ");
+		return (name === owner || (wasInstalled && isOurs(word))) && words(code).includes(word);
+	});
+	return new Set([...modules, ...named].flatMap((use) => [...(uses.get(use) ?? [])]));
 }
 
-// A word such as sync can mean anything, and one such as makeAuth is surely a name.
 function isOurs(word: string) {
 	return /[a-z][A-Z]/u.test(word);
 }
@@ -91,12 +94,17 @@ export function breakingChanges(
 	const wordsOfFiles = [...sources].map(([file, source]) => ({ file, source, words: ownWords(source, modulesAfter) }));
 	const entries = breakingEntries(updates).map(({ entry, owner }) => {
 		const gone = goneNames(entry, before.get(owner), after.get(owner));
-		const using = wordsOfFiles
-			.filter(({ source, words: found }) => source.includes(`"${owner}/`) && gone.some((word) => found.has(word)))
-			.map(({ file }) => file);
+		const importing = filesConcerned(entry, owner, uses, before.has(owner));
+		const importsOwner = filesConcerned(entry, owner, uses, false).size > 0;
 		const goneEverywhere = gone.filter((word) => isOurs(word) && ![...after.values()].some((found) => found.words.has(word)));
+		// An option names no export, and the app may pass it through a client of its own.
+		const using = wordsOfFiles
+			.filter(
+				({ source, words: found }) =>
+					(importsOwner && source.includes(`"${owner}/`) && gone.some((word) => found.has(word))) || goneEverywhere.some((word) => found.has(word)),
+			)
+			.map(({ file }) => file);
 		const named = wordsOfDocs.filter(({ words: found }) => goneEverywhere.some((word) => found.has(word)));
-		const importing = filesConcerned(entry, owner, uses);
 		const stays = words(codeOf(entry)).some((word) => isOurs(word) && uses.has(`${owner} ${word}`) && after.get(owner)?.exports.has(word) === true);
 		const goneImports = importersOfGone(entry, sources, modulesBefore, modulesAfter);
 		const importers = [...sources.keys()].filter((file) => importing.has(file));
@@ -120,9 +128,9 @@ export function breakingChanges(
 	});
 	const concerned = entries.filter(({ importing }) => importing.length > 0);
 	const toChange = entries
-		.map(({ docs: named, entry, goneImports, importing, using }) => ({
+		.map(({ docs: named, entry, goneImports, using }) => ({
 			entry,
-			files: [...new Set([...(importing.length > 0 ? using : []), ...goneImports, ...named])],
+			files: [...new Set([...using, ...goneImports, ...named])],
 		}))
 		.filter(({ files }) => files.length > 0);
 	const changing = new Set(toChange.map(({ entry }) => entry));

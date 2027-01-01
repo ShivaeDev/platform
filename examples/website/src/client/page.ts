@@ -1,56 +1,49 @@
-import { Schema, Stream } from "effect";
-import * as AsyncResult from "effect/reactivity/AsyncResult";
+import { Array as Arr, Clock, Effect, Schema, Stream } from "effect";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command, Component, Subscription, UiAtom } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
-import type { AuthSession } from "@shivaedev/client/authSession.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
-import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { Api } from "#client/Api.ts";
 import { applySession } from "#client/applySession.ts";
 import { BoardData, notesWithSavedPieces } from "#client/BoardData.ts";
-import { IsGuest } from "#client/IsGuest.ts";
 import { PIECE_DURATION_MS } from "#client/lineAnimation.ts";
 import { messageAfter } from "#client/messageAfter.ts";
 import { PageMessage as Message } from "#client/PageMessage.ts";
 import { pageView } from "#client/pageView.ts";
 import { fullyWipedNoteIds, hasUnsavedPaths, markPathsAsSent, pathsToSave } from "#client/pathsToSave.ts";
-import { ReadClock } from "#client/ReadClock.ts";
-import { type GuestConnection, reconnectAsGuest } from "#client/reconnectAsGuest.ts";
 import { SecretSection } from "#client/secret/sections.ts";
 import {
 	applyBoardData,
-	applySlicesLeft,
+	applySavesLeft,
 	applyWiperTouch,
-	becomeGuest,
 	INITIAL_STATE,
 	needsServerClock,
 	pickRandomColour,
 	State,
 	syncServerClock,
 } from "#client/state.ts";
-import { TOKEN_REFILL_TIME } from "#client/tokenBucket.ts";
+import { TIME_UNTIL_SAVING_IS_POSSIBLE } from "#client/tokenBucket.ts";
 import { isWipingTool } from "#client/tools/toolbox.ts";
 import { withBoardData } from "#client/withBoardData.ts";
 
 const SECRET_OPENING_DELAY = "4600 millis";
-const WIPER_SAVE_INTERVAL_MS = PIECE_DURATION_MS;
 const scrollToSecret = HtmlCommand.scrollIntoView(SecretSection, () => Component.noop, { behavior: "smooth", block: "start" });
-
-function readClock(toMessage: (time: { readonly browserTime: number }) => typeof Message.Type) {
-	return ReadClock.make().pipe(Command.map((browserTime) => toMessage({ browserTime })));
-}
+const ReadClock = Command.make("ReadClock", {}, () => Effect.map(Clock.currentTimeMillis, (browserTime) => ({ browserTime })));
 
 // The home page as one Effect UI component: `update` says how each message changes the state, and `pageView` draws the state. Around it,
-// `withBoardData` keeps everybody's notes, their texts and lines in chalk, up to date. A visitor is a stranger until they draw the flower, in this
-// window or another. That makes them a guest with a session, whom the server lets draw. A few seconds later, when the flower scene has shown that the
-// flower is saved, the secret opens, the live part below it. Each save costs a guest one slice of their rate limit, a bucket of tokens with eight
-// slices each. What they wipe is saved as often as a line is, every half second, and other browsers take that long to animate each new part of it.
-export function page({ board, visitor }: Api, session: AuthSession<RememberedSession | null, unknown>, guestConnection: GuestConnection) {
-	const view = pageView({ board, visitor }, guestConnection);
+// `withBoardData` keeps everybody's notes, their texts and lines in chalk, up to date. A new visitor sees scenes and a flower to draw. Drawing it signs
+// them in as a guest, and only guests may use chalk on the page. A few seconds later the secret opens below the flower, the live part of the page.
+// Everything a guest saves counts against their rate limit, so what they wipe is saved once every half second.
+export function page(
+	{ board, visitor }: Api,
+	session: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>,
+	becomeGuest: Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>,
+) {
+	const view = pageView({ board, visitor }, becomeGuest);
 	function wipe(input: Parameters<typeof visitor.wipe.run>[0]) {
-		return send(visitor.wipe, input).pipe(
-			Command.match({ onFailure: () => Component.noop, onSuccess: ({ slicesLeft }) => Message.SliceSpent({ slicesLeft }) }),
-		);
+		return send(visitor.wipe, input).pipe(Command.match({ onFailure: () => Component.noop, onSuccess: Message.SavesLeftChanged }));
 	}
 	const Page = Html.component({
 		message: Message,
@@ -58,56 +51,49 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 		name: "Page",
 		props: Schema.Struct({ boardData: BoardData }),
 		reads: {
-			session: { onChange: () => Message.SessionChanged(), provider: UiAtom.share(session.atom, { name: "Session" }) },
+			session: { onChange: () => Message.SessionChanged(), provider: UiAtom.share(session, { name: "Session" }) },
 		},
 	}).make({
-		init: ($) => $.set(applyBoardData(INITIAL_STATE, $.props.boardData)).run(readClock(Message.PageOpened)),
+		init: ($) => $.set(applyBoardData(INITIAL_STATE, $.props.boardData)).run(ReadClock.make().pipe(Command.map(Message.PageOpened))),
 		onPropsChange: () => Message.BoardDataChanged(),
 		subscriptions: ({ model }) => [
 			model.secretStage === "opening" && Subscription.make("secret-opening", messageAfter(SECRET_OPENING_DELAY, Message.SecretOpened())),
-			model.bucket.isEmpty && Subscription.make("token-refill", messageAfter(TOKEN_REFILL_TIME, Message.TokenRefilled())),
-			// This runs for as long as a wiping tool is in use. It ticks at once when it starts, so if it stopped between two paths, each would be saved by
-			// itself.
+			model.rateLimit.isUsedUp && Subscription.make("token-refill", messageAfter(TIME_UNTIL_SAVING_IS_POSSIBLE, Message.SavingPossibleAgain())),
+			// One timer runs for as long as a wiping tool is in hand. A new one ticks at once, so one for each path would spend a save on every path.
 			((model.ownWiperPaths.length > 0 && isWipingTool(model.hand.tool)) || hasUnsavedPaths(model.ownWiperPaths, model.wiperPathsByNote))
-				&& Subscription.make("wiper-saves", Stream.tick(WIPER_SAVE_INTERVAL_MS).pipe(Stream.as(Message.WiperPathsSaveDue()))),
+				&& Subscription.make("wiper-saves", Stream.tick(PIECE_DURATION_MS).pipe(Stream.as(Message.WiperPathsSaveDue()))),
 		],
 		update: {
 			AppOrdered: ($, { order }) => $.evolve({ order }),
 			BoardDataChanged: ($) => {
 				const updated = applyBoardData($.model, $.props.boardData);
-				return needsServerClock(updated) ? $.set(updated).run(readClock(Message.ClockRead)) : updated;
+				return needsServerClock(updated) ? $.set(updated).run(ReadClock.make().pipe(Command.map(Message.ClockRead))) : updated;
 			},
 			ChalkTaken: ($) => $.evolve({ hand: (hand) => ({ ...hand, lastTool: "chalk", strength: INITIAL_STATE.hand.strength, tool: "chalk" }) }),
 			ClockRead: ($, { browserTime }) => $.set(syncServerClock($.model, $.props.boardData, browserTime)),
-			FlowerPlanted: ($, { slicesLeft }) => $.set(becomeGuest(applySlicesLeft($.model, $.props.boardData, slicesLeft))).run(IsGuest.set(true)),
-			NotesMade: ($, { noteKeys }) => $.evolve({ ownNoteKeys: (ownNoteKeys) => [...ownNoteKeys, ...noteKeys] }),
-			PageOpened: ($, { browserTime }) => $.set(syncServerClock(pickRandomColour($.model, browserTime), $.props.boardData, browserTime)),
+			NotesMade: ($, { noteKeys }) => $.evolve({ ownNoteKeys: (ownNoteKeys) => Arr.union(ownNoteKeys, noteKeys) }),
+			PageOpened: ($, { browserTime }) => {
+				const state = applySession(pickRandomColour($.model, browserTime), $.reads.session);
+				return syncServerClock(state, $.props.boardData, browserTime);
+			},
 			PressedReplay: ($) => $.evolve({ isReplaying: true }),
 			PressedSecretHint: ($) => $.run(scrollToSecret),
 			PressedWipe: ($, { id }) => $.run(wipe({ wipedNoteIds: [id], wiperPaths: [] })),
 			ReplayAdvanced: ($, { frame }) => $.evolve({ replayFrame: frame }),
 			ReplayEnded: ($) => $.evolve({ isReplaying: false, replayFrame: null }),
+			SavesLeftChanged: ($, { savesLeft }) => $.set(applySavesLeft($.model, $.props.boardData, savesLeft)),
+			SavingPossibleAgain: ($) => $.evolve({ rateLimit: (rateLimit) => ({ ...rateLimit, isUsedUp: false }) }),
 			SecretOpened: ($) => $.evolve({ secretStage: (stage) => (stage === "opening" ? "open" : stage) }),
 			SecretVisibilityChanged: ($, { isVisible }) => (isVisible ? $.evolve({ secretStage: "found" }) : $.model),
-			SessionChanged: ($) => {
-				const updated = applySession($.model, $.reads.session);
-				const previousStatus = $.model.guestStatus;
-				if (updated.guestStatus !== "guest" || previousStatus === "guest") {
-					return updated;
-				}
-				const asGuest = $.set(updated).run(IsGuest.set(true));
-				return previousStatus === "stranger" ? asGuest.run(reconnectAsGuest(guestConnection)) : asGuest;
-			},
-			SliceSpent: ($, { slicesLeft }) => $.set(applySlicesLeft($.model, $.props.boardData, slicesLeft)),
-			TokenRefilled: ($) => $.evolve({ bucket: (bucket) => ({ ...bucket, isEmpty: false }) }),
+			SessionChanged: ($) => applySession($.model, $.reads.session),
 			ToolChanged: ($, { hand }) => $.evolve({ hand }),
 			WiperMoved: ($, { touch }) => {
-				const touchIfItCanBeSaved = $.model.bucket.isEmpty ? undefined : touch;
+				const touchIfItCanBeSaved = $.model.rateLimit.isUsedUp ? undefined : touch;
 				return $.set(applyWiperTouch($.model, $.props.boardData, touchIfItCanBeSaved));
 			},
 			WiperPathsSaveDue: ($) => {
-				const { bucket, ownWiperPaths, wiperPathsByNote } = $.model;
-				if (bucket.isEmpty || !hasUnsavedPaths(ownWiperPaths, wiperPathsByNote)) {
+				const { rateLimit, ownWiperPaths, wiperPathsByNote } = $.model;
+				if (rateLimit.isUsedUp || !hasUnsavedPaths(ownWiperPaths, wiperPathsByNote)) {
 					return $.model;
 				}
 				const sentPaths = markPathsAsSent(ownWiperPaths, wiperPathsByNote);
@@ -119,11 +105,7 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				);
 			},
 		},
-		view: (h, model) => {
-			const hasSession = AsyncResult.getOrElse(h.reads.session, () => null) !== null;
-			const isGuest = model.guestStatus === "guest" || (model.guestStatus === "unknown" && hasSession);
-			return view(h, model, h.props.boardData, isGuest);
-		},
+		view: (h, model) => view(h, model, h.props.boardData),
 	});
-	return withBoardData(board, (h, boardData) => Page(h, { props: { boardData } }));
+	return withBoardData(board, session, (h, boardData) => Page(h, { props: { boardData } }));
 }

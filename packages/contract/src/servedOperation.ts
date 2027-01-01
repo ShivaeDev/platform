@@ -3,6 +3,7 @@ import type { Key } from "@shivaedev/changes/keys.ts";
 import type { Operation, PayloadSchema } from "#operation.ts";
 import type { Loose } from "#operationDeclaration.ts";
 import type { QueryReadPolicy, Viewer } from "#readPolicy.ts";
+import type { QueryReadDenied } from "#readPolicyErrors.ts";
 import type { RejectionSpecs } from "#rejection.ts";
 import type { RunBody, RunCheck, RunEffect, SpecsOf } from "#runProof.ts";
 
@@ -32,6 +33,14 @@ export interface ServedCommand<
 	readonly kind: "command";
 	readonly run: (payload: TPayload["Type"]) => TRun;
 }
+
+export interface NoPolicy {
+	readonly "the query declares no readPolicy": never;
+}
+
+type CheckedRun<TRun extends Effect.Effect<unknown, unknown, unknown>, TPolicyError, TPolicyServices> = [NoPolicy] extends [TPolicyError]
+	? TRun
+	: Effect.Effect<Effect.Success<TRun>, Effect.Error<TRun> | TPolicyError | QueryReadDenied, Effect.Services<TRun> | TPolicyServices>;
 
 interface RunFields<TPayload extends Schema.Top | Schema.Struct.Fields, TYielded, TReturn> {
 	readonly payload?: TPayload;
@@ -63,7 +72,15 @@ export type ServedQueryOf<
 	TPolicyError,
 	TPolicyServices,
 > = [TName] extends [string]
-	? ServedQuery<TName, PayloadSchema<TPayload>, Schema.Void, SpecsOf<undefined>, TPolicyError, TPolicyServices, RunEffect<TYielded, TReturn>>
+	? ServedQuery<
+			TName,
+			PayloadSchema<TPayload>,
+			Schema.Void,
+			SpecsOf<undefined>,
+			Exclude<TPolicyError, NoPolicy>,
+			TPolicyServices,
+			CheckedRun<RunEffect<TYielded, TReturn>, TPolicyError, TPolicyServices>
+		>
 	: never;
 
 export type ServedCommandOf<TName extends string, TPayload extends Schema.Top | Schema.Struct.Fields, TYielded, TReturn> = ServedCommand<

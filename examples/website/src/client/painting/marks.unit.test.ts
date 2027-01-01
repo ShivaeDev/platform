@@ -24,11 +24,8 @@ function sweepOfLine(sweptPieces: number) {
 	return { animation: mark?.animation, sweptLength: mark?.sweptLength };
 }
 
-it("sweeps a line away up to the start of the first piece that the janitor has not removed", () => {
+it("sweeps a line away up to the first piece that the janitor has left, and the whole line once he has removed every piece", () => {
 	expect(sweepOfLine(0)).toStrictEqual({ animation: "none", sweptLength: 0 });
 	expect(sweepOfLine(1)).toStrictEqual({ animation: "sweep", sweptLength: 150 });
-});
-
-it("sweeps the whole line away once the janitor has removed all its pieces", () => {
 	expect(sweepOfLine(2)).toStrictEqual({ animation: "sweep", sweptLength: 200 });
 });

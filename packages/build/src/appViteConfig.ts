@@ -1,5 +1,6 @@
 import { Config, Option } from "effect";
 import { defaultClientConditions, type PluginOption } from "vite";
+import { developmentOrigin } from "@shivaedev/environment/developmentOrigin.ts";
 import { networkOrigin } from "@shivaedev/environment/networkOrigin.ts";
 import { buildPlugin } from "#adapters/buildPlugin.ts";
 import { stylesPlugin } from "#adapters/stylesPlugin.ts";
@@ -8,11 +9,7 @@ import { LIBRARIES_LIMIT } from "#librariesLimit.ts";
 import { scriptGroups } from "#scriptGroups.ts";
 import { sourceConditions } from "#sourceConditions.ts";
 
-export interface AppViteOptions {
-	readonly webPort?: number;
-}
-
-export function appViteConfig(plugins: PluginOption[], { webPort = 5173 }: AppViteOptions = {}) {
+export function appViteConfig(plugins: PluginOption[]) {
 	const apiPort = viteSetting(Config.Int("PORT").pipe(Config.withDefault(3000)));
 	const network = Option.getOrUndefined(viteSetting(networkOrigin));
 	// The app believes these from its proxy, so they replace whatever the browser sent under the same names.
@@ -32,7 +29,7 @@ export function appViteConfig(plugins: PluginOption[], { webPort = 5173 }: AppVi
 			// A plugin may not load any module, not only a file, from outside the allowed paths.
 			fs: { strict: "extended" as const },
 			host: network?.hostname ?? "127.0.0.1",
-			port: webPort,
+			port: Number(new URL(viteSetting(developmentOrigin)).port),
 			proxy: Object.fromEntries(
 				["/.well-known", "/_platform", "/api/", "/calendar/callback", "/mcp", "/push/answer", "/rpc"].map((path) => [
 					path,

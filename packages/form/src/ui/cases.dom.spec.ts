@@ -159,7 +159,7 @@ forms.it(
 );
 
 forms.it(
-	"the weight she types while somebody else changes the kind of the row is what she saves",
+	"the weight she types while somebody else changes the kind of the row is what she saves once she has kept it",
 	[
 		shows((server) => {
 			const Form = form(server.saves(Schema.Struct({ id: Schema.Number, serving: Serving })), (plate, { save }) => [
@@ -177,6 +177,7 @@ forms.it(
 		yield* types("Weight (g)", "300");
 
 		yield* turns();
+		yield* presses("Keep mine");
 		yield* presses("Save");
 
 		expect(got()).toStrictEqual([{ id: 1, serving: { grams: 300, kind: "grams" } }]);

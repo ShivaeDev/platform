@@ -18,7 +18,7 @@ interface Described {
 // The web server and the worker of an app are the same process, except that one of them also serves.
 export function describedHost(
 	app: AppDescription,
-	process: "web" | "worker",
+	process: "seed" | "web" | "worker",
 	serving: (described: Described) => Effect.Effect<Layer.Layer<never, unknown, unknown>, unknown, unknown>,
 ): Layer.Layer<never, unknown, unknown> {
 	return redactedHost(app.sensitiveKeys, Layer.mergeAll(app.preflight ?? Layer.empty), (sensitive) =>

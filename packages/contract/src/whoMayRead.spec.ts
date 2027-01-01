@@ -31,6 +31,20 @@ notesApp.it(
 	},
 );
 
+notesApp.it(
+	"a command that runs the query for alice's notes copies them for her guest bob and is denied for erin, before any note is read",
+	[wrote("alice", "Buy milk"), mayRead("bob", "alice")],
+	function* ({ bob, erin, theServer }) {
+		yield* outcomes([
+			["erin copies alice's notes", () => erin.copies("alice"), `${DENIED} of`],
+			["read for her", () => theServer.wasRead(), []],
+			["erin's notes", () => erin.asks("my notes"), ""],
+			["bob copies them", () => bob.copies("alice"), "done"],
+			["bob's notes", () => bob.asks("my notes"), "Buy milk"],
+		]);
+	},
+);
+
 const WITHDRAWN = "query read denied: Read not allowed for query of";
 const ended = `failed with ${WITHDRAWN}`;
 

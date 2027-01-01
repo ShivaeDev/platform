@@ -1,3 +1,4 @@
+import { Hash, Record, String as Str } from "effect";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
@@ -11,18 +12,7 @@ type LookWithoutName = Omit<typeof CreatureLook.Type, "name">;
 
 const OPTION_NAMES = {
 	coat: { belly: "Belly", dipped: "Dipped", plain: "Plain", spots: "Spots", stripes: "Stripes" },
-	colour: {
-		blue: "Blue",
-		green: "Green",
-		lilac: "Lilac",
-		mint: "Mint",
-		orange: "Orange",
-		pink: "Pink",
-		red: "Red",
-		sea: "Sea",
-		white: "White",
-		yellow: "Yellow",
-	},
+	colour: Record.map(CHALK_COLOURS, (_, colour) => Str.capitalize(colour)),
 	face: { cyclops: "One eye", glasses: "Glasses", grumpy: "Grumpy", laugh: "Laughs", shy: "Shy", smile: "Smiles", wink: "Winks" },
 	hat: {
 		beanie: "Beanie",
@@ -46,7 +36,7 @@ const OPTION_NAMES = {
 
 // The look before is the seed, because the form works out the next random look while it renders and must get the same one each time.
 function randomLookAfter(look: LookWithoutName): LookWithoutName {
-	const seed = [...JSON.stringify(look)].reduce((hash, letter) => Math.imul(hash, 31) + (letter.codePointAt(0) ?? 0), 7);
+	const seed = Hash.string(JSON.stringify(look));
 	function pickOption<T>(options: readonly [T, ...T[]], index: number): T {
 		return options[Math.floor(randomFraction(seed, index) * options.length)] ?? options[0];
 	}

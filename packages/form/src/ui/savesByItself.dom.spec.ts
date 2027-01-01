@@ -91,3 +91,23 @@ forms.it(
 		expect(got()).toStrictEqual([{ id: 1, ml: 250, mood: "bad", note: "" }]);
 	},
 );
+
+forms.it(
+	"a coach's note on the same workout is not replaced by what she types, and hers goes out when she keeps it",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Water), (day, { autosave }) => [day.note("Note"), day.ml("Amount"), autosave("Saves by itself")]);
+			return (h, turn) => Form(h, { id: 1, ml: 100, mood: "good", note: turn === 0 ? "" : "Slower" });
+		}),
+	],
+	function* ({ got, presses, text, turns, types, writes }) {
+		yield* writes("Note (optional)", "Cold");
+		yield* turns();
+		yield* types("Note (optional)", "Cold");
+		expect(got()).toStrictEqual([]);
+		expect(text()).toContain("Note, theirs\nSlower");
+
+		yield* presses("Keep mine");
+		expect(got()).toStrictEqual([{ id: 1, ml: 100, mood: "good", note: "Cold" }]);
+	},
+);

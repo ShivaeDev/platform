@@ -12,7 +12,8 @@ const PIP: typeof PublicCreature.Type = {
 	wings: "round",
 };
 
-// A finished line of three points on the top edge of a sheet, 200 thousandths of its width long. A test passes only the fields it is about.
+// A finished line of three points on the top edge of a sheet, 200 thousandths of its width long, drawn from 100 to 900 milliseconds. A test
+// passes only the fields it is about.
 export function note(changes: Partial<typeof PublicNote.Type> = {}): typeof PublicNote.Type {
 	return {
 		checkedAt: null,

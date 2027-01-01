@@ -5,6 +5,7 @@ import { invalidateOnCommit, transact } from "@shivaedev/sql/transact.ts";
 import { command } from "#operation.ts";
 import { held } from "#test/notes/Backstage.ts";
 import { caller } from "#test/notes/caller.ts";
+import { Of } from "#test/notes/queries.ts";
 import { membershipRepository, noteRepository, notes } from "#test/notes/tables.ts";
 
 const Write = command("write", {
@@ -15,6 +16,14 @@ const Write = command("write", {
 		yield* held("saves", "a change to save");
 		yield* Effect.forEach(texts, (text) => insertVoid({ day, list, owner, text }));
 		yield* held("replies", "the answer to a saved change");
+	},
+});
+
+const Copy = command("copy", {
+	payload: { owner: Schema.String },
+	*run({ owner }) {
+		const text = yield* Of.run({ owner });
+		yield* (yield* noteRepository).insertVoid({ day: 1, list: "home", owner: yield* caller, text });
 	},
 });
 
@@ -80,12 +89,13 @@ const Tidy = command("tidy", {
 	},
 });
 
-export const commands = [Write, Edit, Move, Join, Leave, Clear, Discard, Tidy] as const;
+export const commands = [Write, Copy, Edit, Move, Join, Leave, Clear, Discard, Tidy] as const;
 
 const done = { rejections: {}, success: Schema.Void } as const;
 const personal = { rejections: { Unauthorized }, success: Schema.Void } as const;
 export const commandWire = {
 	clear: done,
+	copy: personal,
 	discard: done,
 	edit: done,
 	join: personal,

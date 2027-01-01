@@ -83,7 +83,7 @@ export function controls(drawing: Drawing, group: Group, prefix = ""): Controls 
 			drawn.names.set(path, label);
 			return ownField(drawing, { label, options, path, plan }, control);
 		}
-		return Object.assign(draws, { draw, value: form.valueAt(path) });
+		return Object.assign(draws, { draw, theirs: form.theirsAt(path), value: form.valueAt(path) });
 	}
 	return Object.fromEntries(
 		group.map(([name, plan]) => {

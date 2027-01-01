@@ -23,7 +23,7 @@ export interface BoardChalk<M> extends NoteDisplay<M> {
 // day again, and each note then brings its creature itself.
 export function sheetRenderer<M, R = never>(h: Html.H<M>, boardChalk: BoardChalk<M>, drawingLayerOn: (sheet: Sheet) => View.Content<M, R> | false) {
 	const { isFresh, newWiperPaths = [], notes, openedAtMs, isReplay = false, wiperPaths } = boardChalk;
-	const creaturesOfVisitors = isReplay ? [] : latestCreatures({ isFresh, notes, wiperPaths: newWiperPaths });
+	const creaturesOfVisitors = isReplay ? [] : latestCreatures(notes.filter(isFresh), newWiperPaths);
 	const creatures = [...creaturesOfVisitors, ...sweepingJanitors(notes)];
 	return (sheet: Sheet) => {
 		const notesHere = notes.filter((note) => note.sheet === sheet);

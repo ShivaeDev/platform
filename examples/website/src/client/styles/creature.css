@@ -25,9 +25,7 @@
 	animation: blink-eyes 5.3s infinite;
 }
 @keyframes blink-eyes {
-	0%,
-	95%,
-	100% {
+	95% {
 		transform: none;
 	}
 	97.5% {
@@ -69,6 +67,8 @@
 }
 .creature-over-text {
 	position: absolute;
+	inset-block-start: 12px;
+	inset-inline-start: 0;
 	animation:
 		move-across-line calc(var(--writing-duration) / var(--line-count)) 0.9s linear var(--line-count) both,
 		move-down-lines var(--writing-duration) 0.9s steps(max(2, var(--line-count)), jump-none) both;
@@ -116,17 +116,11 @@
 	}
 }
 @keyframes move-across-line {
-	from {
-		inset-inline-start: 0;
-	}
 	to {
 		inset-inline-start: 100%;
 	}
 }
 @keyframes move-down-lines {
-	from {
-		inset-block-start: 12px;
-	}
 	to {
 		inset-block-start: calc(100% - 4px);
 	}
@@ -184,7 +178,7 @@
 	inset-block-start: 0;
 	z-index: 5;
 	animation:
-		appear 0.5s calc(var(--start-delay) - 0.5s) backwards,
+		fade-in 0.5s calc(var(--start-delay) - 0.5s) backwards,
 		fade-out 0.5s calc(var(--start-delay) + var(--line-duration) + 0.2s) forwards;
 }
 .line-following-creature > svg {
@@ -216,20 +210,12 @@
 		transform: translate(70vw, -60vh) rotate(-14deg);
 	}
 }
-@keyframes appear {
-	from {
-		opacity: 0;
-	}
-}
 @keyframes fade-out {
 	to {
 		opacity: 0;
 	}
 }
 @keyframes follow-path {
-	from {
-		offset-distance: 0%;
-	}
 	to {
 		offset-distance: 100%;
 	}

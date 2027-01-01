@@ -7,13 +7,11 @@ export function checkWhose(fields: Schema.Struct.Fields) {
 	const parents = markedColumns(fields, SHARED);
 	const [keeper] = keeperColumns(fields);
 	return (filter: Readonly<Record<string, unknown>>) => {
-		const lost = [...owners, ...parents].find((column) => Object.hasOwn(filter, column) && filter[column] === undefined);
 		const named = owners.some((column) => Object.hasOwn(filter, column)) || parents.some((column) => (filter[column] ?? null) !== null);
-		const missing = lost ?? (named ? undefined : keeper);
-		if (missing === undefined) {
+		if (named || keeper === undefined) {
 			return Effect.void;
 		}
 		const issue = new SchemaIssue.MissingKey({ messageMissingKey: "say whose rows, or anyone" });
-		return Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer(["where", missing], issue)));
+		return Effect.fail(new Schema.SchemaError(new SchemaIssue.Pointer(["where", keeper], issue)));
 	};
 }

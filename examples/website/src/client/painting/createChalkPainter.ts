@@ -1,4 +1,6 @@
+import { Array as Arr } from "effect";
 import type { HtmlSubscription } from "effect/ui/html";
+import { toCqw } from "#client/lineAnimation.ts";
 import { type AnimatedMark, animationProgress, isSameMark, isSettled, resumeLength } from "#client/painting/AnimatedMark.ts";
 import { createGrain } from "#client/painting/createGrain.ts";
 import type { Mark } from "#client/painting/marks.ts";
@@ -9,28 +11,10 @@ const MAX_PIXEL_RATIO = 2;
 const SHEET_WIDTH = 1000;
 const PAUSE_PER_PAINTING_TIME = 2;
 
-function sheetLength(length: number) {
-	return `${(length / SHEET_WIDTH) * 100}cqw`;
-}
-
-function clearCanvas(context: CanvasRenderingContext2D) {
-	context.save();
-	context.resetTransform();
-	context.clearRect(0, 0, context.canvas.width, context.canvas.height);
-	context.restore();
-}
-
-function copyCanvas(source: HTMLCanvasElement, context: CanvasRenderingContext2D) {
-	context.save();
-	context.resetTransform();
-	context.globalCompositeOperation = "copy";
-	context.drawImage(source, 0, 0);
-	context.restore();
-}
-
 // Paints the lines and wiper paths of one sheet in the order in which they began. The first ones, up to the first that still changes, are
 // kept on a second canvas, so a frame only copies them and paints the rest. After a slow frame it pauses to leave the browser time.
 export function createChalkPainter(canvas: HTMLCanvasElement, frames: HtmlSubscription.AnimationFrames) {
+	const sheet = canvas.parentElement ?? canvas;
 	const context = canvas.getContext("2d");
 	const cacheCanvas = document.createElement("canvas");
 	const cacheContext = cacheCanvas.getContext("2d");
@@ -55,7 +39,7 @@ export function createChalkPainter(canvas: HTMLCanvasElement, frames: HtmlSubscr
 
 	function fitCanvases() {
 		const { height, left, top, width } = paintedArea(marks);
-		const scale = ((canvas.parentElement?.clientWidth ?? 0) * pixelRatio) / SHEET_WIDTH;
+		const scale = (sheet.clientWidth * pixelRatio) / SHEET_WIDTH;
 		const layout = [height, left, top, width, scale].join(" ");
 		if (layout !== fittedLayout) {
 			fittedLayout = layout;
@@ -64,12 +48,9 @@ export function createChalkPainter(canvas: HTMLCanvasElement, frames: HtmlSubscr
 				element.width = Math.round(width * scale);
 				element.height = Math.round(height * scale);
 			}
-			Object.assign(canvas.style, { height: sheetLength(height), left: sheetLength(left), top: sheetLength(top), width: sheetLength(width) });
+			Object.assign(canvas.style, { height: toCqw(height), left: toCqw(left), top: toCqw(top), width: toCqw(width) });
 		}
-		for (const target of [context, cacheContext]) {
-			target?.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
-		}
-		return scale;
+		return new DOMMatrix([scale, 0, 0, scale, -left * scale, -top * scale]);
 	}
 
 	function animateMark(mark: Mark, timeMs: number): AnimatedMark {
@@ -87,15 +68,12 @@ export function createChalkPainter(canvas: HTMLCanvasElement, frames: HtmlSubscr
 		return animatedMark;
 	}
 
-	function cacheSettledMarks(target: CanvasRenderingContext2D, settled: readonly AnimatedMark[], timeMs: number, scale: number) {
-		if (cachedMarks.length > settled.length || cachedMarks.some((mark, index) => !isSameMark(mark, settled[index]?.mark))) {
-			cachedMarks = [];
-			clearCanvas(target);
+	function paintMarks(target: CanvasRenderingContext2D, animated: readonly AnimatedMark[], sheetToCanvas: DOMMatrix, timeMs: number) {
+		target.setTransform(sheetToCanvas);
+		for (const animatedMark of animated) {
+			paintMark(target, animatedMark, { grain, scale: sheetToCanvas.a }, timeMs);
 		}
-		for (const animatedMark of settled.slice(cachedMarks.length)) {
-			paintMark(target, animatedMark, { grain, scale, timeMs });
-		}
-		cachedMarks = settled.map(({ mark }) => mark);
+		target.resetTransform();
 	}
 
 	function paintFrame(timeMs: number) {
@@ -103,17 +81,20 @@ export function createChalkPainter(canvas: HTMLCanvasElement, frames: HtmlSubscr
 			return;
 		}
 		const paintingStartedAtMs = frames.now();
-		const scale = fitCanvases();
+		const sheetToCanvas = fitCanvases();
 		const allMarks = marks.map((mark) => animateMark(mark, timeMs));
-		const firstUnsettled = allMarks.findIndex((animatedMark) => !isSettled(animatedMark, timeMs));
-		const settledCount = firstUnsettled === -1 ? allMarks.length : firstUnsettled;
-		const hasPaintedArea = cacheCanvas.width > 0 && cacheCanvas.height > 0;
+		const [settled, changing] = Arr.span(allMarks, (animatedMark) => isSettled(animatedMark, timeMs));
+		const hasPaintedArea = canvas.width > 0 && canvas.height > 0;
 		if (hasPaintedArea) {
-			cacheSettledMarks(cacheContext, allMarks.slice(0, settledCount), timeMs, scale);
-			copyCanvas(cacheCanvas, context);
-			for (const animatedMark of allMarks.slice(settledCount)) {
-				paintMark(context, animatedMark, { grain, scale, timeMs });
+			if (!cachedMarks.every((mark, index) => isSameMark(mark, settled[index]?.mark))) {
+				cachedMarks = [];
+				cacheContext.clearRect(0, 0, canvas.width, canvas.height);
 			}
+			paintMarks(cacheContext, settled.slice(cachedMarks.length), sheetToCanvas, timeMs);
+			cachedMarks = settled.map(({ mark }) => mark);
+			context.clearRect(0, 0, canvas.width, canvas.height);
+			context.drawImage(cacheCanvas, 0, 0);
+			paintMarks(context, changing, sheetToCanvas, timeMs);
 		}
 		const paintingEndedAtMs = frames.now();
 		pausedUntilMs = paintingEndedAtMs + PAUSE_PER_PAINTING_TIME * (paintingEndedAtMs - paintingStartedAtMs);
@@ -124,15 +105,11 @@ export function createChalkPainter(canvas: HTMLCanvasElement, frames: HtmlSubscr
 	}
 
 	const resizeObserver = new ResizeObserver(startFrames);
-	if (canvas.parentElement !== null) {
-		resizeObserver.observe(canvas.parentElement);
-	}
+	resizeObserver.observe(sheet);
 	return {
 		setMarks(newMarks: readonly Mark[]) {
-			if (newMarks.length !== marks.length || newMarks.some((mark, index) => !isSameMark(mark, marks[index]))) {
-				marks = newMarks;
-				startFrames();
-			}
+			marks = newMarks;
+			startFrames();
 		},
 		stop() {
 			resizeObserver.disconnect();

@@ -1,10 +1,19 @@
 import type { Effect, Option, Schema } from "effect";
 import type { Key } from "@shivaedev/changes/keys.ts";
+import { checkedRun } from "#checkedRun.ts";
 import type { DeclaredCommand, DeclaredQuery, DeclaredStream } from "#operationDeclaration.ts";
 import { type CommandDeclaration, type Loose, operation, type QueryDeclaration, type StreamDeclaration } from "#operationDeclaration.ts";
 import { type QueryReadPolicy, signedIn, type Viewer } from "#readPolicy.ts";
 import type { RejectedBy, RejectionSpecs, RejectionUnion } from "#rejection.ts";
-import type { LooseCommand, LooseQuery, RunCommandDeclaration, RunQueryDeclaration, ServedCommandOf, ServedQueryOf } from "#servedOperation.ts";
+import type {
+	LooseCommand,
+	LooseQuery,
+	NoPolicy,
+	RunCommandDeclaration,
+	RunQueryDeclaration,
+	ServedCommandOf,
+	ServedQueryOf,
+} from "#servedOperation.ts";
 import { invalidatesOf, withAutomatic } from "#servedOperation.ts";
 import { runOf } from "#staleWrite.ts";
 
@@ -89,19 +98,20 @@ export function query<
 	TYielded extends Effect.Effect<unknown, unknown, unknown> = never,
 	TReturn = unknown,
 	TPayload extends Schema.Top | Schema.Struct.Fields = Schema.Void,
-	TPolicyError = never,
+	TPolicyError = NoPolicy,
 	TPolicyServices = never,
 >(
 	name: TName,
 	declaration: RunQueryDeclaration<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices>,
 ): NoInfer<ServedQueryOf<TName, TPayload, TYielded, TReturn, TPolicyError, TPolicyServices>>;
 export function query(name: string, declaration: LooseQuery): QueryShape {
+	const readPolicy = declaration.readPolicy ?? signedIn;
 	return {
 		...operation("query", name, withAutomatic(declaration)),
-		readPolicy: declaration.readPolicy ?? signedIn,
+		readPolicy,
 		reads: declaration.reads ?? (() => []),
 		...(declaration.reads === undefined ? { undeclaredReads: true } : {}),
-		...runOf(declaration),
+		...checkedRun(name, readPolicy, declaration),
 	};
 }
 

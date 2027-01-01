@@ -32,6 +32,7 @@ interface MailApp {
 	readonly sql: SqlClient.SqlClient;
 	testing: PgBossTesting | undefined;
 	website: Context.Context<Context.Service.Identifier<typeof Mail>> | undefined;
+	websiteTesting: PgBossTesting | undefined;
 	readonly writing: Deferred.Deferred<void>;
 }
 
@@ -49,6 +50,7 @@ export const mailApp = storyKit({
 			sql: yield* SqlClient.SqlClient,
 			testing: undefined,
 			website: undefined,
+			websiteTesting: undefined,
 			writing: yield* Deferred.make<void>(),
 		};
 	},
@@ -67,6 +69,7 @@ export const mailApp = storyKit({
 			),
 		sendMailFromWebsite: (to: string) => Effect.suspend(() => Effect.provideContext(Mail.enqueue({ to }), running(engine.website))),
 		timePasses: (duration: Duration.Input) => Effect.suspend(() => running(engine.testing).timePasses(duration)),
+		timePassesForWebsite: (duration: Duration.Input) => Effect.suspend(() => running(engine.websiteTesting).timePasses(duration)),
 		untilIdle: () => Effect.suspend(() => running(engine.testing).runUntilIdle()),
 		untilMailIsIdle: () => Effect.suspend(() => running(engine.testing).runUntilIdle([Mail])),
 	}),
@@ -117,10 +120,15 @@ export function appRunning(time: "the story's clock" | "real time", retries: "af
 }
 
 export const websiteRunning = mailApp.trait("app", "a website with a jobs client of its own sends mail too", function* (engine) {
+	const testing = makePgBossTesting({ clock: yield* TestClock.testClockWith(Effect.succeed) });
 	const context = yield* Layer.build(
-		queueLayer([Mail.handle(() => Effect.never)]).pipe(Layer.provide(pgBossLayer({ connectionString: engine.database.url }))),
+		queueLayer([Mail.handle(() => Effect.never)]).pipe(
+			Layer.provide(pgBossLayer({ connectionString: engine.database.url })),
+			Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
+		),
 	);
 	engine.website = context;
+	engine.websiteTesting = testing;
 });
 
 export function mailboxFull(who: string, attempts: number) {

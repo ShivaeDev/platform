@@ -2,10 +2,10 @@ import type { Html } from "effect/ui/html";
 import { CHALK_COLOURS } from "#client/chalkColours.ts";
 import { coatShapes } from "#client/creature/coatShapes.ts";
 import { faceShapes } from "#client/creature/faceShapes.ts";
-import { hatShapes } from "#client/creature/hatShapes.ts";
+import { HAT_SHAPES } from "#client/creature/HatShapes.ts";
 import { filledShape, outlinedShape, renderShapes } from "#client/creature/shapes.ts";
-import { toolShapes } from "#client/creature/toolShapes.ts";
-import { wingShapes } from "#client/creature/wingShapes.ts";
+import { TOOL_SHAPES } from "#client/creature/ToolShapes.ts";
+import { WING_SHAPES } from "#client/creature/WingShapes.ts";
 import type { Tool } from "#client/tools/toolbox.ts";
 import type { CreatureLook } from "#modules/chalk/shapes.ts";
 
@@ -24,11 +24,9 @@ export const DEFAULT_CREATURE: NamedCreature = {
 export const JANITOR = { ...DEFAULT_CREATURE, isJanitor: true, name: "The janitor" };
 
 // A creature that is "still" only blinks and flaps its wings: it is a picture, or the tool it holds must stay under the mouse.
-const POSE_CLASSES = { asleep: "is-asleep", flying: "is-flying", resting: "is-resting", still: undefined } as const;
-
 interface CreatureOptions {
 	readonly holding?: Tool | "nothing";
-	readonly pose?: keyof typeof POSE_CLASSES;
+	readonly pose?: "asleep" | "flying" | "resting" | "still";
 }
 
 const BODY = "M16 34C16 20 25 14 34 14S50 22 49 35 42 54 32 54 16 47 16 34Z";
@@ -41,17 +39,17 @@ export function creature<M>(h: Html.H<M>, look: VisitorOrJanitor, { holding = "n
 	const { coat, colour, face, hat, isJanitor = false, temperament, wings } = look;
 	const bodyColour = isJanitor ? JANITOR_COLOUR : CHALK_COLOURS[colour];
 	return h.svg
-		.class("creature", POSE_CLASSES[pose], pose !== "still" && `is-${temperament}`)
+		.class("creature", pose !== "still" && `is-${pose} is-${temperament}`)
 		.attrs({ "aria-hidden": "true", viewBox: "-12 -6 80 72" })
 		.children(
-			h.g.class("creature-wings").children(renderShapes(h, wingShapes(wings))),
+			h.g.class("creature-wings").children(renderShapes(h, WING_SHAPES[wings])),
 			renderShapes(h, [
 				filledShape(BODY, bodyColour),
 				...coatShapes(coat, colour === "white"),
 				outlinedShape(ARM_AND_LEGS, bodyColour, 4),
 				...faceShapes(face, pose === "asleep"),
-				...(isJanitor ? JANITOR_CAP : hatShapes(hat)),
-				...(holding === "nothing" ? [] : toolShapes(holding)),
+				...(isJanitor ? JANITOR_CAP : HAT_SHAPES[hat]),
+				...(holding === "nothing" ? [] : TOOL_SHAPES[holding]),
 			]),
 		);
 }

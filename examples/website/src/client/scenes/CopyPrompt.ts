@@ -4,24 +4,23 @@ import { Html } from "effect/ui/html";
 import { copyText } from "@shivaedev/client/adapters/copyText.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 
-const CopyResult = Schema.Literals(["copied", "refused"]);
-const RESULT_LABELS = { copied: "Copied. Now paste it.", refused: "Your browser refused" };
-const TIME_RESULT_IS_SHOWN = "3500 millis";
-
-const Message = UiSchema.TaggedEnum({ CopyEnded: { result: CopyResult }, PressedCopy: {}, ResultExpired: {} });
+const Message = UiSchema.TaggedEnum({ CopyEnded: { result: Schema.String }, PressedCopy: {}, ResultExpired: {} });
 
 const Copy = Command.make("CopyPrompt.copy", { args: { text: Schema.String } }, ({ text }) =>
 	copyText(text).pipe(
-		Effect.match({ onFailure: () => Message.CopyEnded({ result: "refused" }), onSuccess: () => Message.CopyEnded({ result: "copied" }) }),
+		Effect.match({
+			onFailure: () => Message.CopyEnded({ result: "Your browser refused" }),
+			onSuccess: () => Message.CopyEnded({ result: "Copied. Now paste it." }),
+		}),
 	),
 );
-const ExpireResult = Command.make("CopyPrompt.expireResult", {}, () => Effect.delay(Effect.succeed(Message.ResultExpired()), TIME_RESULT_IS_SHOWN));
+const ExpireResult = Command.make("CopyPrompt.expireResult", {}, () => Effect.delay(Effect.succeed(Message.ResultExpired()), "3500 millis"));
 
 // The button that copies the visitor's prompt to the clipboard. For a few seconds after a press its label says how that went, then it shows `words`
 // again.
 export const CopyPrompt = Html.component({
 	message: Message,
-	model: Schema.Struct({ shownResult: Schema.NullOr(CopyResult) }),
+	model: Schema.Struct({ shownResult: Schema.NullOr(Schema.String) }),
 	name: "CopyPrompt",
 	props: Schema.Struct({ text: Schema.String, words: Schema.String }),
 }).make({
@@ -31,5 +30,5 @@ export const CopyPrompt = Html.component({
 		PressedCopy: ($) => $.run(Copy.make({ text: $.props.text })),
 		ResultExpired: ($) => $.set({ shownResult: null }),
 	},
-	view: (h, { shownResult }) => Button(h, shownResult === null ? h.props.words : RESULT_LABELS[shownResult]).on("click", Message.PressedCopy()),
+	view: (h, { shownResult }) => Button(h, shownResult ?? h.props.words).on("click", Message.PressedCopy()),
 });

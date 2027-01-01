@@ -73,7 +73,20 @@ export const ownFlat = Effect.fn("Flat.ownFlat")(function* () {
 });
 ```
 
-A query uses `findOwnFlat` and answers with nothing for somebody who is new. A command uses `ownFlat` and fails.
+A query uses `findOwnFlat` and answers with nothing for somebody who is new.
+
+A command decides by what it reads, such as who is a member, and another one may change exactly that at the same moment. So whatever changes something in a flat waits for its turn, and then looks again:
+
+```ts
+export const waitForFlat = (flatId: number) => advisoryXactLock(`flat:${flatId}`);
+
+export const ownFlatToChange = Effect.fn("Flat.ownFlatToChange")(function* () {
+	yield* waitForFlat(yield* ownFlat());
+	return yield* ownFlat();
+});
+```
+
+**Every command takes its flat from `ownFlatToChange`, inside `transact()`.** `transact()` alone does not do this: when the last two leave in the same second, each still sees the other, and the flat stays for ever with nobody in it. [`advisoryXactLock`](../../sql/README.md#save-several-things-together) lets go when the transaction ends, and other flats do not wait.
 
 ## 3. What the group shares
 
@@ -99,13 +112,28 @@ This table has no `owner`. That mark is for a row that goes when one person dele
 - On `flatId`, it would look for a person with the flat's id, and the things would be in nobody's copy.
 
 ```ts
-const flatId = yield* ownFlat();
 yield* shopping.findMany({ orderBy: { direction: "asc", field: "id" }, where: { flatId } });
 yield* shopping.update({ flatId, id, name }, { columns: ["name"] });
 yield* shopping.delete({ flatId, id });
 ```
 
-The compiler sees that you name a flat, not whose it is. Take `flatId` from `ownFlat`, also for an `insert`, and never from the payload.
+The compiler sees that you name a flat, not whose it is. Take `flatId` from chapter 2, also for an `insert`, and never from the payload:
+
+```ts
+export const Add = command("add", {
+	payload: ItemName,
+	*run({ name }) {
+		const shopping = yield* ShoppingRepository;
+		const { id: addedBy } = yield* SessionUser;
+		yield* ownFlatToChange().pipe(
+			Effect.flatMap((flatId) => shopping.insert({ addedBy, flatId, name })),
+			transact(),
+		);
+	},
+});
+```
+
+Name the `columns` in each `update`. Without them it writes the whole row back as it was read, and takes away what a flatmate changed in another column meanwhile.
 
 To show who added something, ask `UserDirectory` for [the names](../../identity/README.md#point-your-tables-at-a-person).
 
@@ -128,7 +156,7 @@ export const Start = command("start", {
 });
 ```
 
-`inviteCode` is [a code that nobody can guess](../../server/README.md#make-a-code-that-nobody-can-guess). Joining looks the flat up by that code and never by its id:
+`inviteCode` is [a code that nobody can guess](../../server/README.md#make-a-code-that-nobody-can-guess). Joining looks the flat up by that code and never by its id. `invitedFlat(code)` is a `findOne` that fails with `NotFound`. It runs once more after the wait, because the code may just have changed:
 
 ```ts
 export const Join = command("join", {
@@ -136,8 +164,16 @@ export const Join = command("join", {
 	*run({ code }) {
 		const members = yield* MembersRepository;
 		const { id: userId } = yield* SessionUser;
-		const { id: flatId } = yield* invitedFlat(code);
-		yield* members.upsert({ flatId, joinedAt: yield* DateTime.now, userId }, { updateColumns: ["flatId", "joinedAt"] });
+		yield* Effect.gen(function* () {
+			yield* waitForFlat((yield* invitedFlat(code)).id);
+			const { id: flatId } = yield* invitedFlat(code);
+			const own = yield* findOwnFlat();
+			if (Option.isNone(own)) {
+				yield* members.insert({ flatId, joinedAt: yield* DateTime.now, userId });
+			} else if (own.value !== flatId) {
+				yield* new PreconditionFailed({ message: "You already live in another flat. Leave it first." });
+			}
+		}).pipe(transact());
 	},
 });
 ```
@@ -157,33 +193,56 @@ export const JoinPage = page("/join/:code", {
 });
 ```
 
-The `invitation` query shows a stranger with the link what they join, so let it answer with little more than the name. If joining makes somebody leave another flat, say so before they press, with `asks`.
+The `invitation` query shows a stranger with the link what they join, so let it answer with little more than the name.
+
+The link that somebody sends starts with `hostOrigin()` from `@shivaedev/client/hostOrigin.ts`, as in `` `${hostOrigin()}${AppRoute.JoinPage.href({ params: { code } })}` ``. In a phone app the page's own address is the phone.
 
 ## 5. Leave and remove
 
 Removing somebody also changes the code, or the old link would let them back in. When the last one leaves, the flat goes too, because nobody could reach or delete its things any more:
 
 ```ts
+export const depart = Effect.fn("Flat.depart")(function* (flatId: number, userId: string) {
+	const flats = yield* FlatRepository;
+	const members = yield* MembersRepository;
+	yield* members.delete({ flatId, userId });
+	if ((yield* members.count({ where: { flatId } })) === 0) {
+		return yield* flats.delete(flatId);
+	}
+	yield* flats.updateVoid({ id: flatId, inviteCode: yield* inviteCode }, { columns: ["inviteCode"] });
+});
+
 export const Remove = command("remove", {
 	payload: Flatmate,
 	*run({ userId }) {
-		const flats = yield* FlatRepository;
-		const members = yield* MembersRepository;
-		const flatId = yield* ownFlat();
-		yield* Effect.gen(function* () {
-			yield* members.delete({ flatId, userId });
-			if ((yield* members.count({ where: { flatId } })) === 0) {
-				return yield* flats.delete(flatId);
-			}
-			yield* flats.updateVoid({ id: flatId, inviteCode: yield* inviteCode }, { columns: ["inviteCode"] });
-		}).pipe(transact());
+		yield* ownFlatToChange().pipe(
+			Effect.flatMap((flatId) => depart(flatId, userId)),
+			transact(),
+		);
 	},
 });
 ```
 
-Deleting an account takes away the membership but never calls `Remove`, so the flat of somebody who lived alone would stay. Do the same work in an [`accountHandOver`](../../identity/docs/personal-data.md#hand-over-what-others-still-need).
+Deleting an account takes away the membership but never calls `Remove`, so the flat of somebody who lived alone would stay. Call `depart` in an [`accountHandOver`](../../identity/docs/personal-data.md#hand-over-what-others-still-need) too:
 
-Here everybody may remove everybody, which suits a flat. A club wants somebody who decides: add a `role` to the member, and check it in this command.
+```ts
+const handOver = Effect.fn("Flat.handOver")(function* (userId: string) {
+	const members = yield* MembersRepository;
+	const member = yield* members.findById(userId).pipe(Effect.catchNoSuchElement);
+	if (Option.isSome(member)) {
+		const { flatId } = member.value;
+		yield* waitForFlat(flatId);
+		yield* depart(flatId, userId);
+	}
+}, transact());
+```
+
+Then ask what else ends when somebody goes:
+
+- **Who decides then?** Here everybody may remove everybody, which suits a flat. A club wants an organiser: add a `role` to the member, and check it in this command. When the last organiser leaves, `depart` gives the role to somebody else, and the command that changes roles refuses to take it from the last one.
+- **What do they still have or owe?** A borrowed drill looks free once the loan is gone with the account, and a debt is gone with the person. Let `depart` settle that, such as by marking the drill as away.
+- **What do the others lose?** Say it in the dialog before they press, with `asks`: "Ben still owes you 20 €, and that is forgotten" stops more than "This cannot be undone".
+- **What does the next one see?** Whoever joins later reads everything that is there. Where that is not meant, compare with `joinedAt`.
 
 ## 6. The screens that people forget
 
@@ -199,11 +258,13 @@ Three stories cover what matters. Ada looks at the screen, and the others act th
 2. Cleo lives elsewhere. She does not see the milk, and ticking it by its id is refused as not found.
 3. Ada removes Ben. His list is empty, and the old link does not let him back in.
 
+When the group does something per day, such as a plan for the week, [a day is a person's](../../identity/docs/account-day.md), and two flatmates who travel have different ones. Give the flat a time zone of its own and count by that.
+
 ## When somebody is in several groups
 
 - The key of a membership is `(flat_id, user_id)`, and `conflictColumns` names both.
 - The page's address says which group is open, such as `/flats/:flatId`, and every query and command takes that id.
-- An id from the browser proves nothing. In place of `ownFlat()`, each query and each command calls `memberOf` first. It gives the id back, so that everything after it uses the one that was checked:
+- An id from the browser proves nothing. In place of `ownFlat()`, each query and each command calls `memberOf` first, and a command calls `waitForFlat(payload.flatId)` before it. `memberOf` gives the id back, so that everything after it uses the one that was checked:
 
 ```ts
 export const memberOf = Effect.fn("Flat.memberOf")(function* (asked: number) {
