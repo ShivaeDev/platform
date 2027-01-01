@@ -2,6 +2,7 @@ import { type Context, Deferred, Effect, Layer } from "effect";
 import { accountData } from "@shivaedev/identity/server/better-auth/accountData.ts";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+import { requireHandOver } from "#host/requireHandOver.ts";
 import { requireOwners } from "#host/requireOwners.ts";
 import { requireUniqueKeys } from "#host/requireUniqueKeys.ts";
 
@@ -27,6 +28,7 @@ export function requireErasableAccounts<A, E, R>(
 				const models = yield* Deferred.await(collected);
 				yield* requireUniqueKeys().pipe(Effect.provideService(RepositoryModels, models));
 				yield* requireOwners().pipe(Effect.provideService(RepositoryModels, models));
+				yield* requireHandOver().pipe(Effect.provideService(RepositoryModels, models));
 				yield* accountData(app.auth).eraseOwnedRows(NOBODY).pipe(Effect.provideService(RepositoryModels, models));
 				erasable.add(app);
 			}).pipe(Effect.orDie, Effect.withSpan("TestKits.requireErasableAccounts"));
