@@ -30,6 +30,17 @@ guestApp.it(
 );
 
 guestApp.it(
+	"a member who presses it stays who they are",
+	[guestsMayTry, passwordMemberAs({ owner: "owner" }), notesAndProjects],
+	function* ({ ownersIn, triesTheApp }) {
+		yield* outcomes([
+			["the press", () => triesTheApp("owner again", { cookie: "owner" }), "in the app"],
+			["whose first notes are there", () => ownersIn("notes"), { notes: ["alice", "bob"] }],
+		]);
+	},
+);
+
+guestApp.it(
 	"a visitor from Berlin finds an example that was made in Berlin's time, and the app keeps that time for them",
 	[deviceIn("Europe/Berlin"), guestsMayTry, notesAndProjects],
 	function* ({ notesOf, preferencesOf, triesTheApp }) {

@@ -13,15 +13,7 @@ const mailer = Effect.gen(function* () {
 
 ## Ask whether this is a deployment
 
-| `NODE_ENV`                       | `isDeployment` | `runtimeMode`   |
-| -------------------------------- | -------------- | --------------- |
-| `development`                    | `false`        | `"development"` |
-| `test`                           | `false`        | `"test"`        |
-| anything else, or nothing at all | `true`         | `"deployment"`  |
-
-`pnpm dev` and Vitest set it for you. A process that you start on your machine in another way counts as a deployment until you give it `NODE_ENV=development`.
-
-Both are Effect `Config` values, and both read the real environment of the process. A `ConfigProvider` that an app or a test provides does not change them.
+Only `NODE_ENV=development` and `NODE_ENV=test` are none. **Everything else counts as a deployment, also a process without `NODE_ENV`.** `pnpm dev` and Vitest set it for you; a process that you start on your machine in another way needs `NODE_ENV=development`. `runtimeMode` from the same file tells the three apart.
 
 ## Link to the app
 
@@ -35,23 +27,15 @@ const inviteLink = Effect.gen(function* () {
 });
 ```
 
-`origin` comes from `PUBLIC_URL`, without its path. A deployment that has none does not start. On your machine it is `http://127.0.0.1:5173`, and `configured` is `false`.
+`origin` comes from `PUBLIC_URL`, without its path. A deployment that has none does not start. On your machine it is `http://127.0.0.1:5173`, and `configured` is `false`. Inside an operation write `yield* Effect.orDie(publicOrigin)`, because a person can do nothing about a wrong setting.
 
 ## Test what a deployment does
 
-Provide `ProcessConfigProvider` from `deployment.ts`:
+A `ConfigProvider` that a test provides does not change `isDeployment`, because it reads the environment of the process. Provide `ProcessConfigProvider` instead:
 
 ```ts
 import { ConfigProvider, Effect } from "effect";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 
 const deployed = Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
-```
-
-## Install
-
-An app has it from `@shivaedev/platform`. Elsewhere:
-
-```sh
-pnpm add @shivaedev/environment effect
 ```

@@ -1,6 +1,6 @@
 # @shivaedev/site
 
-An app made for the phone looks lost on a computer: a thin column in an empty window. This package gives it a landing page that uses the width, made of plain React elements and one stylesheet, and leaves the phone as it is. For the signed-in screens, `@shivaedev/react` tells you [when somebody sits at a computer](https://github.com/ShivaeDev/platform/tree/main/packages/react#at-a-computer).
+An app made for the phone looks lost on a computer: a thin column in an empty window. This package gives an app in React a landing page that uses the width, and leaves the phone as it is. A new app has [public pages in Effect UI](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) instead. For the signed-in screens, `@shivaedev/react` tells you [when somebody sits at a computer](https://github.com/ShivaeDev/platform/tree/main/packages/react#at-a-computer).
 
 ```css
 @import "tailwindcss";
@@ -37,12 +37,7 @@ export function Front() {
 
 Make this the component of a [marketing route](https://github.com/ShivaeDev/platform/tree/main/packages/react#a-page-that-is-there-before-javascript), and the build writes it as HTML.
 
-| Piece   | On a phone              | From 1024 px                                               |
-| ------- | ----------------------- | ---------------------------------------------------------- |
-| Opening | Title, picture, actions | The title and actions on the left, the picture beside them |
-| Scene   | The whole width, 600 px | The whole width, as tall as the window up to 900 px        |
-
-The pictures tell it: both take a title and no text, because a visitor looks before they read. A scene can go without the title too.
+`Opening` puts its picture beside the words from 1024 px on. A `Scene` takes the whole width, 600 px high on a phone and as high as the window on a computer. Both take a title and no text, because a visitor looks before they read.
 
 ## Let a scene move
 
@@ -59,13 +54,13 @@ A scene plays once, when half of it is in the window. Draw the picture as it loo
 }
 ```
 
-It is `waiting` until it comes into view and `playing` from then on. In the HTML of the build and without JavaScript it is `still`, so the finished picture shows.
+In the HTML of the build and without JavaScript it is `still`, so the finished picture shows.
 
 An `svg` as the picture fills the scene. Give it `preserveAspectRatio="xMidYMid slice"` and keep what matters in the middle, because a phone cuts off both sides.
 
 ## Give the pieces your look
 
-They take the theme variables `--border`, `--muted` and `--muted-foreground`, and the font of the page. For everything else pass a `className`: a utility class of yours always wins over the stylesheet. Reach the parts inside with a variant, and keep a change to one size with `max-lg:` or `lg:`:
+Pass a `className`: a utility class of yours always wins over the stylesheet. Reach the parts inside with a variant, and keep a change to one size with `max-lg:` or `lg:`:
 
 ```tsx
 import { Scene } from "@shivaedev/site/landing.ts";
@@ -74,14 +69,4 @@ import { Pen } from "#client/front/pictures.tsx";
 export function Write() {
 	return <Scene className="bg-secondary max-lg:h-120 [&_h2]:font-black" picture={<Pen />} title="Write it." />;
 }
-```
-
-Leave a piece out when you have nothing to say in it.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Anything else adds it with:
-
-```sh
-pnpm add @shivaedev/site react
 ```

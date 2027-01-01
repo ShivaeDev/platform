@@ -1,6 +1,6 @@
 # @shivaedev/test-sql
 
-Stories that run on real PostgreSQL. Your migrations run once for a spec file, every story starts from the same data, and nothing that one story writes reaches the next.
+Stories that run on real PostgreSQL. Your migrations run once, every story starts from the same data, and nothing that one story writes reaches the next.
 
 ## Story kits
 
@@ -38,17 +38,9 @@ export const shop = storyKit({
 export const sells = (name: string) => shop.trait("items", `the shop sells ${name}`, (sql) => sql`insert into items ${sql.insert({ name })}`);
 ```
 
-```ts
-shop.it("a renamed item has its new name", [sells("Bread")], function* ({ items, renames }) {
-	yield* renames("Bread", "Rye bread");
+`TEST_DATABASE_URL` names an existing database on this machine. The tests work in databases beside it and leave that one as it is. **Without the variable the stories are skipped and prove nothing.** In CI they fail instead.
 
-	expect(yield* items()).toStrictEqual([{ name: "Rye bread" }]);
-});
-```
-
-`postgres` holds the kit's `around`, `layer` and `runIf`, and each can be used alone, as in the next section. A package that is no app names its migrations itself; the [setup page](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md) shows how, and how to raise the limit of connections.
-
-`TEST_DATABASE_URL` names an existing database on this machine. The tests work in databases beside it and leave that one as it is. Without the variable, `runIf` skips the stories and says so; in CI they fail instead.
+A package that is no app [names its migrations itself](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md).
 
 ### Some stories start on an empty database
 
@@ -81,20 +73,14 @@ Leave out `postgres.around` here: it would copy a database before the trait can 
 
 ## Real commits: an isolated database
 
-`withIsolatedDatabase` commits for real, in a copy that is dropped afterwards. An app with its server and its worker needs that, and so does everything that waits for a commit, such as `NOTIFY` or a published change.
+What a story with `postgres.around` writes is committed for real, in a copy that is dropped afterwards. In a kit of your own, `around: withIsolatedDatabase` from `@shivaedev/test-sql/server/withIsolatedDatabase.ts` does the same. An app with its server and its worker needs that, and so does everything that waits for a commit, such as `NOTIFY` or a published change.
 
-It also wraps a single Effect inside a test, and `{ template: "empty" }` as a second argument gives a database without your schema:
-
-```ts
-yield* withIsolatedDatabase(firstMigration, { template: "empty" });
-```
-
-- Build the app's services inside it. A service that was built outside still writes to the other database. When the same Layer is provided outside as well, wrap it in `Layer.fresh`, or Effect hands you the one from outside.
+- **Build the app's services inside it.** A service that was built outside still writes to the other database. When the same Layer is provided outside as well, wrap it in `Layer.fresh`, or Effect hands you the one from outside.
 - `PostgresTestDatabase` inside it has the `url` of the copy, for a connection of your own.
 
 ## Ordinary tests: rollback
 
-A repository that works on one connection can take `around: withTestTransaction`, from `@shivaedev/test-sql/server/withTestTransaction.ts`, in the same kit, after `...postgres`. It saves the copy: the story runs in a transaction that rolls back, and a `transact` inside becomes a savepoint. An operation with a rate limit refuses to run there, because it counts outside the transaction.
+A repository that works on one connection can take `around: withTestTransaction`, from `@shivaedev/test-sql/server/withTestTransaction.ts`, in the same kit, after `...postgres`. The story then runs in a transaction that rolls back, which is faster than a copy.
 
 - Nothing commits, so no `NOTIFY` and no published change ever comes.
 - Stories that run at the same time wait for each other when they write the same row or unique key. Give them different keys.
@@ -106,13 +92,3 @@ A repository that works on one connection can take `around: withTestTransaction`
 | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Lets two people act at once, or waits for a PostgreSQL lock | [Races and waiting](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/races-and-waiting.md) |
 | Moves existing rows to a new schema                         | [Backfills](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/backfills.md)                 |
-
-## Install
-
-An application gets this package with `@shivaedev/test-story`. A library adds it itself:
-
-```sh
-pnpm add --save-dev @shivaedev/test-sql @shivaedev/test-story @effect/sql-pg @effect/vitest effect vitest
-```
-
-PostgreSQL must be version 13 or later, and its role must be able to create and drop databases.

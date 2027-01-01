@@ -36,7 +36,7 @@ export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch
 	});
 	const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
 	const account = accountClient(client);
-	const { signIn, signOut, signUp } = account;
+	const { signIn, signOut, signUp, startGuest } = account;
 	const enters = Effect.ignore(session.refresh);
 	const actions: AuthActions = {
 		...account,
@@ -50,6 +50,7 @@ export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch
 					({ signedIn }) => (signedIn ? enters : Effect.void),
 				),
 		},
+		startGuest: { ...startGuest, run: (input) => Effect.tap(startGuest.run(input), enters) },
 	};
 	return { actions, client, session };
 }

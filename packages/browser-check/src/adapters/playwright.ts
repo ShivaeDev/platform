@@ -34,6 +34,6 @@ export const playwright = Layer.effect(
 			);
 			return sessionAdapter(browser);
 		});
-		return { open: open.pipe(Effect.mapError((cause) => new BrowserCheckError({ message: String(cause) }))) };
+		return { open: open.pipe(Effect.mapError((cause) => new BrowserCheckError({ message: cause.message }))) };
 	}),
 );

@@ -26,7 +26,7 @@ export interface Pieces<TFills, M = never> {
 	readonly dirty: boolean;
 	readonly h: Html.H<M>;
 	readonly row: ReturnType<typeof rowOf>;
-	readonly save: (words: string, look?: SaveLook) => View.BuilderRef<M>;
+	readonly save: (words: string, look?: SaveLook) => Html.Element<M, never, Html.EventsOf<"button">, HTMLButtonElement, "button">;
 	readonly set: (values: TFills) => M;
 }
 
