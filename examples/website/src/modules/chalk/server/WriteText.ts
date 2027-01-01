@@ -8,29 +8,18 @@ import { NewText } from "#modules/chalk/shapes.ts";
 
 const MEDIUM_STRENGTH = 2;
 
-// The note and the job that checks its text are saved together, or neither is.
-const saveText = Effect.fn("Chalk.saveText")(function* ({ text, ...placement }: typeof NewText.Type, createdAt: DateTime.Utc) {
-	const { id } = yield* insertNote({
-		...placement,
-		createdAt,
-		liveAt: null,
-		pieces: null,
-		stage: "waiting",
-		strength: MEDIUM_STRENGTH,
-		text,
-		tool: "chalk",
-	});
-	yield* CheckTextQueue.enqueue({ id });
-	return { id, text };
-}, transact());
-
 // A visitor writes a text in chalk on the page. Others can read it once the job has checked it for links and rude words.
 export const WriteText = command("writeText", {
 	payload: NewText,
-	*run(newText) {
+	*run({ text, ...placement }) {
 		const createdAt = yield* DateTime.now;
 		const { savesLeft } = yield* spendSave;
-		const { id, text } = yield* saveText(newText, createdAt);
+		const note = { ...placement, createdAt, liveAt: null, pieces: null, stage: "waiting", strength: MEDIUM_STRENGTH, text, tool: "chalk" } as const;
+		// The note and the job that checks its text are saved together, or neither is.
+		const { id } = yield* insertNote(note).pipe(
+			Effect.tap((savedNote) => CheckTextQueue.enqueue({ id: savedNote.id })),
+			transact(),
+		);
 		return { id, savesLeft, text };
 	},
 });

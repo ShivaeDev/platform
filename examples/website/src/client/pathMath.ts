@@ -4,12 +4,16 @@ export function distanceBetween([x, y]: Point, [toX, toY]: Point) {
 	return Math.hypot(toX - x, toY - y);
 }
 
+export function pointBetween([x, y]: Point, [toX, toY]: Point, fraction: number): Point {
+	return [x + (toX - x) * fraction, y + (toY - y) * fraction];
+}
+
 function distanceToSegment(point: Point, start: Point, end: Point) {
 	const [segmentX, segmentY] = [end[0] - start[0], end[1] - start[1]];
 	const squaredLength = segmentX * segmentX + segmentY * segmentY;
 	const projection = ((point[0] - start[0]) * segmentX + (point[1] - start[1]) * segmentY) / (squaredLength || 1);
 	const fraction = Math.min(1, Math.max(0, projection));
-	return distanceBetween(point, [start[0] + fraction * segmentX, start[1] + fraction * segmentY]);
+	return distanceBetween(point, pointBetween(start, end, fraction));
 }
 
 export function isNearPath(point: Point, path: readonly Point[], maxDistance: number) {

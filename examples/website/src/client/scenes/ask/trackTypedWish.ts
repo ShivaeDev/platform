@@ -17,7 +17,6 @@ function listenToTyping(element: HTMLElement, signal: AbortSignal, report: (wish
 	function restoreDefaultWish() {
 		if (element.textContent.trim() === "") {
 			element.textContent = DEFAULT_WISH;
-			report(DEFAULT_WISH);
 		}
 	}
 	element.addEventListener("focus", selectDefaultWish, { signal });
@@ -27,8 +26,9 @@ function listenToTyping(element: HTMLElement, signal: AbortSignal, report: (wish
 	element.addEventListener("blur", restoreDefaultWish, { signal });
 }
 
-// Mounted on the `contenteditable` element in which a visitor types what their app should do. It emits the text after every change. The element is
-// not an input because the wish stands in the middle of a sentence and has to break into lines with it.
+// Mounted on the `contenteditable` element in which a visitor types what their app should do. It emits the text after every change they make. It
+// does not emit when it puts the default wish back into an empty field, because an empty wish already counts as the default. The element is not an
+// input because the wish stands in the middle of a sentence and has to break into lines with it.
 export const trackTypedWish = Mount.makeStream("TypedWish", {}, (element: HTMLElement) =>
 	Stream.callback<string>((queue) =>
 		Effect.flatMap(Effect.abortSignal, (signal) => Effect.sync(() => listenToTyping(element, signal, (wish) => Queue.offerUnsafe(queue, wish)))),

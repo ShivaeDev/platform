@@ -19,7 +19,6 @@ export const PageMessage = UiSchema.TaggedEnum({
 	BoardDataChanged: {},
 	ChalkTaken: {},
 	ClockRead: { browserTime: Schema.Number },
-	FlowerPlanted: { savesLeft: Schema.Int },
 	NotesMade: { noteKeys: Schema.Array(Schema.Number) },
 	PageOpened: { browserTime: Schema.Number },
 	PressedReplay: {},

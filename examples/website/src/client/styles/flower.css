@@ -11,18 +11,18 @@ the units of the viewBox in stage.ts, 376 wide. Petals have thicker strokes on t
 	--drawing-width: min(48vw, var(--scene-height) * 0.9);
 	--ground-height-units: 106;
 
+	grid-template-areas:
+		"words stage"
+		"end stage";
 	grid-template-rows: auto 1fr;
 	background: #2a302e;
 }
-.flower-words {
-	grid-area: 1 / 1;
-}
 .flower-end {
-	grid-area: 2 / 1;
+	grid-area: end;
 	align-self: start;
 }
 .flower-stage {
-	grid-area: 1 / 2 / 3 / 2;
+	grid-area: stage;
 	align-self: end;
 	justify-self: center;
 	inline-size: var(--drawing-width);
@@ -55,9 +55,6 @@ the units of the viewBox in stage.ts, 376 wide. Petals have thicker strokes on t
 	from {
 		stroke-dashoffset: 1;
 	}
-	to {
-		stroke-dashoffset: 0;
-	}
 }
 .neighbour .flower-petals path {
 	stroke-width: 145;
@@ -89,9 +86,7 @@ the units of the viewBox in stage.ts, 376 wide. Petals have thicker strokes on t
 	animation: none;
 }
 @keyframes pulse-ring {
-	0%,
-	60%,
-	100% {
+	60% {
 		transform: none;
 	}
 	75% {
@@ -178,8 +173,7 @@ the units of the viewBox in stage.ts, 376 wide. Petals have thicker strokes on t
 .confirmations text {
 	font-size: 21px;
 }
-.logged-in-confirmation,
-.saved-confirmation {
+.confirmations > * {
 	opacity: 0;
 }
 .is-planted .logged-in-confirmation {
@@ -225,18 +219,13 @@ the units of the viewBox in stage.ts, 376 wide. Petals have thicker strokes on t
 	align-items: center;
 	min-block-size: 0;
 	margin-block-start: calc(var(--sheet-unit) * 16);
-	animation: fade-in-slip 0.5s 0.3s backwards;
+	animation: fade-in 0.5s 0.3s backwards;
 }
 .short-app-prompt p {
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
 	-webkit-line-clamp: 3;
-}
-@keyframes fade-in-slip {
-	from {
-		opacity: 0;
-	}
 }
 
 @media (width >= 900px) {
@@ -250,14 +239,11 @@ the units of the viewBox in stage.ts, 376 wide. Petals have thicker strokes on t
 		--drawing-width: var(--drawing-column-width);
 		--space-below-drawing: calc(44px + 96 * var(--drawing-column-width) / 376);
 
-		grid-template-rows: auto auto auto;
+		grid-template-areas:
+			"words"
+			"stage"
+			"end";
 		padding-block-end: 30px;
-	}
-	.flower-stage {
-		grid-area: 2 / 1;
-	}
-	.flower-end {
-		grid-area: 3 / 1;
 	}
 }
 /* The ring takes every touch while the visitor draws. Afterwards a finger on it must scroll the page again. */

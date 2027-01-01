@@ -16,22 +16,13 @@ export interface Crawler {
 	readonly y: number;
 }
 
-const LANE_COUNT = 3;
-
-// The lanes are -1, 0 and 1, side by side. Everything from one visitor stays in the same lane.
-function laneOf({ creature }: LiveNote) {
-	return (creature.id % LANE_COUNT) - 1;
-}
-
 function crawlersFromNote(note: LiveNote, isOwn: boolean): readonly Crawler[] {
-	const { colour, createdAt, id, liveAt, pieces, sheet, sweptPieces = 0 } = note;
+	const { colour, createdAt, creature, id, liveAt, pieces, sheet, sweptPieces = 0 } = note;
 	const start = placeOnSheet(note);
-	const shared = { colour, isOwn, lane: laneOf(note), noteId: id, sheet };
+	// The lanes are -1, 0 and 1, side by side. Everything from one visitor stays in the same lane.
+	const shared = { colour, isOwn, lane: (creature.id % 3) - 1, noteId: id, sheet };
 	if (pieces === null) {
 		return liveAt === null ? [] : [{ ...shared, drawnAtMs: liveAt.epochMilliseconds, key: `${id}`, x: start.x, y: start.y }];
-	}
-	if (pieces.flat().length === 0) {
-		return [];
 	}
 	return pieces.slice(sweptPieces).map((points, index) => {
 		const pieceIndex = sweptPieces + index;

@@ -1,6 +1,6 @@
 import { PIECE_DURATION_MS } from "#client/lineAnimation.ts";
 import { paintEmptyTunnel } from "#client/tunnel/paintCrawler.ts";
-import { measurePath, tunnelHeight, tunnelPath } from "#client/tunnel/path.ts";
+import { measurePath, tunnelPath } from "#client/tunnel/path.ts";
 import { tunnelProgress } from "#client/tunnel/progress.ts";
 
 // Chalk falls into the tunnel from where it was drawn, so the canvas begins this far above the tunnel. tunnel.css moves it up by the same height.
@@ -19,14 +19,15 @@ function crawlerRadiusFor(tunnelLength: number) {
 }
 
 export function layOutTunnel(canvas: HTMLCanvasElement) {
-	const width = canvas.parentElement?.clientWidth ?? 0;
-	const height = tunnelHeight(width) + FALL_HEIGHT_PX;
+	const width = canvas.clientWidth;
+	const tunnel = tunnelPath(width);
+	const height = tunnel.height + FALL_HEIGHT_PX;
 	const pixelRatio = Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio);
 	canvas.width = width * pixelRatio;
 	canvas.height = height * pixelRatio;
 	canvas.style.height = `${height}px`;
 
-	const points = tunnelPath(width).map(([x, y]) => [x, y + FALL_HEIGHT_PX] as const);
+	const points = tunnel.points.map(([x, y]) => [x, y + FALL_HEIGHT_PX] as const);
 	const path = measurePath(points);
 	const crawlerRadius = crawlerRadiusFor(path.length);
 

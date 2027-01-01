@@ -29,11 +29,9 @@ function plainIcon<M>(h: Html.H<M>) {
 }
 
 function selectTool(hand: ToolInHand, tool: Tool): ToolInHand {
-	if (tool === "wiper") {
-		return { ...hand, lastTool: tool, strength: 1, tool };
-	}
-	const isSameKind = hand.tool !== "none" && isDrawingTool(tool) === isDrawingTool(hand.tool);
-	return { ...hand, lastTool: tool, strength: isSameKind ? hand.strength : 2, tool };
+	const isSameKind = isDrawingTool(tool) === isDrawingTool(hand.tool);
+	const strength = isSameKind ? hand.strength : 2;
+	return { ...hand, lastTool: tool, strength: tool === "wiper" ? 1 : strength, tool };
 }
 
 function selectColour(hand: ToolInHand, colour: ToolInHand["colour"]): ToolInHand {
@@ -87,7 +85,6 @@ function strengthChoices<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandCha
 function toolbox<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandChanged<M>) {
 	return h.div
 		.class("toolbox")
-		.style({ "--chalk-colour": CHALK_COLOURS[hand.colour] })
 		.children(toolChoices(h, hand, handChanged), colourChoices(h, hand, handChanged), strengthChoices(h, hand, handChanged));
 }
 

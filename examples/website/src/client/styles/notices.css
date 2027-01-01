@@ -38,11 +38,8 @@
 	gap: 4px;
 	margin-inline-start: auto;
 }
-.notice .kit-button[data-variant="ghost"] {
+.notice .kit-button[data-variant="ghost"]:not(:hover) {
 	color: var(--muted-foreground);
-}
-.notice .kit-button[data-variant="ghost"]:hover {
-	color: var(--foreground);
 }
 @keyframes notice-slides-up {
 	from {

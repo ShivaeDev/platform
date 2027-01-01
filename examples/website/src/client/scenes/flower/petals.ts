@@ -1,3 +1,4 @@
+import { distanceBetween } from "#client/pathMath.ts";
 import { MAX_PETALS, MAX_POINTS_PER_PETAL, type Petals } from "#modules/chalk/Flower.ts";
 
 // A visitor draws a flower inside a ring. All lengths and coordinates here are thousandths of the ring's radius, and [0, 0] is its centre. A petal is
@@ -5,7 +6,6 @@ import { MAX_PETALS, MAX_POINTS_PER_PETAL, type Petals } from "#modules/chalk/Fl
 export type Point = readonly [number, number];
 export type Petal = (typeof Petals.Type)[number];
 
-export const EYE_RADIUS = "170";
 const FLOWER_RADIUS = 1120;
 const MIN_POINT_DISTANCE = 14;
 const MAX_TAP_MOVEMENT = 70;
@@ -15,10 +15,6 @@ const MAX_TAPPED_PETAL_LENGTH = 1000;
 const TAPPED_PETAL_STEPS = 40;
 const MIN_CLOSED_PETAL_LENGTH = 160;
 const MAX_GAP_OF_CLOSED_PETAL = 0.75;
-
-function distanceBetween(first: Point, second: Point) {
-	return Math.hypot(first[0] - second[0], first[1] - second[1]);
-}
 
 // The nearest point on the flower: outside of it, chalk follows the edge.
 export function toFlowerPoint(x: number, y: number): Point {
@@ -35,7 +31,7 @@ export function isClosed(points: readonly Point[]) {
 	return length > MIN_CLOSED_PETAL_LENGTH && distanceBetween(end, start) < length * MAX_GAP_OF_CLOSED_PETAL;
 }
 
-export function petalTowards([x, y]: Point): readonly Point[] {
+function petalTowards([x, y]: Point): readonly Point[] {
 	const tapDistance = Math.hypot(x, y);
 	const direction = tapDistance < CENTRE_TAP_RADIUS ? -Math.PI / 2 : Math.atan2(y, x);
 	const length = Math.min(MAX_TAPPED_PETAL_LENGTH, Math.max(MIN_TAPPED_PETAL_LENGTH, tapDistance * 1.25));
@@ -51,8 +47,7 @@ export function petalTowards([x, y]: Point): readonly Point[] {
 }
 
 export function startPetal(petals: readonly Petal[], colour: Petal["colour"], at: Point): readonly Petal[] {
-	const petalsToKeep = petals.slice(-(MAX_PETALS - 1));
-	return [...petalsToKeep, { colour, points: [at, at] }];
+	return [...petals.slice(-(MAX_PETALS - 1)), { colour, points: [at, at] }];
 }
 
 function withoutEverySecondPoint(points: readonly Point[]) {

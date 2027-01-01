@@ -1,6 +1,6 @@
 import { DateTime } from "effect";
 import { expect, it } from "vitest";
-import { finishedOwnNoteIds, hideUnfinishedOwnLines, notesWithSavedPieces } from "#client/BoardData.ts";
+import { hideUnfinishedOwnLines, notesWithSavedPieces, ownNoteIdsOnBoard } from "#client/BoardData.ts";
 import { note } from "#client/test-support/note.ts";
 
 const NOTE_ID = 5;
@@ -36,7 +36,7 @@ it("recognises this window's own line by the time it began, before its id is kno
 });
 
 it("lists this window's own line once it is finished", () => {
-	expect(finishedOwnNoteIds(unfinishedNotes, [NOTE_ID])).toStrictEqual([]);
-	expect(finishedOwnNoteIds(finishedNotes, [])).toStrictEqual([]);
-	expect(finishedOwnNoteIds(finishedNotes, [NOTE_ID])).toStrictEqual([NOTE_ID]);
+	expect(ownNoteIdsOnBoard(unfinishedNotes, [NOTE_ID])).toStrictEqual([]);
+	expect(ownNoteIdsOnBoard(finishedNotes, [])).toStrictEqual([]);
+	expect(ownNoteIdsOnBoard(finishedNotes, [NOTE_ID])).toStrictEqual([NOTE_ID]);
 });

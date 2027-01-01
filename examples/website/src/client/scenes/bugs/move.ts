@@ -53,11 +53,11 @@ function moveBug(bug: Bug, seconds: number, bugs: readonly Bug[], health: number
 // Moves every bug of the scene by one frame: it falls out of the agent's laptop, walks right to the flower, climbs to a free seat on it and eats.
 // Distances are in units of the drawing. The flower's health, from 0 to 1, follows `targetHealth` slowly, so it droops and recovers smoothly.
 export function moveBugs(garden: Garden, seconds: number): Garden {
-	const { bugs, targetHealth, trapSentAt } = garden;
+	const { bugs, targetHealth, trap } = garden;
 	const healthSpeed = targetHealth > garden.health ? RECOVERY_SPEED : DROOP_SPEED;
 	const health = interpolate(garden.health, targetHealth, easingFraction(healthSpeed, seconds));
 	const eatingBugCount = bugs.filter(({ activity }) => activity === "eating").length;
-	const minHealth = Math.min(targetHealth, trapSentAt === null ? MIN_HEALTH_WITHOUT_TRAP : MIN_HEALTH_WITH_TRAP);
+	const minHealth = Math.min(targetHealth, trap === null ? MIN_HEALTH_WITHOUT_TRAP : MIN_HEALTH_WITH_TRAP);
 	return {
 		...garden,
 		bugs: bugs.map((bug) => moveBug(bug, seconds, bugs, health)),
