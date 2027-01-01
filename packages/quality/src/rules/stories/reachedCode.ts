@@ -12,12 +12,17 @@ import { Compiler } from "#compiler/service.ts";
 import { importGraph } from "#imports/graph.ts";
 import type { RuleInputs, SourceFile as Source } from "#rule.ts";
 import { importBindings } from "#rules/stories/importBindings.ts";
+import { declaredIn, definesService, memberCode, membersNamed, spreadInto } from "#rules/stories/serviceMembers.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
 export interface Declared {
 	readonly file: string;
 	readonly node: Node;
 	readonly tree: SourceFile;
+}
+
+interface Reached extends Declared {
+	readonly beside?: ReadonlyMap<string, Node> | undefined;
 }
 
 function named(statement: Statement): ReadonlyArray<readonly [string, Node]> {
@@ -47,15 +52,49 @@ export const reachedCode = Effect.fn("Syntax.reachedCode")(function* (inputs: Ru
 		const target = binding === undefined ? undefined : targets.get(`${file}\n${binding.module}`);
 		return binding === undefined || target === undefined ? undefined : find(target, binding.imported);
 	}
+	function namedIn({ file, node }: Declared): readonly Declared[] {
+		return nodesWhere(node, isIdentifier).flatMap(({ text }) => find(file, text) ?? []);
+	}
+	// A service is reached through the members that somebody calls, because a query that reads says nothing about the commands beside it.
+	function inService(service: Declared, names: ReadonlySet<string>): readonly Reached[] {
+		const parts = new Map([service, ...namedIn(service)].map((part) => [part.node, part]));
+		const members: Reached[] = [];
+		for (const { file, node, tree } of parts.values()) {
+			if (node !== service.node && definesService(node)) {
+				continue;
+			}
+			const beside = declaredIn(node);
+			members.push(...memberCode(node, names).map((member) => ({ beside, file, node: member, tree })));
+			for (const spread of spreadInto(node)) {
+				for (const part of namedIn({ file, node: spread, tree })) {
+					parts.set(part.node, part);
+				}
+			}
+		}
+		return members;
+	}
+	function next({ beside, file, node, tree }: Reached): readonly Reached[] {
+		const members = membersNamed(node);
+		return nodesWhere(node, isIdentifier).flatMap(({ text }): readonly Reached[] => {
+			const local = beside?.get(text);
+			if (local !== undefined) {
+				return [{ beside, file, node: local, tree }];
+			}
+			const found = find(file, text);
+			if (found === undefined) {
+				return [];
+			}
+			return definesService(found.node) ? inService(found, members) : [found];
+		});
+	}
 	return {
 		declared: [...modules].flatMap(([file, { declared, tree }]) => [...declared].map(([name, node]) => ({ file, name, node, tree }))),
 		from: (start: Declared): readonly Declared[] => {
-			const reached = new Map<Node, Declared>([[start.node, start]]);
-			for (const { file, node } of reached.values()) {
-				for (const { text } of nodesWhere(node, isIdentifier)) {
-					const next = find(file, text);
-					if (next !== undefined && !reached.has(next.node)) {
-						reached.set(next.node, next);
+			const reached = new Map<Node, Reached>([[start.node, start]]);
+			for (const each of reached.values()) {
+				for (const found of next(each)) {
+					if (!reached.has(found.node)) {
+						reached.set(found.node, found);
 					}
 				}
 			}
