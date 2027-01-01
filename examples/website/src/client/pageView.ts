@@ -26,9 +26,10 @@ function canDrawNow({ isReplaying, secretStage }: typeof State.Type, { isFull }:
 	return secretStage === "found" && !isReplaying && !isFull;
 }
 
-// Everything on the page. A stranger sees the scenes. Drawing the flower makes them a guest and opens the secret below it. Once they have found the
-// secret, they also see everybody's chalk, the tools to draw with and who else is here. The app that they put together in the first scene, the `order`,
-// shows up in the later ones.
+// Everything on the page. A stranger sees the scenes. Drawing the flower makes them a guest, and when their session arrives, the secret opens below
+// it. Once they have scrolled down and found the secret, they also see everybody's chalk, the tools to draw with and who else is here. The app that
+// they put together in the first scene, the `order`, shows up in the later ones. The page is made of sheets, regions that show the chalk drawn on
+// them and take new chalk.
 export function pageView({ board, visitor }: Api) {
 	const VisitorTools = visitorTools(visitor);
 	const DayReplay = dayReplay(board);

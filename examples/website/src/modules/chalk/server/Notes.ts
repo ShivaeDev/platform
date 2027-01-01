@@ -1,8 +1,8 @@
 import { DateTime, Effect, Schema } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
-import { answerStamp } from "#modules/chalk/server/answerStamp.ts";
+import { serverFigures } from "#modules/chalk/server/figures.ts";
 import { NoteReader } from "#modules/chalk/server/note-reader/service.ts";
-import { publicNotes } from "#modules/chalk/server/publicNotes.ts";
+import { toPublicNotes } from "#modules/chalk/server/toPublicNotes.ts";
 import { waitInCrowd } from "#modules/chalk/server/waitInCrowd.ts";
 
 const ENDED_NOTE_STAYS_SECONDS = 6;
@@ -17,6 +17,6 @@ export const Notes = query("notes", {
 		const recently = DateTime.subtract(yield* DateTime.now, { seconds: ENDED_NOTE_STAYS_SECONDS });
 		const rows = yield* (yield* NoteReader).readBlocks(blocks);
 		const notesToShow = rows.filter(({ endedAt }) => endedAt === null || DateTime.isGreaterThanOrEqualTo(endedAt, recently));
-		return { notes: yield* publicNotes(notesToShow), ...(yield* answerStamp) };
+		return { notes: yield* toPublicNotes(notesToShow), ...(yield* serverFigures) };
 	},
 });

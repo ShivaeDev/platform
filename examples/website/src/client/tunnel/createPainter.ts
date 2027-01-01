@@ -3,7 +3,7 @@ import { crawlerDistances } from "#client/tunnel/crawlerDistances.ts";
 import type { Crawler } from "#client/tunnel/crawlersFromNotes.ts";
 import { easeInOut, FAST_FORWARD_DUST_SECONDS, fastForwardSeconds, isFastForwarding } from "#client/tunnel/fastForward.ts";
 import { layOutTunnel } from "#client/tunnel/layOut.ts";
-import { paintCrawler, paintDust } from "#client/tunnel/paintCrawler.ts";
+import { paintCrawler, paintDustOfSweptCrawler } from "#client/tunnel/paintCrawler.ts";
 import { crawlerScale } from "#client/tunnel/progress.ts";
 import { NOTE_LIFETIME_SECONDS } from "#modules/chalk/noteLifetime.ts";
 
@@ -81,7 +81,12 @@ export function createTunnelPainter(canvas: HTMLCanvasElement, frames: HtmlSubsc
 			const ageSeconds = (tunnelTimeMs - crawler.drawnAtMs) / 1000;
 			moveCrawler(tracked, distances[index] ?? 0, timeMs, ageSeconds);
 			if (isFastForwarding(fastForwardMs) && ageSeconds > NOTE_LIFETIME_SECONDS) {
-				paintDust(target, crawler.colour, tracked.position, Math.min(1, (ageSeconds - NOTE_LIFETIME_SECONDS) / FAST_FORWARD_DUST_SECONDS));
+				paintDustOfSweptCrawler(
+					target,
+					crawler.colour,
+					tracked.position,
+					Math.min(1, (ageSeconds - NOTE_LIFETIME_SECONDS) / FAST_FORWARD_DUST_SECONDS),
+				);
 				continue;
 			}
 			const isFirstOfNote = firstKeyOfNote.get(crawler.noteId) === crawler.key;
@@ -110,7 +115,7 @@ export function createTunnelPainter(canvas: HTMLCanvasElement, frames: HtmlSubsc
 		paintCrawlers(context, timeMs);
 		dustClouds = dustClouds.filter(({ startedAtMs }) => timeMs - startedAtMs <= REMOVAL_DUST_MS);
 		for (const { colour, position, startedAtMs } of dustClouds) {
-			paintDust(context, colour, position, (timeMs - startedAtMs) / REMOVAL_DUST_MS);
+			paintDustOfSweptCrawler(context, colour, position, (timeMs - startedAtMs) / REMOVAL_DUST_MS);
 		}
 	}
 

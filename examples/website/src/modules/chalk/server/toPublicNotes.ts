@@ -9,7 +9,7 @@ const STAGES_WITH_PUBLIC_CONTENT: ReadonlySet<Note["stage"]> = new Set(["live", 
 
 // These notes as everybody may see them: with the creature, the avatar of the visitor who made them, instead of the account, and without their
 // content, the text or the pieces of the line, in every other stage.
-export const publicNotes = Effect.fn("Chalk.publicNotes")(function* (rows: readonly Note[]) {
+export const toPublicNotes = Effect.fn("Chalk.toPublicNotes")(function* (rows: readonly Note[]) {
 	return (yield* withCreatures(rows)).map(({ block: _block, pieces, text, userId: _userId, ...note }): typeof PublicNote.Type => {
 		const isContentPublic = STAGES_WITH_PUBLIC_CONTENT.has(note.stage);
 		return { ...note, pieces: isContentPublic ? pieces : null, text: isContentPublic ? text : null };

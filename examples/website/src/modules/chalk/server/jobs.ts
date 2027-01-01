@@ -46,8 +46,8 @@ const sweepPieces = Effect.fn("Chalk.sweepPieces")(function* (noteId: number, pi
 });
 
 // The janitor, who removes chalk 15 minutes after it was drawn. A note is a text or a line. A text has one job without a `pieceCount` and goes as a
-// whole. A line is saved in pieces and each piece has its own job: the job of piece 3 makes sure that the first 3 are gone, whatever order the jobs
-// run in, and the job of the last piece ends the note.
+// whole. A line is saved in pieces and each piece has its own job: the job of piece 3 has the `pieceCount` 3 and makes sure that the first 3 are
+// gone, whatever order the jobs run in, and the job of the last piece ends the note.
 export const sweepNote = SweepNoteQueue.handle(
 	Effect.fn("Chalk.sweepNote")(function* ({ id, pieceCount }) {
 		const notes = yield* NoteRepository;
