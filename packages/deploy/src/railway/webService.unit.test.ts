@@ -17,7 +17,7 @@ it("web services carry build, start, health check, tracing, migration, draining 
 			healthcheckTimeout: 120,
 			limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } },
 			preDeployCommand: ["pnpm migrate"],
-			startCommand: "pnpm start",
+			startCommand: "node src/server/main.ts start",
 		},
 		name: "api",
 		tracing: { autoInstrumentation: false, enabled: true },
