@@ -1,90 +1,110 @@
-# Scratch on this branch only: goes the whole way through the website in other browsers.
+# Scratch on this branch only: measures a notice in other browsers.
 name: Look at the website
 on:
   push:
     branches: [ shivae/project-thread-m62d48 ]
 permissions: {}
 jobs:
-  iphone:
-    name: iphone
-    runs-on: macos-latest
-    timeout-minutes: 45
+  webkit:
+    name: webkit ${{ matrix.version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: latest, os: macos-latest }
+          - { version: 1.42.1, os: ubuntu-22.04 }
     steps:
       - name: Write the script
         run: |
-          cat > iproxy.mjs <<'SCRIPT'
-          // iproxy.mjs <address> [udid]: the live page in a simulated iPhone without Safari's driver. The page itself tells what its ring hears.
+          cat > notice.mjs <<'SCRIPT'
+          // notice.mjs <address> <chromium|webkit|udid>: how tall is a notice in the corner? With the site's own style sheet, and with each candidate repair.
           import { execFileSync } from "node:child_process";
           import { mkdirSync } from "node:fs";
           import { createServer } from "node:http";
-          import { request as ask } from "node:https";
+          import { createRequire } from "node:module";
           import { setTimeout as pause } from "node:timers/promises";
-          const [, , address, phone] = process.argv; mkdirSync("out", { recursive: true });
-          const TELLS = `<script>(() => { const seen = []; for (const t of ["pointerdown","pointermove","pointerup","pointercancel","touchstart","touchend","touchcancel","click"]) addEventListener(t, (e) => { const p = e.touches?.[0] ?? e; seen.push(t + " " + Math.round(p.clientX) + "," + Math.round(p.clientY) + " " + (e.target.className?.baseVal ?? e.target.className) + " " + (e.pointerType ?? "")) }, { capture: true, passive: true });
-          const broke = []; addEventListener("error", (e) => broke.push(String(e.message)));
-          setTimeout(() => document.querySelector(".flower-touch-area")?.scrollIntoView({ block: "center" }), 4000);
-          const at = (q) => { const r = document.querySelector(q)?.getBoundingClientRect(); return r && r.width > 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null };
-          const ink = () => [...document.querySelectorAll("canvas.line-canvas")].reduce((n, c) => { if (!c.width) return n; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let k = 0; for (let i = 3; i < d.length; i += 16) k += d[i] > 40; return n + k }, 0);
-          setInterval(() => fetch("/told", { method: "POST", body: JSON.stringify({ broke, draw: at(".draw-button"), hint: at(".secret-hint"), ink: ink(), planted: document.querySelectorAll(".is-planted").length, ring: at(".flower-touch-area"), screen: [innerWidth, innerHeight], scrolled: Math.round(scrollY), seen: seen.length, started: document.querySelectorAll(".is-started").length, take: at(".take-chalk-button"), tools: at(".open-toolbox-button"), some: seen.slice(-5) }) }), 500) })()</script>`;
-          let told;
-          // Safari drops connections as it likes.
-          process.on("uncaughtException", (error) => { if (error.code !== "ECONNRESET" && error.code !== "EPIPE") { console.log("STOPPED", String(error), JSON.stringify(told)); process.exit(1) } });
-          const live = new URL(address);
-          // Safari keeps no Secure cookie of a plain localhost, so the cookie travels under another name here.
-          const headersOf = (headers) => ({ ...headers, "accept-encoding": "identity", ...(headers.cookie && { cookie: headers.cookie.replaceAll("local-Secure-", "__Secure-") }), host: live.host, ...(headers.origin && { origin: live.origin }), ...(headers.referer && { referer: `${live.origin}/` }) });
+          const [, , address, where] = process.argv; mkdirSync("out", { recursive: true });
+          const html = await (await fetch(address)).text();
+          const sheets = await Promise.all([...html.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map(async ([, href]) => (await fetch(new URL(href, address))).text()));
+          const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${sheets.join("\n").replaceAll("url(/", `url(${new URL(address).origin}/`)}</style></head><body><h1 style="padding:80px 20px">A notice</h1><div style="height:3000px"></div>
+          <div class="notices" aria-label="Notices" role="region" tabindex="-1" popover="manual"><div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div><div class="notice failure" role="dialog" tabindex="0"><p>Could not reach the server. Check your connection and try again.</p><div class="notice-actions"><button class="kit-button" type="button">Retry</button><button class="kit-button" type="button" data-variant="ghost">Dismiss</button></div></div></div>
+          <script>(async () => { const box = document.querySelector(".notices"), card = document.querySelector(".notice"), told = []; box.showPopover(); const own = document.createElement("style"); document.head.append(own);
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          for (const css of ["", ".notices{align-content:end}", ".notices{block-size:max-content}", ".notices{block-size:auto}", ".notices{display:flex;flex-direction:column}", ".notices{inset-block-start:auto}", ".notices{display:block}", ".notices{align-items:end}", ""]) { own.textContent = css; await wait(700); const b = box.getBoundingClientRect(), c = card.getBoundingClientRect(), y = getComputedStyle(box); told.push([css || "as it is", "list", b.top, b.height, "card", c.top, c.height, y.height, y.top, y.bottom, y.alignContent].join(" | ")) }
+          await fetch("/told", { method: "POST", body: JSON.stringify({ agent: navigator.userAgent, screen: [innerWidth, innerHeight, document.documentElement.clientHeight], told }) }) })()</script></body></html>`;
+          let answer;
           const server = createServer((request, response) => {
-          	if (request.url === "/told") { let all = ""; request.on("data", (part) => { all += part }); request.on("end", () => { told = JSON.parse(all); response.end() }); return }
-          	const asked = ask({ headers: headersOf(request.headers), host: live.hostname, method: request.method, path: request.url, port: 443 }, (r) => {
-          		const headers = { ...r.headers }; delete headers["content-security-policy"]; delete headers["strict-transport-security"]; delete headers["content-length"]; delete headers["transfer-encoding"];
-          		if (headers["set-cookie"]) headers["set-cookie"] = headers["set-cookie"].map((c) => c.replace("__Secure-", "local-Secure-").replace(/; *Secure/i, ""));
-          		if (!(headers["content-type"] ?? "").includes("html")) { response.writeHead(r.statusCode, headers); r.pipe(response); return }
-          		let all = ""; r.setEncoding("utf8"); r.on("data", (part) => { all += part }); r.on("end", () => { response.writeHead(r.statusCode, { ...headers, "cache-control": "no-store" }); response.end(all.replace("</head>", `${TELLS}</head>`)) });
-          	});
-          	asked.on("error", () => response.writeHead(502).end()); request.pipe(asked);
-          });
-          server.on("upgrade", (request, socket, head) => {
-          	const asked = ask({ headers: headersOf(request.headers), host: live.hostname, path: request.url, port: 443 });
-          	asked.on("upgrade", (r, far, first) => { socket.write(`HTTP/1.1 101 Switching Protocols\r\n${Object.entries(r.headers).map(([k, v]) => `${k}: ${v}`).join("\r\n")}\r\n\r\n`); socket.write(first); far.write(head); far.pipe(socket); socket.pipe(far); far.on("error", () => socket.destroy()); socket.on("error", () => far.destroy()) });
-          	asked.on("response", (r) => { console.log("no socket", r.statusCode); socket.destroy() }); asked.on("error", () => socket.destroy()); asked.end();
-          });
-          server.listen(4299);
-          let n = 0;
-          const shot = (what) => phone && execFileSync("xcrun", ["simctl", "io", phone, "screenshot", `out/iphone-${String(++n).padStart(2, "0")}-${what}.png`], { stdio: "ignore" });
-          // Starting osascript can take a minute on a slow Mac, and the window stays where it is.
-          let frame;
-          const mouse = (...steps) => { if (!frame) { execFileSync("osascript", ["-e", 'tell application "Simulator" to activate']); frame = execFileSync("osascript", ["-e", 'tell application "System Events" to tell process "Simulator" to get {position, size} of window 1'], { encoding: "utf8" }).split(",").map(Number) } const [l, t, w, h] = frame, k = w / 402, bar = h - 874 * k; execFileSync("cliclick", ["-w", "40", ...steps.map(([what, x, y]) => `${what}:${Math.round(l + x * k)},${Math.round(t + bar + (62 + y) * k)}`)]) };
-          if (phone) {
-          	for (let i = 0; i < 8; i++) { try { execFileSync("xcrun", ["simctl", "openurl", phone, "http://localhost:4299/"]); break } catch { await pause(10000) } }
-          	for (let i = 0; i < 90 && !(told?.scrolled > 0); i++) await pause(1000);
-          	const say = (what) => console.log(what, JSON.stringify(told));
-          	const until = async (test, seconds = 30) => { for (let i = 0; i < seconds * 2 && !test(); i++) await pause(500) };
-          	const tap = ({ x, y }) => mouse(["c", x, y]);
-          	await pause(4000); say("before"); shot("open");
-          	mouse(["c", 200, 120]); await pause(1500); mouse(["c", 380, 690]); await pause(2500); shot("no-hint-of-safari");
-          	const { ring: { x: cx, y: cy, w } } = told, R = w / 2.5;
-          	const ring = Array.from({ length: 25 }, (_, i) => { const k = (i / 24) * Math.PI * 2; return [i === 0 ? "dd" : "dm", cx + Math.sin(k) * R * 0.25, cy - R * (0.55 - 0.42 * Math.cos(k))] });
-          	for (let i = 0; i < 3 && !told.planted; i++) { mouse(...ring, ["du", ring.at(-1)[1], ring.at(-1)[2]]); await until(() => told.planted > 0, 20) } say("the flower"); shot("planted");
-          	await until(() => told.hint); tap(told.hint); await pause(9000); await until(() => told.take); say("the secret"); shot("secret");
-          	tap(told.take); await pause(2500); say("chalk in hand"); shot("in-hand");
-          	const before = told.ink, line = Array.from({ length: 24 }, (_, i) => [i === 0 ? "dd" : "dm", 40 + i * 11, 540 + Math.sin(i / 3) * 26]);
-          	mouse(...line, ["du", line.at(-1)[1], line.at(-1)[2]]); await pause(4000); say(`the line, ink ${before} before`); shot("line");
-          	tap(told.draw); await pause(2000); mouse(["dd", 40, 560], ...Array.from({ length: 12 }, (_, i) => ["dm", 40, 560 - i * 25]), ["du", 40, 260]); await pause(3000); say("swiped with the chalk put down"); shot("swiped");
-          	process.exit(0);
+          	if (request.url !== "/told") { response.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" }); response.end(PAGE); return }
+          	let all = ""; request.on("data", (part) => { all += part }); request.on("end", () => { answer = JSON.parse(all); response.end() });
+          }).listen(4300);
+          const told = async (seconds) => { for (let i = 0; i < seconds && !answer; i++) await pause(1000); if (!answer) { console.log("STOPPED no answer"); return } console.log(where, answer.agent, answer.screen.join("x")); for (const line of answer.told) console.log("  ", line) };
+          if (where === "chromium" || where === "webkit") {
+          	const pw = createRequire(process.env.PW ?? import.meta.url)("playwright"); const b = await pw[where].launch(); const d = pw.devices["iPhone 15"] ?? pw.devices["iPhone 14"];
+          	const p = await (await b.newContext({ ...d, deviceScaleFactor: 1 })).newPage(); await p.goto("http://localhost:4300/"); await told(30); await p.screenshot({ path: `out/notice-${where}.png` }); await b.close();
+          } else {
+          	for (let i = 0; i < 8; i++) { try { execFileSync("xcrun", ["simctl", "openurl", where, "http://localhost:4300/"]); break } catch { await pause(10000) } }
+          	await told(240); execFileSync("xcrun", ["simctl", "io", where, "screenshot", "out/notice-iphone.png"], { stdio: "ignore" });
           }
+          server.close(); process.exit(0);
           SCRIPT
-      - name: Draw
+      - name: Measure
         run: |
-          PHONE=$(xcrun simctl list devices available | grep -E "^ +iPhone [0-9]+ \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
-          defaults write com.apple.iphonesimulator ShowChrome -bool false
-          brew install cliclick > /dev/null 2>&1
-          xcrun simctl bootstatus "$PHONE" -b > /dev/null
-          open -a Simulator
-          sleep 20
-          node iproxy.mjs https://platform.shivae.dev/ "$PHONE"
+          npm init -y > /dev/null && npm install playwright@${{ matrix.version }} > /dev/null && npx playwright install --with-deps webkit > /dev/null
+          node notice.mjs https://platform.shivae.dev/ webkit
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: way-iphone
+          name: notice-${{ matrix.version }}
+          path: out
+          retention-days: 3
+  iphone:
+    name: iphone
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Write the script
+        run: |
+          cat > notice.mjs <<'SCRIPT'
+          // notice.mjs <address> <chromium|webkit|udid>: how tall is a notice in the corner? With the site's own style sheet, and with each candidate repair.
+          import { execFileSync } from "node:child_process";
+          import { mkdirSync } from "node:fs";
+          import { createServer } from "node:http";
+          import { createRequire } from "node:module";
+          import { setTimeout as pause } from "node:timers/promises";
+          const [, , address, where] = process.argv; mkdirSync("out", { recursive: true });
+          const html = await (await fetch(address)).text();
+          const sheets = await Promise.all([...html.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map(async ([, href]) => (await fetch(new URL(href, address))).text()));
+          const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${sheets.join("\n").replaceAll("url(/", `url(${new URL(address).origin}/`)}</style></head><body><h1 style="padding:80px 20px">A notice</h1><div style="height:3000px"></div>
+          <div class="notices" aria-label="Notices" role="region" tabindex="-1" popover="manual"><div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div><div class="notice failure" role="dialog" tabindex="0"><p>Could not reach the server. Check your connection and try again.</p><div class="notice-actions"><button class="kit-button" type="button">Retry</button><button class="kit-button" type="button" data-variant="ghost">Dismiss</button></div></div></div>
+          <script>(async () => { const box = document.querySelector(".notices"), card = document.querySelector(".notice"), told = []; box.showPopover(); const own = document.createElement("style"); document.head.append(own);
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          for (const css of ["", ".notices{align-content:end}", ".notices{block-size:max-content}", ".notices{block-size:auto}", ".notices{display:flex;flex-direction:column}", ".notices{inset-block-start:auto}", ".notices{display:block}", ".notices{align-items:end}", ""]) { own.textContent = css; await wait(700); const b = box.getBoundingClientRect(), c = card.getBoundingClientRect(), y = getComputedStyle(box); told.push([css || "as it is", "list", b.top, b.height, "card", c.top, c.height, y.height, y.top, y.bottom, y.alignContent].join(" | ")) }
+          await fetch("/told", { method: "POST", body: JSON.stringify({ agent: navigator.userAgent, screen: [innerWidth, innerHeight, document.documentElement.clientHeight], told }) }) })()</script></body></html>`;
+          let answer;
+          const server = createServer((request, response) => {
+          	if (request.url !== "/told") { response.writeHead(200, { "content-type": "text/html", "cache-control": "no-store" }); response.end(PAGE); return }
+          	let all = ""; request.on("data", (part) => { all += part }); request.on("end", () => { answer = JSON.parse(all); response.end() });
+          }).listen(4300);
+          const told = async (seconds) => { for (let i = 0; i < seconds && !answer; i++) await pause(1000); if (!answer) { console.log("STOPPED no answer"); return } console.log(where, answer.agent, answer.screen.join("x")); for (const line of answer.told) console.log("  ", line) };
+          if (where === "chromium" || where === "webkit") {
+          	const pw = createRequire(process.env.PW ?? import.meta.url)("playwright"); const b = await pw[where].launch(); const d = pw.devices["iPhone 15"] ?? pw.devices["iPhone 14"];
+          	const p = await (await b.newContext({ ...d, deviceScaleFactor: 1 })).newPage(); await p.goto("http://localhost:4300/"); await told(30); await p.screenshot({ path: `out/notice-${where}.png` }); await b.close();
+          } else {
+          	for (let i = 0; i < 8; i++) { try { execFileSync("xcrun", ["simctl", "openurl", where, "http://localhost:4300/"]); break } catch { await pause(10000) } }
+          	await told(240); execFileSync("xcrun", ["simctl", "io", where, "screenshot", "out/notice-iphone.png"], { stdio: "ignore" });
+          }
+          server.close(); process.exit(0);
+          SCRIPT
+      - name: Measure
+        run: |
+          PHONE=$(xcrun simctl list devices available | grep -E "^ +iPhone [0-9]+ \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          node notice.mjs https://platform.shivae.dev/ "$PHONE"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: notice-iphone
           path: out
           retention-days: 3
