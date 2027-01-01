@@ -1,0 +1,36 @@
+import { DateTime } from "effect";
+import { expect } from "vitest";
+import { Ago } from "#Ago.ts";
+import { drawnStory } from "#test/drawnStory.ts";
+import { ConnectedApps } from "#test/uses/ConnectedApps.ts";
+
+// The clock of a story begins here.
+const NOW = DateTime.makeUnsafe(0);
+const PAST = [{ seconds: 30 }, { minutes: 5 }, { hours: 1 }, { hours: 24 }, { minutes: -2 }];
+const { draws, it } = drawnStory;
+
+it(
+	"a moment is told in words, and counts on",
+	[draws((h) => h.ul.children(...PAST.map((before, at) => h.li.key(`${at}`).children(Ago(h, DateTime.subtract(NOW, before))))))],
+	function* (page) {
+		expect(page.text("ul")).toBe("just now\n5 minutes ago\n1 hour ago\nyesterday\njust now");
+		yield* page.passes("1 hour");
+		expect(page.text("ul")).toBe("1 hour ago\n1 hour ago\n2 hours ago\nyesterday\n58 minutes ago");
+	},
+);
+
+it("after a week it is a date", [draws((h) => h.p(Ago(h, DateTime.subtract(NOW, { days: 20 }))))], function* (page) {
+	yield* page.settle();
+	expect(page.text("p")).toContain("1969");
+});
+
+it(
+	"a row says how fresh its app is, also to a screen reader",
+	[draws((h) => ConnectedApps(h, [{ freshAt: new Date(-12 * 60_000), headline: "81.2 kg", name: "Withings" }]))],
+	function* (page) {
+		expect([page.controls("Withings").length, page.described("Withings")]).toStrictEqual([1, ["81.2 kg 12 minutes ago"]]);
+		yield* page.presses("Withings");
+		yield* page.passes("1 hour");
+		expect([page.facts(), page.open()]).toStrictEqual([[["Synced", "1 hour ago"]], ["Withings"]]);
+	},
+);

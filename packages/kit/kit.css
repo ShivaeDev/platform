@@ -852,6 +852,41 @@
 		transition: inline-size 0.3s;
 	}
 
+	.kit-recording {
+		display: grid;
+		gap: 0.75rem;
+	}
+	.kit-loudness {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		align-items: center;
+		font-size: 0.875rem;
+		font-variant-numeric: tabular-nums;
+		color: var(--muted-foreground);
+		& > svg {
+			flex: 1;
+			min-inline-size: 0;
+			block-size: 2rem;
+			fill: none;
+			stroke: var(--primary);
+			stroke-linecap: round;
+		}
+
+		& > .kit-hint {
+			flex-basis: 100%;
+		}
+	}
+	.kit-recording-ends {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+
+		& > * {
+			flex: 1;
+		}
+	}
+
 	.kit-list {
 		display: flex;
 		flex-direction: column;

@@ -4,6 +4,7 @@ import { BrowserHost, Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { TrashIcon } from "@shivaedev/icon/TrashIcon.ts";
+import { Ago } from "#Ago.ts";
 import { Button } from "#Button.ts";
 import { ButtonLink } from "#ButtonLink.ts";
 import { Card } from "#Card.ts";
@@ -87,6 +88,8 @@ export const Wrong = Html.component({ message: Schema.String, model: Schema.Null
 			Button(h, "Delete", { runs, variant: "destructive" }),
 			// @ts-expect-error So does a row.
 			ListRow(h, "Delete", { runs, variant: "destructive" }),
+			// @ts-expect-error A row is one button, so nothing in it can be pressed.
+			ListRow(h, "Backup", { value: Button(h, "Now") }),
 			// @ts-expect-error Only what runs is done.
 			Button(h, "Delete", { onDone: "gone" }),
 			// @ts-expect-error A command gets its input first.
@@ -165,6 +168,7 @@ const Right = Html.component({ message: Schema.String, model: Schema.Null, name:
 			]),
 			EmptyState(h, "Nothing here"),
 			ListRow(h, "Home", { hint: null, icon: false, value: false }),
+			ListRow(h, "Backup", { value: Ago(h, new Date(0)).class("wide") }),
 			Meter(h, "Watched", { max: 12, value: 7 }),
 			Menu(h, { button: Button(h, "More") }, [
 				Button(h, "Rename").on("click", "renaming"),

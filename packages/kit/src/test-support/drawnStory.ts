@@ -2,6 +2,7 @@ import { type Duration, Effect, Exit, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { BrowserHost } from "effect/ui/html";
 import { fakeClipboard } from "@shivaedev/test-kits/ui/adapters/fakeClipboard.ts";
+import { fakeMicrophone } from "@shivaedev/test-kits/ui/adapters/fakeMicrophone.ts";
 import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -18,12 +19,12 @@ const story = storyKit({
 		const page = yield* Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));
 		const root = document.body.appendChild(document.createElement("div"));
 		const clipboard = yield* fakeClipboard;
-		return { clipboard, page, root, server: serverVerbs() };
+		return { clipboard, microphone: yield* fakeMicrophone, page, root, server: serverVerbs() };
 	},
 	inspect: ({ root }) => pageState(root),
 	name: "drawn page",
 	stages: ["draws"],
-	verbs: ({ clipboard, page, root, server }, { tell }) => {
+	verbs: ({ clipboard, microphone, page, root, server }, { tell }) => {
 		const person = personVerbs(root, tell);
 		return {
 			...person,
@@ -32,6 +33,7 @@ const story = storyKit({
 				clipboard.refuses = true;
 			},
 			copied: () => clipboard.copied,
+			...microphone,
 			happens: (what: string) =>
 				person.acts(`${what} happens elsewhere`, () => {
 					const box = root.querySelector<HTMLTextAreaElement>("textarea[aria-label='elsewhere']");

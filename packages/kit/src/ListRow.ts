@@ -4,7 +4,7 @@ import { pressedButton } from "#pressing/pressedButton.ts";
 import { type RowWords, rowWords } from "#rowWords.ts";
 
 export type ListRowOptions<M, A, R> = Pressing<M, A, R> &
-	RowWords &
+	RowWords<M> &
 	(AsksFirst | { readonly runs?: never } | { readonly variant?: undefined }) & {
 		readonly variant?: "destructive" | undefined;
 	};

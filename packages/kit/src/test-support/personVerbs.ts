@@ -75,6 +75,12 @@ export function personVerbs(root: HTMLElement, tell: (line: string) => void) {
 					control.click();
 				}
 			}),
+		pressesOutside: () =>
+			acts("the person presses beside what is open", () => {
+				for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+					root.querySelector(".kit-viewport")?.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true }));
+				}
+			}),
 		rows: (list: string) =>
 			[...root.querySelectorAll("section")]
 				.filter((each) => computeAccessibleName(each) === list)

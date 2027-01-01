@@ -11,10 +11,10 @@ import { idOf } from "#naming/idOf.ts";
 import { idsShown } from "#naming/idsShown.ts";
 import { nameOf } from "#naming/nameOf.ts";
 import { wordsOf } from "#naming/wordsOf.ts";
-import { isSaving } from "#opening/isSaving.ts";
 import { type Contents, listOf } from "#opening/listOf.ts";
 import type { Opener } from "#opening/Opener.ts";
 import { type PanelWords, panelHeader } from "#opening/panelFrame.ts";
+import { staysOpen } from "#opening/staysOpen.ts";
 import { keyboardClick } from "#pressing/keyboardClick.ts";
 import { messageOf } from "#pressing/messageOf.ts";
 import type { Said } from "#Said.ts";
@@ -48,7 +48,7 @@ function withButton<M>(h: Html.H<M>, opener: Opener<M>, box: Box<M>, { open, tel
 	const isOff = opener.elementAttrs["aria-disabled"] === "true";
 	return HeadlessPopover(h, {
 		onEmit: {
-			RequestedClose: () => (isSaving(box.id) ? undefined : tell({ _tag: "Shut" })),
+			RequestedClose: ({ reason }) => (staysOpen(box.id, reason) ? undefined : tell({ _tag: "Shut" })),
 			RequestedOpen: () => tell({ _tag: "Opened", sends: messageOf(opener.handlers.click, keyboardClick) }),
 			Settled: () => undefined,
 		},

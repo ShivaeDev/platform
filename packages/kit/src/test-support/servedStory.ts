@@ -1,6 +1,7 @@
 import { Effect, Layer, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html";
+import { fakeMicrophone } from "@shivaedev/test-kits/ui/adapters/fakeMicrophone.ts";
 import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -9,6 +10,7 @@ import { Combobox } from "#Combobox.ts";
 import { CopyButton } from "#CopyButton.ts";
 import { Details } from "#Details.ts";
 import { Dialog } from "#Dialog.ts";
+import { Recording } from "#Recording.ts";
 import { SortableList } from "#SortableList.ts";
 import { asks, removes } from "#test/answers.ts";
 import { personVerbs } from "#test/personVerbs.ts";
@@ -39,6 +41,7 @@ const Served = Html.component({ message: Message, model: Schema.Array(Schema.Str
 					.children(h.p(id)),
 				CopyButton(h, "Copy", { text: id }),
 			]),
+			Recording(h, () => Button(h, "Keep")),
 			h.output(said.join()),
 		),
 });
@@ -51,18 +54,22 @@ export const servedStory = storyKit({
 		const { failures, html, state } = yield* HtmlServer.renderToHtml(Served, {}).pipe(Effect.provide(services));
 		root.innerHTML = html;
 		const sent = root.querySelector("button");
+		const sentWords = root.textContent ?? "";
+		const microphone = yield* fakeMicrophone;
 		const page = yield* Effect.scope;
 		const takesOver = Layer.buildWithScope(Layer.provide(HtmlHydrate.hydrate(Served, {}, root, state), services), page);
-		return { failures, root, sent, server, takesOver };
+		return { failures, microphone, root, sent, sentWords, server, takesOver };
 	},
 	inspect: ({ root }) => pageState(root),
 	name: "served page",
 	stages: [],
-	verbs: ({ failures, root, sent, server, takesOver }, { tell }) => ({
+	verbs: ({ failures, microphone, root, sent, sentWords, server, takesOver }, { tell }) => ({
 		...personVerbs(root, tell),
 		...server,
+		...microphone,
 		browserTakesOver: () => Effect.andThen(takesOver, painted),
 		failures: () => failures,
 		isWhatTheServerSent: () => root.querySelector("button") === sent,
+		sentWords: () => sentWords,
 	}),
 });
