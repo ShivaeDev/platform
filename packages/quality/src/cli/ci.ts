@@ -38,18 +38,20 @@ export const ci = Effect.fn("Cli.ci")(
 	function* (cwd: string, coverage = false) {
 		yield* generateFirst(cwd);
 		const failed: string[] = [];
+		const findings: string[] = [];
 		const running = yield* Effect.forEach(TOGETHER, (args) => Effect.map(Effect.forkScoped(step(cwd, args, false)), (fiber) => ({ args, fiber })));
 		for (const { args, fiber } of running) {
 			yield* announce(args);
 			const { failure, output } = yield* Fiber.join(fiber);
-			if (output !== "") {
-				yield* Console.log(output);
-			}
 			if (failure !== undefined) {
 				failed.push(failure);
+				findings.push(output);
+			} else if (output !== "") {
+				yield* Console.log(output);
 			}
 		}
 		if (failed.length > 0) {
+			yield* Console.log(findings.join("\n"));
 			yield* Console.error([`quality: ci failed ${failed.length} of ${TOGETHER.length} steps, so the tests did not run:`, ...failed].join("\n"));
 			return yield* new GateFailed();
 		}

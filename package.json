@@ -16,7 +16,7 @@
 		"build:packages": "node --conditions=@shivaedev/source packages/heavy-lock/src/cli.ts -- node --conditions=@shivaedev/source script/build.ts",
 		"changelog:check": "node --conditions=@shivaedev/source script/release/check.ts",
 		"db:setup": "node --conditions=@shivaedev/source --env-file-if-exists=.env.local script/setup-database.ts",
-		"format": "node --conditions=@shivaedev/source packages/quality/src/cli.ts fix && node --conditions=@shivaedev/source packages/quality/src/cli.ts fix --config examples/starter/quality.config.ts && node --conditions=@shivaedev/source packages/quality/src/cli.ts fix --config examples/website/quality.config.ts",
+		"format": "node --conditions=@shivaedev/source packages/quality/src/cli.ts fix . && node --conditions=@shivaedev/source packages/quality/src/cli.ts fix --config examples/starter/quality.config.ts . && node --conditions=@shivaedev/source packages/quality/src/cli.ts fix --config examples/website/quality.config.ts .",
 		"generate": "pnpm run --no-bail \"/^generate:/\"",
 		"generate:contracts": "node --conditions=@shivaedev/source script/generate-contracts.ts",
 		"generate:icons": "node --conditions=@shivaedev/source packages/icon/tooling/generate.ts",

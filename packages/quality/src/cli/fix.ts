@@ -1,6 +1,7 @@
 import { Console, Effect, Path } from "effect";
 import type { BiomeOptions } from "#biome/Options.ts";
 import { biomeReport } from "#biome/report.ts";
+import { lint } from "#cli/lint.ts";
 import { loadConfig } from "#config/load.ts";
 import { SetupFailure, setupFailure } from "#failure.ts";
 import { posix } from "#inventory/ignoreScope.ts";
@@ -48,7 +49,7 @@ export const fix = Effect.fn("Cli.fix")(function* (
 	cwd: string,
 	config: string | undefined,
 	named: readonly string[],
-): Effect.fn.Return<void, SetupFailure, RuleServices> {
+): Effect.fn.Return<void, Effect.Error<ReturnType<typeof lint>>, Effect.Services<ReturnType<typeof lint>>> {
 	const loaded = yield* loadConfig(cwd, config);
 	const { root } = loaded;
 	const { relative, resolve } = yield* Path.Path;
@@ -60,4 +61,8 @@ export const fix = Effect.fn("Cli.fix")(function* (
 		setupFailure,
 	);
 	yield* settle(root, paths, { ...loaded, owned });
+	// Whoever fixes the whole repository is about to run its tests, and a finding that only the gate names costs a second gate.
+	if (named.length === 0) {
+		yield* lint(cwd, config, undefined, []);
+	}
 });

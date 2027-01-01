@@ -43,12 +43,14 @@ const SORTED_MANIFEST = '{\n\t"name": "x",\n\t"version": "1.0.0"\n}\n';
 const FIXED_IS_A = 'export function isA(text: string): boolean {\n\treturn text.startsWith("a");\n}\n';
 
 repositoryStory.it(
-	"quality fix repeats unsafe fixes and formatting until a round rewrites nothing, and leaves to a person what a fix could break",
+	"quality fix repeats unsafe fixes and formatting until a round rewrites nothing, and names what it leaves to a person because a fix could break it",
 	[qualityInstalled(), repositoryHas(UNSORTED_DUPLICATES, LATER_VISIT, INDEX_OF, THREE_NAMES, NESTED_IFS, CARD, TWO_ROUNDS)],
-	function* ({ reads, runs, stdout }) {
+	function* ({ outcome, reads, runs, stdout }) {
 		yield* runs("fix");
 
 		yield* outcomes([
+			["exit", () => outcome(), "rejected"],
+			["what is left", () => stdout(), expect.stringContaining("error biome/lint/complexity/useMathMinMax (1)\n  src/later.ts:6")],
 			["fixed twice", () => reads("src/is-a.ts"), FIXED_IS_A],
 			["key order and duplicate keys", () => reads("src/b.ts"), "export const b = { z: 1, a: 2 };\nexport const twice = { a: 1, a: 2 };\n"],
 			["the later of two Date fields, where Math.max returns a number", () => reads("src/later.ts"), LATER_VISIT.content],
@@ -75,10 +77,11 @@ repositoryStory.it(
 			path: "packages/beta/package.json",
 		}),
 	],
-	function* ({ reads, runs }) {
+	function* ({ outcome, reads, runs }) {
 		yield* runs("fix", "src/is-a.ts", "packages/beta");
 
 		yield* outcomes([
+			["exit, although src/b.ts has findings", () => outcome(), "passed"],
 			["the named file", () => reads("src/is-a.ts"), FIXED_IS_A],
 			["the manifest in the named folder", () => reads("packages/beta/package.json"), SORTED_MANIFEST],
 			["a file in another folder", () => reads("src/names/is-a.ts"), TWO_ROUNDS.content],

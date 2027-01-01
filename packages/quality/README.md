@@ -16,7 +16,7 @@ There are no warnings and no switches: you repair a finding. Old code that a new
 
 ## Repair a finding
 
-Let Quality do the mechanical part first. `quality fix` formats, sorts every `package.json` and applies Biome's fixes, also the ones Biome calls unsafe, so read the diff before you commit. `quality fix src/value.ts` touches only what you name.
+Let Quality do the mechanical part first. `quality fix` formats, sorts every `package.json` and applies Biome's fixes, also the ones Biome calls unsafe, so read the diff before you commit. Then it lints and prints what is left for you. `quality fix src/value.ts` touches only what you name, and does not lint.
 
 For the rest, do what the finding says, and check that one rule alone. This also prints everything that the rule accepts:
 
