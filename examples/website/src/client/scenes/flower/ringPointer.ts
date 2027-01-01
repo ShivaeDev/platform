@@ -1,5 +1,6 @@
 import { Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
+import { passedBy } from "#client/passedBy.ts";
 import { onFlower, type Point } from "#client/scenes/flower/petals.ts";
 
 interface RingTouch {
@@ -38,8 +39,7 @@ function listens(node: HTMLElement, report: (touch: RingTouch) => void) {
 	node.addEventListener(
 		"pointermove",
 		(event) => {
-			const between = isDown ? event.getCoalescedEvents() : [];
-			for (const each of isDown && between.length === 0 ? [event] : between) {
+			for (const each of isDown ? passedBy(event) : []) {
 				tells("move", each);
 			}
 		},

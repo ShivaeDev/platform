@@ -1,109 +1,56 @@
 # @shivaedev/client
 
-What an app does in the browser before it draws anything: it knows who is signed in, asks the host again after the phone was locked, and says in plain words why a call failed. [`@shivaedev/react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme) stands on it, so an app with React screens uses most of it without noticing. An app on [Effect UI](#open-an-app-on-effect-ui) starts here.
+What runs in the browser of an app on [Effect UI](https://effect.website): it knows who is signed in, opens the pages, remembers what a page is told to remember, sends commands, and tells people in plain words what went wrong. An app from `pnpm create @shivaedev/app` has it set up, and you write only pages. [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) shows how: the address, who may see it, queries, parts and links. This page is about what a page does beyond that, and about the app around it.
+
+An app whose screens are React [uses it through `react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme).
+
+## Open the app
+
+`sessionApp` puts the pages together. It shows a visitor the page to sign in and leads them back afterwards, and nothing of one person is left for the next:
 
 ```ts
-import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
+// src/client/app.ts
+import { accountPages } from "@shivaedev/account/accountPages.ts";
+import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
+import { AppRoute } from "#client/AppRoute.ts";
+import { client } from "#client/api.ts";
+import { auth } from "#client/auth.ts";
+import { Shell } from "#client/Shell.ts";
+import { signedOutLook } from "#client/signedOutLook.ts";
+import { pages } from "#generated/client/pages.ts";
 
-export const auth = makeAuth();
+export const app = sessionApp(AppRoute, {
+	auth,
+	client,
+	pages: { ...accountPages(AppRoute, signedOutLook), ...pages },
+	shell: (h, page) => Shell(h, { slots: { page } }),
+});
 ```
 
-`auth.session` is the session as an atom, and `auth.actions` has everything a person can do with their account: `signIn`, `signUp`, `signOut` and the changes of name, email and password.
+`pnpm generate` writes `routes`, `pages` and `contracts`. `AppRoute` is `Router.navigable(Route.union({ ...accountRoutes, ...routes }))`, `auth` is `makeAuth()` from `@shivaedev/client/adapters/makeAuth.ts`, and `connect({ ...contracts, account: Account })` from `@shivaedev/client/ui/connect.ts` gives `client` and the `api` that pages use. `openApp(app).pipe(Layer.launch, Effect.runFork)` in `main.ts` opens it. The [starter](https://github.com/ShivaeDev/platform/tree/main/examples/starter/src/client) has all of these files.
+
+An app without Better Auth gives `auth` a session of its own. `authSession(readSession)` from `@shivaedev/client/authSession.ts` makes it from an Effect that succeeds with the session or with `null`. **Let it fail when it could not find out**, because `null` signs the person out.
 
 ## Know who is signed in
 
-`auth.session.atom` holds the session, or `null` when nobody is signed in. While the check has no answer it keeps trying, and the atom reads as waiting. A failed check never signs anybody out. Whoever signs in or out on one page of a browser does so on all its open pages.
+A page gets the `session` in its `view`. A component outside of a page, such as the shell, reads `Here` from `@shivaedev/client/ui/Here.ts` with `reads: { here: Here }`. It has the `session`, the `path` and the `route`.
 
-| What happens                       | The atom                                                     |
-| ---------------------------------- | ------------------------------------------------------------ |
-| The app opens without a connection | The session of the last visit, waiting                       |
-| The person comes back to the app   | The same session, waiting, until the host has answered again |
-| They signed out on another device  | `null`, once the host has answered                           |
-
-## Use a sign-in of your own
-
-`authSession` from `@shivaedev/client/authSession.ts` does the same for any Effect that reads a session, so an app without Better Auth keeps the retries and the memory:
+`Button(h, "Sign out", { runs: SignOut.make() })`, with `SignOut` from `@shivaedev/client/ui/SignOut.ts`, signs somebody out. When something else ends the session, such as a page that deletes the account, put `endsSession` from `@shivaedev/client/ui/endsSession.ts` around it. They land on `/` and read your words there:
 
 ```ts
-import { authSession } from "@shivaedev/client/authSession.ts";
+const remove = (proof: Proof) => endsSession(auth, api.account.delete.run(proof), "Your account is deleted.");
 
-export const session = authSession(readSession);
+Button(h, "Delete my account", { asks, runs: send(remove, proof), variant: "destructive" });
 ```
 
-`readSession` succeeds with the session or with `null`. It fails only when it could not find out.
+## Remember something
 
-## Open an app on Effect UI
-
-A `page` says its address, who may see it, what it reads and what it draws. `sessionApp` shows it, sends a visitor to sign in and back again, and keeps one person's data from the next.
+`state` is what a page or a part remembers, with what it is at first. `queries` and `view` get it, and `set` changes it:
 
 ```ts
-import { Effect, Layer, Schema } from "effect";
-import { Route, Router } from "effect/ui";
-import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
-import { connect } from "@shivaedev/client/ui/connect.ts";
-import { openApp } from "@shivaedev/client/ui/openApp.ts";
-import { page } from "@shivaedev/client/ui/page.ts";
-import { pageLink } from "@shivaedev/client/ui/pageLink.ts";
-import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
+import { identity } from "effect";
 
-export const AppRoute = Router.navigable(
-	Route.union({
-		ListPage: Route.make("/"),
-		MissingPage: Route.make("/*"),
-		NotePage: Route.make("/notes/:id", { params: { id: Schema.NumberFromString } }),
-		SignInPage: Route.make("/sign-in"),
-	}),
-);
-export const { api, client } = connect({ notes: Notes });
-
-const ListPage = page("/", {
-	queries: () => ({ notes: api.notes.list.query() }),
-	title: "Notes",
-	view: (h, { notes, title }) =>
-		h.main(
-			h.h1(title),
-			notes.map((note) =>
-				h.a
-					.key(`${note.id}`)
-					.attr("href", AppRoute.NotePage.href({ params: { id: note.id } }))
-					.children(note.title),
-			),
-		),
-	who: "signedIn",
-});
-
-const NotePage = page("/notes/:id", {
-	params: { id: Schema.NumberFromString },
-	queries: ({ params }) => ({ note: api.notes.get.query(params) }),
-	title: ({ note }) => note.title,
-	view: (h, { note, title }) => h.main(h.h1(title), h.p(note.body)),
-	who: "signedIn",
-});
-
-const MissingPage = page("/*", { title: "Page not found", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" });
-
-export const app = sessionApp(AppRoute, {
-	auth: makeAuth(),
-	client,
-	pages: { ListPage, MissingPage, NotePage, SignInPage },
-	shell: (h, shown) => h.div(h.nav.attr("aria-label", "Main").children(pageLink(h, AppRoute.ListPage).children("Notes")), shown),
-});
-
-openApp(app).pipe(Layer.launch, Effect.runFork);
-```
-
-An app from `pnpm create @shivaedev/app` writes only the pages. `pnpm generate` finds them and makes their routes, the contracts and the list of pages, and each page's code is loaded when somebody goes there. [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) has everything that a page can say, and how links, filters in the address and sheets work.
-
-A route without a page does not compile, and neither does a page that reads for somebody signed in and lets visitors in. The page for `/*` is what somebody sees at an address that leads nowhere, or where they lack the permission.
-
-The next page opens when its queries have answered, and the page before it stays until then. The queries start as soon as a finger or the pointer is on a link to the page. A read that fails says so in its place, with Retry where another try can help. When its last answer is still on the screen, that stays and a notice tells the failure.
-
-### Remember something
-
-`state` is what a page remembers, with what it is at first. `queries` and `view` get it, and `set` changes it:
-
-```ts
-const ListPage = page("/", {
+export const ListPage = page("/", {
 	queries: ({ limit }) => ({ notes: api.notes.list.query({ limit }) }),
 	state: { limit: 20, open: identity<Note | null>(null) },
 	title: "Notes",
@@ -122,9 +69,9 @@ const ListPage = page("/", {
 });
 ```
 
-Write a field that starts as `null` or `[]` with its type, as above: `identity` is from `effect`. A field that a slow answer changes takes a function, which gets what the field holds by then: `set({ added: (before) => [...before, id] })`. `set({ … }, command)` starts a command of Effect UI as well, such as one that moves the focus.
+`identity` gives a field that starts as `null` or `[]` its type. A field that a slow answer changes takes a function, because somebody may have changed it meanwhile: `set({ added: (before) => [...before, id] })`.
 
-When the state changes what `queries` asks, the last answer stays on the screen until the next one is there, and `refreshing` is true. When the next one fails, it stays as well. So count from what is on the screen, as "Older notes" does: the button is still there, and pressed again it asks again. `null` is a query that is not asked yet, and its answer is `null`. A list of queries has a list of answers. `rested` asks once somebody has stopped typing:
+When the state changes what `queries` asks, the last answer stays on the screen until the next one is there, and `refreshing` is true. A part that gets other props shows nothing until it has their answer, so keep what somebody types into a search in the `state` of whatever asks for it. `rested` asks once somebody has stopped typing:
 
 ```ts
 import { rested } from "@shivaedev/client/ui/rested.ts";
@@ -132,121 +79,38 @@ import { rested } from "@shivaedev/client/ui/rested.ts";
 queries: ({ typed }) => ({ found: typed.length < 2 ? null : rested(api.notes.search.query({ text: typed })) }),
 ```
 
-Any other atom in `queries` gives its value. So what has to be open while a page shows it, such as the microphone, is an atom that Effect closes when nobody reads it any more:
+Who comes back with "back" finds the state as they left it, and a reload starts afresh. What a link should be able to say, such as a filter, belongs into `search` of the address instead.
+
+The state of a part stays when it gets other props, so give it a `key` where it should start afresh. In a list of more than about a hundred rows, a part around each row keeps a change quick, because only that row is drawn again. What a part has to tell the page is an event:
 
 ```ts
-const listening = Atom.make(Effect.acquireRelease(openMicrophone, (microphone) => microphone.close)).pipe(Atom.setIdleTTL(0));
+const Event = UiSchema.TaggedEnum({ Picked: { id: Schema.Int } });
 
-queries: ({ listens }) => ({ microphone: listens ? listening : null }),
-```
-
-Who comes back to a page with "back" finds the state as they left it. It is kept in the memory of the open app and never written to the device, so a reload starts afresh.
-
-### A part of a page
-
-`part` has a name and the fields of a page that make sense for a part, `queries`, `rejections`, `state` and `view`. It is drawn with what it needs:
-
-```ts
-import { part } from "@shivaedev/client/ui/part.ts";
-
-export const NoteCount = part("NoteCount", {
-	props: { listId: Schema.String },
-	queries: ({ listId }) => ({ notes: api.notes.list.query({ listId }) }),
-	view: (h, { notes }) => h.span(`${notes.length} notes`),
+export const Finder = part("Finder", {
+	events: Event,
+	queries: () => ({ notes: api.notes.list.query() }),
+	state: { picked: false },
+	view: (h, { notes, set }) =>
+		notes.map(({ id, title }) =>
+			Button(h, title)
+				.key(`${id}`)
+				.on("click", set({ picked: true }, Event.Picked({ id }))),
+		),
 });
 
-// in a view
-NoteCount(h, { listId });
+// in the view of the page
+Finder(h, { onEmit: { Picked: ({ id }) => set({ id }) } });
 ```
 
-A part is also how a long list stays quick: with a part around each row, a change draws one row and not all of them. That is worth it from about a hundred rows on. Below that a row is a function that returns an `h.li`. A part that has a `contract` or `who` puts an element around what it draws, so it cannot be the `li` or `tr` itself.
-
-Everything else of the page is there before the part has its answers. With other props it asks again and shows nothing of the last answer meanwhile, so nobody reads one note under the name of the next. What a person types into a search belongs into the `state` of the page, where the last results stay until the next ones are there. The state of a part stays with other props: give it a `key` where that should start afresh as well. `events` names what a part tells the view around it, which listens with `onEmit`. A press sends one, and `set({ … }, Event.Picked({ id }))` changes the part as well.
-
-A query in `asResult` from `@shivaedev/client/ui/asResult.ts` holds nothing up: its answer is the `AsyncResult`, for a view that says itself what it shows until then and when it fails.
-
-`starts` runs a command or a list of them, or changes the state, when the answers are there and again with every new one. `before` is what they were then, and `undefined` at first:
+`starts` runs a command, or changes the state, when the answers are there and again with every new one. Compare with `before`, which is `undefined` at first, or it runs each time:
 
 ```ts
 starts: ({ note }, before) => note.id !== before?.note.id && send(api.notes.markSeen, { id: note.id }, { silent: true }),
 ```
 
-A refusal shows the message that its error brings. `rejections` on a page, a part or a `send` puts other words in its place, by the name of the error: `rejections: { NoteLocked: ({ owner }) => `Ask ${owner} to unlock it.` }`. On a page or a part they are for what it reads, and on a `send` for that command.
+## Send a command
 
-`frame` on a page stands around it, such as a menu beside several pages, and stays in place when somebody goes from one of them to the next. `leadsTo` is for an address that only sends people on, and where it gives `undefined` stands the page for `/*`:
-
-```ts
-import { leadsTo } from "@shivaedev/client/ui/pages.ts";
-
-// among the pages of sessionApp
-SettingsPage: leadsTo((session) => (session === null ? undefined : "/settings/mail")),
-```
-
-A component that needs to know where somebody is, such as a shell that steps aside on a page that takes the whole window, reads `Here` from `@shivaedev/client/ui/Here.ts`: it has the `path`, the `route` and the `session`. A shell that puts its menu beside the page on a computer asks `atComputer` from `@shivaedev/client/ui/atComputer.ts` among its subscriptions. It answers with `true` in a window of at least 1024 px with a mouse, and again whenever that changes:
-
-```ts
-subscriptions: () => [atComputer((wide) => ShellMessage.Resized({ wide }))],
-```
-
-`SignOut` signs somebody out. An app has a page at `/sign-in`, and one at `/sign-up` if somebody new may join.
-
-### A page that is there before JavaScript
-
-`prerendered: true` is for a page that everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. Two pages may share one address when one is for visitors and the other for people:
-
-```ts
-const WelcomePage = page("/", {
-	description: "Notes that everybody at home can read.",
-	prerendered: true,
-	title: "Notes for your household",
-	view: (h, { title }) => h.main(h.h1(title)),
-	who: "anybody",
-});
-
-// among the pages of sessionApp, each with its own Route.make("/")
-ListPage,
-WelcomePage,
-```
-
-These pages stand outside the `shell`. Somebody who is signed in and comes back to `/` sees the visitors' page for the moment that theirs needs. An installed app opens on sign-in instead. Switch it on with one file, `src/client/prerender.ts`, that exports the pages of the app you made with `sessionApp`:
-
-```ts
-import { prerenderApp } from "@shivaedev/client/ui/prerenderApp.ts";
-import { app } from "#client/app.ts";
-
-export const prerender = prerenderApp(app);
-```
-
-A finished page may have live parts. The build writes each of them as it looks before anything is known: a query in `asResult` and the session of `auth` are an `Initial` then, and both are asked once the page is open in a browser.
-
-The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The `title` and the `description` of a page are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. A page that crashes, or a finished page with a parameter in its address, stops the build and is named.
-
-### Light and dark
-
-`Theme` holds what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`, and every open page of the browser turns. The [build guide](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark) shows the line in `index.html` that belongs to it.
-
-### Work in somebody else's data
-
-A coach opens a client's diary. A module whose [`subject`](https://github.com/ShivaeDev/platform/tree/main/packages/identity/docs/acting-for-others.md) is a `delegatedSubject` has no operations until you say whose data you mean: `api.diary.mine` or `api.diary.of(person)`. A part takes the person as a prop, and the page says who that is:
-
-```ts
-const Entries = part("Entries", {
-	props: { person: Schema.String },
-	queries: ({ person }) => ({ entries: api.diary.of(person).entries.query() }),
-	view: (h, { entries, person }) =>
-		entries.map(({ id, title }) => Button(h, `Remove ${title}`, { runs: send(api.diary.of(person).remove, { id }) }).key(id)),
-});
-
-// on her own page, and on a client's
-Entries(h, { person: session.user.id });
-Entries(h, { person: params.clientId });
-```
-
-A part that reads another person's data than before starts anew, so nothing of one client stands under the name of the next. A form that writes for somebody is made with `formFor((person) => api.diary.of(person).write, …)` from `@shivaedev/form/ui/formFor.ts` and drawn with `EntryForm(h, { ...entry, person })`.
-
-### Send a command
-
-A button of [`@shivaedev/kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme) runs a contract's command by itself. `send` gives it the command with its input:
+`send` gives a control of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#say-what-a-press-does) the command with its input. The control asks first, waits for the answer and says what went wrong. What `says` returns stands in the corner of the page once it has worked:
 
 ```ts
 import { send } from "@shivaedev/client/ui/send.ts";
@@ -267,9 +131,17 @@ Button(h, "Delete", {
 });
 ```
 
-`says` puts a notice in the corner of the page: words, or a function that gets the answer and returns words, or a `message` with an `action`. An action has an `href`, or `runs` what `send` made. A refusal is told by itself, right below the control that was pressed, and in the corner when that has gone. `silent: true` keeps quiet about what nobody asked for, such as noting that a note was seen, so a control does not take it.
+`says` is also only words, and an `action` may lead somewhere with `href`. A refusal shows the message of its error; ``rejections: { NoteLocked: ({ owner }) => `Ask ${owner} to unlock it.` }`` puts other words in its place. `silent: true` is for what nobody asked for, such as noting that a note was seen.
 
-A lost connection is always told in the corner. Everything that could not be sent shares one notice, and its Retry sends all of it, except what the person has since set to something else. Where the connection broke after a command was sent, nobody knows whether the server did it, so the notice says that it may have worked. Retry can then do it twice: let the page make the id of what it adds, so the server takes a second one for the same. After four seconds without a connection a notice says that the page may be out of date, and it goes when there is one again.
+**Retry can do it twice.** When the connection breaks after a command was sent, nobody knows whether the server did it, and the notice offers Retry. Let the page make the id of what it adds, so that the server takes the second one for the same.
+
+**Retry can also bring an older answer back,** when somebody has given another one meanwhile. `about` says what both are about, and the later one then takes the place of the first. A box or a choice of `kit` does this by itself:
+
+```ts
+send(api.films.answer, { id, value }, { about: `film-${id}` });
+```
+
+### Run something of your own
 
 In place of a contract's command, `send` takes a function that returns an Effect, for what the browser does or for several commands in a row:
 
@@ -279,58 +151,25 @@ const tickAll = ({ ids }: { readonly ids: readonly number[] }) => Effect.forEach
 Button(h, "Tick all", { onDone: set({ open: null }), runs: send(tickAll, { ids }) });
 ```
 
-Retry runs the whole function again, so keep out of it what works only once, such as stopping a recording. A function that answers with another `send` leads on to it, and one that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
+Write it outside the view. Retry runs the whole function again, so let what works only once, such as stopping a recording, return another `send` made of its result: Retry then sends only that one. A function that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
 
-Somebody whose first answer was not sent may give another one. `about` says what both are about, so the later one takes the failure away, and its Retry cannot bring the older answer back:
+### Show it before the server has it
 
-```ts
-send(api.films.answer, { id, value }, { about: id });
-```
-
-`onDone` gets the answer. In a page or a part it arrives even when the button has gone by then, or when Retry brought the answer.
-
-`sending` says whether a command is on its way, with this in its input where you give that. It is so until the queries show what the command did, so a row leaves at once, and comes back by itself when the server refuses:
+The `view` of a page or a part asks `sending` whether a command is on its way, and `coming` for the inputs of those that are. Both hold until the queries show what the command did, and a refusal takes it back, so you never change a list by hand:
 
 ```ts
-view: (h, { notes, sending }) => h.ul.children(...notes.filter(({ id }) => !sending(api.notes.remove, { id })).map(row)),
+view: (h, { coming, entries, sending }) =>
+	h.ul.children(
+		...entries.filter(({ id }) => !sending(api.shopping.remove, { id })).map(row),
+		...coming(api.shopping.add, entries).map(({ name }) => h.li(name)),
+	),
 ```
 
-A `Switch` turns at once and stays so until the query says it. Words beside it that repeat what it says, such as "On", lag behind unless they follow `sending` too.
+`entries` as the second argument leaves out what is in the list already, where the page makes the ids. A form of [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form#readme) that is being saved counts as well.
 
-A list of children holds no other list, so spread what comes from a `map`: `(close) => [h.h2("Notes"), ...notes.map(row)]`. The compiler only says so at the end of a long message.
+### Tell what somebody else did
 
-`coming` has the inputs of a command that is on its way, the oldest first, for just as long. Use it for what is to show before the server has it, such as a name that is being added or an order that is being saved. Nothing has to be taken back when the server refuses:
-
-```ts
-view: (h, { coming, entries }) => h.ul.children(...entries.map(row), ...coming(api.shopping.add).map(({ name }) => h.li(name))),
-```
-
-Where the page makes the id of what it adds, `coming(api.shopping.add, entries)` leaves out what is among the entries already. A line that adds with Enter and is empty at once for the next name:
-
-```ts
-state: { typed: "" },
-view: (h, { sending, set, typed }) => {
-	const name = typed.trim();
-	return h.form.children(
-		Input(h, "Add to the list")
-			.value(sending(api.shopping.add, { name }) ? "" : typed)
-			.on("input", ({ value }) => set({ typed: value })),
-		Button(h, "Add", {
-			disabled: name === "",
-			onDone: set({ typed: (now) => (now.trim() === name ? "" : now) }),
-			runs: send(api.shopping.add, { name }),
-		})
-			.key(name)
-			.attr("type", "submit"),
-	);
-},
-```
-
-A name that the server refused stands in the field again.
-
-A form of [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form#readme) that is being saved counts as well, for both.
-
-`tell` puts a notice there that no command of this person caused, such as what somebody else did, and takes it back with `null`. The first word is what it is about, and there is one notice about each thing:
+`tell` puts a notice there that no command of this person caused, and takes it back with `null`. There is one notice for each first word:
 
 ```ts
 import { tell } from "@shivaedev/client/ui/tell.ts";
@@ -339,71 +178,38 @@ starts: ({ invitation }) =>
 	tell("invitation", invitation && { action: { href: "/lists", label: "Show" }, message: `${invitation.from} shares a list.` }),
 ```
 
-Something else than the sign-out can end a session, such as a page that deletes the account. Put `endsSession` from `@shivaedev/client/ui/endsSession.ts` around what the command runs. The person lands on `/`, and a notice there shows the words you give:
+## Work in somebody else's data
+
+A coach opens a client's diary. A module whose [`subject`](https://github.com/ShivaeDev/platform/tree/main/packages/identity/docs/acting-for-others.md) is a `delegatedSubject` has no operations until you say whose data you mean: `api.diary.mine` or `api.diary.of(person)`. A part takes the person as a prop, so one part serves both pages:
 
 ```ts
-const remove = (proof: Proof) => endsSession(auth, api.account.delete.run(proof), "Your account is deleted.");
-
-Button(h, "Delete my account", { runs: send(remove, proof) });
-```
-
-`notices` on `sessionApp` says how they look and where they are. Each part takes the element you draw. A notice goes when a finger swipes it to either side, and follows the finger if its look has `translate: var(--toast-swipe-movement-x, 0px)`:
-
-```ts
-notices: {
-	place: "notices",
-	view: (h, { action, answer, kind, message, parts }) =>
-		parts.root(h.div.class(kind)).children(
-			parts.message(h.p).children(message),
-			answer !== undefined && parts.answer(h.p).children(answer),
-			action !== undefined && parts.action(h.button).disabled(action.pending).on("click", action.press).children(action.label),
-			parts.dismiss(h.button).children("Dismiss"),
-		),
-},
-```
-
-A page that is open while you deploy keeps running the old version, and a notice offers Reload. You write nothing for it, and nobody loses what they were doing, because the page never reloads by itself. What the new server no longer answers says that the page is out of date and offers Reload in place of Retry. In an [installed app](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/page-updates.md) the notice offers the page that the phone has downloaded, or the newer version in the store. `about` in `view` is `"newVersion"` for this notice.
-
-A page that crashes says so in its place, below the app's menu, and offers another try. The host hears of every crash, also of a component deep in a page. A `part` that crashes says so in its own place, and the page around it stays. A component of your own leaves its place empty, so give one that may fail a `fallback` where you draw it.
-
-`failure` on `sessionApp` draws what crashed or could not be read, for a whole page or a part of one, and `loading` draws what is still on its way:
-
-```ts
-failure: (h, { heading, message, retry, retryLabel, retrying, whole }) => {
-	const words = h.p.attr("role", "alert").children(message);
-	const again = retry !== undefined && h.button.on("click", retry).disabled(retrying).children(retryLabel);
-	return whole ? h.main(heading !== undefined && h.h1(heading), words, again) : h.div(words, again);
-},
-loading: (h) => h.p.attr("role", "status").children("One moment…"),
-```
-
-There is no `retry` where another try brings the same answer, and `retryLabel` is "Retry" unless the page is too old for the server. A shell that reads `Opening` can show a bar while the next page is on its way.
-
-A package that belongs to whoever is signed in joins the app as one of the `parts` of `sessionApp`. `warm` names what it keeps loaded for them, and `beforeSignOut` runs while they are still signed in. `beside` draws something on every page, such as a question that opens by itself, and `besideCrash` draws below a page that broke. A part of the phone, such as its notifications, joins by itself when the phone's page starts with it.
-
-When a button or a row goes away with its own press, the focus goes to what stood beside it, or to that part of the page, so somebody with a keyboard or a screen reader does not start again at the top. You write nothing for it.
-
-## Write a part for several apps
-
-A part of a package names the contract that it needs, and gets the app's own client of it as `api`. `sessionApp` does not compile in an app that has not named that contract in `connect`:
-
-```ts
-export const Greetings = part("Greetings", {
-	contract: Hello,
-	queries: ({ api }) => ({ words: api.greet.query() }),
-	view: (h, { api, words }) => [h.p(words), Button(h, "Say hello", { runs: send(api.hello) })],
+const Entries = part("Entries", {
+	props: { person: Schema.String },
+	queries: ({ person }) => ({ entries: api.diary.of(person).entries.query() }),
+	view: (h, { entries, person }) =>
+		entries.map(({ id, title }) => Button(h, `Remove ${title}`, { runs: send(api.diary.of(person).remove, { id }) }).key(`${id}`)),
 });
 
-// in the app
-view: (h, { title }) => [h.h1(title), Greetings(h)],
+// on her own page, and on a client's
+Entries(h, { person: session.user.id });
+Entries(h, { person: params.clientId });
 ```
 
-What the app hands in is in `props`, as for any part.
+It starts anew for another person. A form that writes for somebody is made with [`formFor`](https://github.com/ShivaeDev/platform/tree/main/packages/form#write-for-somebody-else).
 
-## Install
+## A page that is there before JavaScript
 
-```sh
-pnpm add @shivaedev/client effect better-auth
-```
+`prerendered: true` on a page with `who: "anybody"` is for what everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. It stands outside the `shell`, has no parameter in its address and no `queries`; a part whose query is in `asResult` reads once the page is open. Its `title` and `description` are what a shared link shows. An [invitation](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-preview-of-an-invitation) gets words of its own with `linkPreview`.
 
-Leave `better-auth` out when you bring a sign-in of your own.
+It stays open, with what somebody typed, when they sign in on it or [become a guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md), and the next visitor gets it empty. Every other page is made anew for the person. A form on a page that stayed keeps no draft over a reload.
+
+Such a page may share its address with one for people who are signed in, such as `/`, and then they get that one. The pages are written when [`src/client/prerender.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) exports them, as it does in a new app.
+
+## Change how the app looks around the pages
+
+- **`failure`** and **`loading`** of `sessionApp` draw what could not be read or crashed, and what is on its way, for a page or a part of one. `Failure` and `Loading` of `kit` fit them. Without them it is plain text.
+- **`notices: { place, view }`** is the class of the corner and the look of one notice. Each of its `parts` takes the element that you draw. Copy [`noticeCard.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/noticeCard.ts) of the starter.
+- **`shell`** stands around every page. It reads `Opening` from `@shivaedev/client/ui/Opening.ts` to show a bar while the next page is on its way, and has `subscriptions: () => [atComputer((wide) => Message.Resized({ wide }))]` from `@shivaedev/client/ui/atComputer.ts` to put its menu beside the page in a wide window with a mouse.
+- **`Theme`** from `@shivaedev/client/ui/Theme.ts` is what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`. It needs [a line in `index.html`](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark).
+
+You write nothing for a lost connection, for a new version while the page is open, and for where the focus goes when a pressed button disappears. A page that crashes says so in its place and the host hears of it. Only a component of your own leaves its place empty, so give one that may fail a `fallback` where you draw it, or put a `part` around it.

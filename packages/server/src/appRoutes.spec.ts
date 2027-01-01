@@ -39,6 +39,22 @@ notesApp.it(
 );
 
 notesApp.it(
+	"an operation learns where a visitor calls from, by post and by socket, with one address for a household's whole IPv6 network, and not what a stranger forged",
+	[trustsProxy("127.0.0.1")],
+	function* ({ callsTogether, reads }) {
+		function askedFrom(address: string) {
+			return callsTogether([{ payload: {}, tag: "unguarded.address" }], "a visitor", { headers: { "x-forwarded-for": address } });
+		}
+		yield* outcomes([
+			["forged", () => askedFrom("198.51.100.99, 203.0.113.20"), { body: expect.stringContaining('"203.0.113.20"') }],
+			["a laptop", () => askedFrom("2001:db8:1:2:aaaa::1"), { body: expect.stringContaining('"2001:db8:1:2::/64"') }],
+			["the phone beside it", () => askedFrom("2001:db8:1:2:bbbb::2"), { body: expect.stringContaining('"2001:db8:1:2::/64"') }],
+			["by socket", () => reads("a visitor", "caller's address", undefined, "socket"), "127.0.0.1"],
+		]);
+	},
+);
+
+notesApp.it(
 	"behind a trusted proxy with a header of its own for it, a route is told that address and not the forwarded one",
 	[servesSite, trustsProxy("127.0.0.1"), clientIpHeader("cf-connecting-ip")],
 	function* ({ asksFor }) {

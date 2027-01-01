@@ -1,6 +1,6 @@
 # @shivaedev/service
 
-You are changing the package that defines Effect services, for Platform's packages and for every application built on it. A service declares once what it requires, and every operation inherits those dependencies, so no caller provides them per call. Its operations are ordinary `Effect.fn` exports that `yield*` what they need, and its Layer is its lifetime. Keep `defineService` as the one path for services: a native Context service and a native Layer, with ordinary Effect operations.
+This package defines Effect services, for Platform's packages and for every application built on it. `defineService` is the one path for services: a native Context service and a native Layer, with ordinary Effect operations.
 
 ## The service model
 
@@ -15,14 +15,11 @@ Every service follows this model. When one cannot, the model is missing a servic
 7. **Transactions wrap only writes that must commit together.** A write and the job it enqueues are such a case, because jobs' `enqueue` joins the open SQL transaction on the same connection.
 8. **One operation per file.** Each operation is an `Effect.fn("Service.operation")` export in the service's folder, beside its `service.ts`.
 
-Context capture and requirement binding stay inside `defineService`, so a service definition exposes only its declared requirements.
-
 ## Which way to lean
 
-When goals conflict, they win in this order:
+For a change to `defineService` itself. When goals conflict, they win in this order:
 
-1. **Effect owns the semantics.** Initialization resources belong to the Layer's scope; operation resources belong to the caller's scope. Keep success, failure and remaining requirements visible in public types. Do not introduce another runtime or service container.
+1. **Effect owns the semantics.** What `initialize` opens belongs to the Layer's scope, and what an operation opens to the caller's. Success, failure and remaining requirements stay visible in public types.
 2. **The model holds.** A change that makes a dependency easier to pass than to yield is the wrong change, however convenient.
-3. **The declaration tells the truth.** Initialization and operations use the listed services, and a caller cannot replace those bound dependencies. Owned state stays behind the operation interface. Reject an unsupported signature instead of widening it until it appears to fit.
-4. **Evidence before convenience.** Compiler fixtures must reject invalid definitions as well as accept valid ones. Runtime tests must prove resource ownership and binding; a type assertion alone does not prove cleanup or failure behavior.
-5. **Keep the helper small.** Operations own application behavior. Repositories, transactions, operation contracts and transports stay in their packages. This package adds no retries, scheduling or domain behavior to every operation.
+3. **The declaration tells the truth.** Initialization and operations use the listed services, and a caller cannot replace them. Context capture stays inside `defineService`. Reject an unsupported signature instead of widening it until it appears to fit, and keep a compiler fixture for each definition that must be refused.
+4. **Keep the helper small.** It adds no retries, scheduling or domain behavior to every operation.

@@ -269,9 +269,9 @@
 		font-weight: 500;
 		line-height: 1.25rem;
 	}
-	/* A legend is no flex item, so the gap of its field does not reach it. */
-	legend.kit-label {
-		margin-block-end: 0.5rem;
+	/* A legend with a box of its own is no flex item. An iPhone also leaves its height free below the field until the first tap, and then moves the page. Without the box Safari takes all that stands in the field as its name, so `Group` says the name itself. */
+	.kit-field > legend:not(.kit-hidden) {
+		display: contents;
 	}
 
 	.kit-hint,
@@ -307,7 +307,8 @@
 		font-size: 1rem;
 		line-height: 1.5rem;
 		color: inherit;
-		background: light-dark(transparent, color-mix(in oklab, var(--input) 30%, transparent));
+		/* A see-through white: Safari on a Mac picks the grey of an empty date by it, and on a see-through black the date of today looks filled in. */
+		background: light-dark(rgb(255 255 255 / 0), color-mix(in oklab, var(--input) 30%, transparent));
 		border: 1px solid var(--input);
 		border-radius: var(--kit-radius, 0.5rem);
 		box-shadow: var(--kit-lift);
@@ -321,6 +322,13 @@
 		}
 		@media (pointer: coarse) {
 			block-size: 2.75rem;
+		}
+		/* An iPhone gives its own boxes for a date and a time another size, and puts the value in their middle. */
+		&:is([type="date"], [type="time"]) {
+			appearance: none;
+		}
+		&::-webkit-date-and-time-value {
+			text-align: start;
 		}
 		&::placeholder {
 			color: var(--muted-foreground);
@@ -879,6 +887,32 @@
 		transition: inline-size 0.3s;
 	}
 
+	.kit-scanner {
+		display: grid;
+		gap: 0.75rem;
+	}
+	/* The whole picture is there, because the code is looked for in all of it. */
+	.kit-scanner-view {
+		position: relative;
+		justify-self: center;
+		overflow: hidden;
+		background: #000;
+		border-radius: 1rem;
+
+		& > video {
+			display: block;
+			max-inline-size: 100%;
+			max-block-size: 55dvh;
+		}
+		&::after {
+			position: absolute;
+			inset-block: calc(50% - min(3rem, 25%));
+			inset-inline: min(2rem, 10%);
+			content: "";
+			border: 2px solid rgb(255 255 255 / 0.8);
+			border-radius: 0.75rem;
+		}
+	}
 	.kit-recording {
 		display: grid;
 		gap: 0.75rem;
@@ -1135,16 +1169,11 @@
 		padding-inline: 1rem;
 		background: var(--card);
 
+		/* A bar's words are hidden elsewhere. */
 		& > legend {
-			position: static;
-			/* Otherwise a legend stands outside of the grid. */
-			float: inline-start;
-			inline-size: auto;
-			block-size: auto;
-			margin: 0;
+			display: contents;
 			font-weight: 500;
 			white-space: normal;
-			clip-path: none;
 		}
 		& > [data-joined] {
 			order: 1;
@@ -1451,7 +1480,7 @@
 		inset-block-start: 0.875rem;
 		inset-inline-end: 0.75rem;
 
-		.kit-sheet-left & {
+		.kit-sheet-left > .kit-popup > & {
 			inset-block-start: calc(0.875rem + var(--kit-safe-top));
 		}
 	}

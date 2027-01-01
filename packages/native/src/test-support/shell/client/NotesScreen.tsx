@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useSignOut } from "@shivaedev/react/client/adapters/useSignOut.ts";
+import { ArchiveButton } from "#test/shell/client/ArchiveButton.tsx";
 import { BrowserDialog } from "#test/shell/client/BrowserDialog.tsx";
 import { DialogWithMenu } from "#test/shell/client/DialogWithMenu.tsx";
 import { OwnDialog } from "#test/shell/client/OwnDialog.tsx";
@@ -22,6 +23,7 @@ export function NotesScreen({ titles }: { readonly titles: readonly string[] }) 
 			<OwnDialog button="Menu" closed="inert" label="Every list" role="dialog" />
 			<DialogWithMenu />
 			<OwnDialog button="Upgrade" ignoresEscape label="Upgrade to go on" role="dialog" />
+			<ArchiveButton />
 			<BrowserDialog />
 			<button onClick={() => signOut.dispatch()} type="button">
 				Sign out

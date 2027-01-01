@@ -22,7 +22,7 @@ export type CloseAnd<M, B> = Opener<M> extends B ? "The page has `onClose`, so i
 
 export type DialogOf<M, B, C> =
 	Opener<M> extends B
-		? Html.Element<M, View.Requirements<C>>
+		? View.Element<M, View.Requirements<C>>
 		: View.WithRequirements<B, View.Requirements<C>> & (B extends MenuItem ? MenuItem : unknown);
 
 // Comes up from the bottom of a phone, and stands in the middle of a computer. Returns its button, or without one the place where it stands.

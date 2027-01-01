@@ -1,8 +1,10 @@
 # Migrations
 
-For someone who runs migrations without an app, changes a table that is in use, or wonders why a start was refused. How to add one is in the [README](https://github.com/ShivaeDev/platform/tree/main/packages/sql#change-the-database).
+What only some migrations need. How to add one is in the [README](https://github.com/ShivaeDev/platform/tree/main/packages/sql#change-the-database).
 
 ## Several statements, or a `.sql` file
+
+`sqlScript` from `@shivaedev/sql/sqlScript.ts` runs a text of many statements. For a file, read it from the migration:
 
 ```ts
 // 0008_seed_roles.ts, beside 0008_seed_roles.sql
@@ -16,11 +18,7 @@ export default Effect.gen(function* () {
 }).pipe(Effect.provide(NodeServices.layer));
 ```
 
-`sqlScript` also takes the text itself. A `.sql` file that no `.ts` file reads never runs. Commands of `psql`, such as `\copy`, do not work.
-
-## Two branches with the same number
-
-Numbers count over the whole app, and two that are equal stop `pnpm migrate` before anything has run. Give the one that was merged later the next number. The message names both. A number below one that has already run is refused as well, so use the next number and not the date.
+**A `.sql` file that no `.ts` file reads never runs.**
 
 ## Build an index on a large table
 
@@ -44,37 +42,10 @@ const titleIndex = {
 export const migrations = { ...migrationsIn(import.meta.dirname), components: [titleIndex] };
 ```
 
-`apply` runs after the migrations, at every `pnpm migrate`, so it has to be harmless when the work is done. `pending` says what is missing, for the web server and the worker, which only check. **An index whose building broke off stays behind, unusable, and `if not exists` takes it for a good one.** The `pending` above finds it, so the web server does not start; drop it and run `pnpm migrate` again.
+`apply` runs after the migrations, at every `pnpm migrate`, so it has to be harmless when the work is done. `pending` says what is missing, for the web server and the worker, which only check.
 
-## Change a table while the app runs
+**An index whose building broke off stays behind, unusable, and `if not exists` takes it for a good one.** The `pending` above finds it, so the web server does not start. Drop the index and run `pnpm migrate` again.
 
-During a deployment the old version still works with the new table. Add columns that may be empty or have a default, and drop a column only in the release after the one that stopped using it.
+## Without an app
 
-## Run them without an app
-
-```ts
-import { NodeServices } from "@effect/platform-node";
-import { Effect } from "effect";
-import { loadMigrationsIn } from "@shivaedev/sql/loadMigrationsIn.ts";
-import { migratePostgres } from "@shivaedev/sql/migrations.ts";
-
-export const migrate = migratePostgres({
-	loader: loadMigrationsIn(import.meta.dirname).pipe(Effect.provide(NodeServices.layer)),
-});
-```
-
-`loadMigrationsIn` takes the folder that contains `migrations`. The result lists what ran, such as `[[1, "create_books"]]`, and is empty when there was nothing to do.
-
-| What happens                    | Result                                                                          |
-| ------------------------------- | ------------------------------------------------------------------------------- |
-| Two processes start at once     | One runs them, the other waits and finds them done                              |
-| The other takes too long        | It fails after five seconds with a `SqlError`. `lockTimeout` sets another limit |
-| One of the new migrations fails | None of the new ones stays, and those from before are untouched                 |
-
-What has run is remembered in the table `effect_sql_migrations`. Another name goes in `table`, and must be the same in every process.
-
-## Start only when the database is ready
-
-In an app, [server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) checks this. Without one, call `assertPostgresMigrations({ loader })` from `@shivaedev/sql/assertPostgresMigrations.ts` before you serve; it fails and names what is missing. Migrations that are newer than the program are fine, so an old version keeps working during a deployment.
-
-It compares numbers and names. It does not look at the tables, so it does not notice a change made by hand.
+`migratePostgres({ loader: loadMigrationsIn(import.meta.dirname) })` runs the folder `migrations` beside the file, and `assertPostgresMigrations({ loader })` fails when one is missing, for a program that only checks. Two processes may start at once: the second waits for the first, for five seconds unless you set `lockTimeout`.

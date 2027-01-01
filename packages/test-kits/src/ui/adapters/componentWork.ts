@@ -4,6 +4,13 @@ import { HtmlScheduler } from "effect/ui/html";
 
 // A delay of the kit, such as the one before a tooltip opens. Nobody who looks at the page waits for it.
 const DELAY = /\bWaitBefore/u;
+const AWAITS_ANSWER = "SendCommand";
+const NONE_HELD = { changes: Stream.empty, held: Effect.succeed(0) };
+
+interface Answers {
+	readonly changes: Stream.Stream<unknown>;
+	readonly held: Effect.Effect<number>;
+}
 
 function run({ index, seq }: MessageLog.Issued) {
 	return `command ${seq} ${index}`;
@@ -13,10 +20,11 @@ function layer(instance: number) {
 	return `layer ${instance}`;
 }
 
-// What the components of a page are busy with: the commands that run and the Layers that build. A page is still busy right after a change,
-// because its subscriptions start a moment later than the log says. Its scheduler runs `rests` once none of its fibers can go on.
+// What the components of a page are busy with: the commands that run and the Layers that build, except a send whose answer a story holds back.
+// A page is still busy right after a change, because its subscriptions start a moment later than the log says. Its scheduler runs `rests`
+// once none of its fibers can go on.
 export const componentWork = Effect.gen(function* () {
-	const running = new Set<string>();
+	const running = new Map<string, string>();
 	const changes = yield* SubscriptionRef.make(0);
 	const scheduler = HtmlScheduler.make();
 	const fork = Effect.runForkWith(yield* Effect.context());
@@ -35,14 +43,14 @@ export const componentWork = Effect.gen(function* () {
 	function follow(entry: MessageLog.Entry) {
 		switch (entry._tag) {
 			case "CommandStarted":
-				return DELAY.test(entry.name) || running.add(run(entry.issued));
+				return DELAY.test(entry.name) || running.set(run(entry.issued), entry.name);
 			case "CommandEnded":
 			case "CommandInterrupted":
 				return running.delete(run(entry.issued));
 			case "Failed":
 				return entry.issued && running.delete(run(entry.issued));
 			case "LayerPending":
-				return running.add(layer(entry.instance));
+				return running.set(layer(entry.instance), "a Layer");
 			case "LayerFailed":
 			case "LayerReady":
 			case "Unmounted":
@@ -65,16 +73,24 @@ export const componentWork = Effect.gen(function* () {
 			outer.enabled ? MessageLog.fanoutAll([outer, { enabled: true, record }]) : { enabled: true, record },
 		),
 	);
-	return {
-		act: async (action: () => Promise<void>) => {
-			await action();
+	function actWith(act: (action: () => Promise<void>) => PromiseLike<void>) {
+		return async (action: () => Promise<void>) => {
+			await act(action);
 			await Effect.runPromise(nothingLeft);
-		},
-		busyOr: (isElseBusy: () => boolean) => {
-			function now() {
-				return { pending: !resting || running.size > 0 || isElseBusy() };
-			}
-			return Object.assign(Stream.map(SubscriptionRef.changes(changes), now), { current: Effect.sync(now) });
+		};
+	}
+	return {
+		act: actWith((action) => action()),
+		actWith,
+		busyOr: (isElseBusy: () => boolean, answers: Answers = NONE_HELD) => {
+			const now = Effect.map(answers.held, (held) => {
+				const sends = [...running.values()].filter((name) => name === AWAITS_ANSWER).length;
+				return { pending: !resting || running.size > sends || sends > held || isElseBusy() };
+			});
+			return Object.assign(
+				Stream.mapEffect(Stream.merge(SubscriptionRef.changes(changes), answers.changes), () => now),
+				{ current: now },
+			);
 		},
 		services: Layer.merge(log, Layer.succeed(Scheduler.Scheduler, scheduler)),
 	};

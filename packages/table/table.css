@@ -34,22 +34,24 @@
 		/* Keeps a heading that is only heard from widening the page. */
 		position: relative;
 		overflow-x: auto;
-	}
-	.table-scroll,
-	.table-root thead {
 		mask-image: linear-gradient(to left, transparent, #000 var(--table-fade));
 		animation: table-fade linear both;
 		animation-timeline: scroll(self inline);
-	}
-	:is(.table-scroll, .table-root thead):dir(rtl) {
-		mask-image: linear-gradient(to right, transparent, #000 var(--table-fade));
+
+		&:dir(rtl) {
+			mask-image: linear-gradient(to right, transparent, #000 var(--table-fade));
+		}
 	}
 	/* The name of a row stays in view while the others pass under it. */
 	.table-root tr > :where(th:first-child, .table-choose + th) {
 		position: sticky;
 		inset-inline-start: 0;
 		z-index: 1;
-		background: linear-gradient(var(--tint), var(--tint)) var(--surface);
+		background-image: linear-gradient(var(--tint), var(--tint)), linear-gradient(var(--surface), var(--surface));
+		background-repeat: no-repeat;
+		/* Leaves out the lines between two rows, which Safari paints below it. */
+		background-position: 0 1px;
+		background-size: 100% calc(100% - 2px);
 	}
 	.table-root table {
 		inline-size: 100%;
@@ -489,9 +491,16 @@
 			display: block;
 			overflow-x: auto;
 			scrollbar-width: none;
+			/* Not where it is part of a grid: Safari draws nothing of a masked head there. */
+			mask-image: linear-gradient(to left, transparent, #000 var(--table-fade));
+			animation: table-fade linear both;
+			animation-timeline: scroll(self inline);
 
 			&:not(:has(button, input)) {
 				display: none;
+			}
+			&:dir(rtl) {
+				mask-image: linear-gradient(to right, transparent, #000 var(--table-fade));
 			}
 			& tr {
 				display: flex;

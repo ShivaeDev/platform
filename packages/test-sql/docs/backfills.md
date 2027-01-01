@@ -1,6 +1,6 @@
 # Backfills
 
-For someone who tests a migration that moves existing rows. A backfill proves nothing on an empty table, so the story stops before it, writes rows in the old schema and then goes on.
+A backfill proves nothing on an empty table, so the story stops before it, writes rows in the old schema and then goes on. This is for a migration that moves existing rows.
 
 `migrationSteps` runs the application's migrations up to a name. Here `002_backfill_emails` copies each contact's address into a table of its own, and `003_drop_email` drops the old column:
 
@@ -46,6 +46,4 @@ deployments.it("a contact keeps its address", [savedContact(1, "alice@example.te
 });
 ```
 
-- `migrateTo` takes the migration's file name without its extension, or its number.
-- `migrateToLatest` applies the rest and finishes as a deployment does, with the schema's current components and the release record. `migrateTo` does neither, even for the last migration.
-- A name that does not exist, a step backwards and a step inside a transaction fail with `MigrationError`.
+`migrateToLatest` applies the rest and finishes as a deployment does. `migrateTo` stops after the migration that you name by its file name, without the extension, and leaves out what a deployment does at its end, even for the last migration.

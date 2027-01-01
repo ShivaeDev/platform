@@ -1,6 +1,6 @@
 # Traces and logs
 
-For someone whose story is about what an app records: its spans, its log lines, or the telemetry it sends out. The recorders keep what their story recorded and stop when it ends.
+For someone whose story is about what an app records: its spans, its log lines, or the telemetry it sends out.
 
 ## Spans inside the process
 
@@ -15,58 +15,28 @@ For someone whose story is about what an app records: its spans, its log lines, 
 },
 ```
 
-- `names()` lists the spans, and `paths()` lists each as `parent > child`.
-- `spansNamed(name)` says in words where each span hangs, such as `a root span, ended` or `under "handle request", still open`.
-- `attributeValues()` lists every recorded attribute value, to show that a secret is not among them.
-- `spans` holds the native spans for a readout of your own.
-
-A host that `create` or an `after` hook starts does not hang below a span that `around` puts around the story, so a request without trace headers starts its own trace, as in production.
+`paths()` lists each span as `parent > child`. `attributeValues()` lists every recorded attribute value, to show that a secret is not among them.
 
 ## Log lines
 
-`yield* logRecorder` from `@shivaedev/test-story/server/logRecorder.ts` works the same way. Provide its `layer` to the engine; it replaces the default loggers. `messages()` reads what was logged, `logs` also holds each line's level, cause, annotations and span, and `untilLogged(matches, { name })` waits for a line, also one that came before the wait.
+A host or worker from [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) has recorded its own in `host.logs`. For another engine, `yield* logRecorder` from `@shivaedev/test-story/server/logRecorder.ts` works as above, and its `layer` replaces the default loggers. `untilLogged(matches, { name })` waits for a line, also one that came before the wait.
 
 Effect drops debug lines before any logger sees them. A kit that reads them also provides `References.MinimumLogLevel`.
 
 ## Telemetry that an app exports
 
-`yield* otlpReceiver()` from `@shivaedev/test-story/server/otlpReceiver.ts` listens where a real collector would. It reads JSON and protobuf.
+`yield* otlpReceiver()` from `@shivaedev/test-story/server/otlpReceiver.ts` listens where a real collector would. A whole host builds its own exporter: point its `OTEL_EXPORTER_OTLP_ENDPOINT` at `receiver.url`. A smaller engine builds Effect's `OtlpTracer.layer` with the `url` `${receiver.url}/v1/traces`.
 
-**A whole host** builds its own exporter. Point its `OTEL_EXPORTER_OTLP_ENDPOINT` at `receiver.url`, and give the kit a verb that sends what is buffered, with the context in which the host was built:
-
-```ts
-flushes: () => receiver.flushHost.pipe(Effect.provideContext(context)),
-```
-
-**A smaller engine** builds Effect's `OtlpTracer.layer`, and `flushHost` sends its spans too, with the context that the layer was built into:
+Either one sends its spans only after a while, so the kit needs a verb that sends them now, with the context in which the host or the layer was built:
 
 ```ts
-const receiver = yield* otlpReceiver();
-const tracing = OtlpTracer.layer({ resource: { serviceName: "documents" }, url: `${receiver.url}/v1/traces` }).pipe(
-	Layer.provide(OtlpSerialization.layerJson),
-	Layer.provide(FetchHttpClient.layer),
-);
-const context = yield* Layer.build(tracing);
+flushes: () => receiver.flushHost.pipe(Effect.provideContext(host.context)),
 ```
 
 Finish the work before the flush, because a span that still runs is not exported.
 
-```ts
-app.it("exports a leaked credential and omits a redacted credential", [], function* ({ tracesSecret, flushes, exportsSecret }) {
-	yield* tracesSecret("redacted credential", true);
-	yield* tracesSecret("leaked credential", false);
-	yield* flushes();
-
-	yield* outcomes([
-		["redacted credential exported", () => exportsSecret("redacted credential"), false],
-		["leaked credential exported", () => exportsSecret("leaked credential"), true],
-	]);
-});
-```
-
-- `exportsSecret(value)` looks through every export for the value, also where it is escaped or URL-encoded. It does not look at the transport's headers.
-- `errors()` lists each failure once, with its operation, message, service and type.
+- `exportsSecret(value)` looks through every export for the value, also where it is escaped or URL-encoded. A story that expects `false` also shows that a value without protection gives `true`, or it may have looked at nothing.
+- `errors()` lists each failure with its operation, message, service and type.
 - `untilSpan(matches, { name })` waits for an exported span.
-- `spans` and `requests` hold the decoded spans and the raw requests.
 
-To play a collector that fails, pass `status`: a number, or a function of the attempt that returns one. A function that returns `undefined` never answers, and `answer: null` sends headers and then nothing.
+To play a collector that fails, pass `status`: a number, or a function of the attempt that returns one.

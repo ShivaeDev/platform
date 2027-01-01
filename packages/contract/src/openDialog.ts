@@ -1,4 +1,5 @@
-const OPEN = 'dialog[open], [role="alertdialog"], [role="dialog"]';
+// A notice in the corner is a dialog that leaves the page usable, and says so.
+const OPEN = 'dialog[open], [role$="dialog"]:not([aria-modal="false"])';
 
 // An app writes inert on a closed dialog that stays in the page, such as a drawer that only moved off the screen. aria-hidden says nothing,
 // because an open dialog has it while its own menu is open. The styles are read one by one, because an iPhone has checkVisibility only from

@@ -3,7 +3,10 @@ import { importsManifest } from "#rules/imports/manifest.ts";
 import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts";
 
 const SHOP = {
-	"apps/web/node_modules/@shivaedev/platform/package.json": '{ "name": "@shivaedev/platform", "dependencies": { "@shivaedev/admin": "2.0.0" } }',
+	"apps/web/node_modules/@shivaedev/kit/package.json":
+		'{ "name": "@shivaedev/kit", "companions": { "./BarcodeScanner.ts": ["zxing-wasm"], "./Editor.ts": ["react"] } }',
+	"apps/web/node_modules/@shivaedev/platform/package.json":
+		'{ "name": "@shivaedev/platform", "dependencies": { "@shivaedev/admin": "2.0.0", "@shivaedev/kit": "1.0.0" } }',
 	"apps/web/node_modules/@shivaedev/test-story/package.json":
 		'{ "name": "@shivaedev/test-story", "dependencies": { "@shivaedev/test-sql": "1.0.0" } }',
 	"apps/web/package.json":
@@ -14,13 +17,15 @@ import { Button } from "@shop/ui/Button.ts";
 export const pages = [story, Button];
 `,
 	"apps/web/src/pages.ts": `import { users } from "@shivaedev/admin/users.ts";
+import { BarcodeScanner } from "@shivaedev/kit/BarcodeScanner.ts"; // reported: Needs "zxing-wasm" beside it: pnpm add zxing-wasm
+import { Editor } from "@shivaedev/kit/Editor.ts";
 import { story } from "@shivaedev/test-sql/story.ts"; // reported
 import { useState } from "react";
 import { Button } from "@shop/ui/Button.ts"; // reported
 import { signIn } from "#auth";
 import { save } from "#save.ts";
 
-export const pages = [users, story, useState, Button, signIn, save];
+export const pages = [users, BarcodeScanner, Editor, story, useState, Button, signIn, save];
 `,
 	"node_modules/@shivaedev/platform/package.json": '{ "name": "@shivaedev/platform", "dependencies": { "@shivaedev/sql": "1.0.0" } }',
 	"node_modules/@shivaedev/test-story/package.json": '{ "name": "@shivaedev/test-story", "dependencies": { "@shivaedev/test-sql": "1.0.0" } }',

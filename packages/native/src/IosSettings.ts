@@ -9,7 +9,7 @@ const Folder = Schema.String.check(
 	}),
 );
 
-const PurposeText = Schema.String.check(
+export const PurposeText = Schema.String.check(
 	Schema.isPattern(/^\S(?:.*\S)?$/u, { expected: "the sentence iOS shows the person: one line without a space at either end" }),
 );
 

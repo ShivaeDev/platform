@@ -1,6 +1,6 @@
 # Long lists
 
-For tables that are too long to read at once: page by page, a few rows of each group, numbers per group, many pairs in one query, and deleting what is old.
+For tables that are too long to read at once. Each of these replaces SQL that is easy to get wrong.
 
 ## Read a list page by page
 
@@ -30,9 +30,11 @@ export const newestBooks = Effect.fn("Books.newest")(function* (after?: typeof C
 
 You get `{ rows, next }`. Send `next` back as `after` for the next page; it is `Option.none()` on the last one.
 
-- `tieBreaker` has to be unique, or books with the same time are shown twice or not at all.
-- **Read a time for the cursor as text,** as `exact_at` here. A `Date` has no microseconds, and rows would go missing between two pages.
-- The columns you order by must not be empty.
+Three mistakes lose or repeat rows without an error:
+
+- a `tieBreaker` that is not unique
+- a time in the cursor that is not read as text, as `exact_at` is here, because a `Date` has no microseconds
+- a column in the order that may be empty
 
 ## The newest few of each group
 
@@ -63,21 +65,17 @@ const busiest = yield* loans.aggregate({
 });
 ```
 
-This gives `{ reader, loans, last }` for each reader. There are `count`, `min` and `max`; for sums and averages [write the SQL yourself](https://github.com/ShivaeDev/platform/tree/main/packages/sql#write-the-sql-yourself).
+There are `count`, `min` and `max`; for sums and averages [write the SQL yourself](https://github.com/ShivaeDev/platform/tree/main/packages/sql#write-the-sql-yourself).
 
 ## Many pairs at once
 
-`{ reader: { in: … }, bookId: { in: … } }` finds every combination. For these pairs and no others:
+`{ reader: { in: … }, bookId: { in: … } }` finds every combination. For certain pairs and no others, take `tupleIn` from `@shivaedev/sql/tupleIn.ts`. Its last argument names the types of the columns in the database:
 
 ```ts
-import { tupleIn } from "@shivaedev/sql/tupleIn.ts";
-
 const found = yield* loans.findMany({
 	where: tupleIn(Loan, ["reader", "bookId"], [["alice", 1], ["bob", 2]], { reader: "text", bookId: "int4" }),
 });
 ```
-
-The last argument names the types of the columns in the database.
 
 ## Delete old rows
 
@@ -93,4 +91,4 @@ const deleteOld = Effect.fn("Loans.deleteOld")(function* (before: Date) {
 }, transact());
 ```
 
-Run it from a [schedule](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme).
+Run it from a [schedule](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#run-something-at-fixed-times).

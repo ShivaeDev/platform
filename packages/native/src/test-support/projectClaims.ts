@@ -88,6 +88,7 @@ export const androidClaims = Effect.fn("NativeStory.androidClaims")(function* (r
 			text.replaceAll(String.raw`\&quot;`, '"'),
 		),
 		statusBarText: /"style": "DARK"/u.test(config) ? "light" : "dark",
+		worksWithout: attributes(manifest, /<uses-feature android:name="(?<value>[^"]+)" android:required="false"/gu),
 	};
 });
 

@@ -1,4 +1,6 @@
+import { Struct } from "effect";
 import { returnScheme } from "@shivaedev/identity/signInOnPhone.ts";
+import { ASKED } from "#asked.ts";
 import type { NativeApp } from "#NativeApp.ts";
 import { nativeHostname } from "#nativeHostname.ts";
 import { nativeScheme } from "#nativeScheme.ts";
@@ -45,12 +47,21 @@ function iosPart({ entitlements = {}, purposes = {} }: NonNullable<NativeApp["io
 	return { ios: { entitlements, info: purposes } };
 }
 
+function asksPart(asks: NonNullable<NativeApp["asks"]>): ProjectPart {
+	const asked = Struct.keys(asks).map((each) => ({ ...ASKED[each], why: asks[each] ?? "" }));
+	return {
+		android: { features: asked.flatMap(({ features }) => features), permissions: asked.flatMap(({ permissions }) => permissions) },
+		ios: { info: Object.fromEntries(asked.map(({ purpose, why }) => [purpose, why])) },
+	};
+}
+
 // The host is the one on the developer's computer in a development build, and the declared origin in every other.
 export function partsOf(app: NativeApp, host: string = app.origin): readonly ProjectPart[] {
 	return [
 		signInPart(app),
 		...(app.appScheme === undefined ? [] : [schemePart(app)]),
 		...(app.association === undefined ? [] : [associationPart(app, app.association)]),
+		...(app.asks === undefined ? [] : [asksPart(app.asks)]),
 		...(app.ios === undefined ? [] : [iosPart(app.ios)]),
 		...(app.ios?.widgets === undefined ? [] : [widgetsPart(app.id, app.ios.widgets)]),
 		...chosenParts(app, host),
