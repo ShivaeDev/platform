@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.68.0 - 2027-01-01
+
+### Added
+
+- `host.signedIn("alice", { timezone: "Asia/Tokyo" })` says where somebody lives. Without it they live by UTC, so a story that asks for a day no longer depends on the zone of the computer that runs it.
+- `fakeMicrophone` gives a story a microphone, and `fakeHaptics` counts the vibrations.
+- `fakeClipboard` shows a story what was copied.
+- `themeStory` from `theme/adapters/story.ts` is the story kit that checks an app's colors. Delete your own `themeStyles.ts` or `theme.ts`, and write `themeStory(new URL("./main.css", import.meta.url))` in `themes.spec.ts`. Your own text colors go into `unreadableColors(["highlight"])`, and `contrast` measures one pair.
+
+### Fixed
+
+- `appTestDatabase` no longer asks for an index on the job queue's own tables in an app that gives the queue a schema of another name.
+- `sync()` on the page of a second person waits for what somebody else has written. It returned at once, so a story could look too early.
+
 ## 0.67.0 - 2027-01-01
 
 ### Added

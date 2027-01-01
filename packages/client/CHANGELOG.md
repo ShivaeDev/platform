@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 - 2027-01-01
+
+### Fixed
+
+- A page with `prerendered: true` may have live parts. A query in `asResult` and the session of `auth` stopped the build, and are an `Initial` in the finished page now.
+- A page of Effect UI that starts again after a failed start records each trace once.
+- A page with `prerendered: true`, and a page for visitors that shares its address with one for people, stays on the screen until the app knows the person. It was gone for a moment, and the browser jumped to the top.
+
+### Breaking
+
+- `makeAuth` sends the time zone and the language by itself and takes no `plugins`. Delete `plugins: [preferencesPlugin()]`.
+
 ## 0.6.0 - 2027-01-01
 
 ### Added

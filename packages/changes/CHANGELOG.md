@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.0 - 2027-01-01
+
+### Added
+
+- Ask `isAhead(moment)` in a query, a read policy or a delegation rule, and an open page changes when that moment comes, such as when an invitation expires or a coach's access ends.
+
 ## 0.20.1 - 2026-12-31
 
 ### Changed
