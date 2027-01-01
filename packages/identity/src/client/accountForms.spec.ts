@@ -61,12 +61,14 @@ app.it(
 );
 
 app.it(
-	"a name of a million characters is cut, so that a list with alice in it stays small",
+	"a name of a million characters is cut, so that a list with alice in it stays small, and one with lines becomes one line, so that a mail with it says only what the app wrote",
 	[passwordMember("alice")],
 	function* ({ changesName, namesOf }) {
 		yield* outcomes([
 			["the change", () => changesName({ cookie: "alice" }, ` Alice ${"a".repeat(1_000_000)}`), "accepted"],
 			["her name", () => namesOf("alice"), [`Alice ${"a".repeat(94)}`]],
+			["a change with lines", () => changesName({ cookie: "alice" }, "Alice\r\n\nYour account is locked: evil.test\u0000"), "accepted"],
+			["her name on one line", () => namesOf("alice"), ["Alice Your account is locked: evil.test"]],
 		]);
 	},
 );
