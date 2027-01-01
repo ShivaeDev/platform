@@ -115,7 +115,7 @@ function placePicker({ h, set, value }: Own<string | null>) {
 item.placeId.draw("Place", placePicker);
 ```
 
-A box that somebody types into shows `texts` and not `value`. While the text is only half there, `value` is `undefined`, and the box would empty itself. `attributes` go on the element that takes the focus, so that a screen reader says what is wrong with it:
+A box that somebody types into shows `texts` and not `value`. While the text is only half there, `value` is `undefined`, and the box would empty itself. A list of objects stays in `value` also while the schema refuses one of them. `attributes` go on the element that takes the focus, so that a screen reader says what is wrong with it:
 
 ```ts
 label.colour.draw("Colour", ({ attributes, h, set, texts }) =>
