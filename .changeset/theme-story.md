@@ -1,6 +1,7 @@
 ---
 "@shivaedev/test-kits": minor
 "@shivaedev/create-app": patch
+"@shivaedev/quality": patch
 ---
 
 ### Added
@@ -10,3 +11,4 @@
 ### Changed
 
 - `@shivaedev/create-app`: A new app checks its colors with platform's story kit and has no file for it.
+- `@shivaedev/quality`: `tests/story-specs` takes `themeStory` for the story kit that it is.
