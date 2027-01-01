@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.4 - 2027-01-01
+
+### Changed
+
+- The download says "Everything that goes with your account, as one file", because what a group keeps is not in it.
+
 ## 0.6.3 - 2027-01-01
 
 ### Changed

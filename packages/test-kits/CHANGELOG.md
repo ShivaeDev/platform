@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.72.0 - 2027-01-01
+
+### Added
+
+- A test that starts your app with `startedHost` fails when no unique constraint backs the key of a repository or its `conflictColumns`, and when two models describe one table. It names the table, the constraints it has and the repair.
+- A test that starts your app with `startedHost` fails when a table has a column named like the owner of another table, such as `user_id`, but neither an `owner` mark nor a foreign key. Until now its rows stayed when the person deleted their account, and nothing told you.
+
 ## 0.71.0 - 2027-01-01
 
 ### Added

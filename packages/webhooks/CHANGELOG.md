@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.9 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/jobs` from 0.69.5 to 0.69.6.
+- Update `@shivaedev/sql` from 0.80.1 to 0.81.0.
+
 ## 0.19.8 - 2027-01-01
 
 ### Changed

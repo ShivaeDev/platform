@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 - 2027-01-01
+
+### Breaking
+
+- `CalendarConnections` and `CalendarSignIns` are plain repositories without operations of their own. Connect, read and end a calendar through `Calendar`.
+
 ## 0.2.21 - 2027-01-01
 
 ### Changed

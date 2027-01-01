@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.8.0 - 2027-01-01
+
+### Added
+
+- `.kit-notices` and `.kit-notice` are the corner with the notices and one of them, for your CSS. `data-type` on a notice is `"success"`, `"failure"`, `"news"` or `"newVersion"`, and `--kit-notice-stays` is the time until it goes, while that time runs.
+
+### Fixed
+
+- `Failure` is read out again when another try fails with the same words.
+- a `Button` keeps an `aria-disabled` that the page sets on it.
+
 ## 0.7.2 - 2027-01-01
 
 ### Fixed

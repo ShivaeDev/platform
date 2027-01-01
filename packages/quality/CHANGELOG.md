@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.125.3 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/test-story` from 0.81.8 to 0.81.9.
+
 ## 0.125.2 - 2027-01-01
 
 ### Fixed

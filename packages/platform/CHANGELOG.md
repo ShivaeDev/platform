@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.125.0 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/account` from 0.6.3 to 0.6.4.
+- Update `@shivaedev/admin` from 0.58.4 to 0.58.5.
+- Update `@shivaedev/calendar` from 0.2.21 to 0.3.0.
+- Update `@shivaedev/chat` from 0.2.4 to 0.2.5.
+- Update `@shivaedev/client` from 0.9.0 to 0.10.0.
+- Update `@shivaedev/contract` from 0.90.1 to 0.91.0.
+- Update `@shivaedev/email` from 0.22.5 to 0.22.6.
+- Update `@shivaedev/feedback` from 0.4.4 to 0.4.5.
+- Update `@shivaedev/form` from 0.36.0 to 0.36.1.
+- Update `@shivaedev/identity` from 0.88.1 to 0.89.0.
+- Update `@shivaedev/jobs` from 0.69.5 to 0.69.6.
+- Update `@shivaedev/kit` from 0.7.2 to 0.8.0.
+- Update `@shivaedev/mcp` from 0.28.4 to 0.28.5.
+- Update `@shivaedev/native` from 0.29.2 to 0.29.3.
+- Update `@shivaedev/photos` from 0.4.4 to 0.4.5.
+- Update `@shivaedev/push` from 0.9.4 to 0.10.0.
+- Update `@shivaedev/react` from 0.109.4 to 0.109.5.
+- Update `@shivaedev/server` from 0.87.1 to 0.87.2.
+- Update `@shivaedev/sql` from 0.80.1 to 0.81.0.
+- Update `@shivaedev/webhooks` from 0.19.8 to 0.19.9.
+
+### Breaking
+
+- `@shivaedev/contract`: `subscribe` and `newAnswers` answer with the JSON of a query and need `Digest` from Effect. Only who builds a host by hand notices: give its server the group from `encodedAnswers`, and provide `NodeCrypto.layerDigest`.
+- `@shivaedev/sql`: A model with both `owner` and `sharedWith` says that the group loses the row when the person deletes their account: `owner(Schema.String, { groupLosesIt: true })`. That is right for a membership or a vote. Where the group still needs the row, such as a loan that is out, take `owner` away, write `Schema.NullOr(Schema.String)`, and in a new migration drop `not null` and change the foreign key to `on delete set null`.
+- `@shivaedev/client`: `sessionApp` draws failures, loading and notices with `kit`, so an app needs `@import "@shivaedev/kit/kit.css";` in its CSS. Delete `failure: (h, { message, ...failed }) => Failure(h, message, failed)` and `loading: (h) => Loading(h)`. A `failure` or `loading` that draws something else stays. Without them, a page that loads says "Loading…" in place of "Opening…", and Retry stands beside the `role="alert"` and no longer in it, which a story may look for.
+- `@shivaedev/client`: the `notices` of `sessionApp` are gone, with `noticeView.ts`. Delete them and your copy of `noticeCard.ts`. What the class in `place` did goes into your CSS as `.kit-notices`, and what your view looked like as `.kit-notices > .kit-notice`. A notice is a `[role="dialog"]` itself, so CSS that looks for an open dialog asks for `[role="dialog"]:not(.kit-notice)`. `notices.words` is now `failureWords` of `sessionApp`.
+- `@shivaedev/sql`: A table is one call, `export const Books = defineRepository(Book, { table: "books" })`, and `makeRepository` is gone. To move a repository:
+  1. Write the model first and one object of options. `table` is the old `tableName`, or the old `collection` itself when the client reads the table. The `id` of the service goes; code that lists it in a type names `"table books"`.
+  2. Delete `versionColumn`, `idColumn: "id"`, and `conflictColumns` that repeat the key. A number named `version` that an insert leaves out counts the edits by itself, and two rows with one key are the same by themselves.
+  3. Where the old form had `idColumn: ["id", "ownerId"]`, look at the primary key in the migrations. If `id` alone is unique, delete the option. If the key has both columns, keep it, and delete `conflictColumns: ["id"]`. Never delete only one of the two.
+  4. An `initialize` that only named several repositories becomes one `defineRepository` for each table, and its layers go into `services` with `Layer.mergeAll`. An operation of its own becomes an `Effect.fn` function that yields the repositories it needs. Where the table must stay hidden behind such operations, keep a service and give its layer the repository with `Layer.provide(Books.layer)`.
+  5. Type check, then run one test that starts the app. It names every key that the database does not back.
+- `@shivaedev/calendar`: `CalendarConnections` and `CalendarSignIns` are plain repositories without operations of their own. Connect, read and end a calendar through `Calendar`.
+- `@shivaedev/identity`: `PersonalTokenRows` is a plain repository. `create`, `recognizes` and `use` are on `PersonalTokenStore` from `server/personal-tokens/service.ts`; in place of `ofOwner` and `revoke`, call `findMany` and `delete` of the repository with the `owner`.
+- `@shivaedev/push`: `PushAnswers`, `PushChoices`, `PushDevices` and `PushStanding` are plain repositories. In place of their operations, call `registerDevice`, `devicesOf`, `chooseKind` and `choicesOf` from the files of these names in `server/`.
+
 ## 0.124.1 - 2027-01-01
 
 ### Changed
