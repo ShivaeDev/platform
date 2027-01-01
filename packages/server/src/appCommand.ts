@@ -1,11 +1,11 @@
-import { Config, Console, Effect, Layer } from "effect";
+import { Config, Console, Effect, Layer, Schema } from "effect";
 import { foundWorker } from "@shivaedev/environment/adapters/foundWorker.ts";
 import { localSettings } from "@shivaedev/environment/adapters/localSettings.ts";
 import type { DefinedAuth, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import type { AppDescription } from "#AppDescription.ts";
 import { UnknownCommand } from "#UnknownCommand.ts";
 import type { WebOptions } from "#WebOptions.ts";
-import { wrongSetting } from "#WrongSetting.ts";
+import { WrongSetting, wrongSetting } from "#WrongSetting.ts";
 import type { WorkerDescription } from "#workerHost.ts";
 
 export type DescribedApp = AppDescription & { readonly auth: DefinedAuth | RoleAuthDeclaration<string> };
@@ -82,7 +82,12 @@ export const appCommand = Effect.fnUntraced(function* (parts: AppParts, wanted: 
 	yield* localSettings;
 	// The databases are prepared while the development server starts, also for an app that does not load yet.
 	if (wanted === "setup") {
-		return yield* Effect.mapError(setup(args), wrongSetting);
+		return yield* setup(args).pipe(
+			Effect.mapError(wrongSetting),
+			Effect.catchIf(Schema.is(WrongSetting), ({ message }) =>
+				Effect.fail(new WrongSetting({ message: `${message}. Set it in .env.local, which starts as a copy of .env.example` })),
+			),
+		);
 	}
 	const commands = yield* commandsOf(parts);
 	const command = commands.find(({ name }) => name === wanted);

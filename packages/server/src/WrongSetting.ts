@@ -1,4 +1,5 @@
-import { Config, Schema } from "effect";
+import { Config, Predicate, Schema } from "effect";
+import { ServeError } from "effect/http/HttpServerError";
 
 export class WrongSetting extends Schema.TaggedError<WrongSetting>()("WrongSetting", { message: Schema.String }) {
 	// Whoever set the environment reads this line, and a stack would bury it.
@@ -14,7 +15,19 @@ function lineFor(name: string, reason: string) {
 	return need === undefined || need === "<filter>" || need === "object" ? `${name} is not accepted` : `${name} needs ${need}`;
 }
 
+function isTakenPort(error: unknown): error is ServeError & { readonly cause: { readonly port: number } } {
+	return (
+		error instanceof ServeError
+		&& Predicate.hasProperty(error.cause, "code")
+		&& error.cause.code === "EADDRINUSE"
+		&& Predicate.hasProperty(error.cause, "port")
+	);
+}
+
 export function wrongSetting<E>(error: E): E | WrongSetting {
+	if (isTakenPort(error)) {
+		return new WrongSetting({ message: `Another program uses port ${error.cause.port}. Stop it, or set PORT to a free one` });
+	}
 	if (!(error instanceof Config.ConfigError) || error.cause._tag !== "SchemaError") {
 		return error;
 	}

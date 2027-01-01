@@ -3,6 +3,7 @@ import { Effect, Queue } from "effect";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { settledRounds } from "#adapters/buildPlugin.ts";
 import { heldProxy } from "#adapters/heldProxy.ts";
+import { sayWhoRuns, whoRuns } from "#adapters/runningDevelopment.ts";
 import { BuildFailure } from "#BuildFailure.ts";
 import type { SettledRounds } from "#generateRound.ts";
 
@@ -16,11 +17,26 @@ function failure(cause: unknown) {
 	return new BuildFailure({ message: cause instanceof Error ? cause.message : String(cause) });
 }
 
+const listen = Effect.fn("Build.listen")(function* (server: ViteDevServer) {
+	yield* Effect.tryPromise({ catch: failure, try: () => server.listen() }).pipe(
+		Effect.catchIf(
+			({ message }) => message.endsWith("is already in use"),
+			Effect.fnUntraced(function* ({ message }) {
+				const holder = (yield* Effect.promise(() => whoRuns(server.config))) ?? "another program";
+				return yield* new BuildFailure({
+					message: `${message} by ${holder}. To run this app beside it, set a PORT and a PUBLIC_URL of its own in .env.local.`,
+				});
+			}),
+		),
+	);
+});
+
 function developmentPlugin(pages: Effect.Effect<void>, saved: Queue.Queue<SavedFile>, uses: (server: ViteDevServer) => void): Plugin {
 	return {
 		config: heldProxy(pages),
 		configureServer(server) {
 			uses(server);
+			server.middlewares.use(sayWhoRuns(server.config));
 			server.middlewares.use((request, _response, next) => {
 				if (request.headers.accept?.includes("text/html") === true) {
 					Effect.runFork(Effect.andThen(pages, Effect.sync(next)));
@@ -61,7 +77,7 @@ export const viteDevelopment = Effect.fn("Build.viteDevelopment")(function* (pag
 			return settled();
 		});
 	}
-	yield* Effect.tryPromise({ catch: failure, try: () => server.listen() });
+	yield* listen(server);
 	yield* Effect.sync(() => server.printUrls());
 	return {
 		saved,

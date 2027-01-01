@@ -134,8 +134,20 @@ developmentApp.it(
 	[],
 	function* ({ portIsTaken, runningHosts, untilPrinted }) {
 		expect(yield* portIsTaken()).toBe(FAILED);
-		yield* untilPrinted("is already in use");
+		yield* untilPrinted("is already in use by another program. To run this app beside it, set a PORT and a PUBLIC_URL of its own in .env.local.");
 		expect(yield* runningHosts()).toStrictEqual([]);
+	},
+);
+
+developmentApp.it(
+	"a second development runner says which one holds its port and how to end it",
+	[],
+	function* ({ hostStarts, start, startsTwice, untilPrinted }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+
+		expect(yield* startsTwice()).toBe(FAILED);
+		yield* untilPrinted("is already in use by the pnpm dev in /");
 	},
 );
 

@@ -171,6 +171,10 @@ export const developmentApp = storyKit({
 				}
 				yield* run(worker, {});
 			}),
+			startsTwice: Effect.fn("DevelopmentStory.startsTwice")(function* () {
+				const second = yield* run(false, { "WEB_PORT": new URL(viteAddress(state.lines) ?? "").port });
+				return yield* second.exitCode;
+			}),
 			trustedProxies: () => Effect.sync(() => state.started.map(({ kind, trustedProxy }) => `${kind}: ${trustedProxy}`)),
 			untilHostStarts: (wanted: { readonly client: string; readonly database: string }) =>
 				Effect.repeat(Queue.take(state.ready), { until: ({ client, database }) => client === wanted.client && database === wanted.database }),
