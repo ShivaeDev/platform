@@ -1,0 +1,24 @@
+.clock {
+	position: sticky;
+	inset-block-start: var(--bar);
+	z-index: 19;
+	display: flex;
+	gap: 16px;
+	align-items: center;
+	padding-block: 6px;
+	padding-inline: var(--side);
+	font-size: 22px;
+	font-variant-numeric: tabular-nums;
+	background: var(--background);
+}
+.clock .day {
+	flex: 1;
+	background: var(--accent);
+	border-radius: 4px;
+}
+.day > div {
+	block-size: 8px;
+	background: var(--primary);
+	border-radius: inherit;
+	transition: inline-size 0.7s linear;
+}

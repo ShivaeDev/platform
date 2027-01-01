@@ -38,7 +38,7 @@ export function bucket<M>(h: Html.H<M>, { isEmpty, left, saves }: typeof Bucket.
 		.key("bucket")
 		.class("saves", isEmpty && "empty")
 		.children(
-			h.dt(isEmpty ? "Empty. You can draw again once a token is whole" : "tokens. A save eats a slice, 2 a second grow back"),
+			h.dt(isEmpty ? "Empty. You can draw again once a token is whole" : "tokens. Each save eats a slice"),
 			h.dd
 				.key(`${saves}`)
 				.children(

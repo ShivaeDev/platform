@@ -5,12 +5,12 @@ import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Board } from "#generated/modules/chalk/Board.ts";
 import { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import type { Chalk, Rub } from "#modules/chalk/shapes.ts";
+import type { Chalk, COLOURS, Rub } from "#modules/chalk/shapes.ts";
 import { app } from "#server/app.ts";
 import { web } from "#server/web.ts";
 import { postgres } from "#test-support/postgres.ts";
 
-const SPOT = { colour: "blue", part: "hero", x: 500, y: 500 } as const;
+const SPOT = { colour: "blue", part: "ask-words", x: 500, y: 500 } as const;
 
 const DRESSED = { coat: "belly", colour: "pink", face: "wink", hat: "top", manner: "loopy", wings: "bat" } as const;
 
@@ -90,6 +90,15 @@ export const wall = storyKit({
 				story.tell(`${duration} pass`);
 				return host.timePasses(duration);
 			},
+			plants: Effect.fn("WallStory.plants")(function* (name: string, colour: (typeof COLOURS)[number]) {
+				story.tell(`${name} draws a ${colour} flower`);
+				const petal = [
+					[0, 0],
+					[300, -900],
+					[-300, -900],
+				] as const;
+				yield* (yield* pageFor(name))["visitor.plant"]({ petals: [{ colour, points: petal }] });
+			}),
 			renamesCreature: Effect.fn("WallStory.renamesCreature")(function* (name: string, next: string) {
 				story.tell(`${name} calls their creature ${JSON.stringify(next)}`);
 				yield* (yield* pageFor(name))["visitor.dress"]({ ...DRESSED, name: next });
@@ -101,6 +110,8 @@ export const wall = storyKit({
 				yield* (yield* pageFor(name))["visitor.wipe"]({ gone: [], rubs: [rub] });
 			}),
 			strangerSees: () => Effect.map(readsWall(stranger), ({ notes }) => read(notes)),
+			strangerSeesFlowers: () =>
+				Effect.map(stranger["board.bed"](), ({ newest }) => newest.flatMap(({ petals }) => petals.map(({ colour }) => colour))),
 			strangerSeesRubs: () =>
 				Effect.map(readsWall(stranger), ({ rubs }) =>
 					rubs.map(({ part, points, strength, tool }) => `${tool} ${strength} on ${part}, ${points.length} points long`),

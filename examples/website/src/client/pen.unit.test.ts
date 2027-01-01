@@ -5,7 +5,7 @@ import { answered, dried, nextSave } from "#client/nextSave.ts";
 import { type Pen, RESTS, touched } from "#client/pen.ts";
 import type { Drawn } from "#modules/chalk/shapes.ts";
 
-const SPOT = { colour: "blue", part: "hero" } as const;
+const SPOT = { colour: "blue", part: "ask-words" } as const;
 const CHALK: Pick<typeof Drawn.Type, "strength" | "tool"> = { strength: 2, tool: "chalk" };
 
 function drawnWith(tool: typeof CHALK, pen: typeof Pen.Type, ...touches: readonly (readonly [Touch["phase"], number, number])[]) {
