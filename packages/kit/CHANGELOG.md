@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 - 2027-01-01
+
+### Added
+
+- `Datestamp(h, at)` shows a date without its time, in the same words as `Ago` after a week. It takes a moment or a `Day` of `@shivaedev/identity`, and a `Day` is the same date in every time zone.
+
 ## 0.8.1 - 2027-01-01
 
 ### Fixed

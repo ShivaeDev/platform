@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.81.11 - 2027-01-01
+
+### Changed
+
+- Screen stories take less time, because a look at the page works out the style of each element once, also for its role, its name and its label. Stories about long forms and lists gain most.
+
+### Fixed
+
+- `findText` looks at a page in a fraction of the time. On a page with a long select, each look took a quarter of a second, or two seconds on a busy machine, and a story of live updates could fail because the server of the same process had to wait.
+
 ## 0.81.10 - 2027-01-01
 
 ### Changed

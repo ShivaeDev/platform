@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.88.0 - 2027-01-01
+
+### Changed
+
+- A host starts faster, because it prepares its operations once instead of eight times.
+
+### Breaking
+
+- `servedGroup(group)` returns the group itself and no Effect, `servedGuards(websocket)` returns the Layer of its guards, and `countOperations` is gone because `servedGroup` does its work.
+
 ## 0.87.3 - 2027-01-01
 
 ### Changed

@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.127.0 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.1 to 0.11.2.
+- Update `@shivaedev/account` from 0.6.5 to 0.6.6.
+- Update `@shivaedev/admin` from 0.58.6 to 0.58.7.
+- Update `@shivaedev/calendar` from 0.3.1 to 0.3.2.
+- Update `@shivaedev/changes` from 0.21.0 to 0.21.1.
+- Update `@shivaedev/chart` from 0.3.0 to 0.3.1.
+- Update `@shivaedev/chat` from 0.2.6 to 0.2.7.
+- Update `@shivaedev/client` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/contract` from 0.91.1 to 0.92.0.
+- Update `@shivaedev/discord` from 0.12.9 to 0.12.10.
+- Update `@shivaedev/email` from 0.22.7 to 0.22.8.
+- Update `@shivaedev/environment` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/errors` from 0.26.4 to 0.26.5.
+- Update `@shivaedev/feedback` from 0.4.6 to 0.4.7.
+- Update `@shivaedev/files` from 0.1.8 to 0.1.9.
+- Update `@shivaedev/form` from 0.36.2 to 0.36.3.
+- Update `@shivaedev/github` from 0.34.5 to 0.34.6.
+- Update `@shivaedev/http` from 0.29.1 to 0.30.0.
+- Update `@shivaedev/identity` from 0.89.1 to 0.90.0.
+- Update `@shivaedev/jobs` from 0.69.7 to 0.69.8.
+- Update `@shivaedev/kit` from 0.8.1 to 0.9.0.
+- Update `@shivaedev/mcp` from 0.28.6 to 0.28.7.
+- Update `@shivaedev/native` from 0.29.4 to 0.29.5.
+- Update `@shivaedev/photos` from 0.4.6 to 0.4.7.
+- Update `@shivaedev/push` from 0.10.1 to 0.10.2.
+- Update `@shivaedev/rate-limit` from 0.12.2 to 0.12.3.
+- Update `@shivaedev/react` from 0.109.6 to 0.109.7.
+- Update `@shivaedev/server` from 0.87.3 to 0.88.0.
+- Update `@shivaedev/sql` from 0.81.1 to 0.81.2.
+- Update `@shivaedev/webhooks` from 0.19.10 to 0.19.11.
+
+### Breaking
+
+- `@shivaedev/http`: `server/adapters/trustedProxy.ts` is now `server/trustedProxy.ts`. `proxyAddresses`, `proxyMatches` and `ipAddress` are gone. Ask `trustedProxyPeer(trustedProxy)` from the new file whether an address is a trusted proxy, and `ipFromString` from `effect/net/NetAddress` whether a text is an address.
+- `@shivaedev/identity`: `trustedProxyPeer` moved from `server/adapters/local.ts` to `@shivaedev/http/server/trustedProxy.ts`.
+- `@shivaedev/contract`: Remove `prependMiddleware.ts` and `guardCommands`. A host that you compose yourself gets its guarded operations from `servedGroup` of `@shivaedev/server/servedGroup.ts`.
+- `@shivaedev/server`: `servedGroup(group)` returns the group itself and no Effect, `servedGuards(websocket)` returns the Layer of its guards, and `countOperations` is gone because `servedGroup` does its work.
+- `@shivaedev/client`: `mountIn` of an app takes the key of a second app as its second argument, in place of an object. A test kit that hands over `onOpen` or `onConnect` provides `PageWatch` of `@shivaedev/client/ui/PageWatch.ts` to the Layer that `mountIn` returns. The type `Watch` is gone from `ui/sessionApp.ts`, and an app whose phone stories were its only reason to take an `onConnect` drops it.
+
 ## 0.126.0 - 2027-01-01
 
 ### Changed

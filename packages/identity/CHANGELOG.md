@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.90.0 - 2027-01-01
+
+### Changed
+
+- A host starts faster, because each sign-in address takes only its own HTTP methods. Another method gets the same answer as before.
+
+### Fixed
+
+- The nightly removal of expired sessions also removes the expired tokens of connected programs. Before, every refresh left a row in `oauthRefreshToken` for good. Nobody has to connect a program again.
+
+### Breaking
+
+- `trustedProxyPeer` moved from `server/adapters/local.ts` to `@shivaedev/http/server/trustedProxy.ts`.
+
 ## 0.89.1 - 2027-01-01
 
 ### Changed
