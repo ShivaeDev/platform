@@ -27,7 +27,7 @@ export const invitationsRegistration = Invitation.registration satisfies AppModu
 
 **A call that mails an address from the browser needs a limit,** such as [`rateLimit`](https://github.com/ShivaeDev/platform/tree/main/packages/rate-limit#readme) for each person, and words of your own. With text from the sender in it, everybody with an account can send spam in your app's name.
 
-The exported registration is all the wiring: `pnpm generate` finds it by `satisfies AppModule`, and leaves it out without a word when those are missing. The app's [description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) has `jobs`, with [`mailerLayer`](#choose-the-mailer-by-environment) in its `services`.
+The exported registration is all the wiring: `pnpm generate` finds it by `satisfies AppModule`. The app's [description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) has `jobs`, with [`mailerLayer`](#choose-the-mailer-by-environment) in its `services`.
 
 ## Write the mail
 

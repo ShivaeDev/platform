@@ -13,7 +13,7 @@ export type DescribedApp = AppDescription & { readonly auth?: DefinedAuth | Role
 interface AppParts {
 	readonly admin?: string | undefined;
 	readonly app: Effect.Effect<{ readonly app: DescribedApp }>;
-	readonly seed: Effect.Effect<unknown, unknown> | undefined;
+	readonly seed: Effect.Effect<unknown, unknown, unknown> | undefined;
 	readonly web: Effect.Effect<{ readonly web: Effect.Effect<WebOptions, unknown, unknown> }>;
 }
 
@@ -43,7 +43,7 @@ const migrate = Effect.fnUntraced(function* (app: AppDescription) {
 	yield* migrateApp(app);
 });
 
-const migrateAndSeed = Effect.fnUntraced(function* (app: AppDescription, seed: Effect.Effect<unknown, unknown>) {
+const migrateAndSeed = Effect.fnUntraced(function* (app: AppDescription, seed: Effect.Effect<unknown, unknown, unknown>) {
 	const { migratedSeed } = yield* Effect.promise(() => import("#migratedSeed.ts"));
 	yield* migratedSeed(app, seed);
 });

@@ -1,6 +1,18 @@
 # Who may sign in
 
-For an app that is not open to everybody. The first two parts are about people who sign in with GitHub or another provider.
+For an app that is not open to everybody.
+
+## Let nobody sign up
+
+For an app where one person looks after what strangers send in. Set `disableSignUp` in `AppAuth`, make the accounts with `pnpm admin:create`, and take the sign-up page out of the app:
+
+```ts
+emailAndPassword: { disableSignUp: true, enabled: true },
+```
+
+Leave `providers` empty as well, because a first sign-in with Google also makes an account.
+
+The next two parts are about people who sign in with GitHub or another provider.
 
 ## Admit the accounts on a list
 

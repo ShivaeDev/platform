@@ -2,6 +2,8 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { development, INSIDE_MODULE, OUTSIDE_MODULE, publicUrl } from "#test/development.ts";
 
+const ANOTHER_PORT = 5273;
+
 development.it(
 	"Vite forwards sign-in, RPC, MCP, the routes that other packages bring and every address of the application under /api/ with the Host header the browser sent to Vite, but not a page of the application",
 	[],
@@ -36,6 +38,14 @@ development.it(
 			["inside", () => answers(`/@id/${INSIDE_MODULE}`), { body: expect.stringContaining("inside the application"), status: 200 }],
 			["outside", () => answers(`/@id/${OUTSIDE_MODULE}`), { body: "", status: 404 }],
 		]);
+	},
+);
+
+development.it(
+	"a PUBLIC_URL with another port moves Vite there, beside an app that runs on the usual one",
+	[publicUrl(`http://127.0.0.1:${ANOTHER_PORT}`)],
+	function* ({ configuredPort }) {
+		expect(yield* configuredPort()).toBe(ANOTHER_PORT);
 	},
 );
 

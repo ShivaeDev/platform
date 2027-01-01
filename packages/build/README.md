@@ -141,7 +141,14 @@ Your stylesheet gives the colors their values, such as `--background`, `--card` 
 
 ## Run two apps side by side
 
-Give one of them another `PORT` for its server and another port for its page, as the second argument in `vite.config.ts`: `appViteConfig([tailwindcss()], { webPort: 5273 })`.
+Give the second one two ports of its own in its `.env.local`:
+
+```sh
+PORT=3100
+PUBLIC_URL=http://127.0.0.1:5273
+```
+
+The page, the links in mails and `pnpm browser-check` follow `PUBLIC_URL`, and the server listens on `PORT`.
 
 ## Where a test runs
 

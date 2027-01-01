@@ -154,6 +154,7 @@ export const openPage = Effect.fnUntraced(function* (app: NotesApp, computer: Co
 		closes: () => Effect.sync(() => registry.dispose()),
 		commandRuns: () => Effect.sync(() => registry.get(runningCommands)),
 		commandStates: () => Effect.sync(() => [...states]),
+		copies: (owner: string) => sends(notes.copy.run({ owner })),
 		discards: (list: string) => sends(notes.discard.run({ list })),
 		edits: (id: number, text: string) => sends(notes.edit.run({ id, text })),
 		heard: (count: number) =>

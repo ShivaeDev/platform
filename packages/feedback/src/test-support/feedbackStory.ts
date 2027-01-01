@@ -14,7 +14,7 @@ import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { InboxPage } from "#admin/InboxPage.ts";
 import { Feedback } from "#generated/Feedback.ts";
-import { Access, type Person, TEAM } from "#test/appAuth.ts";
+import { type Person, TEAM } from "#test/appAuth.ts";
 import { drawnBy } from "#test/drawnBy.ts";
 import { feedbackCards } from "#test/feedbackCards.ts";
 import { type OpenPage, openPage } from "#test/openPage.tsx";
@@ -54,7 +54,7 @@ const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, path:
 		{
 			onCaughtError: engine.screen.onCaughtError,
 			protocol,
-			session: { session: { id: person }, user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
+			session: { session: { id: person }, user },
 			tell: () => undefined,
 		},
 		path,

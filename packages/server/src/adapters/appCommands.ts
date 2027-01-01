@@ -1,9 +1,10 @@
 import process from "node:process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
-import { Cause, Effect, type Layer, Logger, Runtime } from "effect";
+import { Cause, Effect, type Layer, Logger, Runtime, type Scope } from "effect";
 import type { AppDescription } from "#AppDescription.ts";
 import { hostTeardown } from "#adapters/start.ts";
 import { appCommand, type DescribedApp } from "#appCommand.ts";
+import type { Served } from "#describedProcess.ts";
 import type { Part } from "#ModuleLayer.ts";
 import type { migrateApp } from "#migrateApp.ts";
 import { startFailure } from "#startFailure.ts";
@@ -26,15 +27,18 @@ type WorkerNeeds<TApp> = TApp extends WorkerDescription
 	? Provided<{ "The worker needs a service that nothing provides": never }, Layer.Services<ReturnType<typeof workerHost<TApp>>>>
 	: unknown;
 
-interface Files<TApp, TWeb, E, R> {
+interface Files<TApp, TWeb, E, R, TSeedNeeds> {
 	readonly admin?: Extract<Part<Part<TApp, "auth">, "defaultRole">, string>;
 	readonly app: () => Promise<{ readonly app: TApp }>;
-	readonly seed?: () => Promise<{ readonly seed: Effect.Effect<unknown, unknown> }>;
+	readonly seed?: () => Promise<{ readonly seed: Effect.Effect<unknown, unknown, TSeedNeeds> }>;
 	readonly web: () => Promise<{ readonly web: Effect.Effect<TWeb, E, R> }>;
 }
 
-interface CheckedParts<TApp extends AppDescription, TWeb extends WebOptions, E, R> {
+interface CheckedParts<TApp extends AppDescription, TWeb extends WebOptions, E, R, TSeedNeeds> {
 	readonly app: () => Promise<{ readonly app: Parameters<typeof webHost<TApp, TWeb, E, R>>[0] & MigrationNeeds<TApp> & WorkerNeeds<TApp> }>;
+	readonly seed?: () => Promise<{
+		readonly seed: Provided<{ "The seed needs a service that nothing provides": never }, Exclude<TSeedNeeds, Served<TApp> | Scope.Scope>>;
+	}>;
 	readonly web: () => Promise<{ readonly web: Parameters<typeof webHost<TApp, TWeb, E, R>>[1] & WebNeeds<TApp, TWeb, E, R> }>;
 }
 
@@ -52,10 +56,10 @@ function provenBySignature(run: Effect.Effect<void, unknown, unknown>): Effect.E
 	return run;
 }
 
-export function appCommands<const TApp extends AppDescription, TWeb extends WebOptions, E, R>(
-	files: Files<TApp, TWeb, E, R> & NoInfer<CheckedParts<TApp, TWeb, E, R>>,
+export function appCommands<const TApp extends AppDescription, TWeb extends WebOptions, E, R, TSeedNeeds = never>(
+	files: Files<TApp, TWeb, E, R, TSeedNeeds> & NoInfer<CheckedParts<TApp, TWeb, E, R, TSeedNeeds>>,
 ): void;
-export function appCommands({ admin, app, seed, web }: Files<DescribedApp, WebOptions, unknown, unknown>): void {
+export function appCommands({ admin, app, seed, web }: Files<DescribedApp, WebOptions, unknown, unknown, unknown>): void {
 	const parts = {
 		admin,
 		app: loaded(app),

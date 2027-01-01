@@ -1,8 +1,10 @@
 import { Effect } from "effect";
 import { lastSteps } from "@shivaedev/contract/lastSteps.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { sessionHome } from "#sessionHome.ts";
 import type { OpenShelf } from "#test/shelf/open.ts";
 import { type Person, sessionOf } from "#test/shelf/people.ts";
+import { pageDrafts } from "#ui/PersonDrafts.ts";
 
 function typeInto(box: Element, letter: string) {
 	if (box instanceof HTMLInputElement) {
@@ -65,7 +67,12 @@ export function readerVerbs({ page, pending, signedIn, work }: OpenShelf, tell: 
 				globalThis.dispatchEvent(new PopStateEvent("popstate"));
 			});
 		},
-		leavesBehind: () => Effect.sync(() => [...lastSteps(), ...Object.keys(localStorage).filter((key) => key.includes("/draft/"))]),
+		leavesBehind: () =>
+			Effect.suspend(() => {
+				const home = page.registry?.get(sessionHome) ?? page.registry;
+				const left = Effect.sync(() => [...lastSteps(), ...Object.keys(localStorage).filter((key) => key.includes("/draft/"))]);
+				return home === undefined ? left : home.get(pageDrafts).queue.withPermit(left);
+			}),
 		marked: () => Effect.sync(() => [...root().querySelectorAll("a[aria-current=page]")].map((link) => link.textContent)),
 		menu: () => Effect.sync(() => [...root().querySelectorAll("nav[aria-label=Main] a")].map((link) => link.textContent)),
 		presses: (name: string) =>
