@@ -26,7 +26,11 @@ const Row = Schema.Struct({ id: Schema.Int, title: Schema.Trim.check(Schema.isNo
 const { Form } = formCore({ name: "Form", payload: Row, run: Effect.succeed });
 
 export function ordersOf(length: number): readonly (readonly Move[])[] {
-	return length === 0 ? [[]] : ordersOf(length - 1).flatMap((before) => MOVES.map((move) => [...before, move]));
+	if (length === 0) {
+		return [[]];
+	}
+	const possibleBeginnings = ordersOf(length - 1).filter((moves) => lived(moves) !== undefined);
+	return possibleBeginnings.flatMap((before) => MOVES.map((move) => [...before, move]));
 }
 
 type Answer = (sent: typeof Row.Type) => void;
