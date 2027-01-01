@@ -22,6 +22,7 @@ import { Readings, readingsModule } from "#test/club/readings.ts";
 import { sessions } from "#test/club/sessions.ts";
 import { coachingModule, coachingWithoutRule } from "#test/notes-app/journal.ts";
 import { UseTools } from "#test/permissions.ts";
+import { plainApp } from "#test/plainApp.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
@@ -38,12 +39,12 @@ const module = {
 } satisfies AppModule;
 const web = Effect.succeed({ sessions });
 const portFromInput = Layer.effect(Port, Input.pipe(Effect.flatMap(() => Effect.fail(new BuildFailure()))));
-const incomplete = webHost({ database: {}, modules: appModules([module]) }, web);
-const complete = webHost({ database: {}, modules: appModules([{ ...module, ports: Layer.succeed(Port, "default") }]) }, web);
-const replaced = webHost({ database: {}, modules: appModules([module]), replacements: portFromInput }, web);
+const incomplete = webHost({ ...plainApp, modules: appModules([module]) }, web);
+const complete = webHost({ ...plainApp, modules: appModules([{ ...module, ports: Layer.succeed(Port, "default") }]) }, web);
+const replaced = webHost({ ...plainApp, modules: appModules([module]), replacements: portFromInput }, web);
 const migrated = webHost(
 	{
-		database: {},
+		...plainApp,
 		modules: appModules([
 			{
 				...module,
@@ -69,14 +70,12 @@ expectTypeOf<Extract<Layer.Error<typeof migrated>, BuildFailure>>().toEqualTypeO
 
 const Reminders = defineQueue({ name: "reminders", schema: Schema.Struct({}) });
 const workerModule = { ...module, jobs: [Reminders.handle(() => Port)], services: Layer.empty };
-const jobs = { runIn: "worker" } as const;
-const incompleteWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]) });
+const incompleteWorker = workerHost({ ...plainApp, modules: appModules([workerModule]) });
 const completeWorker = workerHost({
-	database: {},
-	jobs,
+	...plainApp,
 	modules: appModules([{ ...workerModule, ports: Layer.succeed(Port, "default") }]),
 });
-const replacedWorker = workerHost({ database: {}, jobs, modules: appModules([workerModule]), replacements: portFromInput });
+const replacedWorker = workerHost({ ...plainApp, modules: appModules([workerModule]), replacements: portFromInput });
 
 expectTypeOf<Layer.Services<typeof incompleteWorker>>().toEqualTypeOf<Port>();
 expectTypeOf<Layer.Services<typeof completeWorker>>().toEqualTypeOf<never>();
@@ -86,7 +85,7 @@ expectTypeOf<Extract<Layer.Error<typeof incompleteWorker>, DuplicateModuleQueue>
 
 const unavailable = Effect.fail(new BuildFailure());
 const failingMigrations = { components: [{ apply: unavailable, name: "storage", pending: unavailable }], loader: Migrator.fromRecord({}) };
-const unmigratable = { database: {}, jobs, modules: appModules([{ migrations: failingMigrations, name: "storage" }]) } as const;
+const unmigratable = { ...plainApp, modules: appModules([{ migrations: failingMigrations, name: "storage" }]) } as const;
 const failingDatabase = appDatabase({ migrations: failingMigrations, postgresSettings: {} });
 const failingWeb = webHost(unmigratable, web);
 const failingWorker = workerHost(unmigratable);
@@ -97,8 +96,8 @@ expectTypeOf<Extract<Layer.Error<typeof failingWeb>, BuildFailure>>().toEqualTyp
 expectTypeOf<Extract<Layer.Error<typeof failingWorker>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 expectTypeOf<Extract<Effect.Error<typeof failingMigration>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
-const coached = webHost({ database: {}, modules: appModules([coachingModule]) }, web);
-const coachedWithoutRule = webHost({ database: {}, modules: appModules([coachingWithoutRule]) }, web);
+const coached = webHost({ ...plainApp, modules: appModules([coachingModule]) }, web);
+const coachedWithoutRule = webHost({ ...plainApp, modules: appModules([coachingWithoutRule]) }, web);
 
 expectTypeOf<Layer.Services<typeof coached>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof coachedWithoutRule>>().toEqualTypeOf<"@shivaedev/server/test/notes-app/CoachDelegation">();

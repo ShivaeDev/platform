@@ -63,6 +63,7 @@ export const openHost = Effect.fn("NativeStory.openHost")(function* (app: Native
 			ManagedRuntime.make(
 				webHost(
 					{
+						auth,
 						database: {},
 						jobs: { runIn: "worker" },
 						modules: appModules([{ group: Notes, handlers: notesHandlers, migrations, name: "notes" }, Push.registration]),

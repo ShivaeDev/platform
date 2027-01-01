@@ -7,6 +7,7 @@ import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
 import { nobodySignedIn } from "@shivaedev/server/test-support/nobody.ts";
+import { plainApp } from "@shivaedev/server/test-support/plainApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -102,7 +103,7 @@ function hostLayer(state: InboxState) {
 			state.testing = testing;
 			const handled = [issueQueue.handle(recordHandled(state, issueQueue.name)), auditQueue.handle(recordHandled(state, auditQueue.name))] as const;
 			const app = {
-				database: {},
+				...plainApp,
 				jobs: { runIn: "web" as const },
 				modules: appModules([
 					{

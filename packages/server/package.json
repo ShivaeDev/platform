@@ -100,12 +100,6 @@
 		},
 		"@shivaedev/email": {
 			"optional": true
-		},
-		"@shivaedev/jobs": {
-			"optional": true
-		},
-		"better-auth": {
-			"optional": true
 		}
 	},
 	"engines": {

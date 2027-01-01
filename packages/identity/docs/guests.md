@@ -46,7 +46,7 @@ One press, no address and no password: a visitor becomes a guest, looks around i
 
    Who is a guest or a member already stays who they are. One address starts five guests an hour.
 
-With `auth` and `jobs` in the description, the framework erases the guests who came a day ago, and with them [all they own](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md). **An app without jobs keeps them for good** unless it runs `eraseOldGuests(AppAuth)` from `@shivaedev/identity/server/better-auth/eraseOldGuests.ts` itself, provided with `mountedAccountDeletion(AppAuth)` from the same folder.
+The framework erases the guests who came a day ago, and with them [all they own](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md).
 
 The admin area leaves guests out of its people and numbers. To know how many came, call [`countUsage("Demos started", 1)`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#count-what-people-use) in `prepareGuest`.
 

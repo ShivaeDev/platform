@@ -14,6 +14,7 @@ import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/club/sessions.ts";
 import { Roles } from "#test/notes-app/access.ts";
+import { plainApp } from "#test/plainApp.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
 
@@ -24,13 +25,13 @@ const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middle
 const read = { group, handlers: rpcHandlers(group, { read: () => SqlClient.SqlClient.pipe(Effect.as("ready")) }), name: "read" };
 const modules = appModules([read]);
 const web = Effect.succeed({ sessions });
-const servedApp = webHost({ database: {}, modules }, web);
+const servedApp = webHost({ ...plainApp, modules }, web);
 expectTypeOf<Layer.Services<typeof servedApp>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Error<typeof servedApp>>().not.toBeUnknown();
 
 // The web options use what the database, the modules and preflight opened, and name whatever else they need.
 const outside = webHost(
-	{ database: {}, modules, preflight: Layer.effect(Required, Outside) },
+	{ ...plainApp, modules, preflight: Layer.effect(Required, Outside) },
 	Effect.gen(function* () {
 		yield* SqlClient.SqlClient;
 		yield* Required;
@@ -41,34 +42,36 @@ expectTypeOf<Layer.Services<typeof outside>>().toEqualTypeOf<Outside>();
 expectTypeOf<Extract<Layer.Error<typeof outside>, BuildFailure>>().toEqualTypeOf<BuildFailure>();
 
 const routes = HttpRouter.add("GET", "/metadata", Required.pipe(Effect.map(HttpServerResponse.text)));
-const withoutModules = webHost({ database: {} }, Effect.succeed({ routes, sessions }));
-const withServices = webHost({ database: {} }, Effect.succeed({ routes, services: Layer.succeed(Required, "metadata"), sessions }));
+const withoutModules = webHost(plainApp, Effect.succeed({ routes, sessions }));
+const withServices = webHost(plainApp, Effect.succeed({ routes, services: Layer.succeed(Required, "metadata"), sessions }));
 expectTypeOf<Layer.Services<typeof withoutModules>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof withServices>>().toEqualTypeOf<never>();
 
 // @ts-expect-error An app says whose sessions decide who gets in.
-webHost({ database: {}, modules }, Effect.succeed({}));
+webHost({ ...plainApp, modules }, Effect.succeed({}));
 
 const open = RpcGroup.make(Rpc.make("rename", { success: Schema.Void }));
 const renaming = appModules([{ group: open, handlers: rpcHandlers(open, { rename: () => Effect.void }), name: "renaming" }]);
 // @ts-expect-error A module that says nothing about its callers would let a stranger rename.
-webHost({ database: {}, modules: renaming }, web);
+webHost({ ...plainApp, modules: renaming }, web);
 
 const Remind = defineQueue({ name: "remind", schema: Schema.Struct({}) });
 const working = appModules([{ jobs: [Remind.handle(() => Required)], name: "working" }]);
-// @ts-expect-error A description without jobs would leave the jobs of its modules out.
-webHost({ database: {}, modules: working }, web);
-const inWeb = webHost({ database: {}, jobs: { runIn: "web" }, modules: working } as const, web);
-const inWorker = webHost({ database: {}, jobs: { runIn: "worker" }, modules: working } as const, web);
+// @ts-expect-error An app says where its jobs run.
+webHost({ auth: plainApp.auth, database: {} }, web);
+// @ts-expect-error An app has accounts.
+webHost({ database: {}, jobs: { runIn: "web" } }, web);
+const inWeb = webHost({ ...plainApp, jobs: { runIn: "web" }, modules: working } as const, web);
+const inWorker = webHost({ ...plainApp, modules: working } as const, web);
 expectTypeOf<Layer.Services<typeof inWeb>>().toEqualTypeOf<Required>();
 expectTypeOf<Layer.Services<typeof inWorker>>().toEqualTypeOf<never>();
 // @ts-expect-error An app whose jobs run in its web server has no worker to start.
-workerHost({ database: {}, jobs: { runIn: "web" }, modules: working });
+workerHost({ ...plainApp, jobs: { runIn: "web" }, modules: working });
 
 const reminding = Layer.effectDiscard(Remind.enqueue({}));
-const unworked = webHost({ database: {}, jobs: { runIn: "worker" }, modules: appModules([{ services: reminding }]) } as const, web);
+const unworked = webHost({ ...plainApp, modules: appModules([{ services: reminding }]) } as const, web);
 const workedElsewhere = webHost(
-	{ database: {}, jobs: { runIn: "worker" }, modules: appModules([{ services: reminding }, { jobs: [Remind.handle(() => Effect.void)] }]) } as const,
+	{ ...plainApp, modules: appModules([{ services: reminding }, { jobs: [Remind.handle(() => Effect.void)] }]) } as const,
 	web,
 );
 expectTypeOf<Layer.Services<typeof unworked>>().toEqualTypeOf<"queue remind">();
@@ -76,12 +79,12 @@ expectTypeOf<Layer.Services<typeof workedElsewhere>>().toEqualTypeOf<never>();
 
 const auth = defineAuth({ defaultRole: "member", options: {}, roles: Roles });
 const mailing = appModules([{ jobs: [Remind.handle(() => UserDirectory)], name: "mailing" }]);
-const mailingWorker = workerHost({ auth, database: {}, jobs: { runIn: "worker" }, modules: mailing } as const);
-const mailingWithoutSignIn = workerHost({ database: {}, jobs: { runIn: "worker" }, modules: mailing } as const);
+const mailingWorker = workerHost({ ...plainApp, auth, modules: mailing } as const);
+const mailingWithoutRoles = workerHost({ ...plainApp, modules: mailing } as const);
 expectTypeOf<Layer.Services<typeof mailingWorker>>().toEqualTypeOf<never>();
-expectTypeOf<Layer.Services<typeof mailingWithoutSignIn>>().toEqualTypeOf<UserDirectory>();
+expectTypeOf<Layer.Services<typeof mailingWithoutRoles>>().toEqualTypeOf<UserDirectory>();
 
-const described = { auth, database: {}, jobs: { runIn: "worker" } } as const;
+const described = { ...plainApp, auth };
 const mounted = Effect.succeed({
 	sessions: { ...sessions, accountDeletion: Layer.succeed(AccountDeletion, { delete: () => Effect.void, erase: () => Effect.void }) },
 });

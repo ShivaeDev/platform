@@ -12,6 +12,7 @@ import { readouts } from "#test/app-host/readouts.ts";
 import { attempt, newHost, start, stop } from "#test/app-host/state.ts";
 import { nobodySignedIn } from "#test/nobody.ts";
 import { settingsFor } from "#test/notes-app/settingsFor.ts";
+import { plainApp } from "#test/plainApp.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { webHost } from "#webHost.ts";
 import { workerHost } from "#workerHost.ts";
@@ -32,8 +33,7 @@ type Migrations = Parameters<typeof Migrator.fromRecord>[0];
 function described(migrations: Migrations, opened: string[] = []) {
 	const services = Layer.effectDiscard(Effect.sync(() => opened.push("the app opened")));
 	return {
-		database: {},
-		jobs: { runIn: "worker" },
+		...plainApp,
 		modules: appModules([{ migrations: { loader: Migrator.fromRecord(migrations) }, name: "notes", services }]),
 	} as const satisfies AppDescription;
 }

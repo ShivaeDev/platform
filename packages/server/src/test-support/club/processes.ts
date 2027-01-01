@@ -13,6 +13,7 @@ import { membersModule } from "#test/club/members.ts";
 import { printingModule } from "#test/club/printing.ts";
 import { readingsModule } from "#test/club/readings.ts";
 import { sessions } from "#test/club/sessions.ts";
+import { plainApp } from "#test/plainApp.ts";
 
 // A name that every log hides, one that the members' model marks and one that only the app lists.
 export const PRIVATE = { address: "1 Elm Street", badge: "B-7", password: "mail-secret" };
@@ -29,7 +30,7 @@ export interface Club {
 
 function described({ printer, schema }: Club) {
 	return {
-		database: {},
+		...plainApp,
 		jobs: {
 			runIn: "worker",
 			services: Layer.effectDiscard(Effect.logInfo("mailer connected", PRIVATE)),

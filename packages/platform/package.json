@@ -82,19 +82,7 @@
 		"@effect/atom-react": {
 			"optional": true
 		},
-		"@effect/platform-node": {
-			"optional": true
-		},
-		"@effect/sql-pg": {
-			"optional": true
-		},
 		"@tanstack/react-router": {
-			"optional": true
-		},
-		"better-auth": {
-			"optional": true
-		},
-		"pg-boss": {
 			"optional": true
 		},
 		"react": {

@@ -41,8 +41,6 @@ For **sign-in with Google**, write `providers: ["google"]` in `defineAuth` and [
 
 An app on a phone signs in through [`native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#connect-the-host).
 
-An app that has no jobs has to remove expired sessions itself, with `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts`.
-
 ## Ask who is calling
 
 | The module declares              | Its operations read          | Who gets in                               |

@@ -1,8 +1,8 @@
 import { Effect, Layer } from "effect";
 import type { AppDescription } from "#AppDescription.ts";
 import { describedDatabase } from "#describedDatabase.ts";
+import { describedModules } from "#describedModules.ts";
 import type { DescribedDatabaseLayer } from "#describedProcess.ts";
-import { describedModules } from "#describedServices.ts";
 import type { Part } from "#ModuleLayer.ts";
 import { type HostGiven, redactedHost } from "#redactedHost.ts";
 import type { WrongSetting } from "#WrongSetting.ts";

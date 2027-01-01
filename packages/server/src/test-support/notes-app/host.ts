@@ -21,6 +21,7 @@ import type { siteRoutes } from "#test/notes-app/siteRoutes.ts";
 import type { statisticsModule } from "#test/notes-app/statistics.ts";
 import { migrations } from "#test/notes-app/tables.ts";
 import { APP_WORDS } from "#test/notes-app/wordsShown.ts";
+import { plainApp } from "#test/plainApp.ts";
 import { webHost } from "#webHost.ts";
 
 export const DESK_ORIGIN = "https://desk.notes.example";
@@ -98,7 +99,7 @@ export interface Modules {
 
 export function notesDescription({ coaching, forecast, published, statistics }: Modules, ledger: string[], release: Release = {}) {
 	return {
-		database: {},
+		...plainApp,
 		modules: appModules([notesModule(ledger), coaching, forecast, published, statistics, signInAccountsModule, activityModule, release], {
 			wording: APP_WORDS,
 		}),

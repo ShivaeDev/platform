@@ -6,12 +6,12 @@ import { appCommands } from "#adapters/appCommands.ts";
 import { appModules } from "#appModules.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { sessions } from "#test/club/sessions.ts";
+import { plainApp } from "#test/plainApp.ts";
 
 class Outside extends Context.Service<Outside, string>()("@shivaedev/server/commands-test/Outside") {}
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);
 const modules = appModules([{ group, handlers: rpcHandlers(group, { read: () => Effect.succeed("ready") }), name: "read" }]);
 const working = appModules([{ jobs: [defineQueue({ name: "send", schema: Schema.Struct({}) }).handle(() => Outside)], name: "working" }]);
-const jobs = { runIn: "worker" as const };
 
 // Each of these is what one import() of a main.ts gives.
 function file<T>(exported: T) {
@@ -19,12 +19,12 @@ function file<T>(exported: T) {
 }
 const withSessions = file({ web: Effect.succeed({ sessions }) });
 const needsOutside = file({ web: Effect.as(Outside, { sessions }) });
-const small = file({ app: { database: {} } });
-const reads = file({ app: { database: {}, modules } });
-const works = file({ app: { database: {}, jobs, modules: working, preflight: Layer.succeed(Outside, "given") } });
-const worksWithoutJobs = file({ app: { database: {}, modules: working } });
-const worksWithoutOutside = file({ app: { database: {}, jobs, modules: working } });
-const checksOutside = file({ app: { database: {}, preflight: Layer.effectDiscard(Outside) } });
+const small = file({ app: plainApp });
+const reads = file({ app: { ...plainApp, modules } });
+const works = file({ app: { ...plainApp, modules: working, preflight: Layer.succeed(Outside, "given") } });
+const worksWithoutJobs = file({ app: { auth: plainApp.auth, database: {}, modules: working } });
+const worksWithoutOutside = file({ app: { ...plainApp, modules: working } });
+const checksOutside = file({ app: { ...plainApp, preflight: Layer.effectDiscard(Outside) } });
 const seed = file({ seed: Effect.void });
 const seedNeedsOutside = file({ seed: Outside });
 
@@ -33,7 +33,7 @@ export function mainFiles() {
 	appCommands({ app: works, web: withSessions });
 	// @ts-expect-error The web server needs a service that nothing provides.
 	appCommands({ app: reads, web: needsOutside });
-	// @ts-expect-error Modules with jobs need the app to say where they run.
+	// @ts-expect-error An app says where its jobs run.
 	appCommands({ app: worksWithoutJobs, web: withSessions });
 	// @ts-expect-error The worker needs a service that nothing provides.
 	appCommands({ app: worksWithoutOutside, web: withSessions });
