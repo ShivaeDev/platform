@@ -141,6 +141,12 @@ EditBottle(h, {
 });
 ```
 
+## When two people write the same
+
+When somebody else saves a field that this person is typing in, the form says so beside its button, and the save waits until they press "Keep mine" or "Take theirs". You write nothing for it: the form sees it in the record that the page hands in. A form that saves by itself does not ask, and the last save wins.
+
+"Show theirs" holds what the other one wrote, for a field of text. To show it elsewhere, such as below each of two long texts, read `field.theirs`, which is `undefined` while nobody has to choose.
+
 ## Write for somebody else
 
 Where a coach writes for a client, `formFor` from `@shivaedev/form/ui/formFor.ts` takes the command of the person, and the page says who that is:

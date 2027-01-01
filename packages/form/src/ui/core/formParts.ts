@@ -77,6 +77,7 @@ export function formParts(p: Tools, drafts: Values, saving: boolean) {
 					{ preventDefault: true },
 				),
 		),
+		keepMine: p.part("button", (button) => button.attr("type", "button").on("click", FormMessage.KeptMine())),
 		moment: p.part("input", (box, path: string, part: "date" | "time", zone: string) => {
 			const shown = typedMoment(drafts[path], zone);
 			return box
@@ -99,5 +100,6 @@ export function formParts(p: Tools, drafts: Values, saving: boolean) {
 			select.value(String(values.findIndex((value) => picks(path, value)))).on("change", ({ value }) => changed(path, values[Number(value)], sets)),
 		),
 		startOver: p.part("button", (button) => button.attr("type", "button").on("click", FormMessage.StartedOver())),
+		takeTheirs: p.part("button", (button) => button.attr("type", "button").on("click", FormMessage.TookTheirs())),
 	};
 }

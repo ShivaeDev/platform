@@ -38,15 +38,24 @@ function focusWrongGroup(form: Element) {
 	return control !== null;
 }
 
+const PLACES = { save: "button[type=submit]", whose: "[data-asks-whose]" };
+
+function focusOn(place: string) {
+	return (form: Element) => form.querySelector<HTMLElement>(place)?.focus();
+}
+
 const drawnForm = Renderer.Refs.use((refs) => refs.lookup(formRef));
 
-export const moveFocus = Command.make("Form.moveFocus", { args: { to: Schema.Literals(["first", "wrong"]) }, mode: "switch" }, ({ to }) =>
-	to === "wrong"
-		? drawnForm.pipe(
-				Effect.tap((form) => Effect.sync(() => Option.map(form, opensAround))),
-				Effect.flatMap((form) =>
-					Option.exists(form, focusWrongGroup) ? Effect.succeed(Component.noop) : FormFocusInvalid.make({ ref: formRef }).effect,
-				),
-			)
-		: drawnForm.pipe(Effect.map(Option.map(focusFirst)), Effect.as(Component.noop)),
+export const moveFocus = Command.make(
+	"Form.moveFocus",
+	{ args: { to: Schema.Literals(["first", "save", "whose", "wrong"]) }, mode: "switch" },
+	({ to }) =>
+		to === "wrong"
+			? drawnForm.pipe(
+					Effect.tap((form) => Effect.sync(() => Option.map(form, opensAround))),
+					Effect.flatMap((form) =>
+						Option.exists(form, focusWrongGroup) ? Effect.succeed(Component.noop) : FormFocusInvalid.make({ ref: formRef }).effect,
+					),
+				)
+			: drawnForm.pipe(Effect.map(Option.map(to === "first" ? focusFirst : focusOn(PLACES[to]))), Effect.as(Component.noop)),
 );

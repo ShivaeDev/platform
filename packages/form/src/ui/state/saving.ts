@@ -6,6 +6,7 @@ import { onScreen } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, type FormState, refusedAgain } from "#ui/state/form.ts";
 import { type FormRules, sameReading } from "#ui/state/formRules.ts";
+import { overtaken, typedOver } from "#ui/state/overtaken.ts";
 
 export interface Save {
 	readonly asked: Values;
@@ -15,7 +16,7 @@ export interface Save {
 }
 
 export interface Step {
-	readonly focus?: "first" | "wrong" | undefined;
+	readonly focus?: "first" | "whose" | "wrong" | undefined;
 	readonly save?: Save;
 	readonly state: FormState;
 }
@@ -31,6 +32,9 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		// A new entry has been sent whole, so what she changes in it during its save is no entry of its own. A second message is.
 		const more = props.drawn.sendsMore || rules.isWhole(props);
 		return { state: Equal.equals(sent.typed, typed) || !more ? state : { ...state, savesNext: true } };
+	}
+	if (overtaken(rules, state, props).length > 0) {
+		return { focus: "whose", state };
 	}
 	const now = rules.reading({ ...state, typed: onScreen(props.drawn, state.byHand, typed) }, props);
 	const untouched = rules.reading({ ...state, typed: {} }, props);
@@ -64,7 +68,7 @@ export function saved(rules: FormRules, state: FormState, props: FormProps, answ
 	const { savesNext, sent, typed } = state;
 	const sentText = sent?.typed ?? {};
 	const left = Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sentText[path])));
-	const next: FormState = {
+	const kept: FormState = {
 		...emptyState(rules.starting()),
 		byHand: state.byHand,
 		lastSaved:
@@ -75,6 +79,7 @@ export function saved(rules: FormRules, state: FormState, props: FormProps, answ
 		told: { again: false, id: "", what: "saved" },
 		typed: Object.assign({}, ...Object.keys(left).map((path) => casesAround(rules.plan, path, typed)), left),
 	};
+	const next = { ...kept, typedOver: typedOver(rules, kept, props) };
 	if (savesNext) {
 		return save(rules, next, props, true);
 	}

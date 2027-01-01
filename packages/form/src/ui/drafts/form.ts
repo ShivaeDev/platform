@@ -31,7 +31,7 @@ export function formDrafts(plan: Group, starting: () => Values) {
 	function isShown(path: string) {
 		return [...shown].some((name) => isInside(path, name));
 	}
-	function draftOf({ byHand, start, submitted, typed }: FormState): Draft {
+	function draftOf({ byHand, start, submitted, typed, typedOver }: FormState): Draft {
 		const kept = toKept(plan, typed);
 		if (Object.keys(kept).length === 0) {
 			return NO_DRAFT;
@@ -39,11 +39,11 @@ export function formDrafts(plan: Group, starting: () => Values) {
 		// A made up default, such as an id, must stay the same once a save has gone out with it, or trying again would add a second record. Before
 		// that a second tab makes its own, or the texts of both would be saved under one id.
 		if (!submitted) {
-			return { byHand: byHand.filter((path) => path in kept), start: {}, typed: kept };
+			return { byHand: byHand.filter((path) => path in kept), start: {}, typed: kept, typedOver };
 		}
 		const fresh = starting();
 		const made = Object.fromEntries(Object.entries(start).filter(([path, value]) => !Equal.equals(value, fresh[path])));
-		return { byHand: byHand.filter((path) => path in kept), start: toKept(plan, made), typed: kept };
+		return { byHand: byHand.filter((path) => path in kept), start: toKept(plan, made), typed: kept, typedOver };
 	}
 	return {
 		draftOf,
@@ -62,9 +62,9 @@ export function formDrafts(plan: Group, starting: () => Values) {
 				return value === "" ? NO_DRAFT : { ...NO_DRAFT, start: fromKept(plan, { [EMAIL]: value }) };
 			}
 			const read = Effect.flatMap(draftOperation(session.storage), (storage) => draftOperation(() => storage.getItem(session.keyOf(name))));
-			const { byHand, start, typed } = storedDraft(Option.getOrNull(yield* session.inTurn(read)));
+			const { byHand, start, typed, typedOver } = storedDraft(Option.getOrNull(yield* session.inTurn(read)));
 			const here = Object.fromEntries(Object.entries(typed).filter(([path]) => isShown(path) || !byHand.includes(path)));
-			return { byHand, start: fromKept(plan, start), typed: fromKept(plan, here) };
+			return { byHand, start: fromKept(plan, start), typed: fromKept(plan, here), typedOver };
 		}),
 		settle: Effect.fnUntraced(function* (name: string, sent: Values) {
 			const session = yield* PersonDrafts;

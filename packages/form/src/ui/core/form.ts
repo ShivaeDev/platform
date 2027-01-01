@@ -13,6 +13,7 @@ import { type LastSeen, savesWhatIsLeft } from "#ui/saving/savesWhatIsLeft.ts";
 import { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, FormState } from "#ui/state/form.ts";
 import { type FormCommand, formRules } from "#ui/state/formRules.ts";
+import { keptMine, tookTheirs } from "#ui/state/overtaken.ts";
 import { receivedRow, restored, startedOver } from "#ui/state/receiving.ts";
 import { asks, refused, type Step, save, saved } from "#ui/state/saving.ts";
 import { shownForm } from "#ui/state/shownForm.ts";
@@ -110,6 +111,7 @@ export function formCore(command: FormCommand & Saves) {
 				return $.set(state).run(...commands);
 			},
 			Judged: ($, field) => left(rules, $.model, $.props, field),
+			KeptMine: ($) => $.set(keptMine(rules, $.model, $.props)).run(moveFocus.make({ to: "save" })),
 			Left: ($, { id, path }) => $.run(afterPress.make({ id, path })),
 			ReceivedRow: ($, { before }) => receivedRow(rules, $.model, $.props, before),
 			Refused: ($, { field, message }) => {
@@ -136,6 +138,7 @@ export function formCore(command: FormCommand & Saves) {
 				const { commands, state } = submitted($.model, $.props);
 				return $.set(state).run(...commands);
 			},
+			TookTheirs: ($) => $.set(tookTheirs(rules, $.model, $.props)).run(moveFocus.make({ to: "save" })),
 		},
 	});
 	return { Form, rules, shown: drafts.shown };

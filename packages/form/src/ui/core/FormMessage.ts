@@ -12,6 +12,7 @@ export const FormMessage = UiSchema.TaggedEnum({
 	Filled: { fills: Schema.Array(Fill) },
 	Finished: {},
 	Judged: { id: Schema.String, path: Schema.String },
+	KeptMine: {},
 	Left: { id: Schema.String, path: Schema.String },
 	ReceivedRow: { before: Values },
 	Refused: { field: Schema.NullOr(Schema.String), message: Schema.String },
@@ -19,6 +20,7 @@ export const FormMessage = UiSchema.TaggedEnum({
 	Saved: { value: Schema.Unknown },
 	StartedOver: {},
 	Submitted: {},
+	TookTheirs: {},
 });
 export type FormMessage = typeof FormMessage.Type;
 

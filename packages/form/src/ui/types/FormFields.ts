@@ -81,6 +81,7 @@ type Implied<P extends string, S extends Fields[string], All> = [CaseNames<S>] e
 	: CasesField<P, S>;
 
 interface Read<out T> {
+	readonly theirs: T | undefined;
 	readonly value: T | undefined;
 }
 

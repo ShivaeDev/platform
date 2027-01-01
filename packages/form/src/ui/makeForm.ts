@@ -4,6 +4,7 @@ import { Html } from "effect/ui/html";
 import { messageOf } from "@shivaedev/kit/pressing/messageOf.ts";
 import { FormEvents } from "#ui/core/FormMessage.ts";
 import { formCore } from "#ui/core/form.ts";
+import { asksWhose } from "#ui/draw/asksWhose.ts";
 import { controls } from "#ui/draw/controls.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
 import { formElement } from "#ui/draw/formElement.ts";
@@ -61,7 +62,7 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 					for (const path of drawn.names.keys()) {
 						shown.add(path);
 					}
-					return h.div(parts.root(formElement(h)).children(fromBefore(drawing), content, untold(drawing)), spoken(drawing));
+					return h.div(parts.root(formElement(h)).children(fromBefore(drawing), content, untold(drawing), asksWhose(drawing)), spoken(drawing));
 				},
 			});
 		},

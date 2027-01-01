@@ -1,12 +1,25 @@
 import { Cause, Effect, Schema } from "effect";
+import { Component } from "effect/ui";
 import { Story } from "effect/ui/testing";
 import { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { propsOf } from "#test/moments/explored.ts";
 import { FormEvents, FormMessage } from "#ui/core/FormMessage.ts";
 import { formCore } from "#ui/core/form.ts";
+import { moveFocus } from "#ui/core/moveFocus.ts";
 import { valuesIn } from "#ui/schema/valuesIn.ts";
 
-const MOVES = ["types", "types more", "saves", "answered", "answer lost", "refused", "other device", "row arrives"] as const;
+const MOVES = [
+	"types",
+	"types more",
+	"saves",
+	"answered",
+	"answer lost",
+	"refused",
+	"other device",
+	"row arrives",
+	"keeps mine",
+	"takes theirs",
+] as const;
 type Move = (typeof MOVES)[number];
 
 const Row = Schema.Struct({ id: Schema.Int, title: Schema.Trim.check(Schema.isNonEmpty()), version: Schema.Int });
@@ -16,73 +29,120 @@ export function ordersOf(length: number): readonly (readonly Move[])[] {
 	return length === 0 ? [[]] : ordersOf(length - 1).flatMap((before) => MOVES.map((move) => [...before, move]));
 }
 
+type Answer = (sent: typeof Row.Type) => void;
+
 // One person at one form, while the answers, a second device and the records of the page come in the order of `moves`. Undefined when that
-// order cannot happen, because an answer has no save to go with.
+// order cannot happen, because an answer has no save to go with or nobody asks whose text stays.
 export function lived(moves: readonly Move[]) {
 	let server: typeof Row.Type = { id: 1, title: "A", version: 1 };
 	let unsaved: string | undefined;
-	// The title that the form shows while she leaves it alone. Typing just that is no change.
+	// What the form shows while she leaves it alone, and what of it she began to type over or has decided against since.
 	let untouched = server.title;
+	let known = server.title;
+	const lost: string[] = [];
+	const overwritten: string[] = [];
 	const story = Story.start(Form, propsOf(server));
 	function shown() {
 		return Story.parts(Form, story.current);
 	}
 	function sentNow() {
-		const [running] = story.current.pending;
+		const running = story.current.pending.find(({ command }) => command.name === "SendCommand");
 		return running === undefined ? undefined : Schema.decodeUnknownSync(Row)(valuesIn(valuesIn(running.command.args)?.input)?.input);
 	}
-	function answers(move: "answered" | "answer lost" | "refused", sent: typeof Row.Type) {
-		const saved = { ...sent, version: server.version + 1 };
-		server = move === "refused" ? server : saved;
-		if (move !== "answered") {
-			story.fail(SendCommand, Cause.fail("offline"));
-			return;
+	function presses(message: FormMessage) {
+		story.send(message);
+		if (story.current.pending.some(({ command }) => command.name === "Form.moveFocus")) {
+			story.resolve(moveFocus, Component.noop);
 		}
-		unsaved = unsaved?.trim() === sent.title ? undefined : unsaved;
-		untouched = sent.title;
-		story.resolve(SendCommand, saved).emitted(FormEvents.Saved({ value: saved }));
 	}
 	function types(value: string) {
+		known = unsaved === undefined ? untouched : known;
 		unsaved = value === untouched && sentNow() === undefined ? undefined : value;
 		story.send(FormMessage.Changed({ also: {}, at: null, done: false, path: "title", value }));
 	}
-	function happens(move: Exclude<Move, "answered" | "answer lost" | "refused">) {
-		if (move === "saves") {
-			story.send(FormMessage.Submitted());
-		} else if (move === "other device") {
+	function isServed(sent: typeof Row.Type) {
+		server = { ...sent, version: server.version + 1 };
+		return server;
+	}
+	const answers: Partial<Record<Move, Answer>> = {
+		"answer lost": (sent) => {
+			isServed(sent);
+			story.fail(SendCommand, Cause.fail("offline"));
+		},
+		answered: (sent) => {
+			const value = isServed(sent);
+			unsaved = unsaved?.trim() === sent.title ? undefined : unsaved;
+			untouched = sent.title;
+			known = sent.title;
+			story.resolve(SendCommand, value).emitted(FormEvents.Saved({ value }));
+		},
+		refused: () => {
+			story.fail(SendCommand, Cause.fail("offline"));
+		},
+	};
+	const choices: Partial<Record<Move, () => void>> = {
+		"keeps mine": () => {
+			known = untouched;
+			presses(FormMessage.KeptMine());
+		},
+		"takes theirs": () => {
+			unsaved = undefined;
+			presses(FormMessage.TookTheirs());
+		},
+	};
+	const others: Partial<Record<Move, () => void>> = {
+		"other device": () => {
 			server = { ...server, title: "Theirs", version: server.version + 1 };
-		} else if (move === "row arrives") {
+		},
+		"row arrives": () => {
 			story.props(propsOf(server));
 			unsaved = unsaved === server.title ? undefined : unsaved;
 			untouched = server.title;
-		} else {
-			types(move === "types" ? "Buy " : "Buy milk");
+		},
+		saves: () => {
+			const waited = sentNow() !== undefined;
+			presses(FormMessage.Submitted());
+			if (!waited && sentNow() !== undefined && unsaved !== undefined && known !== untouched) {
+				overwritten.push(untouched);
+			}
+		},
+		types: () => types("Buy "),
+		"types more": () => types("Buy milk"),
+	};
+	function keepsSaving() {
+		if (sentNow() !== undefined) {
+			story.keepPending(SendCommand);
 		}
 	}
-	const lost: string[] = [];
-	for (const move of moves) {
+	function happens(move: Move): boolean {
+		const answer = answers[move];
 		const sent = sentNow();
-		if (move === "answered" || move === "answer lost" || move === "refused") {
-			if (sent === undefined) {
-				return undefined;
-			}
-			answers(move, sent);
-		} else {
+		if (answer !== undefined) {
 			if (sent !== undefined) {
-				story.keepPending(SendCommand);
+				answer(sent);
 			}
-			happens(move);
+			return sent !== undefined;
+		}
+		const choice = choices[move];
+		if (choice !== undefined && shown().overtaken.length === 0) {
+			return false;
+		}
+		keepsSaving();
+		(choice ?? others[move])?.();
+		return true;
+	}
+	for (const move of moves) {
+		if (!happens(move)) {
+			return;
 		}
 		if (unsaved !== undefined && shown().draftAt("title") !== unsaved) {
 			lost.push(unsaved);
 		}
 	}
-	if (sentNow() !== undefined) {
-		story.keepPending(SendCommand);
-	}
+	keepsSaving();
 	story.props(propsOf(server));
 	const { dirty, draftAt, saving } = shown();
 	const title = unsaved ?? server.title;
-	const ends = { dirty, lost, saving, title: draftAt("title") };
-	return { ends, expected: { dirty: title.trim() !== server.title, lost: [], saving: sentNow() !== undefined, title } };
+	const ends = { dirty, lost, overwritten, saving, title: draftAt("title") };
+	return { ends, expected: { dirty: title.trim() !== server.title, lost: [], overwritten: [], saving: sentNow() !== undefined, title } };
 }
