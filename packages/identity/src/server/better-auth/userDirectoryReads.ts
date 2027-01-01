@@ -1,21 +1,18 @@
 import { DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
-import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
+import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { tables } from "#server/better-auth/tables.ts";
+import { usersUnavailable } from "#server/better-auth/usersUnavailable.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
 import { DirectoryUser, type UserListInput, userKeys } from "#users.ts";
 
 const Addressed = Schema.Struct({ email: Schema.String, id: Schema.String });
 const Joined = Schema.Struct({ createdAt: Schema.DateTimeUtcFromDate, id: Schema.String });
 const Named = Schema.Struct({ id: Schema.String, name: Schema.String });
-
-function unavailable() {
-	return new AuthUnavailable({ message: "Could not access app users" });
-}
 
 function withoutEmptyUsername<TUser extends { readonly username?: string | null }>({ username, ...user }: TUser) {
 	return username === undefined || username === null ? user : { ...user, username };
@@ -32,7 +29,7 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 	const people = yield* withoutGuests(user);
 	function read<TRow extends Schema.Constraint>(row: TRow) {
 		return (...query: Parameters<ReturnType<typeof readSql>>) =>
-			readSql(row)(...query).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.mapError(unavailable));
+			readSql(row)(...query).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.mapError(usersUnavailable));
 	}
 	return {
 		accountHolders: (ids: Iterable<string>) =>
@@ -53,7 +50,7 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				read: ({ limit, orderBy, seek }) =>
 					read(User)`select ${columns} from ${sql(user.table)} where ${people} and ${seek} order by ${orderBy} limit ${limit}`,
 				tieBreaker: { column: "id", direction: "asc", value: (cursor) => cursor.id },
-			}).pipe(Effect.mapError(unavailable));
+			}).pipe(Effect.mapError(usersUnavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
 		// Whoever shows a name hears when that person changes it or deletes their account.

@@ -43,9 +43,9 @@ const story = storyKit({
 					}
 				}),
 			leaves: () => Effect.andThen(Scope.close(page, Exit.void), painted),
-			passes: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), painted),
 			slides: () => slowClosing,
 			tapsTwice: tapsOf(person),
+			timePasses: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), painted),
 		};
 	},
 });

@@ -91,7 +91,7 @@ uses.it("a tick that is saved stays while the list is out of reach for minutes",
 	yield* theServer.holds("shopping.list");
 	yield* ada.ticksOnly("Milk");
 	yield* ada.looksAgain();
-	yield* ada.passes("2 minutes");
+	yield* ada.timePasses("2 minutes");
 	yield* outcomes([
 		["stored", db.entries[0]?.inBasket, true],
 		["Milk is ticked", () => ada.isTicked("Milk"), true],

@@ -83,16 +83,16 @@ export const deployedDatabase = storyKit({
 				return migrates({ ...FIRST, ...SECOND, ...(copy === "without a copy" ? {} : COPY) });
 			},
 			opened: () => Effect.sync(() => [...opened]),
-			passes: (time: Duration.Input) => {
-				tell(`${time} pass`);
-				return TestClock.adjust(time);
-			},
 			seeds: () => {
 				tell("the demo data is made with what the app's modules bring");
 				return migratedSeed(
 					app,
 					Shelf.use(({ keep }) => keep("Buy milk")),
 				).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env })));
+			},
+			timePasses: (time: Duration.Input) => {
+				tell(`${time} pass`);
+				return TestClock.adjust(time);
 			},
 			titles: () => SqlClient.SqlClient.use((sql) => sql`select title from notes`),
 			webStarts: () => {

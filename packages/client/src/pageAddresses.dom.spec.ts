@@ -25,7 +25,7 @@ shelf.it(
 	},
 );
 
-shelf.it("a link to what is asked fills the box, is marked, and the page's own way back passes every filter", [opens("/")], function* ({ ada }) {
+shelf.it("a link to what is asked fills the box, is marked, and the page's own way back timePasses every filter", [opens("/")], function* ({ ada }) {
 	yield* ada.follows("Search");
 	yield* ada.follows("About tea");
 	yield* ada.follows("About rice");

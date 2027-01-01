@@ -52,7 +52,6 @@ const story = storyKit({
 			drawn: () => ({ ...drawn }),
 			links: () => [...root.querySelectorAll(".chat-text a")].map(({ textContent }) => textContent),
 			loads: () => root.querySelectorAll(".chat-text :is(img, script, iframe)").length > 0,
-			passes: (time: "15 seconds" | "2 minutes") => Effect.andThen(TestClock.adjust(time), painted),
 			signsOutForTheNext: () =>
 				Effect.gen(function* () {
 					tell("the person signs out, and somebody else signs in");
@@ -61,6 +60,7 @@ const story = storyKit({
 				}),
 			speakers: () => [...root.querySelectorAll(".chat-messages > li > .kit-hidden")].map(({ textContent }) => textContent),
 			text: screen.text,
+			timePasses: (time: "15 seconds" | "2 minutes") => Effect.andThen(TestClock.adjust(time), painted),
 		};
 	},
 });

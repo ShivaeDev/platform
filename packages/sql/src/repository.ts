@@ -11,6 +11,7 @@ import { type InsertOrFind, makeInsertOrFind } from "#insertOrFind.ts";
 import { makeFindById } from "#makeFindById.ts";
 import { keeperColumns } from "#markedColumns.ts";
 import type { KeyColumn, PrimaryKey, VersionOf } from "#PrimaryKey.ts";
+import type { Key } from "#Row.ts";
 import { makeRecordRead } from "#recordRepositoryRead.ts";
 import { repositoryChanges } from "#repositoryChanges.ts";
 import { type AnyTable, nameOf, validateRepositoryCollection } from "#repositoryCollection.ts";
@@ -19,9 +20,6 @@ import type { Repository, VersionedRepository } from "#repositoryShapes.ts";
 import { repositoryWrites } from "#repositoryWrites.ts";
 import type { Accepted, ConflictOf, IdOf, KeepsOf } from "#tableOptions.ts";
 import type { Where } from "#WhoseRows.ts";
-
-type Key<TModel extends Model.Any> = Extract<keyof TModel["fields"] & keyof Row<TModel>, string>;
-type Row<TModel extends Model.Any> = Schema.Struct.Type<TModel["fields"]>;
 
 export interface OrderBy<TModel extends Model.Any> {
 	readonly direction: "asc" | "desc";

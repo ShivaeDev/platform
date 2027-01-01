@@ -102,10 +102,10 @@ uses.it("one press picks a photo, uploads it and keeps it", [opens("/evening")],
 
 uses.it("a simulation says how far it is, and Stop keeps what it has", [opens("/simulation")], function* ({ ada }) {
 	yield* ada.pressesOnly("Run");
-	yield* ada.passes("2500 millis");
+	yield* ada.timePasses("2500 millis");
 	expect(yield* ada.sees()).toContain("2 of 4");
 	yield* ada.pressesOnly("Stop");
-	yield* ada.passes("1 second");
+	yield* ada.timePasses("1 second");
 	yield* ada.settles();
 	expect(yield* ada.sees()).toContain("3 lives simulated.");
 });

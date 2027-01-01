@@ -11,10 +11,7 @@ const resultOf = Atom.family((query: Query) => {
 	const result = Atom.transform(watchingSession(query), (get, watched) =>
 		AsyncResult.success(get(atBuild) ? AsyncResult.initial<unknown, unknown>(true) : get(watched)),
 	);
-	const request = queryRequest(query);
-	if (request !== undefined) {
-		rememberRequest(result, request);
-	}
+	rememberRequest(result, queryRequest(query));
 	return result;
 });
 

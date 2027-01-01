@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { TypedOver } from "#ui/drafts/stored.ts";
+import { Values } from "#ui/schema/Plan.ts";
 
-const Values = Schema.Record(Schema.String, Schema.Unknown);
 const Paths = Schema.Array(Schema.String);
 
 export const Told = Schema.Struct({ again: Schema.Boolean, id: Schema.String, what: Schema.Literals(["left", "refused", "saved"]) });

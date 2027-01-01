@@ -8,9 +8,9 @@ notesApp.it(
 		yield* alice.untilShows("the offers", "eggs, flour");
 		yield* alice.writes("Bake a cake");
 
-		yield* alice.waits("1 minute");
+		yield* alice.timePasses("1 minute");
 		yield* alice.untilShows("the offers", "flour");
-		yield* alice.waits("1 minute");
+		yield* alice.timePasses("1 minute");
 		yield* alice.untilShows("the offers", "");
 	},
 );

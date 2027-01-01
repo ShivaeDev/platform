@@ -53,13 +53,13 @@ forms.it(
 	},
 );
 
-forms.it("text that she left for more than a week is gone", [note], function* ({ reloads, text, types, value, waits }) {
+forms.it("text that she left for more than a week is gone", [note], function* ({ reloads, text, types, value, timePasses }) {
 	yield* types("Title", "Mine");
-	yield* waits("6 days");
+	yield* timePasses("6 days");
 	yield* reloads();
 	expect(value({ label: "Title" })).toBe("Mine");
 
-	yield* waits("8 days");
+	yield* timePasses("8 days");
 	yield* reloads();
 
 	expect(value({ label: "Title" })).toBe("One");

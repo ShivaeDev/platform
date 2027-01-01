@@ -14,7 +14,7 @@ it(
 	[draws((h) => h.ul.children(...PAST.map((before, at) => h.li.key(`${at}`).children(Ago(h, DateTime.subtract(NOW, before))))))],
 	function* (page) {
 		expect(page.text("ul")).toBe("just now\n5 minutes ago\n1 hour ago\nyesterday\njust now");
-		yield* page.passes("1 hour");
+		yield* page.timePasses("1 hour");
 		expect(page.text("ul")).toBe("1 hour ago\n1 hour ago\n2 hours ago\nyesterday\n58 minutes ago");
 	},
 );
@@ -30,7 +30,7 @@ it(
 	function* (page) {
 		expect([page.controls("Withings").length, page.described("Withings")]).toStrictEqual([1, ["81.2 kg 12 minutes ago"]]);
 		yield* page.presses("Withings");
-		yield* page.passes("1 hour");
+		yield* page.timePasses("1 hour");
 		expect([page.facts(), page.open()]).toStrictEqual([[["Synced", "1 hour ago"]], ["Withings"]]);
 	},
 );
