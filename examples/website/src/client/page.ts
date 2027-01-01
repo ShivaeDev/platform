@@ -63,12 +63,19 @@ export function page({ board, visitor }: Api, session: AuthSession<RememberedSes
 				&& Subscription.make("wipes", Stream.tick(PIECE_MS).pipe(Stream.as(Message.SentRubs()))),
 		],
 		update: {
-			Arrived: ($) => $.set(arrived($.model, $.props.wall)),
-			Began: ($, { at }) => $.set(opened(begun($.model, at), $.props.wall, at)),
+			Arrived: ($) => {
+				const next = arrived($.model, $.props.wall);
+				return next.newest === null || next.openedAt > 0 ? next : $.set(next).run(ReadClock.make().pipe(Command.map((at) => Message.Opened({ at }))));
+			},
+			Began: ($, { at }) => {
+				const next = begun($.model, at);
+				return next.newest === null ? next : opened(next, $.props.wall, at);
+			},
 			Dropped: ($) => $.evolve({ bucket: (bucket) => ({ ...bucket, isEmpty: false }) }),
 			Joined: ($) => $.evolve({ joining: false }),
 			LeftReplay: ($) => $.evolve({ replaying: false }),
 			Made: ($, { marks }) => $.evolve({ made: (made) => [...made, ...marks] }),
+			Opened: ($, { at }) => $.set(opened($.model, $.props.wall, at)),
 			PressedJoin: ($) => $.evolve({ joining: true }).run(join),
 			PressedPart: ($, { part }) => $.evolve({ flipped: $.model.flipped === part ? null : part }),
 			PressedReplay: ($) => $.evolve({ flipped: null, replaying: true }),
