@@ -2,12 +2,13 @@ import { Schema } from "effect";
 import type { Html } from "effect/ui/html";
 import { Button } from "@shivaedev/kit/Button.ts";
 import type { Exercise, NewExercise, Saves } from "#test/apps/exercise.ts";
-import type { Plate } from "#test/apps/plate.ts";
+import type { Plate, plateForm } from "#test/apps/plate.ts";
 import { form } from "#ui/form.ts";
 import { formFor } from "#ui/formFor.ts";
 
 declare const h: Html.H<never>;
 declare const create: Saves<typeof NewExercise>;
+declare const loggedAt: Date;
 declare const eat: Saves<typeof Plate>;
 
 const Note = Schema.Struct({ body: Schema.String, id: Schema.Number, title: Schema.String });
@@ -37,6 +38,13 @@ form(eat, (plate, _ui, { days }: { readonly days: readonly { readonly name: stri
 		days.map(({ name, value }) => [value, name]),
 	),
 ]);
+const Plated = form(eat, (plate, { save }) => [plate.day("Day"), save("Save")]);
+// @ts-expect-error The page hands in the whole case where the form doesn't ask for it.
+Plated(h, { loggedAt, serving: { kind: "grams" } });
+declare const plates: ReturnType<typeof plateForm>;
+plates(h, { loggedAt, serving: { kind: "grams" } });
+// @ts-expect-error A form starts with one of its cases.
+plates(h, { loggedAt, serving: { kind: "cups" } });
 form(enter, (account) => [
 	// @ts-expect-error A password says whether it is an old or a new one.
 	account.password("Password"),
