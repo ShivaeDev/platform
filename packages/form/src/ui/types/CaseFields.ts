@@ -1,5 +1,5 @@
 import type { Schema } from "effect";
-import type { Bare, Constant, Optional, StructOf } from "#ui/types/fieldKinds.ts";
+import type { Bare, Constant, Fields, Optional, StructOf } from "#ui/types/fieldKinds.ts";
 
 type MembersOf<S> =
 	Optional<S> extends true
@@ -34,3 +34,16 @@ export type CaseNames<S> = {
 	[Tag in TagOf<MembersOf<S>>]: MembersOf<S> extends infer M ? (M extends unknown ? StructOf<M>[Tag]["Type"] : never) : never;
 }[TagOf<MembersOf<S>>] &
 	string;
+
+type Begun<F extends Fields> = {
+	readonly [K in keyof F as Constant<F[K]["Type"]> extends true ? K : never]: F[K]["Type"];
+} & {
+	readonly [K in keyof F as Constant<F[K]["Type"]> extends true ? never : K]?: F[K]["Type"] | null | undefined;
+};
+type Cases<Member> = Member extends unknown ? Begun<StructOf<Member>> : never;
+// What a field starts with. A form may choose a case and leave its fields to the person.
+export type Start<S extends Fields[string]> = [MembersOf<S>] extends [never]
+	? S["Type"]
+	: [StructOf<MembersOf<S>>] extends [never]
+		? S["Type"]
+		: S["Type"] | Cases<MembersOf<S>>;

@@ -30,6 +30,25 @@ forms.it(
 	},
 );
 
+forms.it(
+	"a form that starts with a case chosen asks for what the page doesn't know",
+	[
+		shows((server) => {
+			const Form = plateForm(server.saves(Plate));
+			return (h) => Form(h, { day: "2026-12-31", loggedAt, serving: { kind: "grams" } });
+		}),
+	],
+	function* ({ got, presses, said, types }) {
+		yield* presses("Log plate");
+		expect(said()).toContain("Not saved. Weight");
+
+		yield* types("Weight (g)", "400");
+		yield* presses("Log plate");
+
+		expect(got()).toMatchObject([{ serving: { grams: 400, kind: "grams" } }]);
+	},
+);
+
 const Lunch = Schema.Struct({ also: Schema.NullOr(Schema.String), serving: Schema.NullOr(Serving) });
 
 forms.it(

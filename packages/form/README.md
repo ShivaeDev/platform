@@ -73,7 +73,7 @@ plate.serving("Measure by", {
 });
 ```
 
-Only the chosen case is sent. The cases are told apart by a field that holds one word in each, such as `kind: Schema.Literal("grams")`.
+Only the chosen case is sent. The cases are told apart by a field that holds one word in each, such as `kind: Schema.Literal("grams")`. A form can start with a case chosen and its fields empty: `EatPlate(h, { ...plate, serving: { kind: "grams" } })`.
 
 ## Read a field, fill a field
 
