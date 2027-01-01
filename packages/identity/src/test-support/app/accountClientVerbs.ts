@@ -8,6 +8,8 @@ import { accountClient } from "#client/account.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import { rememberSession, SessionMemory } from "#client/SessionMemory.ts";
 import type { Caller, Callers } from "#test/app/callers.ts";
+import { keepsSignUp } from "#test/app/keepsSignUp.ts";
+import { latestToken } from "#test/app/latestToken.ts";
 import { emailOf } from "#test/app/people.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
@@ -72,10 +74,6 @@ export function accountClientVerbs({ account, headersOf, host, state }: Callers)
 	function commands(...caller: Parameters<typeof clientOf>) {
 		return accountClient(clientOf(...caller));
 	}
-	function latestToken(kind: "ConfirmAccount" | "ResetPassword") {
-		const message = state.mail.messages.findLast(({ _tag }) => _tag === kind);
-		return message !== undefined && "token" in message ? Redacted.value(message.token) : "no-such-link";
-	}
 	function call<A, E extends object>(run: (signal: AbortSignal) => Promise<AuthActionResult<A, E>>) {
 		return clientAnswer(authCall((_: undefined, signal) => run(signal))(undefined));
 	}
@@ -101,15 +99,22 @@ export function accountClientVerbs({ account, headersOf, host, state }: Callers)
 			call((signal) => clientOf({}).signIn.email({ email: emailOf(name), password }, { signal })),
 		clientSignUp: (name: string) =>
 			call((signal) => clientOf({}).signUp.email({ email: emailOf(name), name, password: CURRENT_PASSWORD }, { signal })),
-		confirmsAddress: () => formAnswer(commands({}).confirmEmail.run({ token: latestToken("ConfirmAccount") })),
+		confirmsAddress: (caller: Caller = {}) => formAnswer(commands(caller).confirmEmail.run({ token: latestToken(state, "ConfirmAccount") })),
 		forgotPassword: (name: string, email: string = emailOf(name)) => formAnswer(commands({}).requestPasswordReset.run({ email })),
 		leavesInTheApp: (caller: Caller) => formAnswer(commands(caller).signOut.run({})),
 		resetsPassword: (newPassword: string) =>
-			formAnswer(commands({}).resetPassword.run({ newPassword: Redacted.make(newPassword), token: latestToken("ResetPassword") })),
+			formAnswer(commands({}).resetPassword.run({ newPassword: Redacted.make(newPassword), token: latestToken(state, "ResetPassword") })),
 		signsIn: (name: string, password: string = CURRENT_PASSWORD) =>
 			formAnswer(commands({}).signIn.run({ email: emailOf(name), password: Redacted.make(password) })),
 		signsUp: (name: string, { email = emailOf(name), password = CURRENT_PASSWORD }: { readonly email?: string; readonly password?: string } = {}) =>
-			formAnswer(commands({}).signUp.run({ "callbackURL": "/notes", email, name, password: Redacted.make(password) })),
+			formAnswer(
+				commands({}, ({ response }) => keepsSignUp(state, name, response.headers)).signUp.run({
+					"callbackURL": "/notes",
+					email,
+					name,
+					password: Redacted.make(password),
+				}),
+			),
 		// One after the other they sign in there and read their notes; after each, whose notes the browser still has.
 		useTheSameBrowser: Effect.fnUntraced(function* (...names: readonly string[]) {
 			const { storage, users } = sharedBrowser();

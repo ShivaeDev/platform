@@ -11,7 +11,7 @@ import { authSession as readSession } from "@shivaedev/identity/client/adapters/
 
 class AuthRefused extends Schema.TaggedError<AuthRefused>()("AuthRefused", { message: Schema.String }) {}
 
-const isRefusal = Schema.is(Schema.Literals(["INVALID_TOKEN", "INVALID_USER"]));
+const isRefusal = Schema.is(Schema.Literals(["INVALID_TOKEN", "INVALID_USER", "SIGN_IN_TO_CONFIRM"]));
 
 // The browser's side of signing in and out, as an auth library would give it to the app.
 export function browserAuth(fetch: typeof globalThis.fetch, runtime: SessionRuntime) {

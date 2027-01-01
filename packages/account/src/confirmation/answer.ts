@@ -8,7 +8,7 @@ import { isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
 
 export const ConfirmationAnswer = Schema.Struct({
 	sendsTo: Schema.NullOr(Schema.String),
-	stage: Schema.Literals(["approved", "confirmed", "foreign", "spent", "unanswered"]),
+	stage: Schema.Literals(["approved", "confirmed", "foreign", "signIn", "spent", "unanswered"]),
 });
 export type ConfirmationAnswer = typeof ConfirmationAnswer.Type;
 
@@ -21,13 +21,13 @@ export interface Link {
 // answer here instead of asking again.
 const answers = Atom.family((_token: string) => Atom.keepAlive(Atom.make<ConfirmationAnswer | undefined>(undefined)));
 
-function isForeign(error: unknown) {
-	return Predicate.hasProperty(error, "code") && error.code === "INVALID_USER";
-}
-
 function failedAs(error: unknown) {
-	if (isForeign(error)) {
+	const code = Predicate.hasProperty(error, "code") ? error.code : undefined;
+	if (code === "INVALID_USER") {
 		return "foreign";
+	}
+	if (code === "SIGN_IN_TO_CONFIRM") {
+		return "signIn";
 	}
 	return isTransientFailure(error) ? "unanswered" : "spent";
 }

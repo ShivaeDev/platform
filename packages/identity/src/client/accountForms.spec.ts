@@ -33,7 +33,8 @@ app.it(
 		yield* outcomes([
 			["the email again", () => wantsConfirmation({}, "dana"), "accepted"],
 			["the page after each link", () => mailbox().map(({ returnTo }) => returnTo), ["/notes", "/notes"]],
-			["the link", () => confirmsAddress(), "accepted"],
+			["the link on her phone", () => confirmsAddress(), "PreconditionFailed SIGN_IN_TO_CONFIRM: Sign in to confirm your email address."],
+			["the link where she signed up", () => confirmsAddress({ cookie: "the browser that signed up" }), "accepted"],
 			["her sign-in after", () => signsIn("dana"), "accepted"],
 		]);
 	},
