@@ -26,7 +26,16 @@ const standingOn = Effect.fnUntraced(function* (device: PushDevice, { kind, quie
 		return {};
 	}
 	const id = yield* (yield* SecureRandom.SecureRandom).uuidV4();
-	yield* (yield* PushStanding).create({ apns: device.apns, id, kind, owner: device.owner, token: device.token });
+	yield* (yield* PushStanding).insertVoid({
+		apns: device.apns,
+		channel: null,
+		id,
+		kind,
+		owner: device.owner,
+		sealed: null,
+		token: device.token,
+		withdrawn: false,
+	});
 	const ends = DateTime.min(expiresAt, DateTime.addDuration(yield* DateTime.now, LONGEST));
 	yield* standingEnds.enqueue({ forgets: true, id }, { startAfter: DateTime.toDate(ends) });
 	return { standing: id, ...(quiet ? { quiet } : {}) };

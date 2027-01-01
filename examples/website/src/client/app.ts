@@ -5,7 +5,6 @@ import { connect } from "@shivaedev/client/ui/connect.ts";
 import { page as definePage } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { creature, DEFAULT_CREATURE } from "#client/creature/creature.ts";
-import { noticeCard } from "#client/noticeCard.ts";
 import { page as makeHomeView } from "#client/page.ts";
 import { Board } from "#generated/modules/chalk/Board.ts";
 import { Visitor } from "#generated/modules/chalk/Visitor.ts";
@@ -29,6 +28,5 @@ const MissingPage = definePage("/*", {
 export const app = sessionApp(AppRoute, {
 	auth,
 	client,
-	notices: { place: "notices", view: noticeCard },
 	pages: { HomePage, MissingPage },
 });

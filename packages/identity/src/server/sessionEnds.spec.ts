@@ -28,6 +28,24 @@ app.it(
 );
 
 app.it(
+	"when alice has signed out and a change reaches her and bob at once, their sessions are looked up together, and only hers ends",
+	[signedIn("alice", "bob")],
+	function* ({ announceChange, follows, nextUpdate, sessionsInEachLookup, signsOut, streamEnding }) {
+		yield* follows(page, "note", "alice's note");
+		yield* follows({ cookie: "bob", from: "the app" }, "note", "bob's note");
+		yield* signsOut(page);
+
+		yield* announceChange();
+
+		yield* outcomes([
+			["bob's open note", () => nextUpdate("bob's note"), "Unchanged"],
+			["alice's", () => streamEnding("alice's note"), UNAUTHORIZED],
+			["sessions in each lookup", () => sessionsInEachLookup(), [2]],
+		]);
+	},
+);
+
+app.it(
 	"alice stays signed in for 90 days without a visit, and then her requests are unauthorized and the next change ends her open stream",
 	[alice],
 	function* ({ announceChange, follows, profile, streamEndings, timePasses }) {

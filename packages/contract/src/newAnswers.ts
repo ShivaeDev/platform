@@ -4,7 +4,7 @@ import type { QueryResult, QueryUnchanged } from "#queryUpdate.ts";
 import type { QueryRequest } from "#serverMetadata.ts";
 
 interface Answers {
-	readonly compare: (value: unknown) => Effect.Effect<QueryResult | QueryUnchanged>;
+	readonly compare: (value: unknown) => Effect.Effect<QueryResult | QueryUnchanged, never, Digest.Digest>;
 	readonly forget: () => void;
 }
 
@@ -15,14 +15,14 @@ export function newAnswers({ query }: QueryRequest) {
 	let last: string | undefined;
 	return {
 		compare: Effect.fnUntraced(function* (value: unknown) {
-			const encoded = yield* Effect.orDie(encode(value));
-			const digest = yield* Digest.Digest.pipe(Effect.provide(Digest.layerWebCrypto));
+			const encoded: unknown = yield* Effect.orDie(encode(value));
+			const digest = yield* Digest.Digest;
 			const hash = yield* digest.digestHex(Digest.sha256, new TextEncoder().encode(JSON.stringify(encoded)));
 			if (hash === last) {
 				return { _tag: "Unchanged", queryIndex: 0 } satisfies QueryUnchanged;
 			}
 			last = hash;
-			return { _tag: "Result", query: query.name, queryIndex: 0, value } satisfies QueryResult;
+			return { _tag: "Result", query: query.name, queryIndex: 0, value: encoded } satisfies QueryResult;
 		}),
 		forget: () => {
 			last = undefined;

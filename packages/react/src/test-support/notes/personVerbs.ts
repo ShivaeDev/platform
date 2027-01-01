@@ -8,7 +8,10 @@ import { drawnBy, labelOf } from "#test/notes/drawnBy.ts";
 import { formAtWork } from "#test/notes/formAtWork.ts";
 import { pageLook } from "#test/notes/pageHead.ts";
 import type { Person } from "#test/notes/people.ts";
+import { saidIn } from "#test/notes/saidIn.ts";
 import type { World } from "#test/notes/story.ts";
+
+const NOTICE_PARTS = ["strong", "p:first-of-type", "button", "output, p + p"];
 
 function titlesIn(results: readonly { readonly value: string }[]) {
 	const titles = results.flatMap(({ value }) => [...value.matchAll(/"title":"(?<title>[^"]*)"/gu)].map(({ groups }) => groups?.title));
@@ -84,7 +87,7 @@ export function personVerbs(world: World, person: Person) {
 		failureScreen: () =>
 			sees((_, container) => {
 				const alert = container.querySelector("[role=alert]");
-				return { heading: container.querySelector("h1")?.textContent, says: alert?.textContent };
+				return { heading: container.querySelector("h1")?.textContent, says: alert === null ? undefined : saidIn(alert) };
 			}),
 		field: (label: string) => sees((driver) => driver.value({ label: labelOf(label) })),
 		firstPaint: () => Effect.map(tab, ({ firstPaint }) => firstPaint),
@@ -133,16 +136,18 @@ export function personVerbs(world: World, person: Person) {
 			Effect.map(browser, ({ kept }) => Object.fromEntries([...kept].map(([user, results]) => [user, titlesIn([...results.values()])]))),
 		noticeButtons: () =>
 			Effect.map(tab, ({ noticesIn }) =>
-				[...(noticesIn()?.querySelectorAll("button:not(:disabled)") ?? [])]
+				[...(noticesIn()?.querySelectorAll("button:not(:disabled, [aria-disabled=true])") ?? [])]
 					.map(({ textContent }) => textContent)
 					.filter((text) => text !== "Dismiss"),
 			),
 		notices: () =>
-			Effect.map(tab, ({ noticesIn }) => [...(noticesIn()?.querySelectorAll(`${NOTICE} > p`) ?? [])].map((notice) => notice.textContent)),
+			Effect.map(tab, ({ noticesIn }) => [...(noticesIn()?.querySelectorAll(NOTICE) ?? [])].map((notice) => notice.querySelector("p")?.textContent)),
 		noticesInFull: () =>
 			Effect.map(tab, ({ noticesIn }) =>
 				[...(noticesIn()?.querySelectorAll(NOTICE) ?? [])].map((card) =>
-					[...card.children].map(({ textContent }) => textContent).filter((text) => text !== "Dismiss" && text !== ""),
+					NOTICE_PARTS.flatMap((part) => [...card.querySelectorAll(part)].map(({ textContent }) => textContent)).filter(
+						(text) => text !== "Dismiss" && text !== "",
+					),
 				),
 			),
 		opensSignedInOn: Effect.fnUntraced(function* (owner: Person, path: string) {
@@ -169,7 +174,12 @@ export function personVerbs(world: World, person: Person) {
 			),
 		readsHerName: () => sees((_, container) => container.querySelector("[aria-label='Signed in as']")?.textContent),
 		reconnects: () => Effect.flatMap(tab, ({ reconnects }) => reconnects),
-		region: (label: string) => sees((_, container) => container.querySelector(`[aria-label="${label}"]`)?.textContent),
+		region: (label: string) =>
+			sees((_, container) => {
+				const region = container.querySelector(`[aria-label="${label}"]`);
+				const alert = region?.querySelector("[role=alert]");
+				return alert ? saidIn(alert) : region?.textContent;
+			}),
 		reloads: () => Effect.flatMap(browser, (open) => open.reload),
 		remembered: () => Effect.flatMap(browser, (open) => open.remembered),
 		scrolledTo: () => sees((_, container) => pages(container).scrollTop),

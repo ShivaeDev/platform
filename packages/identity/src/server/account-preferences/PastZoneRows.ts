@@ -4,7 +4,6 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { AccountTimezone } from "#accountPreferenceValues.ts";
 
 class StoredPastZone extends Model.Class<StoredPastZone>("AccountPastZone")({
@@ -20,13 +19,4 @@ class StoredPastZone extends Model.Class<StoredPastZone>("AccountPastZone")({
 
 const pastZones = collection("identity_past_zones", Schema.String, { account: Schema.String });
 
-const initialize = makeRepository(StoredPastZone, {
-	collection: pastZones,
-	conflictColumns: ["account", "until"],
-	idColumn: ["account", "until"],
-});
-
-export const PastZoneRows = defineRepository({
-	id: "@shivaedev/identity/PastZoneRows",
-	initialize,
-});
+export const PastZoneRows = defineRepository(StoredPastZone, { idColumn: ["account", "until"], table: pastZones });

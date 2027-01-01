@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/client",
-	"version": "0.8.1",
+	"version": "0.10.0",
 	"description": "An app's session, connection and page in the browser, before any view library",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/client#readme",
 	"bugs": {
@@ -49,12 +49,12 @@
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
-		"@shivaedev/identity": "workspace:*"
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/kit": "workspace:*"
 	},
 	"devDependencies": {
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/icon": "workspace:*",
-		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",

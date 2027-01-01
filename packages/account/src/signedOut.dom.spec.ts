@@ -3,7 +3,7 @@ import { account, confirmedOnly, kitOf, passwordOf, withoutMail } from "#test/ac
 import { fewPages } from "#test/fewPages.ts";
 import { startHost, startTallyHost } from "#test/hostApp.ts";
 
-const DOWNLOAD = "Download my dataEverything that is yours, as one file";
+const DOWNLOAD = "Download my dataEverything that goes with your account, as one file";
 
 account.it(
 	"dora signs up from the page she wanted, and is there right away",
@@ -84,7 +84,7 @@ account.it(
 withoutMail.it("a server that sends no mail offers nothing that would need one", [], function* ({ notes, opens, rows }) {
 	yield* opens("ben", "/account");
 	yield* outcomes([
-		["rows", () => rows(), ["Nameben", "Password", "Download my dataEverything that is yours, as one file", "Delete account"]],
+		["rows", () => rows(), ["Nameben", "Password", "Download my dataEverything that goes with your account, as one file", "Delete account"]],
 		["note", () => notes(), []],
 	]);
 });

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.87.2 - 2027-01-01
+
+### Changed
+
+- a live answer costs less than half of the processor time it did, measured with 100 pages on one list. Short messages are packed and unpacked at once.
+- The host keeps the keys of every repository, so that the tests can compare them with the database.
+
+## 0.87.1 - 2027-01-01
+
+### Changed
+
+- Every page is compressed on its way to the browser. Until now only scripts and styles were, so a front page with drawings took 160 kB where 36 do.
+
 ## 0.87.0 - 2027-01-01
 
 ### Added

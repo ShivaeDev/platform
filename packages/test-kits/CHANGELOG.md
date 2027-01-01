@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.72.0 - 2027-01-01
+
+### Added
+
+- A test that starts your app with `startedHost` fails when no unique constraint backs the key of a repository or its `conflictColumns`, and when two models describe one table. It names the table, the constraints it has and the repair.
+- A test that starts your app with `startedHost` fails when a table has a column named like the owner of another table, such as `user_id`, but neither an `owner` mark nor a foreign key. Until now its rows stayed when the person deleted their account, and nothing told you.
+
+## 0.71.0 - 2027-01-01
+
+### Added
+
+- A test that starts your app with `startedHost` fails when a column points at a person and deleting their account would not reach it. It names the column and the repair. Until now only an app with a story of its own for this learned of it, so delete that story.
+- `appTestDatabase` fails when your migrations lack a column that the sign-in needs.
+
+### Fixed
+
+- Photos and whatever else waits until it is on the screen now show in the stories of an Effect UI app. An app that removed `IntersectionObserver` in its own kit can delete that.
+
 ## 0.70.0 - 2027-01-01
 
 ### Added

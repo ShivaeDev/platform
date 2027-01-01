@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.29.3 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/client` from 0.9.0 to 0.10.0.
+- Update `@shivaedev/contract` from 0.90.1 to 0.91.0.
+- Update `@shivaedev/identity` from 0.88.1 to 0.89.0.
+- Update `@shivaedev/kit` from 0.7.2 to 0.8.0.
+- Update `@shivaedev/push` from 0.9.4 to 0.10.0.
+- Update `@shivaedev/react` from 0.109.4 to 0.109.5.
+
+## 0.29.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/client` from 0.8.1 to 0.9.0.
+- Update `@shivaedev/contract` from 0.90.0 to 0.90.1.
+- Update `@shivaedev/errors` from 0.26.3 to 0.26.4.
+- Update `@shivaedev/http` from 0.29.0 to 0.29.1.
+- Update `@shivaedev/identity` from 0.88.0 to 0.88.1.
+- Update `@shivaedev/kit` from 0.7.1 to 0.7.2.
+- Update `@shivaedev/push` from 0.9.3 to 0.9.4.
+- Update `@shivaedev/react` from 0.109.3 to 0.109.4.
+
 ## 0.29.1 - 2027-01-01
 
 ### Changed

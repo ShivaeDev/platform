@@ -7,7 +7,7 @@ import { errorWords } from "@shivaedev/test-story/server/answers.ts";
 import { accountData } from "#server/better-auth/accountData.ts";
 import { type Callers, stored } from "#test/app/callers.ts";
 import type { Host } from "#test/app/host.ts";
-import { ownedModels } from "#test/app/ownedModels.ts";
+import { type ownedModels, reported } from "#test/app/ownedModels.ts";
 import { emailOf } from "#test/app/people.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
@@ -54,7 +54,7 @@ export function accountDataVerbs({ answerTo, host, idOf, named, rpc }: Callers) 
 					Effect.catchTag("AbandonedDeletion", () => Effect.succeed("rolled back")),
 				),
 			),
-		gainsRepository: (model: keyof typeof ownedModels) => inHost(host, ownedModels[model]),
+		gainsRepository: (model: keyof typeof ownedModels) => inHost(host, reported(model)),
 		opensCopyLink: (path: string) =>
 			Effect.promise(async (signal) => {
 				const response = await fetch(`${host.baseUrl}${path}`, { signal });

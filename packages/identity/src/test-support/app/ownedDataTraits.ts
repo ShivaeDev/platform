@@ -3,7 +3,7 @@ import { SqlClient } from "effect/sql";
 import { keepDeleted } from "@shivaedev/sql/keepDeleted.ts";
 import { authTestDatabase } from "#server/better-auth/testDatabase.ts";
 import { inHost } from "#test/app/accountDataVerbs.ts";
-import { ownedModels } from "#test/app/ownedModels.ts";
+import { type ownedModels, reported } from "#test/app/ownedModels.ts";
 import { emailOf } from "#test/app/people.ts";
 import { type HandOverRefused, projectsGoToBob } from "#test/app/projectHandOver.ts";
 import { type State, started } from "#test/app/state.ts";
@@ -19,7 +19,7 @@ function tables(line: string, models: readonly (keyof typeof ownedModels)[], sta
 		const sql = yield* SqlClient.SqlClient;
 		const named = statements.replaceAll(/:(?<name>alice|bob)\b/gu, (_match, name: string) => `'${idOf(state, name)}'`);
 		yield* Effect.forEach(named.split(";"), (statement) => sql.unsafe(statement));
-		yield* Effect.forEach(models, (model) => inHost(started(state), ownedModels[model]));
+		yield* Effect.forEach(models, (model) => inHost(started(state), reported(model)));
 	});
 }
 
@@ -150,13 +150,14 @@ export const archivedNotes = tables(
 	[],
 	`create schema archive;
 	create table archive.account (user_id text references "user" (id) on delete cascade);
+	create table archive.loans (user_id text not null references "user" (id) on delete set null);
 	create table archive.notes (user_id text references "user" (id) on delete cascade)`,
 );
 
 export const requiredReviewAuthor = tables(
 	"alice wrote a review whose author key becomes null when she goes, but the column refuses null",
 	[],
-	`create table reviews (id serial primary key, author_id text not null references "user" (id) on delete set null);
+	`create table reviews (id serial primary key, author_id text check (author_id is not null) references "user" (id) on delete set null);
 	insert into reviews (author_id) values (:alice)`,
 );
 

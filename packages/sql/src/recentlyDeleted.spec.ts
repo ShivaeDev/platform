@@ -110,3 +110,13 @@ cookbook.it("a table whose rows could never be erased for good cannot keep delet
 		],
 	]);
 });
+
+cookbook.it(
+	"a repository that does not say it keeps deleted rows never stands in for the one that does",
+	[twoRecipes],
+	function* ({ forgetful, recipes }) {
+		yield* recipes.delete(lasagne);
+		expect(yield* recipes.restore(lasagne)).toMatchObject([lasagne]);
+		expect(forgetful).not.toHaveProperty("restore");
+	},
+);

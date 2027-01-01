@@ -46,7 +46,7 @@ export const ComposerBox = Html.component({
 	restore: false,
 	slots: ["above", "beside"],
 }).make({
-	init: ($) => $.set({ failed: null, fills: 0, sending: null }).run(openDraft($.props.draft, () => ComposerMessage.Looked())),
+	init: ($) => $.set({ failed: null, fills: 0, sending: null }).run(openDraft($.props.draft, $.props.arrived)),
 	onPropsChange: ({ busy }, before) => (busy && !before.busy && hasFinger() ? ComposerMessage.Left() : ComposerMessage.Looked()),
 	update: ($, message) => {
 		const { arrived, busy, draft, onDone, runs, stops, withoutText } = $.props;

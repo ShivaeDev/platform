@@ -1,4 +1,5 @@
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
+import { Digest } from "effect/crypto";
 import { HttpRouter, HttpServerRespondable, HttpServerResponse } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
@@ -6,7 +7,7 @@ import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
-import { PushAnswers } from "#server/PushAnswers.ts";
+import { claimAnswer } from "#server/claimAnswer.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { ANSWER_PATH, AnswerReply, AnswerRequest } from "#wire.ts";
 
@@ -26,11 +27,11 @@ export function pushAnswerRoute<TData, E, R>(
 ) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
-			const answers = yield* PushAnswers;
+			const digest = yield* Digest.Digest;
 			const sql = yield* SqlClient.SqlClient;
 			const reactivity = yield* Reactivity.Reactivity;
 			const take = Effect.fnUntraced(function* (request: AnswerRequest) {
-				const claimed = yield* answers.claim(request.answer, yield* DateTime.now);
+				const claimed = yield* claimAnswer(request.answer, yield* DateTime.now);
 				if (Option.isNone(claimed) || answerJson === undefined) {
 					return HttpServerResponse.empty({ status: 410 });
 				}
@@ -61,11 +62,12 @@ export function pushAnswerRoute<TData, E, R>(
 					// The app's handler runs in the transaction that takes the answer, so a handler that fails leaves the answer to be tried again.
 					return yield* take(request.value).pipe(
 						transact(),
+						Effect.provideService(Digest.Digest, digest),
 						Effect.provideService(SqlClient.SqlClient, sql),
 						Effect.provideService(Reactivity.Reactivity, reactivity),
 					);
 				}),
 			);
 		}),
-	).pipe(Layer.provide(PushAnswers.layer.pipe(Layer.provide(pushCrypto))));
+	).pipe(Layer.provide(pushCrypto));
 }

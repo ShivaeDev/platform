@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/kit",
-	"version": "0.7.1",
+	"version": "0.8.0",
 	"description": "Styled controls for apps on Effect UI",
 	"homepage": "https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme",
 	"bugs": {

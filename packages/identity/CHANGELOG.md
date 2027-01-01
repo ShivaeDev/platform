@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.89.0 - 2027-01-01
+
+### Changed
+
+- open pages that hear of a change at the same moment look up their sessions together, with one question to the database. Each answer still waits for a look-up of its own moment, so whoever signed out or was removed gets nothing more.
+- `UserDirectory.names` takes null ids, so a column that became null needs no filter, and an open screen hears when somebody it names changes their name or deletes their account.
+- The message about a column that no deletion reaches first says how to keep the row for others. Tests also name a column with both `not null` and `on delete set null`, which would stop every deletion.
+
+### Breaking
+
+- `PersonalTokenRows` is a plain repository. `create`, `recognizes` and `use` are on `PersonalTokenStore` from `server/personal-tokens/service.ts`; in place of `ofOwner` and `revoke`, call `findMany` and `delete` of the repository with the `owner`.
+
+## 0.88.1 - 2027-01-01
+
+### Changed
+
+- `BetterAuthSchemaDrift` names the command that writes the missing migration.
+
 ## 0.88.0 - 2027-01-01
 
 ### Fixed

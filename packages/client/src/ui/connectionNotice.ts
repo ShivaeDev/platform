@@ -16,7 +16,7 @@ export function connectionNotice(client: AppClient): Layer.Layer<never, never, A
 			const { close, post } = yield* Notices;
 			const tells = Effect.gen(function* () {
 				yield* Effect.sleep("4 seconds");
-				yield* post({ id: NO_CONNECTION, kind: "success", message: MESSAGE, stays: true });
+				yield* post({ id: NO_CONNECTION, kind: "news", message: MESSAGE, stays: true });
 				return yield* Effect.never;
 			}).pipe(Effect.ensuring(close(NO_CONNECTION)));
 			yield* AtomRegistry.toStream(registry, clientActivity(client).connectionStatus).pipe(

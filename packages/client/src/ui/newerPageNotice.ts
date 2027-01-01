@@ -30,7 +30,7 @@ export const newerPageNotice: Layer.Layer<never, never, AtomRegistry.AtomRegistr
 					return;
 				}
 				registry.set(takeNewerPage, Atom.Reset);
-				const post = notices.post({ about: "newVersion", button: "newerPage", id: NEWER, kind: "success", message: newerPageWords[page.by].ready });
+				const post = notices.post({ button: "newerPage", id: NEWER, kind: "newVersion", message: newerPageWords[page.by].ready });
 				afterRead(Effect.andThen(notices.close(NEWER), post));
 			},
 			{ immediate: true },

@@ -8,7 +8,7 @@ export const connection = Effect.fn("Calendar.connection")(function* (owner: str
 	if (!(yield* GoogleCalendar).offered) {
 		return "not offered" satisfies ConnectionState;
 	}
-	const found = yield* (yield* CalendarConnections).find(owner);
+	const found = yield* (yield* CalendarConnections).findOne({ where: { owner } });
 	if (Option.isNone(found)) {
 		return "not connected" satisfies ConnectionState;
 	}

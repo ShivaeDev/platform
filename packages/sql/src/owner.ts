@@ -10,12 +10,13 @@ const DEVICE = "@shivaedev/sql/ownerDevice";
 export interface OwnerOptions {
 	// The row lets one of the person's devices or programs in, such as a phone that gets notifications. Identity deletes it when they get a new password.
 	readonly device?: boolean;
+	readonly groupLosesIt?: true;
 }
 
-export function owner<TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>>(
-	schema: TSchema,
-	options?: OwnerOptions,
-): TSchema["Rebuild"] & Mark<"owner">;
+export function owner<
+	TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>,
+	const TOptions extends OwnerOptions = OwnerOptions,
+>(schema: TSchema, options?: TOptions): TSchema["Rebuild"] & Mark<TOptions extends { readonly groupLosesIt: true } ? "lostOwner" : "owner">;
 export function owner(schema: Schema.Top, { device = false }: OwnerOptions = {}): Schema.Top {
 	return schema.annotate({ [DEVICE]: device, [OWNER]: true });
 }

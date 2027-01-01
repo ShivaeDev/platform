@@ -10,7 +10,7 @@ export const put = Effect.fn("Calendar.put")(function* (owner: string, event: Ca
 		Effect.gen(function* () {
 			const calendarId = yield* google.put(connection, event);
 			if (calendarId !== connection.calendarId) {
-				yield* connections.moveTo(owner, calendarId);
+				yield* connections.updateVoid({ calendarId, owner }, { columns: ["calendarId"] });
 			}
 		}),
 	);

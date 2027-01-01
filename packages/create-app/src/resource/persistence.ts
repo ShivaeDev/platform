@@ -6,7 +6,6 @@ import { Model } from "effect/schema";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { Item, keys } from "#modules/${name}/model.ts";
 
 class StoredItem extends Model.Class<StoredItem>("Stored${pascal}Item")({
@@ -14,9 +13,7 @@ class StoredItem extends Model.Class<StoredItem>("Stored${pascal}Item")({
 	userId: owner(bucket(Schema.String)),
 }) {}
 
-const make${pascal}Repository = makeRepository(StoredItem, { collection: keys });
-
-export const ${pascal}Repository = defineRepository({ id: "app/${pascal}Repository", initialize: make${pascal}Repository });
+export const ${pascal}Repository = defineRepository(StoredItem, { table: keys });
 `;
 }
 

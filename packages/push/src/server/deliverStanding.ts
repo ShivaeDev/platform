@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect";
-import type { PushDevice } from "#server/PushDevices.ts";
-import { PushDevices } from "#server/PushDevices.ts";
+import { anyone } from "@shivaedev/sql/anyone.ts";
+import { type PushDevice, PushDevices } from "#server/PushDevices.ts";
 import { PushStanding } from "#server/PushStanding.ts";
 import { type PushDelivery, PushTransport } from "#server/PushTransport.ts";
 import type { standingEnds } from "#server/standingEnds.ts";
@@ -12,16 +12,19 @@ interface StandingDelivery extends Pick<PushDelivery, "expiresAt" | "placeholder
 	readonly quiet: boolean;
 }
 
+const standingAt = Effect.fnUntraced(function* (id: string) {
+	return yield* (yield* PushStanding).findOne({ where: { id, owner: anyone } });
+});
+
 // Answers whether the phone needs nothing more: it stands there, or the app took it back before it could. What came while it started may have
 // reached nothing yet, so it looks again.
 export const deliverStanding = Effect.fn("Push.deliverStanding")(function* ({ device, id, ...message }: StandingDelivery) {
-	const kept = yield* PushStanding;
 	const { standing } = yield* PushTransport;
-	const found = yield* kept.find(id);
+	const found = yield* standingAt(id);
 	if (Option.isNone(found) || found.value.withdrawn) {
 		return true;
 	}
-	const { apns, channel: known, sealed } = found.value;
+	const { apns, channel: known, owner, sealed } = found.value;
 	if (device.starts === null) {
 		return false;
 	}
@@ -29,14 +32,14 @@ export const deliverStanding = Effect.fn("Push.deliverStanding")(function* ({ de
 	if (Option.isNone(channel)) {
 		return false;
 	}
-	yield* kept.opened(id, channel.value);
+	yield* (yield* PushStanding).updateVoid({ channel: channel.value, id, owner }, { columns: ["channel"] });
 	if (
 		(yield* standing.start({ ...message, apns, channel: channel.value, starts: device.starts, ...(sealed === null ? {} : { sealed }) })) === "refused"
 	) {
-		yield* (yield* PushDevices).startsNone(device.token);
+		yield* (yield* PushDevices).updateVoid({ owner: device.owner, starts: null, token: device.token }, { columns: ["starts"] });
 		return false;
 	}
-	const now = Option.getOrUndefined(yield* kept.find(id));
+	const now = Option.getOrUndefined(yield* standingAt(id));
 	if (now?.withdrawn === true) {
 		yield* standing.end({ apns, channel: channel.value });
 	} else if (now?.sealed !== undefined && now.sealed !== null && now.sealed !== sealed) {
@@ -48,7 +51,7 @@ export const deliverStanding = Effect.fn("Push.deliverStanding")(function* ({ de
 // Without a channel it has not started yet, and then starts with this text.
 export const changeStanding = Effect.fn("Push.changeStanding")(function* ({ id }: (typeof standingUpdates)["schema"]["Type"]) {
 	const { standing } = yield* PushTransport;
-	const found = Option.getOrUndefined(yield* (yield* PushStanding).find(id));
+	const found = Option.getOrUndefined(yield* standingAt(id));
 	if (found === undefined || found.withdrawn || found.channel === null || found.sealed === null) {
 		return;
 	}
@@ -56,13 +59,12 @@ export const changeStanding = Effect.fn("Push.changeStanding")(function* ({ id }
 });
 
 export const endStanding = Effect.fn("Push.endStanding")(function* ({ forgets, id }: (typeof standingEnds)["schema"]["Type"]) {
-	const kept = yield* PushStanding;
 	const { standing } = yield* PushTransport;
-	const found = yield* kept.find(id);
+	const found = yield* standingAt(id);
 	if (Option.isNone(found)) {
 		return;
 	}
-	const { apns, channel, withdrawn } = found.value;
+	const { apns, channel, owner, withdrawn } = found.value;
 	if (channel !== null && !(withdrawn && forgets)) {
 		yield* standing.end({ apns, channel });
 	}
@@ -70,6 +72,6 @@ export const endStanding = Effect.fn("Push.endStanding")(function* ({ forgets, i
 		if (channel !== null) {
 			yield* standing.close({ apns, channel });
 		}
-		yield* kept.forget(id);
+		yield* (yield* PushStanding).delete({ id, owner });
 	}
 });

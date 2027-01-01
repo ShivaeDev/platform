@@ -2,7 +2,7 @@ import { Context, Effect, type Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
 import { expectTypeOf } from "vitest";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import type { UpsertRow } from "#upsertResult.ts";
 
 class Prefix extends Context.Service<Prefix, string>()("@shivaedev/sql/ingest/Prefix") {}
@@ -21,7 +21,7 @@ class Reading extends Model.Class<Reading>("Reading")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const options = { idColumn: ["source", "sequence"], tableName: "readings" } as const;
+	const options = { idColumn: ["source", "sequence"], table: "readings" } as const;
 	const readings = yield* makeRepository(Reading, { ...options, conflictColumns: ["source", "sequence"] });
 	const input = { amount: 52, origin: "import", sequence: 1, source: "meter" };
 	readings.findById({ sequence: 1, source: "meter" });
@@ -85,18 +85,13 @@ const program = Effect.gen(function* () {
 	// @ts-expect-error Primary keys must name model fields.
 	makeRepository(Reading, { ...options, idColumn: ["source", "missing"] });
 	const scalarId = yield* Effect.succeed<"source" | "sequence">("sequence");
-	const scalar = yield* makeRepository(Reading, { ...options, idColumn: scalarId });
-	scalar.findById("meter");
-	scalar.findById(1);
-	scalar.delete("meter");
-	scalar.delete(1);
+	// @ts-expect-error A key that is one column or another would take the other one's value.
+	makeRepository(Reading, { ...options, idColumn: scalarId });
 	const plain = yield* makeRepository(Reading, options);
-	// @ts-expect-error Idempotent writes require declared conflict columns.
-	plain.insertOrIgnore(input);
-	// @ts-expect-error Batch idempotent writes require declared conflict columns.
-	plain.insertManyOrIgnore([input]);
-	// @ts-expect-error Batch upserts require declared conflict columns.
+	plain.insertOrFind(input);
 	plain.upsertMany([input], { updateColumns: ["amount"] });
+	// @ts-expect-error The key of a row cannot be updated.
+	plain.upsert(input, { updateColumns: ["source"] });
 });
 
 expectTypeOf(program).toBeObject();

@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { NoticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
 import { List } from "#List.ts";
 import { AssistantSetting } from "#test/uses/AssistantSetting.ts";
 import { BlockSheet } from "#test/uses/BlockSheet.ts";
@@ -29,7 +30,6 @@ import { Sources } from "#test/uses/Sources.ts";
 import { SpeakToAssistant } from "#test/uses/SpeakToAssistant.ts";
 import { StepRows } from "#test/uses/StepRows.ts";
 import { StopAction } from "#test/uses/StopAction.ts";
-import { Corner } from "#test/uses/services.ts";
 import { TimeZone } from "#test/uses/TimeZone.ts";
 
 const Message = UiSchema.TaggedEnum({
@@ -154,7 +154,7 @@ export const AllUses = Html.component({
 			ErrorReport(h, { stack: "Error: gone\n  at save (plan.ts:12)", steps: ["Opened the plan", "Pressed Save"], title: "The plan was not saved" }),
 			SpeakToAssistant(h, { onDraft: (text) => tells(`drafted ${text}`), onSend: (text) => tells(`sent ${text}`) }),
 			h.output.children(told.join(", ")),
-			Corner(h, {}),
+			NoticeCorner(h, {}),
 		);
 	},
 });

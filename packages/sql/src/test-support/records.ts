@@ -5,33 +5,34 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection, readKeys } from "@shivaedev/changes/keys.ts";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import { int8 } from "#int8.ts";
-import { makeRepository } from "#repository.ts";
 import { PAGES, pagesOfOwners } from "#test/documents.ts";
 import { Generated } from "#test/Generated.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
-class Row extends Model.Class<Row>("Row")({
+const columns = {
 	id: Generated,
 	listId: bucket(Schema.NullOr(Schema.NumberFromString)),
 	owner: bucket(Schema.String),
 	slug: Schema.String,
-	version: Generated,
-}) {}
+};
+class Row extends Model.Class<Row>("Row")(columns) {}
+class VersionedRow extends Model.Class<VersionedRow>("VersionedRow")({ ...columns, version: Generated }) {}
 
 class Entry extends Model.Class<Entry>("Entry")({ account: Schema.String, sequence: int8(Schema.BigInt) }) {}
 
 export const recordKeys = collection("records", Schema.Number, { listId: Schema.Number, owner: Schema.String });
 
-const options = { collection: recordKeys, conflictColumns: ["slug"] } as const;
+const options = { conflictColumns: ["slug"], table: recordKeys } as const;
 
 export const records = sqlStory({
 	name: "announced records",
 	repositories: Effect.all({
-		entries: makeRepository(Entry, { idColumn: ["account", "sequence"], tableName: "entries" }),
-		numberedEntries: makeRepository(Entry, { idColumn: "sequence", tableName: "entries" }),
+		entries: makeRepository(Entry, { idColumn: ["account", "sequence"], table: "entries" }),
+		numberedEntries: makeRepository(Entry, { idColumn: "sequence", table: "entries" }),
 		pages: pagesOfOwners,
 		records: makeRepository(Row, options),
-		versioned: makeRepository(Row, { ...options, versionColumn: "version" }),
+		versioned: makeRepository(VersionedRow, options),
 	}),
 	tables: `create table records (id integer generated always as identity primary key, "listId" text, owner text not null, slug text unique not null,
 			version integer not null default 0);

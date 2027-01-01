@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.38.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.125.2 to 0.125.3.
+
+## 0.38.1 - 2027-01-01
+
+### Changed
+
+- `pnpm generate` says to read a setting with `Effect.orDie` when an operation can fail with `ConfigError`.
+- A page with `prerendered: true` brings its styles with it and shows without a second request. With both, the front page of an app opens on a slow phone after 0.8 seconds instead of 1.6.
+
 ## 0.38.0 - 2027-01-01
 
 ### Added

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.91.0 - 2027-01-01
+
+### Breaking
+
+- `subscribe` and `newAnswers` answer with the JSON of a query and need `Digest` from Effect. Only who builds a host by hand notices: give its server the group from `encodedAnswers`, and provide `NodeCrypto.layerDigest`.
+
+## 0.90.1 - 2027-01-01
+
+### Fixed
+
+- a page no longer stays empty in Safari's engine when somebody opens it right after another page of the app. The page before could be stopped while it stored its answers, and then it locked them for every page after it. The same lock could hold back files kept with a draft.
+
 ## 0.90.0 - 2027-01-01
 
 ### Breaking

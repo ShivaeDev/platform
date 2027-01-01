@@ -6,7 +6,6 @@ Reads and writes PostgreSQL tables from Effect. You describe a table once as a m
 import { Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 
 export class Book extends Model.Class<Book>("Book")({
 	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
@@ -18,10 +17,7 @@ export class Book extends Model.Class<Book>("Book")({
 	updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
 
-export const Books = defineRepository({
-	id: "app/Books",
-	initialize: makeRepository(Book, { tableName: "books", conflictColumns: ["isbn"] }),
-});
+export const Books = defineRepository(Book, { table: "books", conflictColumns: ["isbn"] });
 
 export const addMomo = Effect.fn("Library.addMomo")(function* () {
 	const books = yield* Books;
@@ -34,10 +30,11 @@ Provide `Books.layer` once, in an app as `services` of the module that owns the 
 
 ## Describe a table
 
-An `id` as above is made by the database, so an insert leaves it out. The two times are filled in for you, the second one at every change. A key of several columns is `idColumn: ["shelf", "position"]`. The field `addedAt` is the column `added_at`; names inside a JSON value and in SQL that you write stay as they are.
+An `id` as above is made by the database, so an insert leaves it out. The two times are filled in for you, the second one at every change. When something else names a row, say `idColumn` with the columns of the primary key in the database: `idColumn: "isbn"`, `idColumn: "userId"` for the settings of a person, or `idColumn: ["userId", "bookId"]` for their favourites. The field `addedAt` is the column `added_at`; names inside a JSON value and in SQL that you write stay as they are.
 
 - Money, numbers beyond 2⁵³, days without a time, lists and JSON need [a schema of their own](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/columns.md).
 - A password, a token or another secret is a [private field](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/private-fields.md).
+- A table that has a [collection](https://github.com/ShivaeDev/platform/tree/main/packages/changes#readme) gives it in place of its name: `table: books`.
 - A table that people read by a column, such as the notes of a list, marks it as a [bucket](https://github.com/ShivaeDev/platform/tree/main/packages/changes#let-a-list-refresh-by-itself). Otherwise every open list runs again for every note that anybody writes.
 
 ## Read rows
@@ -56,6 +53,23 @@ const longest = yield* books.findMany({
 All entries in `where` must be true. `note: null` finds the rows without a note, and `{ not: null }` those with one. `not` takes nothing else: for every row but one, [write the SQL](#write-the-sql-yourself). An entry that may be `undefined` does not compile and is refused, because a lost value would find every row. For a filter that somebody may leave empty, leave the entry out: `where: { ...(tag === undefined ? {} : { tag }), userId }`.
 
 `where` has no "or" and no joins; [write such a query yourself](#write-the-sql-yourself). For endless scrolling, the newest rows of each group and totals per group, see [long lists](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md).
+
+## Write your own operation on a table
+
+It is a function that asks for the repository, in a file of its own. Several tables that change together are several repositories in one function:
+
+```ts
+export const lend = Effect.fn("Library.lend")(function* (bookId: number, reader: string) {
+	const books = yield* Books;
+	const loans = yield* Loans;
+	yield* books.findById(bookId);
+	return yield* loans.insert({ bookId, reader });
+}, transact());
+```
+
+The module that owns the tables provides them together: `services: Layer.mergeAll(Books.layer, Loans.layer)`. A forgotten one is an error that names it, such as `"table loans"`.
+
+Anyone who has `Loans` can write to it. When every write must do something else as well, such as keep a total right, put the writes into a [service](https://github.com/ShivaeDev/platform/tree/main/packages/service#readme) and give its layer the repository with `Layer.provide(Loans.layer)` in place of the module. Writing past the service then does not compile.
 
 ## Say whose rows you mean
 
@@ -92,11 +106,16 @@ Leave the person or the family out, and it does not compile. `{ id, userId }` fi
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | is one person's                                                                              | `owner` on their user id, at most one in a table. The row is in [the copy of their data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) and goes with their account |
 | is shared by a list, a family or a team                                                      | `sharedWith` on that id. Whoever added the row is only something to show, so that column gets no mark                                                                                                         |
-| is one person's, and a coach or everybody in the group may see every row of theirs           | both. A list or a delete then names either of them, `findById` and `update` name the owner                                                                                                                    |
+| is one person's, and a coach or everybody in the group may see every row of theirs           | both, with `owner(..., { groupLosesIt: true })`. A list or a delete then names either of them, `findById` and `update` name the owner                                                                         |
 | is one person's, and the group may see only some, such as a surprise planned for one of them | `owner` alone, on whoever planned it. To show the rows of several people whom you checked, write `userId: { in: others }`, and leave out what the reader may not see yourself                                 |
 | is nobody's, such as a price list                                                            | none                                                                                                                                                                                                          |
 
-**Nothing tells you that a mark is missing or one too many.** For each id in a new model, ask whether everybody behind it may see the row. If so, mark it.
+**A table with both marks loses the row when the person deletes their account.** That is right for a membership, a vote or a note of one's own. It is wrong for a loan that is still out or an expense that the others share: mark only the group there, and make the person's column `Schema.NullOr` in the model and `on delete set null` without `not null` in the migration. Point that column at the person and not at their membership, because the membership goes too. If an empty column already means something, such as "for everybody", keep that in a column of its own.
+
+**Nothing tells you that a mark is missing.** So ask about each id in a new model:
+
+- A group's id: does the row belong to the group, or may everybody in it see the row? Then `sharedWith`. Where only some of them may read it, such as the treasurer, mark the group all the same and check the role in the query.
+- A person's id: does the row go with their account? Then `owner`. If not, make the column nullable.
 
 A job that got only an id, a page for the people who run the app, or a public page means everybody, and says so with `anyone` from `@shivaedev/sql/anyone.ts`:
 
@@ -162,7 +181,7 @@ yield* advisoryXactLock("import-books").pipe(Effect.andThen(importBooks), transa
 
 ## Save the same thing twice without harm
 
-An import that runs again, or a button pressed twice, meets rows that exist. `conflictColumns` says which columns make a row "the same"; they need a unique constraint in the database.
+An import that runs again, or a button pressed twice, meets rows that exist. Two rows are "the same" when they have the same key. When something else makes them the same, such as the ISBN of a book whose `id` the database makes, say it with `conflictColumns`. Either way the database needs a unique constraint on exactly these columns, and the tests of your app name one that is missing. A book whose ISBN is `null` is the same as no other.
 
 | The book               | is new                           | exists                                               |
 | ---------------------- | -------------------------------- | ---------------------------------------------------- |
@@ -171,9 +190,11 @@ An import that runs again, or a button pressed twice, meets rows that exist. `co
 | `insertOrFind(book)`   | saved, `{ row, inserted: true }` | stays as it is, `{ row, inserted: false }`           |
 | `upsert(book, …)`      | saved, `{ row, inserted: true }` | gets the `updateColumns`, `{ row, inserted: false }` |
 
-`insertOrFind` is for a save that the browser sends again because it never heard the answer. Where the answer does not matter, `insertOrIgnore` is enough. `insertOrFind` finds the stored row by its key, so a table has it when its `conflictColumns` are part of the `idColumn`. Compare `row` with what was sent when the same id could arrive with another text.
+`upsertMany(books, …)` answers each row in the same way. A file that names one book twice fails, so take repeats out first.
 
-If the row with this key belongs to another [owner](#say-whose-rows-you-mean), `insertOrFind` fails with `NoSuchElementError`, which a command has to answer, such as with `NotFound`, and `upsert` and `upsertMany` stop with a defect and save nothing. To let an upsert take over somebody else's row on purpose, such as a phone that a new person signs in on, add `updateWhere: { ownerId: anyone }`.
+`insertOrFind` is for a save that the browser sends again because it never heard the answer. Where the answer does not matter, `insertOrIgnore` is enough. `insertOrFind` finds the stored row by its key, so a table whose `conflictColumns` are not its key does not have it. Compare `row` with what was sent when the same id could arrive with another text.
+
+If the row with this key belongs to another [owner](#say-whose-rows-you-mean), `insertOrFind` fails with `NoSuchElementError`, which a command has to answer, such as with `Effect.catchTag("NoSuchElementError", () => new NotFound())`, and `upsert` and `upsertMany` stop with a defect and save nothing. To let an upsert take over somebody else's row on purpose, such as a phone that a new person signs in on, add `updateWhere: { ownerId: anyone }`. Mark the owner of such a table with `owner(Schema.String, { device: true })`, and its rows go when the person gets a new password.
 
 When messages can arrive in the wrong order, let an older one lose. `excluded` is the row that comes in:
 
@@ -181,11 +202,11 @@ When messages can arrive in the wrong order, let an older one lose. `excluded` i
 yield* books.upsert(book, { updateColumns: ["pages", "updatedAt"], updateWhere: { updatedAt: { lt: { excluded: "updatedAt" } } } });
 ```
 
-List the time in `updateColumns`, or the update stores the current one instead. When the stored row is kept, you get `Option.none()`.
+List the time in `updateColumns` only to keep the one that came in, as here. Otherwise the update stores the current one by itself. When the stored row is kept, you get `Option.none()`.
 
 ## Stop two people from overwriting each other
 
-Alice and Bob open the same page, and both save. Without a version Alice's text is gone, and nobody is told. Give the table an integer column `version`, the model the field below, and the repository `versionColumn: "version"`:
+Alice and Bob open the same page, and both save. Without a version Alice's text is gone, and nobody is told. Give the table an integer column `version`, and the model this field:
 
 ```ts
 version: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
@@ -195,9 +216,9 @@ version: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int 
 yield* pages.update({ id, version, text }, { columns: ["text"] });
 ```
 
-`version` is the number that Bob's screen loaded with the page. Alice's save has raised it, so his fails with `OptimisticConcurrencyError` and changes nothing. An [operation](https://github.com/ShivaeDev/platform/tree/main/packages/contract#write-a-command) that lets it through tells him so. The counting is done for you and starts at 0.
+Nothing else turns it on: a whole number with this name that an insert leaves out counts the edits of its row. The version of a text in its history is a fact about the row instead: `Model.FieldExcept(["update"])(Schema.Int)`, or `Schema.Int` when it is part of the key. It is the number that Bob's screen loaded with the page. Alice's save has raised it, so his fails with `OptimisticConcurrencyError` and changes nothing. An [operation](https://github.com/ShivaeDev/platform/tree/main/packages/contract#write-a-command) that lets it through tells him so. The counting is done for you and starts at 0.
 
-Such a table has no `insertMany`, `upsert` or `delete` with a filter, because they would write without looking at the version. To clear old rows, [write the SQL](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#delete-old-rows).
+Such a table has no `insertMany`, `upsert` or `delete` with a filter, because they would write without looking at the version. Its `delete` takes the version too: `pages.delete(id, version)`. Its `update` has no `onMissing`, because a row that is gone fails with `OptimisticConcurrencyError` as well, with the `reason` `"missing"`. To clear old rows, [write the SQL](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#delete-old-rows).
 
 ## Write the SQL yourself
 

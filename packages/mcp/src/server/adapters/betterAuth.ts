@@ -13,7 +13,7 @@ import {
 } from "@shivaedev/identity/server/better-auth/adapters/oauthProvider.ts";
 import { OauthGrants } from "@shivaedev/identity/server/oauthGrants.ts";
 import type { OriginPolicy } from "@shivaedev/identity/server/origin.ts";
-import { PersonalTokenRows } from "@shivaedev/identity/server/personal-tokens/Rows.ts";
+import { PersonalTokenStore } from "@shivaedev/identity/server/personal-tokens/service.ts";
 import { providerFailure } from "@shivaedev/identity/server/providerFailure.ts";
 import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { accessTokenVerifier, type SigningAuth } from "#adapters/accessTokenVerifier.ts";
@@ -56,7 +56,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 	const { resolveGrant } = yield* OauthGrants.pipe(Effect.provide(grants));
 	const { auth } = mounted;
 	const admitted = admittedUser(mounted);
-	const personalTokens = yield* Effect.serviceOption(PersonalTokenRows);
+	const personalTokens = yield* Effect.serviceOption(PersonalTokenStore);
 	const { origin, roles } = mounted.sessions;
 	const { origin: address } = yield* publicOrigin;
 	const resource = `${address}${MCP_PATH}`;
@@ -68,7 +68,7 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 		if (token === undefined) {
 			return Option.none();
 		}
-		if (Option.isSome(personalTokens) && personalTokens.value.recognizes(token)) {
+		if (Option.isSome(personalTokens) && (yield* personalTokens.value.recognizes(token))) {
 			const owner = yield* personalTokens.value.use(token).pipe(Effect.catch(providerFailure));
 			return Option.isNone(owner) ? Option.none() : yield* admitted(owner.value);
 		}

@@ -6,13 +6,13 @@ import { command } from "#operation.ts";
 import { held } from "#test/notes/Backstage.ts";
 import { caller } from "#test/notes/caller.ts";
 import { Of } from "#test/notes/queries.ts";
-import { membershipRepository, noteRepository, notes } from "#test/notes/tables.ts";
+import { MembershipRepository, NoteRepository, notes } from "#test/notes/tables.ts";
 
 const Write = command("write", {
 	payload: { day: Schema.optionalKey(Schema.Number), list: Schema.optionalKey(Schema.String), texts: Schema.Array(Schema.String) },
 	*run({ day = 1, list = "home", texts }) {
 		const owner = yield* caller;
-		const { insertVoid } = yield* noteRepository;
+		const { insertVoid } = yield* NoteRepository;
 		yield* held("saves", "a change to save");
 		yield* Effect.forEach(texts, (text) => insertVoid({ day, list, owner, text }));
 		yield* held("replies", "the answer to a saved change");
@@ -23,14 +23,14 @@ const Copy = command("copy", {
 	payload: { owner: Schema.String },
 	*run({ owner }) {
 		const text = yield* Of.run({ owner });
-		yield* (yield* noteRepository).insertVoid({ day: 1, list: "home", owner: yield* caller, text });
+		yield* (yield* NoteRepository).insertVoid({ day: 1, list: "home", owner: yield* caller, text });
 	},
 });
 
 const Edit = command("edit", {
 	payload: { id: Schema.Number, text: Schema.String },
 	*run(note) {
-		yield* Effect.orDie((yield* noteRepository).updateVoid(note, { columns: ["text"] }));
+		yield* Effect.orDie((yield* NoteRepository).updateVoid(note, { columns: ["text"] }));
 	},
 });
 
@@ -41,7 +41,7 @@ const Move = command("move", {
 		const sql = yield* SqlClient.SqlClient;
 		yield* held("saves", "a change to save");
 		return yield* Effect.gen(function* () {
-			const { list: left } = yield* Effect.orDie((yield* noteRepository).findById(id));
+			const { list: left } = yield* Effect.orDie((yield* NoteRepository).findById(id));
 			yield* sql`update notes set list = ${list} where id = ${id}`;
 			yield* invalidateOnCommit([notes.item(id), notes.bucket.list(left), notes.bucket.list(list)]);
 			return list === "archive" ? yield* new Conflict({ message: "The archive takes no notes" }) : id;
@@ -52,14 +52,14 @@ const Move = command("move", {
 const Join = command("join", {
 	payload: { list: Schema.String },
 	*run({ list }) {
-		yield* (yield* membershipRepository).insertVoid({ list, person: yield* caller });
+		yield* (yield* MembershipRepository).insertVoid({ list, person: yield* caller });
 	},
 });
 
 const Leave = command("leave", {
 	payload: { list: Schema.String },
 	*run({ list }) {
-		const { delete: remove, findOne } = yield* membershipRepository;
+		const { delete: remove, findOne } = yield* MembershipRepository;
 		const person = yield* caller;
 		const { id } = yield* findOne({ where: { list, person } }).pipe(Effect.flatMap(Effect.fromOption), Effect.orDie);
 		yield* remove(id);
