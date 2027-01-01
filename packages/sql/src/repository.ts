@@ -47,9 +47,13 @@ export class OptimisticConcurrencyError extends Data.TaggedError("OptimisticConc
 	readonly reason: "missing" | "stale";
 }> {}
 
-type Extras<TVersion, TConflict, TKeeps> =
-	| { readonly versionColumn?: TVersion; readonly conflictColumns?: TConflict; readonly keepsDeleted?: never }
-	| { readonly versionColumn?: never; readonly conflictColumns?: never; readonly keepsDeleted?: TKeeps };
+interface Extras<TVersion, TConflict, TKeeps> {
+	readonly conflictColumns?: TConflict;
+	readonly keepsDeleted?: [TVersion, TConflict] extends [undefined, undefined]
+		? TKeeps
+		: "A table that keeps deleted rows takes no versionColumn and no conflictColumns";
+	readonly versionColumn?: TVersion;
+}
 type Built<TModel extends Model.Any, TId extends PrimaryKey<TModel>, TVersion, TConflict, TKeeps> =
 	TVersion extends VersionColumn<TModel, TId>
 		? VersionedRepository<TModel, TId, TVersion> &

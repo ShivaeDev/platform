@@ -1,7 +1,8 @@
 import { Deferred, Effect, Fiber, Option, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { SqlClient } from "effect/sql";
-import { readKeys } from "@shivaedev/changes/keys.ts";
+import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
+import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import { AuthUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { ChangeObserver, transact } from "@shivaedev/sql/transact.ts";
 import { observeUntil } from "@shivaedev/test-sql/server/observeUntil.ts";
@@ -46,6 +47,10 @@ export function directoryVerbs({ host, idOf: userId, named }: Callers) {
 	function idOf(name: string) {
 		return name === "nobody" ? NOBODY : userId(name);
 	}
+	const namesOf = Effect.fnUntraced(function* (...names: string[]) {
+		const found = yield* directory.names(names.map(idOf));
+		return names.map((name) => found.get(idOf(name)) ?? "nobody by that id");
+	});
 	return {
 		addressesOf: Effect.fnUntraced(function* (...names: string[]) {
 			const found = yield* directory.addresses(names.map(idOf));
@@ -74,10 +79,7 @@ export function directoryVerbs({ host, idOf: userId, named }: Callers) {
 			return { other: yield* Fiber.join(later), [name]: answer };
 		}),
 		migrates: () => migrateBetterAuth({ defaultRole: DEFAULT_ROLE, options: host.base }),
-		namesOf: Effect.fnUntraced(function* (...names: string[]) {
-			const found = yield* directory.names(names.map(idOf));
-			return names.map((name) => found.get(idOf(name)) ?? "nobody by that id");
-		}),
+		namesOf,
 		pagesThroughPeople: Effect.fnUntraced(function* (limit: number) {
 			const pages: (readonly string[])[] = [];
 			let cursor: typeof UserCursor.Type | undefined;
@@ -95,6 +97,13 @@ export function directoryVerbs({ host, idOf: userId, named }: Callers) {
 		},
 		roleColumn: () => stored(({ roleColumn }) => roleColumn),
 		roleOf: (name: string) => answered(directory.role(idOf(name))),
+		watchesNames: Effect.fnUntraced(function* (...names: string[]) {
+			const keys: Key[] = [];
+			yield* Effect.provideService(namesOf(...names), ReadRecorder, (found) => Effect.sync(() => void keys.push(...found)));
+			const reactivity = yield* Reactivity.Reactivity;
+			const shown = yield* reactivity.query(readKeys(keys), namesOf(...names));
+			return Effect.map(Stream.runHead(Stream.fromQueue(shown)), Option.getOrUndefined);
+		}),
 		// What a page shows that someone left open, one value for each time it is drawn.
 		watchesPeople: Effect.fnUntraced(function* (name: string) {
 			const reactivity = yield* Reactivity.Reactivity;

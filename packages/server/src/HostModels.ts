@@ -21,7 +21,6 @@ export function hostModels() {
 			const collected = yield* RepositoryModels;
 			const fieldNames = new Set<string>();
 			const models = RepositoryModels.of({
-				all: collected.all,
 				declare: (declared) => Effect.andThen(recordFields(fieldNames, declared), collected.declare(declared)),
 				owned: collected.owned,
 			});

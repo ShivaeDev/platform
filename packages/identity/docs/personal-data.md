@@ -10,7 +10,7 @@ The ready [account page](https://github.com/ShivaeDev/platform/tree/main/package
 
 - Rows that belong to the person only through another row, such as the pictures of a note. Give that table an owner column of its own.
 - Tables that you use only through SQL of your own. Give such a table a model with an owner mark and a repository.
-- What a group keeps although the person's name is on it, such as an expense or a loan. Say so on the page if people expect it there.
+- What a group keeps although the person's name is on it, such as an expense or a loan. Name it in the `warning` of the account page, because afterwards the person cannot open it any more.
 - What plugins of Better Auth store, and fields that you added to the user.
 
 A page of your own asks the `copyLink` command of the `Account` module and opens the address that it answers. **Whoever has that address gets the file,** once and for five minutes, without a session.

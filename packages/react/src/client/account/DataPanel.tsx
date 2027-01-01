@@ -43,7 +43,7 @@ function Download() {
 	return (
 		<Row
 			busy={download.pending}
-			detail={download.pending ? "Gathering your data…" : "Everything that is yours, as one file"}
+			detail={download.pending ? "Gathering your data…" : "Everything that goes with your account, as one file"}
 			label="Download my data"
 			onPress={() => download.dispatch()}
 		/>

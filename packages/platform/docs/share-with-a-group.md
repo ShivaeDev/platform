@@ -93,6 +93,8 @@ export const ownFlatToChange = Effect.fn("Flat.ownFlatToChange")(function* () {
 A thing to buy belongs to the flat, so mark the flat with `sharedWith`. Every list then names the flat, and one thing is found, changed and deleted by its id together with the flat. Code that leaves the flat out does not compile:
 
 ```ts
+import { bucket } from "@shivaedev/changes/buckets.ts";
+
 class StoredItem extends Model.Class<StoredItem>("StoredShoppingItem")({
 	addedBy: Schema.NullOr(Schema.String),
 	flatId: sharedWith(bucket(Schema.Int)),
@@ -132,6 +134,15 @@ export const Add = command("add", {
 		);
 	},
 });
+```
+
+**Every flatmate may change every row, unless you check.** Where only one of them may, such as whoever borrowed the drill, read the row and compare before you write. When their account is gone, `borrowerId` is null, and somebody else has to be able to bring the drill back:
+
+```ts
+const { borrowerId } = yield* loans.findById({ flatId, id });
+if (borrowerId !== null && borrowerId !== userId) {
+	return yield* new Forbidden({ message: "Somebody else has it" });
+}
 ```
 
 Name the `columns` in each `update`. Without them it writes the whole row back as it was read, and takes away what a flatmate changed in another column meanwhile.
@@ -241,7 +252,7 @@ const handOver = Effect.fn("Flat.handOver")(function* (userId: string) {
 Then ask what else ends when somebody goes:
 
 - **Who decides then?** Here everybody may remove everybody, which suits a flat. A club wants an organiser: add a `role` to the member, and check it in this command. When the last organiser leaves, `depart` gives the role to somebody else, and the command that changes roles refuses to take it from the last one.
-- **What do they still have or owe?** A drill that is still at their home stays borrowed, and a debt stays too, because those rows belong to the group like the milk: no `owner`, and a nullable `borrowerId` that becomes null. Show that as "Somebody who left". Let `depart` take back only what nobody waits for, such as a reservation for next week.
+- **What do they still have or owe?** A drill that is still at their home stays borrowed, and a debt stays too, because those rows belong to the group like the milk: no `owner`, and a nullable `borrowerId` that becomes null. Show that as "Somebody who left". Only the column is emptied: an address or a phone number that they typed into a row which stays is still there for everybody, so let `depart` empty that field. Let `depart` take back only what nobody waits for, such as a reservation for next week.
 - **What do the others lose?** Say it in the dialog before they press, with `asks`: "Ben still owes you 20 €, and that is forgotten" stops more than "This cannot be undone".
 - **What does the next one see?** Whoever joins later reads everything that is there. Where that is not meant, compare with `joinedAt`.
 
@@ -258,7 +269,7 @@ Four stories cover what matters. Ada looks at the screen, and the others act thr
 1. Ben starts a flat and adds milk. Ada opens his invitation, joins and sees the milk.
 2. Cleo lives elsewhere. She does not see the milk, and ticking it by its id is refused as not found.
 3. Ada removes Ben. His list is empty, and the old link does not let him back in.
-4. Ben deletes his account. Ada still sees everything she saw before, without his name.
+4. Ben deletes his account. Ada still sees everything she saw before, without his name, and only his photos are gone.
 
 When the group does something per day, such as a plan for the week, [a day is a person's](../../identity/docs/account-day.md), and two flatmates who travel have different ones. Give the flat a time zone of its own and count by that.
 

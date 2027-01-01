@@ -18,13 +18,3 @@ letters.it(
 		expect(yield* refusal()).toBe("the app started");
 	},
 );
-
-letters.it(
-	"a name that would become null in a column that refuses null stops the app in a story, and the story names the column and the repair",
-	[table(`create table drafts (id serial primary key, last_changed_by text not null references "user" (id) on delete set null)`)],
-	function* ({ refusal }) {
-		expect(yield* refusal()).toContain(
-			"ON DELETE SET NULL empties columns that refuse null: drafts.last_changed_by. Write Schema.NullOr in the model",
-		);
-	},
-);

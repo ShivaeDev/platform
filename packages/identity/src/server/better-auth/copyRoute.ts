@@ -36,7 +36,7 @@ function copyText(exportedAt: string, account: unknown, owned: OwnedRows) {
 
 // The link is the proof, so the route asks for no session and no origin.
 export function copyRoute(auth: Pick<AuthSchemaDeclaration, "options">, sql: SqlClient.SqlClient) {
-	const { covered } = accountData(auth);
+	const { check } = accountData(auth);
 	const readProfile = profileExport(auth.options, AUTH_SCHEMA);
 	const names = tables(auth.options);
 	const answer = Effect.gen(function* () {
@@ -49,7 +49,7 @@ export function copyRoute(auth: Pick<AuthSchemaDeclaration, "options">, sql: Sql
 			});
 		}
 		const exportedAt = DateTime.formatIso(yield* DateTime.now);
-		yield* covered;
+		yield* check;
 		const text = copyText(exportedAt, yield* readProfile(userId.value), yield* ownedRows(userId.value));
 		return HttpServerResponse.stream(Stream.encodeText(text), {
 			contentType: "application/json",

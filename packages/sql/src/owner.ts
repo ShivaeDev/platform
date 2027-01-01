@@ -3,7 +3,7 @@ import { isEncrypted } from "#encryptedKeys.ts";
 import { markedColumns, OWNER } from "#markedColumns.ts";
 import { OwnerFieldError } from "#repositoryCollection.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
-import type { GroupLosesIt, Mark } from "#WhoseColumn.ts";
+import type { Mark } from "#WhoseColumn.ts";
 
 const DEVICE = "@shivaedev/sql/ownerDevice";
 
@@ -13,14 +13,10 @@ export interface OwnerOptions {
 	readonly groupLosesIt?: true;
 }
 
-export function owner<TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>>(
-	schema: TSchema,
-	options: OwnerOptions & { readonly groupLosesIt: true },
-): TSchema["Rebuild"] & Mark<"owner"> & GroupLosesIt;
-export function owner<TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>>(
-	schema: TSchema,
-	options?: OwnerOptions,
-): TSchema["Rebuild"] & Mark<"owner">;
+export function owner<
+	TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>,
+	const TOptions extends OwnerOptions = OwnerOptions,
+>(schema: TSchema, options?: TOptions): TSchema["Rebuild"] & Mark<TOptions extends { readonly groupLosesIt: true } ? "lostOwner" : "owner">;
 export function owner(schema: Schema.Top, { device = false }: OwnerOptions = {}): Schema.Top {
 	return schema.annotate({ [DEVICE]: device, [OWNER]: true });
 }
