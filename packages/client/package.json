@@ -49,12 +49,12 @@
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
-		"@shivaedev/identity": "workspace:*"
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/kit": "workspace:*"
 	},
 	"devDependencies": {
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/icon": "workspace:*",
-		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",

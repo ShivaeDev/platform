@@ -1,3 +1,4 @@
+const CORNER = '[role="region"][aria-live]';
 const DIALOG = '[role$="dialog"]';
 const CONTROL = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex="0"]';
 const TYPED_IN = 'textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])';
@@ -21,7 +22,7 @@ function controlsIn(element: Element) {
 }
 
 function stopAt(control: HTMLElement): Stop | undefined {
-	if (control.closest('[role="region"][aria-live]') !== null) {
+	if (control.closest(CORNER) !== null) {
 		return undefined;
 	}
 	const area = control.parentElement?.closest(`${DIALOG}, main, nav, header, aside, footer`) ?? document.body;
@@ -66,23 +67,31 @@ function isLost() {
 }
 
 // Whoever uses the keyboard or a screen reader stays where they were when the control under their focus goes: what now stands in its place gets
-// the focus. The browser would leave it on nothing, and the next Tab would start at the top. Between fields and buttons it never changes: a
-// field opens the keyboard of a phone, and the next space of somebody who is typing would press a button.
+// the focus, and after a notice the control that they came from. The browser would leave it on nothing, and the next Tab would start at the top.
+// Between fields and buttons it never changes: a field opens the keyboard of a phone, and the next space of somebody who is typing would press a
+// button. Effect gives the focus back after Dismiss by itself, but not when a notice goes because its Undo worked.
 export function focusStays(): () => void {
 	const stopping = new AbortController();
 	const listens = { capture: true, signal: stopping.signal };
 	let stop: Stop | undefined;
-	let moved = false;
+	let inCorner: HTMLElement | undefined;
+	let pressedOn: EventTarget | null = null;
 
+	function returnsToThePage() {
+		if (!stopping.signal.aborted && isLost() && stop?.control.isConnected === true) {
+			takesFocus(stop.control);
+		}
+	}
 	function look() {
 		if (!stopping.signal.aborted && isLost() && stop?.control.isConnected === false && (stop.area.isConnected || stop.area.matches(DIALOG))) {
-			moved = placesOf(stop).some(takesFocus);
+			placesOf(stop).some(takesFocus);
 		}
 	}
 	document.addEventListener(
 		"focusin",
 		({ target }) => {
-			stop = target instanceof HTMLElement ? (stopAt(target) ?? stop) : stop;
+			inCorner = target instanceof HTMLElement && target.closest(CORNER) !== null ? target : undefined;
+			stop = target instanceof HTMLElement && !isLost() ? (stopAt(target) ?? stop) : stop;
 		},
 		listens,
 	);
@@ -94,16 +103,23 @@ export function focusStays(): () => void {
 			}),
 		listens,
 	);
-	// A key held down presses what gets the focus, again and again: one long Enter would remove every row.
-	document.addEventListener("keydown", (event) => event.repeat && moved && event.preventDefault(), listens);
+	// Enter held down presses what gets the focus, again and again: one long Enter would remove every row.
 	document.addEventListener(
-		"keyup",
-		() => {
-			moved = false;
+		"keydown",
+		(event) => {
+			if (!event.repeat) {
+				pressedOn = event.target;
+			} else if (event.key === "Enter" && event.target !== pressedOn) {
+				event.preventDefault();
+			}
 		},
 		listens,
 	);
 	const observer = new MutationObserver(() => {
+		if (inCorner?.isConnected === false) {
+			inCorner = undefined;
+			requestAnimationFrame(() => requestAnimationFrame(returnsToThePage));
+		}
 		if (stop?.control.isConnected === false) {
 			requestAnimationFrame(() => requestAnimationFrame(look));
 		}

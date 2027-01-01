@@ -1,9 +1,10 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { drawnBy } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { has, note, opens, opensTheInstalledApp, pagesFailWith } from "#test/notes/traits.ts";
 
 const hasMilk = has("alice", note("Buy milk"));
-const READY = ["New version", "A new version is ready.", "Reload"];
+const READY = [...(drawnBy === "react" ? ["New version"] : []), "A new version is ready.", "Reload"];
 const OLD = "This page is out of date. Reload it to go on.";
 
 notesApp.it(

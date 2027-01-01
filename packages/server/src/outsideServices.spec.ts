@@ -3,7 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { forecastAnswers, signedIn } from "#test/notes-app/traits.ts";
 
-const PRIVATE = "quota of account 4711";
+const PRIVATE = "quota of account north";
 
 notesApp.it("when an outside service cannot be reached, alice reads the app's own words for an outage", [signedIn("alice")], function* ({ reads }) {
 	expect(yield* reads("alice", "forecast")).toBe("failed with service unavailable: Your notes are out of reach. Try again in a minute.");
@@ -21,7 +21,7 @@ for (const [operation, status] of [
 			const { body: sent } = yield* callsTogether([{ tag: operation }], "alice");
 
 			expect(sent).toContain('"error":{"_tag":"ServiceUnavailable","message":"Your notes are out of reach. Try again in a minute."}');
-			expect(sent).not.toMatch(/4711|weather|127\.0\.0\.1|ApiClientError|Remote/u);
+			expect(sent).not.toMatch(/north|weather|127\.0\.0\.1|ApiClientError|Remote/u);
 			expect(yield* logs({ level: "Error" })).toStrictEqual([]);
 		},
 	);
@@ -34,7 +34,7 @@ notesApp.it(
 		const { body: sent } = yield* callsTogether([{ tag: "forecast.today" }], "alice");
 
 		expect(sent).toContain('"error":{"_tag":"InternalServerError","message":"Your notes are safe. Please try that again."');
-		expect(sent).not.toMatch(/4711|weather|ApiClientError/u);
+		expect(sent).not.toMatch(/north|weather|ApiClientError/u);
 		yield* outcomes([
 			["why", () => saidIn("weather failed with HTTP 403", PRIVATE), ["log"]],
 			[

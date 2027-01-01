@@ -786,6 +786,54 @@
 		}
 	}
 
+	/* The corner is a popover, and the browser gives one a place, a border and a background. Its height makes Safari up to 26.5 stretch a grid over the whole screen. */
+	.kit-notices {
+		inset-block: auto calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
+		inset-inline: calc(1rem + var(--safe-left, env(safe-area-inset-left, 0px))) calc(1rem + var(--safe-right, env(safe-area-inset-right, 0px)));
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		inline-size: auto;
+		block-size: auto;
+		padding: 0;
+		margin: 0;
+		overflow: visible;
+		color: inherit;
+		background: none;
+		border: 0;
+
+		@media (width >= 40rem) {
+			inset-inline-start: auto;
+			inline-size: 24rem;
+		}
+	}
+	.kit-notice-words {
+		flex: 1 1 10rem;
+		padding-block: 0.25rem;
+		overflow-wrap: anywhere;
+
+		& > p {
+			margin: 0;
+		}
+
+		/* A button that failed has its reason below, and only the reason is bad news. */
+		& > :first-child:not(:last-child) {
+			color: var(--card-foreground);
+		}
+	}
+	.kit-notice-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.5rem;
+		justify-content: flex-end;
+		margin-inline-start: auto;
+		color: var(--card-foreground);
+
+		& > [data-variant="ghost"] {
+			--kit-ink: var(--muted-foreground);
+		}
+	}
+
 	/* Nothing is saved before the answer, so it stays in sight while its form is taller than the window. */
 	.kit-versions {
 		position: sticky;
@@ -1386,9 +1434,16 @@
 			0 1px 3px 0 rgb(0 0 0 / 0.1),
 			0 1px 2px -1px rgb(0 0 0 / 0.1);
 
-		&[data-tone="danger"] {
+		&:is([data-tone="danger"], [data-type="failure"]) {
 			color: var(--destructive);
 			border-color: color-mix(in oklab, var(--destructive) 40%, transparent);
+		}
+		.kit-notices > & {
+			flex-wrap: wrap;
+			gap: 0.25rem 0.75rem;
+			padding-block: 0.5rem;
+			padding-inline-end: 0.5rem;
+			translate: var(--toast-swipe-movement-x, 0) 0;
 		}
 	}
 
@@ -1401,6 +1456,7 @@
 		padding-block: 2rem;
 		padding-inline: 1.5rem;
 		text-align: center;
+		text-wrap: balance;
 
 		&:is(main) {
 			min-block-size: 60vh;

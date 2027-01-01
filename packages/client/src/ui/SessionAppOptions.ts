@@ -9,10 +9,10 @@ import type { FailureView } from "#ui/failureView.ts";
 import type { GoBack } from "#ui/GoBack.ts";
 import type { GoTo } from "#ui/GoTo.ts";
 import type { LoadingView } from "#ui/look.ts";
-import type { NoticeOptions } from "#ui/NoticeOptions.ts";
 import type { NameOf, NeedsAuth, NeedsContract, PageAt } from "#ui/needs.ts";
 import type { Opening } from "#ui/openingWords.ts";
 import type { Drawn, Page, PageServices, PersonOnly } from "#ui/pages.ts";
+import type { UnexpectedWords } from "#ui/toldFailure.ts";
 import type { PageRegistry, VisitorAuth } from "#ui/visitor.ts";
 
 type RouteOf<TUnion, K> = TUnion extends { readonly Type: infer TRoute } ? Extract<TRoute, { readonly _tag: K }> : never;
@@ -25,9 +25,9 @@ export interface SessionAppOptions<TPages, TShell extends View.Content<never, un
 	readonly client: AppClient;
 	readonly device?: Layer.Layer<never>;
 	readonly failure?: FailureView;
-	// What stands there while a query is on its way and nothing else can.
+	// What is said of a failure that is no refusal, where the app has better words than platform.
+	readonly failureWords?: UnexpectedWords;
 	readonly loading?: LoadingView;
-	readonly notices?: NoticeOptions;
 	readonly onConnect?: (registry: AtomRegistry.AtomRegistry) => void;
 	// What stands there until the app knows who is there. It failed while the host is out of reach, and keeps trying by itself.
 	readonly opening?: <Msg>(h: Html.H<Msg>, opening: Opening<Msg>) => View.Content<Msg>;
