@@ -58,6 +58,7 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		},
 		state: {
 			...tried,
+			seen: [],
 			sent: { before: { ...rules.rowOf(props), ...state.lastSaved }, input: now.input, newer: false, typed },
 			typedOver: withSent(rules, state.typedOver, now.input),
 		},

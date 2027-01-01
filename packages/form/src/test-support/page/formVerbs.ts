@@ -72,6 +72,13 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		leaves: (label: string) => then(screen.blur({ label })),
 		notice: () => openPage(engine).root.querySelector("[aria-label=Notices]")?.textContent ?? "",
 		opensAnotherPage: () => act("open another page of the app", openPage(engine).opensAnother),
+		passwordBoxes: () =>
+			Object.fromEntries(
+				[...openPage(engine).root.querySelectorAll<HTMLInputElement>(".kit-secret input")].map((box) => [
+					computeAccessibleName(box),
+					box.type === "password" ? "hidden" : box.value,
+				]),
+			),
 		picked: () => [...openPage(engine).root.querySelectorAll<HTMLInputElement>("input:checked")].map((control) => computeAccessibleName(control)),
 		picks: (label: string) => then(screen.click({ label })),
 		presses: (name: string) => then(screen.click({ name, role: "button" })),

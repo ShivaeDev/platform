@@ -19,6 +19,7 @@ export const FormMessage = UiSchema.TaggedEnum({
 	Saved: { value: Schema.Unknown },
 	StartedOver: {},
 	Submitted: {},
+	TurnedEye: { path: Schema.String },
 });
 export type FormMessage = typeof FormMessage.Type;
 
