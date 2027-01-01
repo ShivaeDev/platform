@@ -13,7 +13,8 @@ import type { Checker, Type } from "typescript/sync";
 import { isUnionOrIntersection } from "#compiler/nodes.ts";
 import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
-import { propertyOf, signatureAt, typeAt, typeOf } from "#compiler/symbols.ts";
+import { signatureAt, typeAt, typeOf } from "#compiler/symbols.ts";
+import { effectPart } from "#effectPart.ts";
 import { isTestCode } from "#naming/testName.ts";
 import type { Finding, SourceFile } from "#rule.ts";
 import { effectName } from "#rules/effect/failureOperations.ts";
@@ -39,15 +40,6 @@ function logs(node: Node): boolean {
 	);
 }
 
-function returned(type: Type | undefined): Type | undefined {
-	return type?.getCallSignatures()[0]?.getReturnType();
-}
-
-function memberType(checker: Checker, type: Type | undefined, name: string): Type | undefined {
-	const property = type === undefined ? undefined : propertyOf(type, name);
-	return property === undefined ? undefined : typeOf(checker, property);
-}
-
 function includesSqlError(type: Type | undefined): boolean {
 	if (type === undefined) {
 		return false;
@@ -56,7 +48,7 @@ function includesSqlError(type: Type | undefined): boolean {
 }
 
 function failsWithSql(checker: Checker, effect: Type | undefined): boolean {
-	return includesSqlError(returned(memberType(checker, memberType(checker, effect, "~effect/Effect"), "_E")));
+	return effect !== undefined && includesSqlError(effectPart(checker, effect, "_E"));
 }
 
 // What a step of a pipe takes stands in the type that the pipe gave its parameter.

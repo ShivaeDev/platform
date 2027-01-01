@@ -12,6 +12,7 @@ import { type SkillsRepository, skillReadouts } from "#test/skillDistribution.ts
 import { writeFiles } from "#test/writeFiles.ts";
 import { commitAll, git, mergeBranch } from "#testing/adapters/git.ts";
 import { DEFAULT_FILES, linkCompiler, linkEffect, linkPackage, packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
+import { pathsOf } from "#testing/pathsOf.ts";
 
 interface RepositoryEngine extends SkillsRepository {
 	answer: CliAnswer | undefined;
@@ -20,10 +21,6 @@ interface RepositoryEngine extends SkillsRepository {
 }
 
 const INSTALLED: readonly SeedFile[] = DEFAULT_FILES.filter((file) => file.path !== "src/value.ts");
-
-function pathsOf(files: readonly SeedFile[]): string {
-	return files.map((file) => file.path).join(", ");
-}
 
 export const repositoryStory = storyKit({
 	create: () =>

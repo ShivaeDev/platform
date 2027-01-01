@@ -3,13 +3,10 @@ import {
 	isArrowFunction,
 	isAwaitExpression,
 	isCallExpression,
-	isElementAccessExpression,
 	isForOfStatement,
 	isIdentifier,
 	isMethodDeclaration,
 	isNewExpression,
-	isPropertyAccessExpression,
-	isStringLiteral,
 	isThrowStatement,
 	isTryStatement,
 	isVariableDeclarationList,
@@ -24,7 +21,7 @@ import type { Finding } from "#rule.ts";
 import { boundaryCalls } from "#rules/effect/boundaryCalls.ts";
 import { boundaryEntryPoint } from "#rules/effect/entryModule.ts";
 import { promiseBridge, UNNAMED_BRIDGE } from "#rules/effect/promiseBridge.ts";
-import { nodesWhere } from "#rules/stories/syntax.ts";
+import { memberName, nodesWhere } from "#rules/stories/syntax.ts";
 
 function asyncConstruct(node: Node): string | undefined {
 	if (!(isFunctionLike(node) && canHaveModifiers(node) && node.getModifiers()?.some((modifier) => modifier.kind === SyntaxKind.AsyncKeyword))) {
@@ -34,17 +31,6 @@ function asyncConstruct(node: Node): string | undefined {
 		return "async arrow";
 	}
 	return isMethodDeclaration(node) ? "async method" : "async function";
-}
-
-function thenCall(node: Node): boolean {
-	if (!isCallExpression(node)) {
-		return false;
-	}
-	const callee = node.expression;
-	return (
-		(isPropertyAccessExpression(callee) && callee.name.text === "then")
-		|| (isElementAccessExpression(callee) && isStringLiteral(callee.argumentExpression) && callee.argumentExpression.text === "then")
-	);
 }
 
 function construct(node: Node): string | undefined {
@@ -57,7 +43,7 @@ function construct(node: Node): string | undefined {
 	if (isNewExpression(node) && isIdentifier(node.expression) && node.expression.text === "Promise") {
 		return "new Promise(...)";
 	}
-	if (thenCall(node)) {
+	if (isCallExpression(node) && memberName(node.expression) === "then") {
 		return ".then(...)";
 	}
 	if (isTryStatement(node)) {

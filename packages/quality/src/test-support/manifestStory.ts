@@ -6,6 +6,7 @@ import { services } from "#services.ts";
 import { type CliAnswer, cliVerbs } from "#test/cliAnswers.ts";
 import { writeFiles } from "#test/writeFiles.ts";
 import { config, linkPackage, type SeedFile, seedTree } from "#testing/adapters/tree.ts";
+import { pathsOf } from "#testing/pathsOf.ts";
 
 interface ManifestEngine {
 	answer: CliAnswer | undefined;
@@ -41,7 +42,5 @@ export const manifestStory = storyKit({
 });
 
 export function repositoryHas(...files: readonly SeedFile[]) {
-	return manifestStory.trait("repository", `the repository contains ${files.map((file) => file.path).join(", ")}`, (engine) =>
-		writeFiles(engine.root, ...files),
-	);
+	return manifestStory.trait("repository", `the repository contains ${pathsOf(files)}`, (engine) => writeFiles(engine.root, ...files));
 }
