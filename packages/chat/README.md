@@ -49,7 +49,7 @@ const agent = AgUiServer.agent({ maxSteps: 8, system: "You help people with thei
 export const help = httpRoute("POST", "/api/help", "signedIn", agentRoute(agent));
 ```
 
-[`httpRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/server#add-a-route-of-your-own) of `@shivaedev/identity` says who may ask, and `agentRoute` comes from `@shivaedev/http/server/agentRoute.ts`. A tool that names `SessionUser` in its `dependencies` can ask who that is. Give the route the tools with `.pipe(HttpRouter.provideRequest(HelpTools.toLayer({ … })))`. In an app without platform, `AgUiServer.layerHttp({ agent, path })` serves the agent, and everybody on the internet can use your model until you close that address yourself.
+[`httpRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/server#add-a-route-of-your-own) of `@shivaedev/identity` says who may ask, and `agentRoute` comes from `@shivaedev/http/server/agentRoute.ts`. A tool that names `SessionUser` in its `dependencies` can ask who that is. Give the route the tools with `.pipe(HttpRouter.provideRequest(HelpTools.toLayer({ … })))`.
 
 - **Everything in a question comes from the browser, and somebody can make it up:** what they said, what the agent said, what a tool answered, and `forwardedProps`, which you read with a Schema. Only `system` is yours. So each tool checks what the person who is signed in may see and do, never what the conversation says about them.
 - **The person can read all that a tool answers**, also when no drawing shows it. What they may not know, a tool leaves out.
