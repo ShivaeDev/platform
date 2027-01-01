@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.5 - 2027-01-01
+
+### Changed
+
+- A new app's instructions say that `pnpm format` also names the findings it cannot repair.
+
 ## 0.69.4 - 2027-01-01
 
 ### Changed

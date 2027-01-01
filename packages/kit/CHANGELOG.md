@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1 - 2027-01-01
+
+### Fixed
+
+- The README says that two rows with the same key stop the page, and what to take for a key.
+- who presses quickly through a row of controls loses no press. A second press within a third of a second was dropped also when it was on a neighbour that had stood there all along. It is still dropped where the first press removed a row or opened a dialog or a menu.
+- a `Stack` in a dialog or a card no longer grows wider than it when something in the stack scrolls sideways.
+- Deleting something that leads to another page no longer puts the focus into a field there, which opened the keyboard on a phone.
+- A pressed button and the current tab stand out when the system forces its own colors.
+
 ## 0.8.0 - 2027-01-01
 
 ### Added

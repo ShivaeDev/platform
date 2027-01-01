@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.6 - 2027-01-01
+
+### Fixed
+
+- The site that `markdown` names behind a link always reads the right way round.
+
 ## 0.2.5 - 2027-01-01
 
 ### Changed

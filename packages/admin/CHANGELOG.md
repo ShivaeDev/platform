@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.6 - 2027-01-01
+
+### Changed
+
+- its `tailwind.css` brings the `computer:` variant, so an app without `react` has it too. An app on `@shivaedev/build` that declares the variant itself deletes that line.
+
 ## 0.58.5 - 2027-01-01
 
 ### Changed

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.36.2 - 2027-01-01
+
+### Changed
+
+- The sentence below a field no longer has `role="alert"`, because the form already tells it to a screen reader. A test that looks for the role finds the sentence by its words or as the field's description.
+
+### Fixed
+
+- A screen reader hears each mistake and each save once, and hears a new mistake after a save that was refused.
+
 ## 0.36.1 - 2027-01-01
 
 ### Changed
