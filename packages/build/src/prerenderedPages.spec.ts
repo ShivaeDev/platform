@@ -85,6 +85,28 @@ project.it(
 	},
 );
 
+project.it(
+	"the picture that an application brings is the one of its first page",
+	[marketingPages],
+	function* ({ builds, copies, pictureSize, prerendered, prerenderedPage }) {
+		expect(yield* builds()).toBe("built");
+		const icon = Object.keys(yield* prerendered()).find((file) => file.includes("icon-512"));
+		yield* copies(`dist/prerendered/${icon}`, "public/share.png");
+		expect(yield* builds()).toBe("built");
+
+		const pictures = Object.keys(yield* prerendered()).filter((file) => file.includes("/share-"));
+		const { shared } = yield* prerenderedPage("index.html");
+		yield* outcomes([
+			[
+				"a picture of the page in the build",
+				() => Effect.forEach(pictures, pictureSize),
+				expect.arrayContaining([{ height: 512, type: "PNG", width: 512 }]),
+			],
+			["the picture that a chat shows", shared["og:image"], SHARE_PICTURE],
+		]);
+	},
+);
+
 project.it("vite build fails with the route and the rule when a marketing page has a loader", [pricingPageWithLoader], function* ({ builds }) {
 	expect(yield* builds()).toStrictEqual({
 		failed: expect.stringContaining("the marketing route /pricing has a loader; a marketing page reads no data"),

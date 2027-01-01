@@ -255,7 +255,9 @@ export const prerender = prerenderPages(modules, { ...routing, auth: makeAuth().
 
 Somebody who pastes a link to such a page into a chat gets a wide picture with the page's headline. You write nothing for it: the build draws one per page from its title and description, with the name, the first SVG or PNG icon and the stylesheet that `index.html` names. If the title is only the app's name, the description becomes the headline.
 
-For a look of your own, an app on React passes one component, and every page's picture is drawn with it:
+For a picture of your own on your first page, put a PNG of 1200 by 630 pixels at `public/share.png`. Every address that has no page of its own shows it too.
+
+For a look of your own on every page, an app on React passes one component, and every page's picture is drawn with it:
 
 ```tsx
 import type { SharePictureProps } from "@shivaedev/react/client/SharedWords.ts";

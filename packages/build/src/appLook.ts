@@ -108,6 +108,7 @@ export const appLook = Effect.fn("Build.appLook")(function* (outDir: string, tem
 		}),
 		fonts: [...(yield* appFonts(outDir, styles)), ...(yield* ownFonts())],
 		mark: yield* markOf(outDir, template),
+		picture: yield* fileIn(outDir, "/share.png"),
 	};
 });
 

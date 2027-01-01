@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { Digest } from "effect/crypto";
 import { drawn } from "#adapters/drawn.ts";
 import type { AppLook } from "#appLook.ts";
@@ -32,9 +32,11 @@ export const pictureDrawer = Effect.fn("Build.pictureDrawer")(function* (templat
 		const content: PictureElement = isComponent(share.picture)
 			? { key: null, props: words, type: share.picture }
 			: defaultPicture({ ...words, mark: look.mark, name: app.name });
-		const { png } = yield* drawn(look.dressed(content), { ...PICTURE_SIZE, fonts: look.fonts }).pipe(
+		const drawing = drawn(look.dressed(content), { ...PICTURE_SIZE, fonts: look.fonts }).pipe(
+			Effect.map((picture) => picture.png),
 			Effect.mapError((failure) => new BuildFailure({ message: `the share picture of ${page} could not be drawn: ${failure.message}` })),
 		);
+		const png = page === "/" && Option.isSome(look.picture) ? look.picture.value : yield* drawing;
 		const hash = (yield* digest.digestHex(Digest.sha256, png)).slice(0, 12);
 		return { alt: words.title, file: `${PICTURES_FOLDER}/share-${hash}.png`, png } satisfies PagePicture & { readonly png: Uint8Array };
 	});

@@ -1,6 +1,8 @@
 import { Cause, Data, Effect, Predicate } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Router } from "effect/ui";
 import { HtmlServer } from "effect/ui/html";
+import { atBuild } from "#atBuild.ts";
 import { stateMarkup } from "#sentState.ts";
 import { placeOf } from "#ui/Place.ts";
 import type { BuiltApp, SessionApp } from "#ui/sessionApp.ts";
@@ -46,8 +48,9 @@ function messageOf(cause: Cause.Cause<unknown>): string {
 }
 
 const prerenderPage = Effect.fn("Client.prerenderPage")(function* ({ App, routes, services }: BuiltApp, path: string, kind: Kind) {
+	const sets = Effect.map(AtomRegistry.AtomRegistry, (registry) => registry.set(atBuild, true));
 	const place = Effect.map(Router.Router, (router) => placeOf(router.location()));
-	const { failures, head, html, state } = yield* HtmlServer.renderToHtml(App, place).pipe(
+	const { failures, head, html, state } = yield* Effect.andThen(sets, HtmlServer.renderToHtml(App, place)).pipe(
 		Effect.provide(services),
 		Effect.provide(Router.static({ routes, url: path })),
 	);

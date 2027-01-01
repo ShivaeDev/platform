@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect";
 import { Route } from "effect/ui";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { makeAuth } from "#adapters/makeAuth.ts";
+import { livelyPage } from "#test/livelyPage.ts";
 import { connect } from "#ui/connect.ts";
 import { page } from "#ui/page.ts";
 import { prerenderApp } from "#ui/prerenderApp.ts";
@@ -29,7 +30,7 @@ const Unwritten = page("/about", {
 	who: "anybody",
 });
 
-function built(about: typeof About) {
+function built(about: typeof About | typeof livelyPage) {
 	return prerenderApp(
 		sessionApp(AppRoute, {
 			auth: makeAuth(),
@@ -61,6 +62,10 @@ export const websiteBuild = storyKit({
 			writes: () =>
 				Effect.map(built(About), (pages) =>
 					pages.map(({ body, kind, path, share }) => ({ heading: /<h1>(?<words>[^<]*)/u.exec(body ?? "")?.groups?.words, kind, path, share })),
+				),
+			writesLivelyPage: () =>
+				Effect.map(built(livelyPage), (pages) =>
+					[...(/<main>.*<\/main>/su.exec(pages[0]?.body ?? "")?.[0] ?? "").matchAll(/>(?<words>[^<>]+)</gu)].map(({ groups }) => groups?.words),
 				),
 		},
 	}),
