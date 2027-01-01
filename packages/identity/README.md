@@ -209,7 +209,7 @@ const mounted = yield* betterAuthMount(AppAuth, { signIn: { accounts: allowedAcc
 
 ## Build the account pages
 
-The page of a signed-in person is ready: React's [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the ways to sign in, give out a copy of the data and delete the account. They need this module on the server:
+The page of a signed-in person is ready. On Effect UI, [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) has it and the pages to sign in. In React, [`AccountSection` and `DataSection`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page) change the name, the email address and the ways to sign in, give out a copy of the data and delete the account. Both need this module on the server:
 
 ```ts
 import { Account } from "@shivaedev/identity/Account.ts";
@@ -218,7 +218,7 @@ import type { AppModule } from "@shivaedev/server/AppModule.ts";
 export const accountRegistration = { module: Account } satisfies AppModule;
 ```
 
-For the other pages, and for one of your own, each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) from React. Passwords are `Redacted`:
+For the other pages, and for one of your own, each command of `accountClient` goes into a form as it is, for example `useCreate(useAuth().changePassword, …)` with [`useAuth`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md) in React. Passwords are `Redacted`:
 
 | What the person does                 | The command                                                                           |
 | ------------------------------------ | ------------------------------------------------------------------------------------- |
