@@ -65,16 +65,6 @@ export function readerVerbs({ page, pending, signedIn, work }: OpenShelf, tell: 
 				Effect.suspend(() => driver.settle()),
 			),
 		sees: () => Effect.sync(() => driver.text()),
-		// Says after each change of the screen whether its heading was there, until it is asked.
-		seesThroughout: () => {
-			const headings = new Set<string | undefined>();
-			const watching = new MutationObserver(() => headings.add(root().querySelector("h1")?.textContent));
-			watching.observe(root(), { childList: true, subtree: true });
-			return () => {
-				watching.disconnect();
-				return [...headings];
-			};
-		},
 		settles: () => Effect.suspend(() => driver.settle()),
 		types: (label: string, words: string) =>
 			Effect.andThen(

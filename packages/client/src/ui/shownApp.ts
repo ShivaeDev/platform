@@ -68,13 +68,17 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 	const opening = ownOpening ?? openingWords(look);
 	const ShownPage = openedPage(pages, missing, look);
 	const Corner = noticeCorner(notices.view ?? noticeView, notices.place);
-	const VisitorPage = visitorPages(ShownPage, Corner, client, look.words, places);
-	const Person = personPages(
-		ShownPage,
-		{ auth, client, onConnect, parts },
-		{ ahead: ahead.reads, Corner, isBare: (tag) => pages[tag]?.prerendered === true, look, places, shell },
-	);
-	const StandingPage = standingPage(VisitorPage, Person, { meanwhile: visitorsMeanwhile, takesOver });
+	const services = { auth, client, onConnect, parts };
+	const Visitors = visitorPages(ShownPage, services, { Corner, look, places });
+	const Person = personPages(ShownPage, services, {
+		ahead: ahead.reads,
+		Corner,
+		isBare: (tag) => pages[tag]?.prerendered === true,
+		look,
+		places,
+		shell,
+	});
+	const StandingPage = standingPage(Visitors, Person, { meanwhile: visitorsMeanwhile, takesOver });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function records(moved: boolean, { route }: typeof Place.Type) {
@@ -131,7 +135,8 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 			const path = routes.printPath(route);
 			const page = `${as} ${path}`;
 			const href = routes.print(route);
-			return StandingPage(h, { props: { as, href, page, path, route, session: now._tag === "SignedIn" ? now.session : null, visit } });
+			const session = now._tag === "SignedIn" ? now.session : null;
+			return StandingPage(h, { props: { as, href, left: now.seat.left, page, path, route, session, visit } });
 		},
 	});
 	return {

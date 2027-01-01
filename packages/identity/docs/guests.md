@@ -34,18 +34,17 @@ One press, no address and no password: a visitor becomes a guest, looks around i
 
    The guest waits for it. If it fails, they are not let in and can press again.
 
-4. **Put the button on your page.** `startGuest` is a command, like those of `accountClient`:
+4. **Put the button on your page.** `startGuest` works in the app that [`sessionApp`](https://github.com/ShivaeDev/platform/tree/main/packages/client#open-an-app-on-effect-ui) made, with the `auth` it has:
 
    ```ts
-   import { anonymousClient } from "better-auth/client/plugins";
-   import { createAuthClient } from "better-auth/react";
-   import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
-   import { startGuest } from "@shivaedev/identity/client/startGuest.ts";
+   import { send } from "@shivaedev/client/ui/send.ts";
+   import { startGuest } from "@shivaedev/client/ui/startGuest.ts";
+   import { Button } from "@shivaedev/kit/Button.ts";
 
-   const client = createAuthClient({ baseURL: window.location.origin, plugins: [anonymousClient(), preferencesPlugin()] });
-
-   export const tryTheApp = startGuest(client);
+   Button(h, "Try it", { runs: send(startGuest) });
    ```
+
+   It ends once the server knows the visitor as the guest. So an effect that runs `startGuest()` first can go on with a command of a guest, and saves what somebody made before they had an account. On a page with [`prerendered: true`](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript), what they typed stays too. A React screen runs `auth.actions.startGuest`, like `auth.actions.signIn`.
 
    A guest who presses again stays the guest they are. One address starts five guests an hour.
 

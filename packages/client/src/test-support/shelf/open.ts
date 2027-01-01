@@ -4,8 +4,9 @@ import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { forgetSession, type VerifiedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { componentWork } from "@shivaedev/test-kits/ui/adapters/componentWork.ts";
 import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
-import { authSession } from "#authSession.ts";
+import { makeAuth } from "#adapters/makeAuth.ts";
 import { shelfApp } from "#test/shelf/app.ts";
+import { sessionOf } from "#test/shelf/people.ts";
 import { shelfServer } from "#test/shelf/server.ts";
 import { isLoadingPages } from "#ui/loadCode.ts";
 
@@ -14,17 +15,25 @@ export const openShelf = Effect.gen(function* () {
 	const server = shelfServer();
 	const work = yield* componentWork;
 	const signedIn: { as: VerifiedSession | null } = { as: null };
-	const session = authSession(Effect.promise(async () => signedIn.as));
-	const page: { container?: HTMLElement; go?: (steps: number) => void; href?: () => string; registry?: AtomRegistry } = {};
-	const atom = Atom.transform(session.atom, (get) => {
-		page.registry = get.registry;
-		return get(session.atom);
+	// The server of the app, for who somebody is.
+	const auth = makeAuth({
+		fetch: (input) => {
+			if (String(input).endsWith("/sign-in/anonymous")) {
+				signedIn.as = sessionOf("Guest", false);
+			}
+			return Promise.resolve(Response.json(signedIn.as));
+		},
 	});
-	const app = shelfApp({ actions: { signOut: Atom.fn<void>()(() => Effect.void) }, session: { ...session, atom } }, server);
+	const page: { container?: HTMLElement; go?: (steps: number) => void; href?: () => string; registry?: AtomRegistry } = {};
+	const atom = Atom.transform(auth.session.atom, (get) => {
+		page.registry = get.registry;
+		return get(auth.session.atom);
+	});
+	const app = shelfApp({ ...auth, session: { ...auth.session, atom } }, server);
 	yield* Effect.addFinalizer(() => forgetSession);
 	function isBusy() {
 		const { registry } = page;
-		return registry === undefined || registry.get(session.atom).waiting || (isLoadingPages() && !server.isHoldingCode());
+		return registry === undefined || registry.get(auth.session.atom).waiting || (isLoadingPages() && !server.isHoldingCode());
 	}
 	return {
 		opens: Effect.fnUntraced(function* (path: string) {
