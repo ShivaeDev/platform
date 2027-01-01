@@ -12,6 +12,7 @@ import { SendCommand } from "#ui/SendCommand.ts";
 import type { Heard, SendWay } from "#ui/Sending.ts";
 import { noticeOf, type Says } from "#ui/says.ts";
 import { keepWay } from "#ui/sendWays.ts";
+import { WaitBeforeRead } from "#ui/WaitBeforeRead.ts";
 import { WaitBeforeShown } from "#ui/WaitBeforeShown.ts";
 
 interface Options<TInput, A, E, TSilent = true> {
@@ -42,7 +43,7 @@ interface Pressed<A, T> {
 	readonly by: object;
 	readonly of?: NonNullable<SendWay["control"]>["of"];
 	readonly onDone: (value: A) => unknown;
-	readonly onFailure: (words: string, elsewhere: boolean) => T;
+	readonly onFailure: (words: string, elsewhere: boolean, read?: Command.Command<void, WaitBeforeRead>) => T;
 	readonly onSuccess: (value: A, heard: boolean, shown: Command.Command<void, WaitBeforeShown>) => T;
 }
 
@@ -116,7 +117,10 @@ export function send<TInput, A, E>(command: Sendable<TInput, A, E, unknown>, inp
 			}
 			return SendCommand.make(sends({ about: about ?? of, control: { asks, hears, of }, succeeds: tellsPart && succeeds })).pipe(
 				Command.match({
-					onFailure: (cause: Cause.Cause<E>) => onFailure(failure?.words ?? failureWords(cause), failure?.elsewhere ?? true),
+					onFailure: (cause: Cause.Cause<E>) =>
+						failure === undefined
+							? onFailure(failureWords(cause), true)
+							: onFailure(failure.words, failure.elsewhere, failure.elsewhere ? undefined : WaitBeforeRead.make({ unread: failure.unread })),
 					onSuccess: (value: A) => onSuccess(value, tellsPart !== undefined, WaitBeforeShown.make({ command: id, input })),
 				}),
 			);

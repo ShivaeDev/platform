@@ -103,6 +103,37 @@ uses.it("a failure is told once, in the row, and in the corner once the row is g
 	expect(yield* ada.finds("Remove Milk", "Milk is gone.\nDismiss")).toStrictEqual(["Milk is gone.\nDismiss"]);
 });
 
+uses.it(
+	"whoever came second reads why in the corner, when the row goes right after the refusal",
+	[opens("/shopping")],
+	function* ({ ada, theServer }) {
+		yield* theServer.breaks("shopping.tick", new NotFound({ message: "Bob has it." }));
+		yield* ada.ticks("Milk");
+		yield* theServer.changes(() => {
+			db.entries = db.entries.filter(({ id }) => id !== "milk");
+		});
+		expect(yield* ada.finds("Remove Milk", "Bob has it.\nDismiss")).toStrictEqual(["Bob has it.\nDismiss"]);
+	},
+);
+
+uses.it("a refusal that stood long enough to be read does not come again when its row goes", [opens("/shopping")], function* ({ ada, theServer }) {
+	yield* theServer.breaks("shopping.tick", new NotFound({ message: "Bob has it." }));
+	yield* ada.ticks("Milk");
+	yield* ada.waits("4 seconds");
+	yield* theServer.changes(() => {
+		db.entries = db.entries.filter(({ id }) => id !== "milk");
+	});
+	expect(yield* ada.finds("Remove Milk", "Bob has it.")).toStrictEqual([]);
+});
+
+uses.it("a refusal is over once the same press works, also when that takes the row away", [opens("/shopping")], function* ({ ada, theServer }) {
+	yield* theServer.breaks("shopping.remove", new NotFound({ message: "Not now." }));
+	yield* ada.presses("Remove Milk");
+	yield* theServer.works("shopping.remove");
+	yield* ada.presses("Remove Milk");
+	expect(yield* ada.finds("Remove Milk", "Not now.")).toStrictEqual([]);
+});
+
 uses.it("words from outside stay words: a failure and a notice draw no markup", [opens("/shopping")], function* ({ ada, theServer }) {
 	const evil = '<img src=x onerror="alert(1)"><b>bold</b>';
 	yield* theServer.breaks("shopping.remove", new NotFound({ message: evil }));
