@@ -175,7 +175,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. To write to people, `addresses` gives their email addresses in the same way, without guests. An app whose `auth` has roles has this service everywhere, in its jobs too.
+It answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. To write to people, `addresses` gives their confirmed email addresses in the same way, without guests. Somebody who signed up with the address of a stranger is not in it until the link in the confirmation mail was opened. An app whose `auth` has roles has this service everywhere, in its jobs too.
 
 ## Start from the last session
 

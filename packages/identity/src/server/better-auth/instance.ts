@@ -32,6 +32,7 @@ import { providerKeys } from "#server/better-auth/providerKeys.ts";
 import { rateLimitOptions } from "#server/better-auth/rateLimitOptions.ts";
 import { rememberVisitor } from "#server/better-auth/rememberVisitor.ts";
 import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
+import { shortNames } from "#server/better-auth/shortNames.ts";
 import { type PolicyStorage, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
 import { withoutTokenHeader } from "#server/better-auth/withoutTokenHeader.ts";
@@ -76,6 +77,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			refuseOtherPerson,
 			...(mount.emails === undefined ? [] : [yield* newAddressLimit(waitFor(mount.emails, "ApproveEmailChange"), runtime)]),
 			// The mount's own checks come last, because a hook of the app may refuse a session or hand it to somebody else.
+			databaseHooksPlugin("short-names", shortNames),
 			databaseHooksPlugin("declared-hooks", options.databaseHooks),
 			databaseHooksPlugin("announced-changes", effectHooks(runtime, changeHooks)),
 			databaseHooksPlugin("guests", effectHooks(runtime, guestHooks(declaration, { prepare: mount.prepareGuest, remember }))),
