@@ -217,8 +217,8 @@ catalogs:
       specifier: 9.0.0
       version: 9.0.0
     '@capgo/capacitor-native-navigation':
-      specifier: 9.2.3
-      version: 9.2.3
+      specifier: 9.2.4
+      version: 9.2.4
     '@capgo/capacitor-updater':
       specifier: 9.1.9
       version: 9.1.9
@@ -1978,7 +1978,7 @@ importers:
         version: 9.0.0(@capacitor/core@9.2.1)
       '@capgo/capacitor-native-navigation':
         specifier: 'catalog:'
-        version: 9.2.3(@capacitor/core@9.2.1)
+        version: 9.2.4(@capacitor/core@9.2.1)
       '@capgo/capacitor-updater':
         specifier: 'catalog:'
         version: 9.1.9(@capacitor/core@9.2.1)
@@ -2939,7 +2939,7 @@ importers:
         version: 9.0.0(@capacitor/core@9.2.1)
       '@capgo/capacitor-native-navigation':
         specifier: 'catalog:'
-        version: 9.2.3(@capacitor/core@9.2.1)
+        version: 9.2.4(@capacitor/core@9.2.1)
       '@capgo/capacitor-updater':
         specifier: 'catalog:'
         version: 9.1.9(@capacitor/core@9.2.1)
@@ -3430,8 +3430,8 @@ packages:
     peerDependencies:
       '@capacitor/core': '>=9.0.0'
 
-  '@capgo/capacitor-native-navigation@9.2.3':
-    resolution: {integrity: sha512-It3sjCFHVREG9Yf4gwiFG0XWtYqnFdpuagpNqgH4V6avmOVDv4ibp2uyrf90kUe/OaGtbXth4HdtDj9YkM/DDw==}
+  '@capgo/capacitor-native-navigation@9.2.4':
+    resolution: {integrity: sha512-kQ9zePRwfoqSxCOVLX/Dc9d+z+q40dZ30KXBvqAycpoWBFW0Dnl3QOUg2ppMl1Yw+GByID/QaJX6TbO1kc1lag==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@capacitor/core': ^9.0.0
@@ -5729,7 +5729,7 @@ snapshots:
     dependencies:
       '@capacitor/core': 9.2.1
 
-  '@capgo/capacitor-native-navigation@9.2.3(@capacitor/core@9.2.1)':
+  '@capgo/capacitor-native-navigation@9.2.4(@capacitor/core@9.2.1)':
     dependencies:
       '@capacitor/core': 9.2.1
 
