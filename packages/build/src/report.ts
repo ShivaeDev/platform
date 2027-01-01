@@ -2,8 +2,8 @@ import { Data, Runtime } from "effect";
 
 export type FileOutcome =
 	| { readonly output: string; readonly status: "current" | "missing" | "stale" | "written" }
-	// A generated file whose module is gone.
-	| { readonly module: string; readonly output: string; readonly status: "orphaned" | "removed" };
+	// A generated file that nothing needs any more. `left`: what it is left from.
+	| { readonly left: string; readonly output: string; readonly status: "orphaned" | "removed" };
 
 export interface GenerateReport {
 	readonly awaitsFile: boolean;
@@ -17,7 +17,7 @@ export function problemOf(outcome: FileOutcome): string | undefined {
 		case "stale":
 			return `${outcome.output} is ${outcome.status}; run \`pnpm generate\``;
 		case "orphaned":
-			return `${outcome.output} is left from ${outcome.module}, which defines no module any more; run \`pnpm generate\``;
+			return `${outcome.output} is left from ${outcome.left}; run \`pnpm generate\``;
 		case "current":
 		case "removed":
 		case "written":

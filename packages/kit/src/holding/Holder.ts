@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Schema, SchemaGetter } from "effect";
 import { UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { standsAs } from "#adapters/standsAs.ts";
@@ -14,12 +14,21 @@ import { questionOf } from "#opening/questionOf.ts";
 
 const Events = UiSchema.TaggedEnum({ Passed: { message: Schema.Unknown } });
 
+// What a page draws with are functions, which no server can send along. The browser has its own, so it never reads what came in their place.
+const SentDrawing = Schema.instanceOf(Drawing, {
+	toCodecJson: () =>
+		Schema.link<Drawing>()(Schema.Null, {
+			decode: SchemaGetter.forbidden(() => "a drawing is never sent"),
+			encode: SchemaGetter.transform(() => null),
+		}),
+});
+
 export const HolderComponent = Html.component({
 	events: Events,
 	message: Schema.Unknown,
 	model: Held,
 	name: "Holder",
-	props: Schema.Struct({ drawing: Schema.instanceOf(Drawing) }),
+	props: Schema.Struct({ drawing: SentDrawing }),
 	restore: false,
 }).make({
 	init: heldAtFirst,

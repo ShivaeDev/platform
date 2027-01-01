@@ -19,7 +19,7 @@ export const Held = Schema.Struct({
 	open: Schema.Boolean,
 	press: Schema.UndefinedOr(Schema.instanceOf(Press)),
 	running: Schema.Boolean,
-	wants: Schema.Unknown,
+	wants: Schema.UndefinedOr(Schema.Unknown),
 });
 export type Held = typeof Held.Type;
 
