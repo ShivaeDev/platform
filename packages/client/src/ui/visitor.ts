@@ -8,6 +8,7 @@ import { deviceStorage } from "#deviceStorage.ts";
 import type { Visitor } from "#ui/decide.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import { type Running, runningApp } from "#ui/runningApp.ts";
+import { NOBODY_YET, type Seated, seatOf } from "#ui/seatOf.ts";
 
 export interface VisitorAuth {
 	readonly actions: { readonly signOut: Atom.AtomResultFn<void, unknown, unknown> };
@@ -21,8 +22,8 @@ export const landing = Atom.keepAlive(Atom.make<string | undefined>(undefined));
 export const refusedSession = Atom.keepAlive(Atom.make<string | undefined>(undefined));
 
 // The last answer counts, also while a new check runs or fails: who somebody was a moment ago is a better guess than nobody.
-export function visitorOf({ session }: VisitorAuth): Atom.Atom<Visitor> {
-	return Atom.make((get): Visitor => {
+export function visitorOf({ session }: VisitorAuth): Atom.Atom<Seated> {
+	const visitor = Atom.make((get): Visitor => {
 		const check = get(session.atom);
 		const answered = Option.getOrUndefined(AsyncResult.value(check));
 		if (answered === undefined) {
@@ -33,6 +34,13 @@ export function visitorOf({ session }: VisitorAuth): Atom.Atom<Visitor> {
 		}
 		return { _tag: "SignedIn", checking: AsyncResult.isSuccess(check) && check.waiting, session: answered };
 	});
+	return Atom.keepAlive(
+		Atom.make((get): Seated => {
+			const now = get(visitor);
+			const before = Option.getOrUndefined(get.self<Seated>());
+			return { ...now, seat: seatOf(now, before?.seat ?? NOBODY_YET) };
+		}),
+	);
 }
 
 // Outlives every session: the check of who is signed in and the sign-out live here, a person's own data never does.

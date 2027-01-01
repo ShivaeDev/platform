@@ -6,6 +6,7 @@ import { resumeSignal } from "@shivaedev/contract/resume.ts";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import { type RememberedSession, recallSession, rememberSession, type VerifiedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { deviceStorage } from "#deviceStorage.ts";
+import { home, readAtHome } from "#sessionHome.ts";
 import { sharedSession } from "#sharedSession.ts";
 
 export interface AuthSession<A, E> {
@@ -108,17 +109,17 @@ export function authSession<E>(
 		return answer.pipe(Effect.flatMap(rememberSession), Effect.provide(get(deviceStorage)));
 	});
 	const refresh = Effect.gen(function* () {
-		const registry = yield* AtomRegistry.AtomRegistry;
+		const registry = yield* home;
 		registry.refresh(check);
 		return yield* AtomRegistry.getResult(registry, check, { suspendOnWaiting: true });
 	});
 	const end = Effect.gen(function* () {
-		const registry = yield* AtomRegistry.AtomRegistry;
+		const registry = yield* home;
 		return yield* Effect.acquireUseRelease(
 			Effect.sync(() => registry.set(ended, true)),
 			() => refresh,
 			() => Effect.sync(() => registry.set(ended, false)),
 		);
 	});
-	return { atom: sharedSession(remembering(retrying(check, runtime)), check), end, refresh };
+	return { atom: readAtHome(sharedSession(remembering(retrying(check, runtime)), check)), end, refresh };
 }

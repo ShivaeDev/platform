@@ -56,7 +56,10 @@ export const Visits = contract("visits", {
 });
 
 export const Unguarded = contract("unguarded", {
-	queries: [query("everything", { payload: {}, readPolicy: signedIn, reads: () => [notes.list], success: Schema.String })],
+	queries: [
+		query("address", { payload: {}, readPolicy: () => Effect.succeed(true), reads: () => [], success: Schema.String }),
+		query("everything", { payload: {}, readPolicy: signedIn, reads: () => [notes.list], success: Schema.String }),
+	],
 }).middleware(MaybeAuthenticated);
 
 export const Api = Theme.merge(Notes, Visits, Unguarded);

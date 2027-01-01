@@ -1,9 +1,8 @@
 import { createAuthClient } from "better-auth/client";
-import { anonymousClient } from "better-auth/client/plugins";
 import { Effect, Schema } from "effect";
 import { readSql } from "@shivaedev/sql/readSql.ts";
+import { accountClient } from "#client/account.ts";
 import { preferencesPlugin } from "#client/preferencesPlugin.ts";
-import { startGuest } from "#client/startGuest.ts";
 import { AccountDeletion } from "#server/AccountDeletion.ts";
 import { eraseOldGuests } from "#server/better-auth/eraseOldGuests.ts";
 import { inHost } from "#test/app/accountDataVerbs.ts";
@@ -38,9 +37,9 @@ export function guestVerbs({ account, auth, headersOf, host, idOf, named, state 
 					cookie = response.headers.get("set-cookie")?.split(";")[0];
 				},
 			};
-			const client = createAuthClient({ "baseURL": host.baseUrl, fetchOptions, plugins: [anonymousClient(), preferencesPlugin()] });
-			const answer = yield* startGuest(client)
-				.run({})
+			const client = createAuthClient({ "baseURL": host.baseUrl, fetchOptions, plugins: [preferencesPlugin()] });
+			const answer = yield* accountClient(client)
+				.startGuest.run({})
 				.pipe(Effect.match({ onFailure: ({ _tag, code }) => `${_tag} ${code}`, onSuccess: () => "in the app" }));
 			if (cookie !== undefined) {
 				state.accounts.set(name, { cookie, credential: "", session: "", user: yield* guestWith(cookie) });

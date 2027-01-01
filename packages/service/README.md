@@ -41,7 +41,7 @@ The app provides the mail transport once, to the service's Layer: `Welcome.layer
 
 ## Write an operation
 
-Each one is an `Effect.fn` in a file of its own, beside `service.ts`. What it needs, it takes with `yield*`, and `requires` names it. What it opens is closed by the caller's scope, such as `Effect.scoped`.
+A service has a folder of its own, with `service.ts` and one file for each operation, which is an `Effect.fn`. What it needs, it takes with `yield*`, and `requires` names it. What it opens is closed by the caller's scope, such as `Effect.scoped`.
 
 ## Keep something between calls
 
