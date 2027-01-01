@@ -67,6 +67,9 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 		return Object.assign({}, ...Object.keys(left).map((path) => casesAround(plan, path, drafts)), left);
 	}
 	function savedInto(props: FormProps, input: Values, answer: unknown): Values {
+		if (!isWhole(props)) {
+			return {};
+		}
 		function given(values: Values) {
 			return Object.fromEntries(Object.entries(values).filter(([field]) => isGiven(props, field)));
 		}

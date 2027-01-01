@@ -108,6 +108,15 @@ Against a database that is not on your machine it also needs the web server's `P
 
 **Demo people on your own computer** come from `defineSeed` in `@shivaedev/identity/server/better-auth/defineSeed.ts`, as in the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/seed.ts). Its `run` is an Effect that runs as each of them, so make their first data there with your own commands. It refuses a database on any other computer.
 
+The seed runs without the host, so give `run` the services of the modules whose commands it calls:
+
+```ts
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
+
+const services = Layer.mergeAll(clubsRegistration.services, filmsRegistration.services).pipe(Layer.provideMerge(NodeCrypto.layer));
+const run = firstClub.pipe(Effect.provide(services));
+```
+
 ## Decide who may sign in
 
 Everybody may sign up until you say otherwise. [Who may sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md) shows how to admit only the accounts on a list, how to give some of them a role, and how to ask a rule of your own, such as "only members".

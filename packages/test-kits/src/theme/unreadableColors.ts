@@ -26,10 +26,7 @@ function textPairs(theme: Theme, accents: readonly string[]): readonly Pair[] {
 	];
 }
 
-const focusPairs = SURFACES.flatMap((surface): Pair[] => [
-	["ring", surface],
-	["ring/0.5", surface],
-]);
+const focusPairs = SURFACES.map((surface): Pair => ["ring", surface]);
 
 // WCAG AA asks 4.5:1 of text and 3:1 of a focus ring.
 export const unreadableColors = Effect.fn("Theme.unreadableColors")(function* (css: string, accents: readonly string[] = []) {

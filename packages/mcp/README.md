@@ -178,6 +178,8 @@ yield* claude.calls("read_note", { id: 7 }); // { answer: { title: "Milk" } }
 yield* claude.calls("read_note", { id: 8 }); // { refused: "Note not found" }
 ```
 
+**`user` carries no role here.** When a tool asks for a permission, take `connectedAssistant` from below, or it answers as if the person had none.
+
 When a tool breaks, `cause` beside `refused` says why, which a real client is never told. Your tools take their services from the running app: end the verb that calls them with `Effect.provide(host.context)`.
 
 When the story is about the connection, such as your consent page or the list of connected apps, start [your app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app) and let a signed-in person connect Claude for real. Without `behindProxy` every call is `MCP HTTP status 401`, because the address of your endpoint is not the one the story uses:
