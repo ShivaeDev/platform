@@ -17,6 +17,10 @@ export type SaveOnce = ReturnType<typeof saveOnce>;
 export function saveOnce() {
 	const saves = new Map<string, Running>();
 	return {
+		answerOf: (draft: string) => {
+			const last = saves.get(draft);
+			return last === undefined ? Effect.interrupt : Deferred.await(last.answer);
+		},
 		isRunning: (draft: string, asked: Values) => {
 			const last = saves.get(draft);
 			return last !== undefined && last.endedAt === undefined && Equal.equals(last.asked, asked);

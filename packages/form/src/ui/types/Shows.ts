@@ -5,6 +5,8 @@ export interface Shows<out P extends string> {
 	readonly "~shows": P;
 }
 
+export type Itself = "saves by itself";
+
 export type ShownIn<R> = 0 extends 1 & R ? never : R extends Shows<infer P> ? P : never;
 export type Left<C> = Exclude<View.Requirements<C>, Shows<string>>;
 export type Piece<P extends string, R = never> = View.BuilderRef<never, Shows<P> | R>;

@@ -1,7 +1,7 @@
-import { Effect, Schema } from "effect";
-import { form } from "@shivaedev/form/ui/form.ts";
+import { Effect } from "effect";
+import { send } from "@shivaedev/client/ui/send.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { account as accountContract, type SignInAccount } from "#account.ts";
-import { destructive } from "#settings/destructive.ts";
 import { settingRow } from "#settings/row.ts";
 
 interface Shown {
@@ -9,21 +9,14 @@ interface Shown {
 	readonly last: boolean;
 }
 
-interface Named {
-	readonly provider: string;
-}
-
 const removeSignIn = {
 	name: "identity.account.removeSignIn",
-	payload: Schema.Struct({ id: Schema.String }),
 	run: (input: { readonly id: string }) => Effect.flatMap(accountContract, (api) => api.removeSignIn.run(input)),
 };
 
-const RemoveForm = form(removeSignIn, (_, { save }, { provider }: Named) => [save(`Remove ${provider}`, "Removing…")]);
-
 export const SignInAccountSetting = settingRow<Shown>({
 	content: (h, { account: { id, name }, last }, { done }) => [
-		!last && destructive(h).children(RemoveForm(h, { onEmit: { Saved: () => done() }, props: { id, provider: name } })),
+		!last && Button(h, `Remove ${name}`, { asks: false, onDone: done(), runs: send(removeSignIn, { id }), variant: "destructive" }),
 	],
 	description: ({ account: { email, name }, last }) =>
 		last

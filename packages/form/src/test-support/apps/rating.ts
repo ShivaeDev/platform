@@ -10,13 +10,11 @@ export const Rating = Schema.Struct({
 
 // Both's rating of a film, with the stars it draws itself.
 export function ratingForm(rate: Saves<typeof Rating, typeof Rating.Type>) {
-	return form(rate, (rating, { h, save }) => [
-		rating.stars.draw("Your rating", (stars) =>
-			h.div.children(
-				[1, 2, 3, 4, 5].map((each) =>
-					stars.pick(h.label, each, each === 1 ? "1 star" : `${each} stars`).children(each <= (stars.value ?? 0) ? "★" : "☆"),
-				),
-			),
+	return form(rate, (rating, { save }) => [
+		rating.stars(
+			"Your rating",
+			[1, 2, 3, 4, 5].map((each) => [each, each === 1 ? "1 star" : `${each} stars`]),
+			{ looks: (each) => (each <= (rating.stars.value ?? 0) ? "★" : "☆") },
 		),
 		rating.note("Your note", { placeholder: "What stayed with you?" }),
 		save("Save rating"),

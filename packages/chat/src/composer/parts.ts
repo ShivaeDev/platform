@@ -4,16 +4,12 @@ import { ArrowUpIcon } from "@shivaedev/icon/ArrowUpIcon.ts";
 import { SquareIcon } from "@shivaedev/icon/SquareIcon.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { IconButton } from "@shivaedev/kit/IconButton.ts";
+import { hasFinger } from "@shivaedev/kit/pressing/hasFinger.ts";
 import { ComposerMessage } from "#composer/Message.ts";
 
 type H = Html.H<ComposerMessage>;
 
 export const ChatField = Html.ref("ChatField", "textarea");
-
-// The keyboard of a phone has no Shift to hold, so its return begins a line, as in every other chat there, and the button sends.
-export function hasFinger() {
-	return typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
-}
 
 export function suggestions(h: H, suggests: readonly string[]) {
 	return h.ul

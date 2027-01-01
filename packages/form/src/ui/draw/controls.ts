@@ -5,7 +5,7 @@ import { choiceField } from "#ui/draw/choiceField.ts";
 import type { Drawable, Drawing, Options } from "#ui/draw/Drawing.ts";
 import { type Controls, givenTo, isCaseView, wordFor } from "#ui/draw/given.ts";
 import { listField, momentField } from "#ui/draw/groupFields.ts";
-import { type DrawsControl, ownField } from "#ui/draw/ownField.ts";
+import { type OwnControl, ownField } from "#ui/draw/ownField.ts";
 import { textField } from "#ui/draw/textField.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { errorAt, wordsOf } from "#ui/draw/words.ts";
@@ -16,7 +16,7 @@ function caseField(drawing: Drawing, drawable: Drawable, plan: CasesPlan & Commo
 	const { drawn, form, h } = drawing;
 	const { label, path } = drawable;
 	const at = `${path}.${plan.tag}`;
-	const chosen = String(form.drafts[at]);
+	const chosen = String(form.draftAt(at));
 	const fields = plan.cases.get(chosen);
 	const view = words[chosen];
 	const error = errorAt(drawing, path);
@@ -79,9 +79,9 @@ export function controls(drawing: Drawing, group: Group, prefix = ""): Controls 
 			drawn.names.set(path, label);
 			return offered === undefined ? implied(drawing, drawable, words) : choiceField(drawing, drawable, offered);
 		}
-		function draw(label: string, by: DrawsControl, options: Options = {}) {
+		function draw(label: string, control: OwnControl, options: Options = {}) {
 			drawn.names.set(path, label);
-			return ownField(drawing, { label, options, path, plan }, by);
+			return ownField(drawing, { label, options, path, plan }, control);
 		}
 		return Object.assign(draws, { draw, value: form.valueAt(path) });
 	}

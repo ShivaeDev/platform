@@ -25,6 +25,7 @@ export const connectionReadiness = Effect.gen(function* () {
 		},
 		isReady: () => ready.isOpen(),
 		open: Effect.asVoid(ready.open),
+		opened: ready.await,
 		// The server knows a connection by the session it was opened with, so a new session needs a new connection.
 		renew: Effect.suspend(() => drop).pipe(
 			Effect.andThen(wait),

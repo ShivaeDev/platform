@@ -5,7 +5,6 @@ import { appAuth } from "@shivaedev/client/ui/runningApp.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { account } from "#account.ts";
-import { destructive } from "#settings/destructive.ts";
 import { CurrentPassword, Email } from "#settings/fields.ts";
 import { type Known, type ProfileView, profileView } from "#settings/profileView.ts";
 import { type Content, settingRow } from "#settings/row.ts";
@@ -34,28 +33,23 @@ const deletes = {
 
 const PasswordForm = form({ ...deletes, payload: Schema.Struct({ password: CurrentPassword }) }, (asked, { save }) => [
 	asked.password("Password", { autocomplete: "current-password" }),
-	save("Delete for good", "Deleting…"),
+	save("Delete for good", { variant: "destructive" }),
 ]);
 
 const AddressForm = form({ ...deletes, payload: Schema.Struct({ email: Email }) }, (asked, { save }, { own }: Asks) => [
 	asked.email(`Enter ${own}`, { autocomplete: "email" }),
-	save("Delete for good", "Deleting…"),
+	save("Delete for good", { variant: "destructive" }),
 ]);
 
 function proof<M>(h: Html.H<M>, { offers, profile }: Leaver): Content<M> {
 	if (profile.hasPassword) {
-		return PasswordForm(h, { onEmit: { Saved: () => undefined }, props: {} });
+		return PasswordForm(h);
 	}
-	return profile.recentSignIn
-		? AddressForm(h, { onEmit: { Saved: () => undefined }, props: { own: profile.email } })
-		: signInAgain(h, { hash: leftDialog(HASH, profile), offers, profile });
+	return profile.recentSignIn ? AddressForm(h, { own: profile.email }) : signInAgain(h, { hash: leftDialog(HASH, profile), offers, profile });
 }
 
 const Setting = settingRow<Leaver>({
-	content: (h, leaver, { close }) => [
-		destructive(h).children(proof(h, leaver)),
-		Button(h, "Keep my account", { variant: "ghost" }).on("click", close),
-	],
+	content: (h, leaver, { close }) => [proof(h, leaver), Button(h, "Keep my account", { variant: "ghost" }).on("click", close)],
 	description: ({ props: { warning } }) => warning,
 	hash: ({ profile }) => leftDialog(HASH, profile),
 	name: "DeletionSetting",

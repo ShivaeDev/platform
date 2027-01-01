@@ -3,8 +3,12 @@ import { Command, Component, Renderer } from "effect/ui";
 import { FormFocusInvalid } from "effect/ui/kit";
 import { formRef } from "#ui/core/formRef.ts";
 
+function wrongIn(form: Element) {
+	return form.querySelector('[aria-invalid="true"], fieldset[data-wrong]');
+}
+
 function opensAround(form: Element) {
-	for (let around = form.querySelector("[aria-invalid=true]")?.closest("details"); around; around = around.parentElement?.closest("details")) {
+	for (let around = wrongIn(form)?.closest("details"); around; around = around.parentElement?.closest("details")) {
 		around.open = true;
 	}
 }
@@ -25,12 +29,24 @@ function focusFirst(form: unknown) {
 	(picked ?? first)?.focus();
 }
 
-// After a refused save the focus goes to the first field that is wrong, whose section opens for it, and a form that starts over takes the next entry from its first field.
+// A group that cannot say itself that it is wrong, such as a picker of the app's own, gets the focus on its first control.
+function focusWrongGroup(form: Element) {
+	const first = wrongIn(form);
+	const control =
+		first?.matches("[data-wrong]:not(:has([aria-invalid]))") === true ? first.querySelector<HTMLElement>("button, input, textarea, select") : null;
+	control?.focus();
+	return control !== null;
+}
+
+const drawnForm = Renderer.Refs.use((refs) => refs.lookup(formRef));
+
 export const moveFocus = Command.make("Form.moveFocus", { args: { to: Schema.Literals(["first", "wrong"]) }, mode: "switch" }, ({ to }) =>
 	to === "wrong"
-		? Renderer.Refs.use((refs) => refs.lookup(formRef)).pipe(
-				Effect.map(Option.map(opensAround)),
-				Effect.andThen(FormFocusInvalid.make({ ref: formRef }).effect),
+		? drawnForm.pipe(
+				Effect.tap((form) => Effect.sync(() => Option.map(form, opensAround))),
+				Effect.flatMap((form) =>
+					Option.exists(form, focusWrongGroup) ? Effect.succeed(Component.noop) : FormFocusInvalid.make({ ref: formRef }).effect,
+				),
 			)
-		: Renderer.Refs.use((refs) => refs.lookup(formRef)).pipe(Effect.map(Option.map(focusFirst)), Effect.as(Component.noop)),
+		: drawnForm.pipe(Effect.map(Option.map(focusFirst)), Effect.as(Component.noop)),
 );

@@ -1,5 +1,6 @@
-import type { Component } from "effect/ui";
+import type { Component, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import type { Said } from "@shivaedev/kit/Said.ts";
 import type { formCore } from "#ui/core/form.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import type { Group, Plan, Values } from "#ui/schema/Plan.ts";
@@ -20,8 +21,9 @@ export type Sets = (value: unknown) => Values;
 export interface Options {
 	readonly autocomplete?: string | undefined;
 	readonly enter?: "saves" | undefined;
-	readonly hint?: string | undefined;
+	readonly hint?: Said;
 	readonly label?: "hidden";
+	readonly looks?: ((value: unknown) => string | View.Children<ViewMessage, never> | View.Content<ViewMessage, never>) | undefined;
 	readonly placeholder?: string | undefined;
 	readonly sets?: Sets | undefined;
 	readonly zone?: string;

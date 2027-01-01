@@ -59,7 +59,7 @@ diaryOnEffectUi.it(
 		yield* titles("Lake");
 		const button = yield* savesWhilePhotoIsOnItsWay();
 		yield* outcomes([
-			["the button", button, "Saving…"],
+			["the busy button", button, "Save"],
 			["the entry", () => entries(), { pictures: 1, words: "Lake" }],
 		]);
 	},

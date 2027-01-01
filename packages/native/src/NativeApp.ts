@@ -1,6 +1,7 @@
-import { Result, Schema } from "effect";
+import { Result, Schema, Struct } from "effect";
+import { ASKED } from "#asked.ts";
 import { CollectedData } from "#CollectedData.ts";
-import { IosSettings } from "#IosSettings.ts";
+import { IosSettings, PurposeText } from "#IosSettings.ts";
 import { isJavaWord } from "#isJavaWord.ts";
 import { PUSH_ENTITLEMENTS, Push } from "#Push.ts";
 
@@ -82,6 +83,7 @@ const Parts = Schema.Struct({
 
 export const NativeApp = Schema.Struct({
 	appScheme: Schema.optionalKey(Schema.Literal(true)),
+	asks: Schema.optionalKey(Schema.Struct({ camera: Schema.optionalKey(PurposeText), microphone: Schema.optionalKey(PurposeText) })),
 	association: Schema.optionalKey(
 		Schema.Struct({
 			appleTeam: AppleTeam,
@@ -99,6 +101,14 @@ export const NativeApp = Schema.Struct({
 	origin: HttpsOrigin,
 	parts: Schema.optionalKey(Parts),
 }).check(
+	Schema.makeFilter(({ asks = {}, ios }) =>
+		Struct.keys(asks)
+			.filter((each) => ios?.purposes?.[ASKED[each].purpose] !== undefined)
+			.map((each) => ({
+				issue: `Expected a purpose that the declaration does not write itself; ${ASKED[each].purpose} comes from asks.${each}`,
+				path: ["ios", "purposes", ASKED[each].purpose],
+			})),
+	),
 	Schema.makeFilter(({ ios, parts }) =>
 		[
 			...(parts?.push === undefined ? [] : PUSH_ENTITLEMENTS.map((name) => ({ from: "parts.push", name }))),

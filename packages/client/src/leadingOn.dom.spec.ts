@@ -32,6 +32,17 @@ uses.it("a page that leads on does so again when she comes back to it by a link"
 	yield* outcomes([["the address again", ada.at, "/front"]]);
 });
 
+uses.it(
+	"a link in a dialog leads on, although the dialog has an address to go back to",
+	[opens("/front?match=Heat")],
+	function* ({ ada, theServer }) {
+		yield* theServer.holds("shopping.list");
+		yield* ada.follows("All on the shopping list");
+		yield* theServer.letsGo("shopping.list");
+		yield* outcomes([["the address", ada.at, "/shopping"]]);
+	},
+);
+
 uses.it("what was made opens on its own page and is said to be new", [opens("/new-day")], function* ({ ada }) {
 	yield* ada.presses("Upper");
 	yield* outcomes([

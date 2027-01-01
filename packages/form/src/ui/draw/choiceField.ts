@@ -21,13 +21,13 @@ export function draftOf({ kind }: Plan, value: unknown): unknown {
 export function choiceField(drawing: Drawing, drawable: Drawable, offered: Offered): View.Content<ViewMessage> {
 	const { drawn, form, h } = drawing;
 	const { label, options, path, plan } = drawable;
-	const { sets } = options;
+	const { looks, sets } = options;
 	const many = plan.kind === "list" || plan.kind === "many";
 	const drafts = offered.map(([value]) => draftOf(plan, value));
 	drawn.offers.set(path, { among: drafts, must: !(plan.nullable || plan.optional) });
 	const fills = sets && ((draft: unknown) => sets(offered.find(([value]) => Equal.equals(draftOf(plan, value), draft))?.[0]));
 	const words = wordsOf(drawing, drawable);
-	if (offered.length > MOST_BUTTONS && !many) {
+	if (offered.length > MOST_BUTTONS && !many && looks === undefined) {
 		return Field(h, label, words, (attributes) =>
 			form
 				.select(SelectBox(h), path, drafts, fills)
@@ -40,8 +40,8 @@ export function choiceField(drawing: Drawing, drawable: Drawable, offered: Offer
 	}
 	const required = plan.start === undefined && !plan.nullable && !plan.optional;
 	return Group(h, label, { ...words, one: !many, required }).children(
-		offered.map(([, word], at) =>
-			form.option(Choice(h, word, { group: path, many }).key(`${at}`), {
+		offered.map(([value, word], at) =>
+			form.option(Choice(h, word, { group: path, looks: looks?.(value), many }).key(`${at}`), {
 				among: many ? drafts : undefined,
 				path,
 				sets: fills,

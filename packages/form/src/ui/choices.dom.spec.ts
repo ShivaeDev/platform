@@ -26,7 +26,7 @@ forms.it(
 				shirt.years("Years", { 2025: "Last year", 2026: "This year" }),
 				save("Save"),
 			]);
-			return (h) => Form(h, {});
+			return (h) => Form(h);
 		}),
 	],
 	function* ({ got, picks, presses }) {
@@ -53,7 +53,7 @@ forms.it(
 				]),
 				save("Book"),
 			]);
-			return (h) => Form(h, { props: { minutes: 60 } });
+			return (h) => Form(h, { minutes: 60 });
 		}),
 	],
 	function* ({ click, got, presses, said, settle }) {
@@ -79,7 +79,7 @@ forms.it(
 				["ada", "Ada"],
 				["bea", "Bea"],
 			] as const;
-			return (h, turn) => Form(h, { props: { clients, free: turn === 0 ? [nine, ten] : [ten] } });
+			return (h, turn) => Form(h, { clients, free: turn === 0 ? [nine, ten] : [ten] });
 		}),
 	],
 	function* ({ got, picks, presses, turns }) {
@@ -109,7 +109,7 @@ forms.it(
 				day.country("Country", COUNTRIES),
 				save("Save"),
 			]);
-			return (h) => Form(h, { props: { country: "gone", exerciseSlugs: ["archived", "row"], id: 1 } });
+			return (h) => Form(h, { country: "gone", exerciseSlugs: ["archived", "row"], id: 1 });
 		}),
 	],
 	function* ({ got, picks, presses, select }) {
@@ -137,7 +137,7 @@ forms.it(
 				rating.note("Note"),
 				save("Save"),
 			]);
-			return (h) => Form(h, { props: { id: 7, note: null, stars: null } });
+			return (h) => Form(h, { id: 7, note: null, stars: null });
 		}),
 	],
 	function* ({ got, picks, presses, said, types }) {

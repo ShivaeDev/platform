@@ -43,11 +43,17 @@ export function listPage(api: NotesApi) {
 	return page("/", {
 		queries: () => ({ mine: api.notes.list.query() }),
 		search: { from: Schema.optional(Schema.String) },
+		state: { added: "" },
 		title: "Your notes",
-		view: (h, { mine }) =>
+		view: (h, { added, mine, set }) =>
 			h.main(
 				h.h1("Your notes"),
-				h.section.attr("aria-label", "New note").children(AddLine(h, { props: { items: [], notebook: "Home" } })),
+				h.section
+					.attr("aria-label", "New note")
+					.children(
+						AddLine(h, { items: [], notebook: "Home", onDone: ({ notebook, title }) => set({ added: `Added ${title} to ${notebook}` }) }),
+						h.p.attr("aria-live", "polite").children(added),
+					),
 				h.ul.attr("aria-label", "Notes").children(...mine.map((note) => Line(h, { key: `${note.id}`, props: { note } }))),
 			),
 		who: "signedIn",

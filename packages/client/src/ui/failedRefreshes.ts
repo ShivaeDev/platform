@@ -2,13 +2,14 @@ import { type Cause, Effect, Layer, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { newerPage } from "@shivaedev/contract/newerPage.ts";
 import { mayNotRead } from "@shivaedev/contract/retainQuery.ts";
 import { afterRead } from "#adapters/afterRead.ts";
 import { withServices } from "#adapters/withServices.ts";
 import type { FailureChoices } from "#failureChoices.ts";
 import { lookOfReads } from "#ui/look.ts";
 import { Notices } from "#ui/Notices.ts";
-import { isWaitingForConnection, type ReadFailure, readFailure } from "#ui/readFailure.ts";
+import { isWaitingForConnection, readFailure } from "#ui/readFailure.ts";
 import { watchLeaving } from "#ui/watchLeaving.ts";
 
 type Query = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
@@ -23,27 +24,31 @@ const watch = Effect.gen(function* () {
 	const registry = yield* AtomRegistry.AtomRegistry;
 	const notices = yield* Notices;
 	const served = yield* withServices<never>();
-	const failed = new Map<Query, ReadFailure>();
+	const causes = new Map<Query, { readonly cause: Cause.Cause<unknown>; readonly failures: FailureChoices["failures"] }>();
 	const told = new Set<string>();
 
-	function queriesOf(message: string) {
-		return [...failed].filter(([, each]) => each.message === message).map(([query]) => query);
+	function failuresNow() {
+		const { words } = registry.get(lookOfReads);
+		return [...causes].map(([query, { cause, failures }]) => ({ query, ...readFailure(cause, { failures }, words) }));
+	}
+	function failuresWith(message: string) {
+		return failuresNow().filter((each) => each.message === message);
 	}
 	const readAgain = Effect.fnUntraced(function* (message: string) {
 		yield* Effect.forEach(
-			queriesOf(message),
-			(query) => {
+			failuresWith(message),
+			({ query }) => {
 				registry.refresh(query);
 				return Effect.exit(AtomRegistry.getResult(registry, query, { suspendOnWaiting: true }));
 			},
 			{ concurrency: "unbounded", discard: true },
 		);
-		if (queriesOf(message).length > 0) {
+		if (failuresWith(message).length > 0) {
 			yield* tell(message);
 		}
 	});
 	function tell(message: string): Effect.Effect<void> {
-		const failures = queriesOf(message).flatMap((query) => failed.get(query) ?? []);
+		const failures = failuresWith(message);
 		const retry = failures.some(({ retries }) => retries) ? { label: "Retry", run: readAgain(message) } : undefined;
 		return notices.post({
 			button: failures.some(({ outdated }) => outdated) ? "newerPage" : retry,
@@ -54,7 +59,7 @@ const watch = Effect.gen(function* () {
 	}
 	// An outage fails every query of a page at once, so those that say the same share one notice, which goes with the last of them.
 	const settle: Effect.Effect<void> = Effect.suspend(() => {
-		const heardNow = [...failed.values()].filter(({ gone, message }) => !(gone && isLeaving()) || told.has(message));
+		const heardNow = failuresNow().filter(({ gone, message }) => !(gone && isLeaving()) || told.has(message));
 		const messages = new Set(heardNow.map(({ message }) => message));
 		const ended = told.difference(messages);
 		const fresh = messages.difference(told);
@@ -72,13 +77,17 @@ const watch = Effect.gen(function* () {
 	const isLeaving = yield* watchLeaving(settle);
 	const heard: RefreshWatch["heard"] = (query, cause, failures) => {
 		if (cause === undefined) {
-			failed.delete(query);
+			causes.delete(query);
 		} else {
-			failed.set(query, readFailure(cause, { failures }, registry.get(lookOfReads).words));
+			causes.set(query, { cause, failures });
 		}
 		afterRead(served(settle));
 	};
 	registry.set(refreshWatch, { heard });
+	yield* Effect.acquireRelease(
+		Effect.sync(() => registry.subscribe(newerPage, () => afterRead(served(settle)))),
+		(ends) => Effect.sync(ends),
+	);
 });
 
 export const failedRefreshes: Layer.Layer<never, never, AtomRegistry.AtomRegistry | Notices> = Layer.effectDiscard(watch);

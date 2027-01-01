@@ -39,7 +39,7 @@ export function site(auth: VisitorAuth, options: ClientOptions, onConnect: (regi
 		view: (h, { writing }) =>
 			h.div(
 				Button(h, writing ? "Leave the form" : "Write").on("click", Message.Toggled()),
-				writing && EntryForm(h, { props: { published: false, shownTo: null } }),
+				writing && EntryForm(h, { published: false, shownTo: null }),
 			),
 	});
 	const app = sessionApp(SiteRoute, {

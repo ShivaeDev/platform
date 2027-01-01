@@ -1,5 +1,5 @@
 // Both, the front page: src/modules/tonight/client/front/PlanLine.tsx. "Heat: did you watch it?" goes once it is answered, and the stars stay. Whoever has one space is led here from `/spaces`.
-import { identity } from "effect";
+import { identity, Schema } from "effect";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
@@ -22,9 +22,17 @@ const PlanLine = part("PlanLine", {
 		),
 });
 
+const OpenMatch = part("OpenMatch", {
+	props: { match: Schema.String },
+	view: (h, { goTo, match }) =>
+		Dialog(h, match, { onClose: goTo("/front") }, () => h.a.attr("href", "/shopping").children("All on the shopping list")),
+});
+
 export const FrontPage = page("/front", {
+	search: { match: Schema.optional(Schema.String) },
 	title: "Tonight",
-	view: (h, { title }) => h.main(h.h1(title), PlanLine(h), h.a.attr("href", "/spaces").children("Spaces")),
+	view: (h, { search: { match }, title }) =>
+		h.main(h.h1(title), PlanLine(h), h.a.attr("href", "/spaces").children("Spaces"), match !== undefined && OpenMatch(h, { match })),
 	who: "signedIn",
 });
 

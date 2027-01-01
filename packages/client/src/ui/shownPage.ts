@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Head, UiSchema } from "effect/ui";
+import { Component, Head, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { handCrashOn } from "#adapters/handCrashOn.ts";
 import { guarded } from "#ui/guarded.ts";
@@ -8,6 +8,7 @@ import type { LookOfReads } from "#ui/look.ts";
 import { missingOf } from "#ui/missingOf.ts";
 import type { Page } from "#ui/pages.ts";
 import { pageTitle } from "#ui/pageTitle.ts";
+import { StandsAt } from "#ui/StandsAt.ts";
 import { wholePage } from "#ui/wholePage.ts";
 
 export type AnyPages = Readonly<Record<string, Page<unknown>>>;
@@ -39,7 +40,7 @@ function numberOf(frame: object = shownPage) {
 }
 
 export function shownPage(pages: AnyPages, look: LookOfReads) {
-	const Plain = Html.component({
+	const Drawn = Html.component({
 		message: Schema.Never,
 		model: Schema.Null,
 		name: "Page",
@@ -55,6 +56,7 @@ export function shownPage(pages: AnyPages, look: LookOfReads) {
 			return handCrashOn(page?.view?.(h, route, { framed: (page.frame ?? page.around) !== undefined, href, session }) ?? h.div);
 		},
 	});
+	const Plain = Component.provide(Drawn, [{ props: ({ href }) => ({ href }), provider: StandsAt }]);
 	function gone(h: Html.H<never>, page: Page<unknown> | undefined, route: unknown) {
 		const whole = (page?.frame ?? page?.around) === undefined;
 		const missing = missingOf(page, route);

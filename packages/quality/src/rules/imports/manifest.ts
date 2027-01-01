@@ -6,6 +6,7 @@ import { isTooling } from "#imports/isTooling.ts";
 import { packageNameOf } from "#imports/packageName.ts";
 import { packageOf, type WorkspacePackage } from "#imports/workspace.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
+import { companionsOf } from "#manifests/companionDependencies.ts";
 import { dependencyNames, type EntryPoint, entryPointsOf, isApplication, provider, SHIPPED_FIELDS } from "#manifests/entryPoints.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { defineRule, type RuleInputs } from "#rule.ts";
@@ -61,6 +62,25 @@ function undeclared(owner: WorkspacePackage, policy: ManifestDependencies, targe
 	return `Imports package "${target}" without declaring it in ${posix.join(owner.directory, "package.json")}. Add it to dependencies, peerDependencies or optionalDependencies, or remove the import.${entryPoint}${scope}`;
 }
 
+// A module of ours may need a package that it does not import itself, or only where a browser lacks something. Nothing else says so.
+const missingCompanions = Effect.fn("Imports.missingCompanions")(function* (
+	inputs: RuleInputs,
+	owner: WorkspacePackage,
+	{ development, shipped }: ManifestDependencies,
+	requests: readonly ImportEdge[],
+	workspace: ReadonlyMap<string, string>,
+) {
+	const used = requests.filter(({ from, type }) => !(type || isTestCode(from)));
+	const findings = yield* Effect.forEach(used, ({ from, line, specifier }) =>
+		Effect.map(companionsOf(inputs, owner.directory, specifier, workspace), (companions) =>
+			companions
+				.filter((name) => !(shipped.has(name) || development.has(name)))
+				.map((name) => ({ file: from, line, message: `Needs "${name}" beside it: pnpm add ${name}`, subject: name })),
+		),
+	);
+	return findings.flat();
+});
+
 export const importsManifest = defineRule({
 	check: Effect.fn("Imports.check")(function* (inputs) {
 		const graph = yield* importGraph(inputs);
@@ -75,21 +95,25 @@ export const importsManifest = defineRule({
 			return NO_PACKAGE.test(name) || ambient.has(specifier) ? undefined : name;
 		}
 		const importing = Map.groupBy(graph.edges, ({ from }) => packageOf(graph.packages, from) ?? root);
-		const findings = yield* Effect.forEach(importing, ([owner, requests]) =>
-			Effect.map(manifestDependencies(inputs, owner, workspace), (policy) =>
-				requests.flatMap((request) => {
+		const findings = yield* Effect.forEach(
+			importing,
+			Effect.fnUntraced(function* ([owner, requests]) {
+				const policy = yield* manifestDependencies(inputs, owner, workspace);
+				const undeclaredImports = requests.flatMap((request) => {
 					const target = targetName(request);
 					const development = isTestCode(request.from) || isTooling(owner.directory, request.from);
 					const bundled = policy.private && target !== undefined && !workspace.has(target);
 					return target === undefined || target === owner.name || declares(policy, target, development, bundled)
 						? []
 						: [{ file: request.from, line: request.line, message: undeclared(owner, policy, target, development), subject: target }];
-				}),
-			),
+				});
+				const alone = policy.application ? yield* missingCompanions(inputs, owner, policy, requests, workspace) : [];
+				return [...undeclaredImports, ...alone];
+			}),
 		);
 		return findings.flat();
 	}),
 	description:
-		"Imports of other packages follow the importing package's manifest; devDependencies are for tests, test support and tooling.\n\ndevDependencies are available only to tests, test support and tooling, except that a private package may bundle an external package from them, and an application also reaches the dependencies of the entry points it declares: @shivaedev/platform for any code and @shivaedev/test-story for test code.",
+		"Imports of other packages follow the importing package's manifest; devDependencies are for tests, test support and tooling.\n\ndevDependencies are available only to tests, test support and tooling, except that a private package may bundle an external package from them, and an application also reaches the dependencies of the entry points it declares: @shivaedev/platform for any code and @shivaedev/test-story for test code. A module of ours that works only with a package of the application's own, such as a phone's plugin, needs that package in the manifest.",
 	id: "imports/manifest",
 });
