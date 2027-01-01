@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
 import { InputBox } from "@shivaedev/kit/InputBox.ts";
+import { Line, linesEditor } from "#test/apps/linesEditor.ts";
 import { forms, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
 
@@ -34,27 +35,13 @@ forms.it(
 	},
 );
 
-const Line = Schema.Struct({ text: Schema.String.check(Schema.isNonEmpty({ message: "Write something or remove the line" })) });
 const Release = Schema.Struct({ id: Schema.Number, lines: Schema.Array(Line) });
 
 forms.it(
 	"the lines of a changelog stay on the screen while she empties one to write it anew",
 	[
 		shows((server) => {
-			const Form = form(server.saves(Release), (release, { save }) => [
-				release.lines.draw("Lines", ({ h, set, value = [] }) =>
-					h.div.children(
-						value.map(({ text }, at) =>
-							InputBox(h)
-								.key(`${at}`)
-								.attr("aria-label", `Line ${at + 1}`)
-								.value(text)
-								.on("input", (typed) => set(value.with(at, { text: typed.value }))),
-						),
-					),
-				),
-				save("Save"),
-			]);
+			const Form = form(server.saves(Release), (release, { save }) => [release.lines.draw("Lines", linesEditor), save("Save")]);
 			return (h) => Form(h, { id: 1, lines: [{ text: "Faster" }, { text: "Fewer bugs" }] });
 		}),
 	],
