@@ -28,31 +28,11 @@ Most wasted stories repeat a claim that another one already makes, so look for t
 
 - **Combinations.** Loops nested around `it` run the same code again under another title. Prove each dimension once.
 - **Limits.** Set a limit far above what any person needs, or leave it out. Tell one story well past it, where a person sees the refusal. Every ordinary story already stays under it, and nobody meets the last byte or millisecond.
-- **Tools that report every problem at once.** Give the tool one input with all the problems and check the whole report in one run, as in [`namingPreset.spec.ts`](https://github.com/ShivaeDev/platform/blob/main/packages/quality/src/biome/namingPreset.spec.ts).
-- **Shared rules.** The package that owns a refusal, a redaction or a backoff tests its forms. Each place that uses it gets one story that shows it is connected. For access, that story tries every kind of caller that the place could treat differently; when it refuses before it looks at the caller, one is enough.
+- **Tools that report every problem at once.** Give the tool one input with all the problems and check the whole report in one run.
+- **Shared rules.** The package that owns a refusal, a redaction or a backoff tests its forms, such as every kind of crash that reaches a log. Each place that uses it gets one story that shows it is connected. For access, that story tries every kind of caller that the place could treat differently; when it refuses before it looks at the caller, one is enough.
 - **Encodings and transports.** Tell the stories on the one production uses. If people rely on a second one, a single story shows that it works too.
 - **One act, many observers.** Act once and check everyone who sees the result. A new promise gets a short story of its own; an old one grows only when the person does both in one go.
 - **Pure functions.** A calculation with no engine behind it, such as matching an address to a range, gets a plain unit test in the package that owns it, instead of a story in each package that calls it.
-
-A crash is one claim, not a story per kind of crash and per observer. One story tells it, because the package that owns redaction already tests the shapes it handles:
-
-```ts
-redaction.it(
-	"when a handler dies, everyone who hears of it gets the failure without its secrets",
-	[],
-	function* ({ crash, defectInServerSpan, defectLogged, defectReported, defectSeenByClient, secretsSeen }) {
-		yield* crash("an error defect");
-
-		yield* outcomes([
-			["client", () => defectSeenByClient(), [redacted]],
-			["error reporter", () => defectReported(), [redacted]],
-			["server span", () => defectInServerSpan(), [redacted]],
-			["log", () => defectLogged(), [[redacted]]],
-			["secrets seen", () => secretsSeen(), { client: [], "error reporter": [], logs: [], "server span": [] }],
-		]);
-	},
-);
-```
 
 When you touch a spec that repeats a claim, remove the repeat. Read its `git log` first: a story that came from a real bug keeps its claim.
 
@@ -68,9 +48,9 @@ Platform's own stories prove these already, so an app does not tell them again:
 
 An app tells one short story for each part it connects, through its own screen or address, such as "an error on Alice's page reaches the log under her name". That story breaks when the app forgets the hook, the option or the schedule. A route that the app writes itself, outside its calls, is the app's own promise.
 
-## Stories to copy
+## A story to copy
 
-The givens are people, there is one act, and the title states every claim. Alice is there to prove that removing Bob does not reach too far ([source](https://github.com/ShivaeDev/platform/blob/main/packages/identity/src/server/better-auth/signInAccess.spec.ts)):
+The givens are people, there is one act, and the title states every claim. Alice is there to prove that removing Bob does not reach too far:
 
 ```ts
 signInPolicy.it(
@@ -91,22 +71,7 @@ signInPolicy.it(
 );
 ```
 
-A race is two people who act at once on the real database. A race that you can only show by pausing a chosen line of code has no person in it ([source](https://github.com/ShivaeDev/platform/blob/main/packages/sql/src/staleEdits.spec.ts)):
-
-```ts
-versions.it(
-	"of two people who edit the same version at once, one saves and the other is told",
-	[documentSaved("Draft")],
-	function* ({ raceEndings, storedDocumentWriter, writersRace }) {
-		yield* writersRace();
-
-		yield* outcomes([
-			["endings", () => raceEndings(), ["failed with a stale version conflict for 1 at version 0", "saved at version 1"]],
-			["stored document", () => storedDocumentWriter(), "the winning writer"],
-		]);
-	},
-);
-```
+A race is two people who act at once on the real database, such as two who edit the same note. A race that you can only show by pausing a chosen line of code has no person in it.
 
 ## Make the evidence convince
 
@@ -118,9 +83,9 @@ versions.it(
 
 **Fake only what is outside.** Your own services and tables run for real. A failure that you can only show by faking them gets no story.
 
-**A story can fail.** Assert the reason of a refusal, so that an unrelated error does not pass for it. Assert the content, not the count. When the claim is a change, assert the state before it as well; without that, "loses every session" may mean that there was none.
+**A story can fail.** Assert the reason of a refusal, so that an unrelated error does not pass for it. When the claim is a change, assert the state before it as well; without that, "loses every session" may mean that there was none.
 
-**It reads without a key.** Every given is there because the claim needs it. A person has one name everywhere, so `alice` is never also `user` or a generated id. A verb does one thing and names the change, such as `remove("bob")` rather than `setAllowed(["alice"])`. Outcomes are in the words of the domain, such as `"unauthorized"`. A blank line sets the action apart from what comes before and after it.
+**It reads without a key.** Every given is there because the claim needs it. A person has one name everywhere, so `alice` is never also `user` or a generated id. A verb does one thing and names the change, such as `remove("bob")` rather than `setAllowed(["alice"])`. Outcomes are in the words of the domain, such as `"unauthorized"`.
 
 **It is fast.** Aim for well under a second where the engine allows it. Something heavy, such as a build, an install, a compiler or a generated app, is made once and shared by its stories, or one journey through it checks everything about it. The same goes for a host and its database: a spec file starts them once, and every story begins with people of its own. A story about starting or stopping the host, or about everybody's rows, still gets its own.
 

@@ -13,15 +13,7 @@ const mailer = Effect.gen(function* () {
 
 ## Ask whether this is a deployment
 
-| `NODE_ENV`                       | `isDeployment` | `runtimeMode`   |
-| -------------------------------- | -------------- | --------------- |
-| `development`                    | `false`        | `"development"` |
-| `test`                           | `false`        | `"test"`        |
-| anything else, or nothing at all | `true`         | `"deployment"`  |
-
-`pnpm dev` and Vitest set it for you. A process that you start on your machine in another way counts as a deployment until you give it `NODE_ENV=development`.
-
-Both are Effect `Config` values, and both read the real environment of the process. A `ConfigProvider` that an app or a test provides does not change them.
+Only `NODE_ENV=development` and `NODE_ENV=test` are none. **Everything else counts as a deployment, also a process without `NODE_ENV`.** `pnpm dev` and Vitest set it for you; a process that you start on your machine in another way needs `NODE_ENV=development`. `runtimeMode` from the same file tells the three apart.
 
 ## Link to the app
 
@@ -39,7 +31,7 @@ const inviteLink = Effect.gen(function* () {
 
 ## Test what a deployment does
 
-Provide `ProcessConfigProvider` from `deployment.ts`:
+A `ConfigProvider` that a test provides does not change `isDeployment`, because it reads the environment of the process. Provide `ProcessConfigProvider` instead:
 
 ```ts
 import { ConfigProvider, Effect } from "effect";

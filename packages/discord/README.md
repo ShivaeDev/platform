@@ -19,23 +19,17 @@ export const announce = Effect.fn("announce")(function* (channelId: string, cont
 export const restLayer = DiscordRest.layer.pipe(Layer.provide(FetchHttpClient.layer), Layer.provide(DiscordToken.layer()));
 ```
 
-`request` takes any path of [Discord's API](https://docs.discord.com/developers/reference) and gives the answer as unknown data for your Schema, or `undefined` when Discord answers without a body.
-
-`DiscordToken.layer()` reads the bot's token from `DISCORD_TOKEN`. For another variable, write `DiscordToken.layer(Config.Redacted("BOT_TOKEN"))`. An application without it does not start.
+`request` takes any path of [Discord's API](https://docs.discord.com/developers/reference) and gives the answer as unknown data for your Schema, or `undefined` when Discord answers without a body. `DiscordToken.layer()` reads the bot's token from `DISCORD_TOKEN`.
 
 **Provide `restLayer` once for a bot.** It remembers Discord's limits, and a second one would run into them.
 
 ## When Discord makes you wait or fails
 
-Calls of one kind to one channel, such as new messages, go out one after the other, and other channels do not wait for them. When a limit is used up, the next call waits by itself until Discord allows it. No token of a webhook or an interaction reaches an error or a trace.
-
-| It fails with                                                                                                                                       | What happened                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `RemoteRateLimited`                                                                                                                                 | Discord refused four times in a row. `retryAfter` says when to come back.                                                                                                                    |
-| `DiscordTransportError`                                                                                                                             | No whole answer came within ten seconds, or the connection broke.                                                                                                                            |
-| `RemoteNotFound`, `RemoteForbidden` or another class from [`@shivaedev/http`](https://github.com/ShivaeDev/platform/tree/main/packages/http#readme) | Discord refused the call. Read `errorBody` with the Schema `DiscordErrorBody` from `@shivaedev/discord/DiscordErrorBody.ts`: it has the code and message, and names the field that is wrong. |
+When a limit is used up, the next call waits by itself until Discord allows it. So a call can take long, and you build no pause of your own.
 
 A call that failed because of the connection or because Discord is down is tried three more times. **A `POST` is not,** because the message may have arrived and would stand there twice.
+
+What Discord refuses fails with a class from `@shivaedev/http/errors.ts`, such as `RemoteForbidden`. Read its `errorBody` with the Schema `DiscordErrorBody` from `@shivaedev/discord/DiscordErrorBody.ts`: it has Discord's code and message, and names the field that is wrong.
 
 ## Hear what happens
 
@@ -56,7 +50,9 @@ const bot = listen.pipe(Effect.provide(DiscordGateway.layer.pipe(Layer.provide([
 
 The first argument says [which events](https://docs.discord.com/developers/events/gateway#gateway-intents) Discord sends. Clicked buttons and slash commands arrive always. `event.data` is unknown data for your Schema.
 
-Your function gets one event at a time, in order, and the next one waits for it. **Discord drops a click that nobody answers within three seconds**, so start work that can take longer in its own fiber. It handles its own failures. `run` goes on until you interrupt it. When the connection breaks, it connects again and gets what it missed, as long as Discord still has it. It ends only with `DiscordGatewayClosed`, when Discord refuses the token or the intents, or with `DiscordGatewayProtocolError`, when Discord's greeting makes no sense.
+Your function gets one event at a time, in order, and the next one waits for it. **Discord drops a click that nobody answers within three seconds**, so start work that can take longer in its own fiber.
+
+`run` goes on until you interrupt it and connects again by itself. It ends only when Discord refuses the token or the intents.
 
 One process holds one connection. There is no sharding for a bot that is in thousands of servers.
 

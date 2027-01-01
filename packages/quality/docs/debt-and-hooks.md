@@ -1,20 +1,19 @@
 # Debt and hooks
 
-The [README](../README.md#start-with-old-debt) shows the two commands. This page is for a baseline that surprises you, and for a repository that has hooks already.
+The [README](https://github.com/ShivaeDev/platform/tree/main/packages/quality#start-with-old-debt) shows the two commands. This page is for a baseline that surprises you, and for a repository that has hooks already.
 
 ## What an entry says
 
 ```jsonl
 {"path":"src/legacy/sync.ts","rule":"comments/no-jsdoc","count":3}
 {"path":"src/server/db.ts","rule":"structure/max-lines","count":262}
-{"path":"src/sync.ts","rule":"effect/boundary","count":5}
 ```
 
-- `count` is how many findings the file may have. For a limit it is how far over the limit the file may be: `src/server/db.ts` may have 412 lines, because the limit is 150.
+`count` is how many findings the file may have. For a limit it is how far over the limit the file may be: `src/server/db.ts` may have 412 lines, because the limit is 150.
 
 Entries for `packages/<package>/` stand in that package's own `quality-baseline.jsonl`, all others in the one at the root. A package without debt has no file.
 
-When a file has more findings than its count, the report lists all of them, not only the new one. Quality cannot know which one is new.
+When a file has more findings than its count, the report lists all of them, because Quality cannot know which one is new.
 
 `prune` reads the files as they are on disk. If you commit only a part of a file, stash the rest first; otherwise the count may be lower than what the commit holds.
 
@@ -33,11 +32,6 @@ Two branches that lower neighbouring lines conflict in Git. The merge driver sol
 
 ## The pre-commit hook
 
-`quality setup` installs the hook. It does nothing in a folder that has no `.git` of its own, so an app inside another repository can call it too.
-
-The hook checks what you staged, not what is on disk. If you edited a file after staging it, the hook puts the staged content in its place for the check and then puts your version back. Before that it prints the command that restores your version, in case the hook is killed.
-
-- **Your repository has a hook already.** Quality keeps it, and says how to call Quality from it.
-- **You have global hooks.** They keep running. Quality sets `core.hooksPath` for this repository only and passes every hook on to yours.
+`quality setup` installs the hook. It checks what you staged, not what is on disk. Your repository's own hook stays, and the command says how to call Quality from it. Global hooks keep running as well.
 
 To remove the hook, delete `.git/hooks/pre-commit` and run `git config --local --unset core.hooksPath`.

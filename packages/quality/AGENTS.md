@@ -1,6 +1,6 @@
 # @shivaedev/quality
 
-You are changing the package that lets a repository adopt a sensible quality policy without designing one. Choosing rules, debating warning levels and maintaining copied tool configs is work repositories should not have to repeat. Quality owns those choices and supplies one opinionated gate, shared tooling and guidance an agent can act on. A consuming repository adopts the whole policy; it describes its files and architecture, not which standards it wants to follow.
+You are changing the package that lets a repository adopt a sensible quality policy without designing one. A consuming repository adopts the whole policy; it describes its files and architecture, not which standards it wants to follow.
 
 ## Which way to lean
 
@@ -10,7 +10,7 @@ You are changing the package that lets a repository adopt a sensible quality pol
 4. **Keep one gate and native tools.** Rules reuse the inventory, import graph, report and debt handling. Biome, TypeScript, Vitest, Standard Schema and Effect stay visible at their boundaries instead of gaining parallel implementations.
 5. **Prove the boundary being claimed.** Use seeded repositories and real commands for CLI, git and tool behavior. A syntax check or example does not prove an application's runtime behavior.
 
-Quality leaves out a warning mode, a menu of rules or competing policies, and a config that a repository has to write before it can start. It does not replace TypeScript, Biome, Vitest or Git, it owns no runtime job of an application, and it never approves debt or an exception itself: a reviewer does.
+It does not replace TypeScript, Biome, Vitest or Git, and it never approves debt or an exception itself: a reviewer does.
 
 Define a new rule's scope, accepted and rejected cases and repair message before enforcing it.
 

@@ -17,9 +17,7 @@ theme.it("every text color and focus ring of the theme is readable in light and 
 });
 ```
 
-An entry reads `light: card-foreground on card: 4.48:1 (requires 4.5:1)`. Its argument names text colors of your own beside those of the shadcn theme. For a pair that only your app draws, `contrast("dark", "success", "primary/0.1 over card")` gives the ratio; text needs 4.5 and a large mark 3.
-
-It reads the tokens in the stylesheet, declared as `--card: light-dark(#ffffff, #171717);`. A color that a component sets itself is not checked.
+Its argument names text colors of your own beside those of the shadcn theme. **It knows only those tokens,** so check a pair that only your app draws with `contrast("dark", "success", "primary/0.1 over card")`; text needs 4.5 and a large mark 3. A color that a component sets itself is not checked.
 
 ## Commands for stand-in spawners
 

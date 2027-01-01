@@ -6,47 +6,26 @@ Makes a new app on Platform with one command: sign-in, PostgreSQL, a worker, an 
 pnpm create @shivaedev/app my-app
 ```
 
-```text
-Created my-app.
+It installs everything, writes `.env.local` and makes the first commit. [Your first app](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/quickstart.md) goes on from there, and the README of the new app has its commands.
 
-Next steps:
-  cd my-app
-  pnpm dev
-```
+`--minimal` leaves out the notes example, also in later updates. `--no-git` makes no Git repository.
 
 pnpm holds back versions that are younger than a day, so shortly after a release this makes an older app. `pnpm '--config.minimum-release-age-exclude=@shivaedev/*' create @shivaedev/app my-app` takes the newest, and still waits for the packages of others.
 
-## Create an app
-
-The folder may have a parent path. Its last part becomes the name of the package, so write it in lowercase. It must be new or empty.
-
-| Flag        | What it does                                                     |
-| ----------- | ---------------------------------------------------------------- |
-| `--minimal` | Leaves out the notes example. Later updates leave it out too.    |
-| `--no-git`  | Makes no Git repository. Inside another one, it never makes one. |
-
-The command writes `.env.local` with a new secret and the addresses of two local databases, installs everything, and commits the app. [Your first app](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/quickstart.md) goes on from there, and the README of the new app has its commands.
-
-The app comes with a GitHub workflow that calls Platform's [`app-ci.yml`](https://github.com/ShivaeDev/platform/blob/main/.github/workflows/app-ci.yml), which runs `pnpm ready` against PostgreSQL. A push to `main` with exactly the files that a pull request's run passed with takes over that run's reports, so a merge costs no second run. You choose only its `runner`. Its `.railway/railway.ts` describes the [deployment on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md).
+The app brings a GitHub workflow that runs `pnpm ready` for each pull request that is ready for review, and for each push to `main` whose files no pull request has tested. You choose only its `runner`. It also brings a description of its [deployment on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md).
 
 ## Add a resource
 
-In the app, run:
+Commit your work, then run in the app:
 
 ```sh
 pnpm dlx @shivaedev/create-app resource bookmarks
 pnpm format
 ```
 
-It writes a module that works: a table whose rows belong to an account, a list and a form at `/bookmarks`, and stories. `pnpm dev` finds it by its folder and applies its migration. No file outside the folder changes, so the command ends with the line that links the page in your menu. [Add a feature](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/add-a-feature.md) makes it into something of yours.
+It writes a module that works: a table whose rows belong to an account, a list and a form at `/bookmarks`, and stories. Start each new module this way and change it, because [Add a feature](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/add-a-feature.md) goes on from these files. No file outside the folder changes, so the command ends with the line that links the page in your menu.
 
-Stop `pnpm dev` before you run it if the table needs other columns. `pnpm dev` applies a migration as soon as it sees it, and one that has run never changes.
-
-Use lowercase letters, digits and hyphens in the name. `reading-lists` makes the table `reading_lists` and the module `ReadingLists`. A file that exists is named and stays as it is.
-
-When you change the fields, change the items in `server/lifecycle.spec.ts` too.
-
-The command uses the version in `.create-app.json`, so the files fit the packages that the app has.
+**Stop `pnpm dev` before you run it if the table needs other columns.** `pnpm dev` applies the migration as soon as it sees it, and one that has run never changes.
 
 ## Take starter updates
 
@@ -56,24 +35,14 @@ Commit your work, then run in the app:
 pnpm dlx @shivaedev/create-app@latest update
 ```
 
-It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Every migration stays too, because your databases have run it, and so does a starter file that your own code imports. `package.json` and the catalogs in `pnpm-workspace.yaml` never conflict: what you set stays, versions only go up, and the update names the settings that the starter changed as well. Then it installs, rewrites your imports of what moved to another module, copies the new skills and runs the typecheck, and once the types pass also `pnpm format` and `pnpm lint`. It lists what is left for you: the breaking changes since your version that your app has to change or that you should read, with the files, placeholder texts it brought, and what failed. The list goes by names, so read the changelog of a part whose behavior matters to you, such as jobs or notifications. Run `pnpm ready` last, look at the changes and commit them yourself.
+It raises the packages and merges what changed in the starter since your version. Your edits stay and what you deleted stays deleted. Then it installs, rewrites imports of what moved, runs the checks, and ends with a list of what is left for you. Take that list from the top, run `pnpm ready` last, look at the changes and commit them yourself. `pnpm update` alone raises the packages without the rest.
 
-| It says                                                                                     | What to do                                                                                                                                                                    |
-| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A file has conflict markers                                                                 | Resolve them, then run `pnpm install` and `pnpm typecheck`.                                                                                                                   |
-| The typecheck failed                                                                        | Repair from the top of its list, where a missing name or file stands that makes other errors. Then run `pnpm format`, `pnpm lint` and, last, `pnpm ready`.                    |
-| Imports are gone and no breaking change names them                                          | Look in the package for what took their place.                                                                                                                                |
-| The typecheck or a story fails in the kit or a story of a module from `create-app resource` | Run `create-app resource sample` and carry over what differs in `src/modules/sample`. Then delete it. In an app with React screens, compare with `src/modules/notes` instead. |
-| The starter deleted a file that you had edited                                              | Keep yours with `git add -- <path>`, or delete it with `git rm -- <path>`.                                                                                                    |
-| Breaking changes took away a name that your app still has                                   | Start with these, in the files under each entry. A document such as `AGENTS.md` can be among them.                                                                            |
-| Breaking changes name nothing that can be looked up                                         | Read each. Some are steps for the owner, such as a file to write before the next store build: tell them.                                                                      |
-| Breaking changes are about something your app imports                                       | Read each entry and look at the files under it. Most need nothing. An entry that only took away names your app never used is left out.                                        |
-| pnpm could not install the new packages                                                     | Undo with `git reset --hard`, do what the message says, commit, and run the update again.                                                                                     |
+Three things in that list need more than it says:
 
-The starter sets `minimumReleaseAge` in `pnpm-workspace.yaml`, so pnpm takes no version of a package before it is 7 days old: a hacked release is usually found within days. An app without that setting gets it with the update. Younger versions in its lockfile are replaced by older ones, and the update names them. If you pinned one of them yourself, pin an older version first.
+- **Breaking changes that name nothing in your app** can be steps for the owner, such as a file to write before the next store build. Tell them.
+- **A part whose behavior matters to you,** such as jobs or notifications, can change without a name changing. Read its changelog as well.
+- **A module from `create-app resource` fails in its kit or its stories.** Run `create-app resource sample`, carry over what differs in `src/modules/sample`, and delete `sample` before you start `pnpm dev`, which would make its table.
 
-**An app with React screens stays on React.** The starter draws with Effect UI. As long as your app has `src/client/main.tsx`, an update brings its screens, their stories and test kits, and the settings of the browser build up to the last starter with React, and everything else up to the newest. You raise React's own packages yourself. `create-app resource` stops in such an app, because it writes pages for Effect UI.
+**An app with React screens stays on React.** As long as it has `src/client/main.tsx`, its screens, their stories and the settings of the browser build stay at the last starter with React, and everything else goes up to the newest. You raise React's own packages yourself.
 
-An app that create-app did not make has no `.create-app.json`. The same command then raises its packages and the commit of `app-ci.yml` in its `ci.yml`, runs the same checks and lists the same breaking changes, and leaves out what changed in the starter.
-
-In a repository with several apps, only the folder of this app must be clean, and only it changes.
+An app that create-app did not make can run the same command. It raises the packages, runs the checks and lists the breaking changes, and leaves out what changed in the starter.

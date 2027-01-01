@@ -23,9 +23,9 @@ export const book = Effect.fn("book")(function* (coach: string, booking: { id: s
 
 ## What Google lets the app do
 
-The app asks for the two smallest permissions that are enough: to see when the person is busy, and to use a calendar that it makes itself. So it never sees what a private appointment is about, and cannot change one. Your events stand in a calendar of their own, with your app's name, which the person can hide or color at Google.
+The app may see when the person is busy, and use a calendar that it makes itself. So it never sees what a private appointment is about, and cannot change one. You can tell people so.
 
-Busy times come from the person's main calendar. Your own events are not among them, because your app knows those already.
+**Busy times come from the person's main calendar only.** Your own events stand in the calendar that the app makes and are not among them, so check those in your own tables.
 
 ## Add it to the app
 
@@ -35,7 +35,7 @@ Busy times come from the person's main calendar. Your own events are not among t
    export { calendarMigration as default } from "@shivaedev/calendar/server/calendarMigration.ts";
    ```
 
-2. Add the services to a module's `services`. The name is what people see at Google:
+2. Add the services to a module's [`services`](https://github.com/ShivaeDev/platform/tree/main/packages/server#put-your-modules-in). The name is what people see at Google:
 
    ```ts
    import { Layer } from "effect";
@@ -49,7 +49,7 @@ Busy times come from the person's main calendar. Your own events are not among t
    );
    ```
 
-3. Return `calendarCallback` from `@shivaedev/calendar/server/calendarCallback.ts` in the [`routes` of the web process](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme). Google sends people back to it.
+3. Return `calendarCallback` from `@shivaedev/calendar/server/calendarCallback.ts` in the [`routes` of the web process](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app). Google sends people back to it.
 4. Set `COLUMN_ENCRYPTION_KEY`, which [seals Google's token in the database](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/private-fields.md), and the two values from Google below.
 
 ## Get the values from Google
@@ -61,14 +61,9 @@ In the [Google Cloud console](https://console.cloud.google.com/), in a project o
 3. Under **Data Access**, add the scopes `https://www.googleapis.com/auth/calendar.freebusy` and `https://www.googleapis.com/auth/calendar.app.created`. This page also says whether Google calls one of them sensitive.
 4. Under **Clients**, create a client of the type **Web application** with the redirect URI `https://your-app.example/calendar/callback`. The address in front is your `PUBLIC_URL`. To try it with `pnpm dev`, add `http://127.0.0.1:5173/calendar/callback` as well.
 
-| Variable                        | What it holds       |
-| ------------------------------- | ------------------- |
-| `GOOGLE_CALENDAR_CLIENT_ID`     | The client's ID     |
-| `GOOGLE_CALENDAR_CLIENT_SECRET` | The client's secret |
+Put the client's ID into `GOOGLE_CALENDAR_CLIENT_ID` and its secret into `GOOGLE_CALENDAR_CLIENT_SECRET`. Without the ID the app starts, and `connection` answers `not offered`.
 
-Without the ID the app starts, and `connection` answers `not offered`. If a scope is sensitive, people see a warning until Google has [reviewed the app](https://support.google.com/cloud/answer/13464323), and at most 100 people can connect before that.
-
-Google describes the [permissions](https://developers.google.com/workspace/calendar/api/auth), the [sign-in](https://developers.google.com/identity/protocols/oauth2/web-server) and [how long a connection lasts](https://developers.google.com/identity/protocols/oauth2#expiration).
+If a scope is sensitive, people see a warning until Google has [reviewed the app](https://support.google.com/cloud/answer/13464323), and at most 100 people can connect before that.
 
 ## Connect a person
 
@@ -104,9 +99,9 @@ Google brings the person back to `/settings/calendar?state=…&code=…`. That p
 | `declined`       | The person said no, or left out one of the two permissions.                                                 |
 | `expired`        | More than ten minutes went by, the answer was used already, or somebody else began it. They can start over. |
 
-`connection(owner)` says how it stands: `not offered`, `not connected`, `connected` or `access lost`. In a query it is live, like any read of a repository.
+`connection(owner)` says how it stands. Show `access lost` to the person, because only connecting again helps.
 
-`disconnect(owner)` gives the access back to Google and forgets the token. The calendar with your events stays in the person's account. Call it before you delete an account too, or Google goes on listing your app there.
+`disconnect(owner)` gives the access back to Google and forgets the token. The calendar with your events stays in the person's account. **Call it before you delete an account too,** or your app keeps its access at Google.
 
 ## Keep an event up to date
 
@@ -114,15 +109,9 @@ Google brings the person back to `/settings/calendar?state=…&code=…`. That p
 
 Google may be down for a while, so call them from a [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) that tries again, and queue it in the transaction that saves the booking. Let the job read the booking as it is now, so that the last change wins.
 
-The classes are in `@shivaedev/calendar/failures.ts`:
+The failures are in `@shivaedev/calendar/failures.ts`. Only `CalendarUnavailable` is worth another try: Google did not answer or refused. With `CalendarNotConnected` and `CalendarAccessLost` the person has to connect first, so catch these two in the job and let it end.
 
-| It fails with          | What it means                                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CalendarNotConnected` | The person has no calendar here.                                                                                                               |
-| `CalendarAccessLost`   | They took the access away at Google, or it ended there. Only connecting again helps, so show it to them. Google is not asked again until then. |
-| `CalendarUnavailable`  | Google did not answer or refused. Try again later; `reason` has Google's word for it.                                                          |
-
-When somebody deletes your app's calendar at Google, the next `put` makes a new one. Events from before do not come back by themselves.
+**When somebody deletes your app's calendar at Google, the events from before do not come back.** The next `put` makes a new calendar with that one event.
 
 ## Test it
 

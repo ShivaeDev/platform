@@ -21,9 +21,7 @@ One file per change in `.changeset/`, with any name that ends in `.md`:
 - `@acme/client`: Show the kept draft after a refresh.
 ```
 
-The headings are `### Added`, `### Changed`, `### Fixed`, `### Breaking` and `### Quality rules`. With one package in the file, a bullet needs no name in front.
-
-Before 1.0, Added and Breaking need `minor`, and `major` is refused. Changed and Fixed may be `patch`.
+The headings are `### Added`, `### Changed`, `### Fixed`, `### Breaking` and `### Quality rules`. With one package in the file, a bullet needs no name in front. Before 1.0, Added and Breaking need `minor`, and Changed and Fixed may be `patch`.
 
 **Write a Breaking entry as steps:** the old way, the new way, what to change. `releases apply` prints them all as one checklist, and it is what a person reads when they upgrade. Under Quality rules, name the rule, what it checks, and the command that records old findings.
 
@@ -34,14 +32,9 @@ releases plan
 releases apply
 ```
 
-`plan` shows the new versions and writes nothing; `--json` prints it for a program. `apply` raises the versions, writes the notes into each `CHANGELOG.md` and deletes the change notes that it used.
+`plan` shows the new versions and writes nothing. `apply` raises the versions, writes the notes into each `CHANGELOG.md` and deletes the change notes that it used.
 
-| A package that                                                        | gets                                                                      |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| a change note names                                                   | the largest bump that any note asks for                                   |
-| depends on one of them, also as a peer                                | at least a patch                                                          |
-| only collects others: its `exports` hold nothing but `./package.json` | a minor and a copy of the Breaking entries, when one of the others breaks |
-| is private, or needs a released one for development only              | nothing                                                                   |
+A package that depends on a released one gets at least a patch without a note. A package that only collects others, whose `exports` hold nothing but `./package.json`, gets a minor and a copy of the Breaking entries when one of the others breaks. Private packages get nothing.
 
 ## Check it
 
@@ -49,7 +42,7 @@ releases apply
 releases check origin/main
 ```
 
-Put this into CI. It accepts new change notes, and a release that is exactly what its notes produce, also after a squash merge. It refuses a version or a changelog that somebody changed by hand. CI has to fetch the whole history.
+Put this into CI. It accepts new change notes, and a release that is exactly what its notes produce, also after a squash merge. It refuses a version or a changelog that somebody changed by hand. **CI has to fetch the whole history,** with `fetch-depth: 0`.
 
 A release that stands in a pull request for a while meets new change notes on main. `check` leaves them for the next release, except a note for a package that this release publishes: the package would ship that change without its note. Make the release again then.
 
@@ -92,10 +85,6 @@ export default defineConfig({
 ```
 
 When a hook fails, the versions are raised already. Restore the files before you run `apply` again.
-
-## Use it from a program
-
-`planRelease` from `planner.ts`, `applyRelease` from `applyRelease.ts`, `checkRepository` from `check.ts` and `collectMigrationNotes` from `collectMigrationNotes.ts` are the same steps as Effects. They need `NodeServices.layer` from `@effect/platform-node`.
 
 ## Install
 
