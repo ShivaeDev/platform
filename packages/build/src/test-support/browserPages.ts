@@ -57,14 +57,14 @@ export const Ticks = contract("ticks", { streams: [stream("watch", { reads: () =
 `,
 };
 
-const SCREENS = [1, 2, 3, 4, 5];
+const SCREENS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 function part(name: string) {
 	return `export function ${name}() { console.log("the ${name}"); }\n`;
 }
 
 function screen(number: number) {
-	const parts = [...(number < 5 ? ["clock"] : []), ...(number > 1 ? ["chart"] : []), "heading"];
+	const parts = [...(number < 9 ? ["clock"] : []), ...(number > 1 ? ["chart"] : []), "heading"];
 	return `${parts.map((name) => `import { ${name} } from "./${name}.ts";\n`).join("")}${parts.map((name) => `${name}();\n`).join("")}`;
 }
 
