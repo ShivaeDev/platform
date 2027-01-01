@@ -1,4 +1,4 @@
-import { Context, Effect, type Layer, Option, Scope } from "effect";
+import { Context, Effect, Layer, Option, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
 import { AccountPreferencesStore } from "@shivaedev/identity/server/account-preferences/service.ts";
@@ -9,6 +9,7 @@ import { type WebHost, webHost } from "@shivaedev/server/webHost.ts";
 import type { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { forwardingProxy } from "@shivaedev/test-story/server/forwardingProxy.ts";
 import { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
+import { requireErasableAccounts } from "#host/requireErasableAccounts.ts";
 import { type StoryApp, type StoryProcess, type StoryProcessOptions, storyApp, storyProcess } from "#host/storyProcess.ts";
 import { type MintOptions, mintUser } from "#identity/adapters/betterAuth.ts";
 
@@ -63,10 +64,10 @@ export function startedHost<const TApp extends StoryApp, TWeb extends WebOptions
 export function startedHost(
 	app: StoryApp,
 	web: Effect.Effect<WebOptions, unknown, unknown>,
-	{ behindProxy = false, env, replacements }: StartedHostOptions = {},
+	{ behindProxy = false, env, replacements = Layer.empty }: StartedHostOptions = {},
 ): Effect.Effect<StartedHost<never, AuthDeclaration>, unknown, unknown> {
 	return Effect.gen(function* () {
-		const host = webHost(storyApp(app, replacements), web);
+		const host = requireErasableAccounts(app.auth, (collector) => webHost(storyApp(app, Layer.merge(collector, replacements)), web));
 		const started = yield* storyProcess(app, host, { "PORT": "0", ...(behindProxy ? PROXIED : {}), ...env });
 		const address = Option.map(Context.getOption(started.context, HttpServer.HttpServer), (server) => server.address);
 		if (Option.isNone(address) || !NetAddress.isInetAddress(address.value)) {
