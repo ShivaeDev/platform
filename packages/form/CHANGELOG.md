@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.36.4 - 2027-01-01
+
+### Changed
+
+- A screen reader hears words that are true for every form: "One moment…" and "Done" instead of "Saving…" and "Saved", and a refused form names what to fix without "Not saved." before it. Until now signing in and deleting an account said that something was saved. A test that reads these words needs the new ones.
+
 ## 0.36.3 - 2027-01-01
 
 ### Changed
