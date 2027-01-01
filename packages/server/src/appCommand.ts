@@ -2,6 +2,7 @@ import { Config, Console, Effect, Layer, Schema } from "effect";
 import { foundWorker } from "@shivaedev/environment/adapters/foundWorker.ts";
 import { localSettings } from "@shivaedev/environment/adapters/localSettings.ts";
 import type { DefinedAuth, RoleAuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
+import { LocalPostgresError } from "@shivaedev/local-postgres/server/LocalPostgresError.ts";
 import type { AppDescription } from "#AppDescription.ts";
 import { UnknownCommand } from "#UnknownCommand.ts";
 import { unansweredSeed } from "#unansweredSeed.ts";
@@ -22,7 +23,10 @@ interface AppParts {
 const setup = Effect.fnUntraced(function* (args: readonly string[]) {
 	const { setupDatabases } = yield* Effect.promise(() => import("#setupDatabases.ts"));
 	const { layer } = yield* Effect.promise(() => import("@effect/platform-node/NodeServices"));
-	return yield* setupDatabases(args).pipe(Effect.provide(layer));
+	return yield* setupDatabases(args).pipe(
+		Effect.catchTag(["LocalPostgresError", "PostgresCommandError"], ({ message }) => Effect.fail(new LocalPostgresError({ message }))),
+		Effect.provide(layer),
+	);
 });
 
 const start = Effect.fnUntraced(function* (app: AppDescription, web: AppParts["web"]) {
