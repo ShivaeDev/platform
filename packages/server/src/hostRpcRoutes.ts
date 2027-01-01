@@ -19,6 +19,7 @@ import { pageScript } from "#pageScript.ts";
 import { permissionChecks } from "#permissionChecks.ts";
 import { redactingRpcSerialization } from "#redactingRpcSerialization.ts";
 import { rpcRequestTracing } from "#rpcRequestTracing.ts";
+import { lineOf, SocketLine } from "#SocketLine.ts";
 import { servedHandlers } from "#servedHandlers.ts";
 import { servedModules } from "#servedModules.ts";
 import { socketRpc } from "#socketRpc.ts";
@@ -61,8 +62,8 @@ export function hostRpcRoutes<TRpcs extends Rpc.Any, THandlers extends ModuleLay
 			const websocket = yield* socketRpc(yield* Effect.provideService(hostRpc(group, true), RpcSerialization.RpcSerialization, wire), trustedProxy);
 			yield* router.add("OPTIONS", "/rpc", problemResponse(new Forbidden({ message: "Local same-origin requests only" })));
 			yield* router.add("GET", "/rpc", () =>
-				Effect.flatMap(boundedRpcSocket(bodySize, "/rpc"), (request) =>
-					Effect.provideService(websocket, HttpServerRequest.HttpServerRequest, request),
+				Effect.flatMap(boundedRpcSocket(bodySize, "/rpc"), ({ line, request }) =>
+					websocket.pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, request), Effect.provideService(SocketLine, lineOf(line))),
 				).pipe(Effect.provideService(RpcSerialization.RpcSerialization, wire)),
 			);
 			yield* router.add(

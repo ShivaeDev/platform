@@ -106,7 +106,13 @@ export function clientOperations(service: AtomRpc.AtomRpcClient<unknown, string,
 		const tag = `${contract}.${name}`;
 		return {
 			run: (payload: unknown, options?: RunOptions | Atom.FnContext) =>
-				Stream.unwrap(streaming.use((client) => Effect.succeed(client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })))),
+				Stream.unwrap(
+					streaming.use((client) =>
+						Effect.flatMap(connectionOf(client), ({ opened }) =>
+							Effect.as(opened, client(tag, payload, { headers: withSubject(undefined, runSubject(options)) })),
+						),
+					),
+				),
 			runtime: streaming.runtime,
 		};
 	}

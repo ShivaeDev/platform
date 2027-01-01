@@ -3,6 +3,8 @@ import { SqlClient } from "effect/sql";
 import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
 import { waitForBlockedSessions } from "@shivaedev/test-sql/server/waitForBlockedSessions.ts";
 import { answered as answeredWith } from "@shivaedev/test-story/server/answers.ts";
+import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
+import { stop } from "#test/app-host/state.ts";
 import { UNLISTED_HOSTNAME } from "#test/notes-app/host.ts";
 import { type Door, openPage, type Page } from "#test/notes-app/page.ts";
 import { personOf } from "#test/notes-app/personOf.ts";
@@ -94,6 +96,25 @@ export function pageVerbs(app: NotesApp, tell: (line: string) => void) {
 			yield* waitForBlockedSessions(pid);
 			yield* stopsCalls(Fiber.interrupt(writing), 1);
 			yield* release;
+		}, Effect.scoped),
+		hostStopsWhileWriting: Effect.fnUntraced(function* (device: string, text: string) {
+			tell(`${device} writes the note "${text}", and the host is told to stop while the database is still busy with it`);
+			const { pid, release } = yield* heldLock(SqlClient.SqlClient.use((sql) => sql`lock table notes in exclusive mode`));
+			const list = `${personOf(device)}'s list`;
+			const writing = yield* Effect.forkChild(
+				answered(device, ({ call }) =>
+					Effect.as(
+						call((client) => client("notes.write", { list, text })),
+						"written",
+					),
+				),
+			);
+			yield* waitForBlockedSessions(pid);
+			const stopping = yield* Effect.forkChild(stop(app.first));
+			yield* untilTimer("20 seconds");
+			yield* release;
+			yield* Fiber.join(stopping);
+			return yield* Fiber.join(writing);
 		}, Effect.scoped),
 		opens: (devices: readonly string[], questions: readonly Question[]) => {
 			tell(`${devices.join(", ")} open ${questions.join(" and ")}`);
