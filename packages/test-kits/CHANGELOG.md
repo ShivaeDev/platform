@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.69.0 - 2027-01-01
+
+### Added
+
+- A page that `openedApp` opens on Effect UI can hold back an answer of the server with `holds`, as one on React can.
+- `fakeCamera` gives a story a camera and what stands in front of it.
+
+### Fixed
+
+- On Effect UI, a page goes on while a story holds back the answer to a command, instead of waiting until the story times out.
+- `installedPhone` works in an app on Effect UI whose install still holds `react` as the peer of another package.
+- On Effect UI, a phone that `installedPhone` opens waits until the page's own components are done, as `openedApp` does.
+- The theme story no longer asks that `--ring` stays readable at half its strength. Every control draws a solid outline in that colour, so a colour of your own passes as soon as the outline itself stands out.
+- On Effect UI, "back" works in a story after `page.visits(…)`.
+- `installedPhone`, `phoneSteps` and `pickFiles` no longer need React in an app on Effect UI.
+
 ## 0.68.0 - 2027-01-01
 
 ### Added

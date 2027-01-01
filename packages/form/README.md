@@ -143,6 +143,14 @@ EditBottle(h, {
 });
 ```
 
+## When two people write the same
+
+When somebody else saves a field that this person is typing in, the form shows what the other one wrote, and nothing is saved until they press "Keep mine" or "Take theirs" for that field. A form that saves by itself waits for the answer too. You write nothing for it: the form sees the change in the record that the page hands in. Who changed only other fields is not asked.
+
+A record without an `id` or a day, such as the settings that a whole team shares, needs a `key` for this, because the form takes values without either for suggestions.
+
+To show the other text in a place of your own, read `field.theirs`. It is `null` where they emptied the field, and `undefined` while nobody has to choose.
+
 ## Write for somebody else
 
 Where a coach writes for a client, `formFor` from `@shivaedev/form/ui/formFor.ts` takes the command of the person, and the page says who that is:

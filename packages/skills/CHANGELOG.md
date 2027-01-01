@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.0 - 2027-01-01
+
+### Added
+
+- Add the `write-repo-docs` skill: what belongs in a README, a CLAUDE.md, a rule or a skill, where it goes, and what to leave out. Select it in `shivaedevSkills` and run `shivaedev-skills sync`.
+
+### Changed
+
+- The `story-testing` skill is shorter. What only repeated the guides of `test-story`, `test-kits` and `test-sql` now stands in those alone.
+
 ## 0.13.0 - 2027-01-01
 
 ### Added

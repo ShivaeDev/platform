@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { TypedOver } from "#ui/drafts/stored.ts";
 
 const Values = Schema.Record(Schema.String, Schema.Unknown);
 const Paths = Schema.Array(Schema.String);
@@ -19,6 +20,7 @@ export const FormState = Schema.Struct({
 	submitted: Schema.Boolean,
 	told: Schema.NullOr(Told),
 	typed: Values,
+	typedOver: TypedOver,
 });
 export type FormState = typeof FormState.Type;
 
@@ -36,6 +38,7 @@ export function emptyState(start: FormState["start"]): FormState {
 		submitted: false,
 		told: null,
 		typed: {},
+		typedOver: {},
 	};
 }
 

@@ -1,5 +1,6 @@
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
+import { overtakenWords } from "#ui/draw/asksWhose.ts";
 import type { Drawing, FormParts } from "#ui/draw/Drawing.ts";
 import type { Drawn } from "#ui/state/Drawn.ts";
 
@@ -23,15 +24,18 @@ function wrongWords({ wrong }: FormParts, names: Drawn["names"], { id, what }: N
 	return first === undefined ? "" : `Not saved. ${named(first).replace(/\.$/u, "")}.${more.length > 0 ? ` ${more.length} more to fix.` : ""}`;
 }
 
-function wordsNow(form: FormParts, { names }: Drawn): string {
+function wordsNow(form: FormParts, drawn: Drawn): string {
 	const { saving, told } = form;
 	if (saving) {
 		return "Saving…";
 	}
-	if (told === null) {
-		return "";
+	if (told !== null && told.what !== "saved") {
+		return wrongWords(form, drawn.names, told);
 	}
-	return told.what === "saved" ? "Saved" : wrongWords(form, names, told);
+	if (form.overtaken.length > 0) {
+		return overtakenWords({ drawn, form });
+	}
+	return told === null ? "" : "Saved";
 }
 
 // The one place a form speaks from, there before it has anything to say. The key makes a screen reader say the same words again.

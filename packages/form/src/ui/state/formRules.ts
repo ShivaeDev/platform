@@ -50,6 +50,9 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 	function isNewEntry({ row }: FormProps): boolean {
 		return makesIds && !("id" in row);
 	}
+	function isRecord(props: FormProps): boolean {
+		return !isNewEntry(props) && (props.key !== "" || recordOf(plan, props.row) !== "");
+	}
 	function isWhole(props: FormProps): boolean {
 		return !isNewEntry(props) && plan.every(([given, { kind, optional }]) => given in props.row || optional || kind === "constant");
 	}
@@ -88,6 +91,7 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 		changedOnly: (input: Values, untouched: Values) => changedOnly(plan, input, untouched),
 		draftKey: ({ key, row }: Pick<FormProps, "key" | "row">) => [name, subject, recordOf(plan, row), key].join(" "),
 		isGiven,
+		isRecord,
 		isWhole,
 		name,
 		plan,

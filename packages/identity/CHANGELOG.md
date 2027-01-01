@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.87.1 - 2027-01-01
+
+### Changed
+
+- `startGuest` from `@shivaedev/identity/client/startGuest.ts` takes any Better Auth client, also one without `anonymousClient()`.
+
+### Fixed
+
+- A member who presses "Try it" stays signed in as themselves. They became a new guest.
+- `Day` refuses a year before 1000. A date field makes the year 0026 out of a typed "26", and such a row was saved and then found by no month or week.
+
 ## 0.87.0 - 2027-01-01
 
 ### Added

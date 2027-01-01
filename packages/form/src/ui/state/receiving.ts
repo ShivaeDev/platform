@@ -3,9 +3,10 @@ import type { Draft } from "#ui/drafts/stored.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, type FormState } from "#ui/state/form.ts";
 import type { FormRules } from "#ui/state/formRules.ts";
+import { typedOver } from "#ui/state/overtaken.ts";
 
-export function restored(rules: FormRules, state: FormState, props: FormProps, { byHand, start, typed }: Draft): FormState {
-	const both = { ...state, start: { ...state.start, ...start }, typed: { ...typed, ...state.typed } };
+export function restored(rules: FormRules, state: FormState, props: FormProps, { byHand, start, typed, typedOver: over }: Draft): FormState {
+	const both = { ...state, start: { ...state.start, ...start }, typed: { ...typed, ...state.typed }, typedOver: { ...over, ...state.typedOver } };
 	const left = rules.unsettled(both, props);
 	return {
 		...both,
@@ -13,6 +14,7 @@ export function restored(rules: FormRules, state: FormState, props: FormProps, {
 		byHand: [...new Set([...state.byHand, ...byHand.filter((path) => path in left)])].sort(Order.String),
 		opened: true,
 		typed: left,
+		typedOver: typedOver(rules, { ...both, typed: left }, props),
 	};
 }
 
@@ -20,7 +22,8 @@ export function restored(rules: FormRules, state: FormState, props: FormProps, {
 export function receivedRow(rules: FormRules, state: FormState, props: FormProps, before: FormProps["row"]): FormState {
 	const typed = state.sent === null ? rules.unsettled(state, { ...props, row: before }) : state.typed;
 	const next = { ...state, lastSaved: {}, typed };
-	return { ...next, sent: state.sent && { ...state.sent, newer: true }, typed: rules.unsettled(next, props) };
+	const left = rules.unsettled(next, props);
+	return { ...next, sent: state.sent && { ...state.sent, newer: true }, typed: left, typedOver: typedOver(rules, { ...next, typed: left }, props) };
 }
 
 export function startedOver(rules: FormRules, { lastSaved, opened, sent }: FormState): FormState {
