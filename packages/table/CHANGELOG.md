@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 - 2027-01-01
+
+### Fixed
+
+- In Safari, the headings of a table show again, and the line between two rows reaches below the first column.
+
 ## 0.3.2 - 2027-01-01
 
 ### Changed

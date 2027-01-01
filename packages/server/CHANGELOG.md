@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.86.2 - 2027-01-01
+
+### Fixed
+
+- A command that runs when its server is told to stop, as at every deployment, is finished within 20 seconds and answered. Until now it was cut off, and the person read that the connection broke and that it may have worked.
+
 ## 0.86.1 - 2027-01-01
 
 ### Changed

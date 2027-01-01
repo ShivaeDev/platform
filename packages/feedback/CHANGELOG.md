@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.58.1 to 0.58.2.
+- Update `@shivaedev/client` from 0.7.0 to 0.8.0.
+- Update `@shivaedev/contract` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/email` from 0.22.2 to 0.22.3.
+- Update `@shivaedev/form` from 0.34.1 to 0.35.0.
+- Update `@shivaedev/identity` from 0.87.0 to 0.87.1.
+- Update `@shivaedev/kit` from 0.6.0 to 0.7.0.
+- Update `@shivaedev/rate-limit` from 0.12.0 to 0.12.1.
+- Update `@shivaedev/react` from 0.109.1 to 0.109.2.
+
 ## 0.4.1 - 2027-01-01
 
 ### Changed

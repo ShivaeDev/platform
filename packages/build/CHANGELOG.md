@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.37.0 - 2027-01-01
+
+### Added
+
+- The picture of a shared link can be drawn from Effect UI's elements.
+
 ## 0.36.0 - 2027-01-01
 
 ### Added

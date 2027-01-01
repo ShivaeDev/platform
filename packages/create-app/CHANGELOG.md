@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.69.1 - 2027-01-01
+
+### Changed
+
+- The `AGENTS.md` of an app says to run no tests before an update, because CI has tested the last commit. So does the README of `@shivaedev/platform`.
+- `create-app update` says when it keeps the name of your database's disk, and when the new name is right for you.
+- `create-app update` says to repeat only the failed test files while you repair them, because the full run is the slowest step.
+- `create-app update` also lists a breaking change of one package that takes away what your app imports from another.
+- `create-app update` also lists breaking changes that name nothing in your code, such as a step for the owner before the next store build, and those about a function that stays while something beside it went.
+- `create-app update` also lists a breaking change that takes away an option your app still passes, and one in which a package such as `build` speaks of what another exports to your app.
+
+### Fixed
+
+- `create-app update` corrects your documents' links to Platform's guides, which moved from `docs/framework` to `packages/platform/docs` in 0.119.0.
+
 ## 0.69.0 - 2027-01-01
 
 ### Added

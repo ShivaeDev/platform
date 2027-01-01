@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.81.6 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.89.0 to 0.89.1.
+
 ## 0.81.5 - 2027-01-01
 
 ### Changed
