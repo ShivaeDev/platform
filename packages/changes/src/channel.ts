@@ -51,13 +51,12 @@ export function makeChannel<A, R = never, THookError = never>(options: ChannelOp
 
 	const record = Effect.fn("Changes.record")(function* (changes: Iterable<A>) {
 		const { frame } = yield* locate;
-		if (frame === undefined) {
-			yield* guard;
-		}
 		const entries = keyed(changes, keyOf);
 		if (frame !== undefined) {
-			yield* add(name, frame, entries);
-		} else if (entries.size > 0) {
+			return yield* add(name, frame, entries);
+		}
+		yield* guard;
+		if (entries.size > 0) {
 			yield* publish(options.publish, [...entries.values()]);
 		}
 	});

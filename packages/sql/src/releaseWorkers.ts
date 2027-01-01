@@ -1,9 +1,10 @@
 import { Clock, Effect, Option, Random, Schema } from "effect";
 import { SqlClient } from "effect/sql";
+import { MIGRATIONS_TABLE } from "#migration.ts";
 import { readSql } from "#readSql.ts";
 import { WorkerReleaseClock } from "#WorkerReleaseClock.ts";
 
-export const releaseWorkers = Effect.fn("Sql.releaseWorkers")(function* (release: string, staleMillis: number, table = "effect_sql_migrations") {
+export const releaseWorkers = Effect.fn("Sql.releaseWorkers")(function* (release: string, staleMillis: number, table = MIGRATIONS_TABLE) {
 	const sql = yield* SqlClient.SqlClient;
 	const processId = `${yield* Random.nextInt}:${yield* Random.nextInt}`;
 	const workers = `${table}_workers`;

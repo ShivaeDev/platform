@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import type { SqlError } from "effect/sql/SqlError";
 
 export function mapSqlError<TConstraints extends Readonly<Record<string, (error: SqlError) => unknown>>, TFallback>(options: {
@@ -10,21 +11,18 @@ export function mapSqlError(options: {
 }) {
 	const handlers = new Map(Object.entries(options.constraints).map(([name, handler]) => [storedIdentifier(name), handler]));
 	return (error: SqlError) => {
-		const reason = error.reason;
-		let constraint: string | undefined;
-		if (reason._tag === "UniqueViolation") {
-			constraint = reason.constraint;
-		} else if (
-			reason._tag === "ConstraintError"
-			&& typeof reason.cause === "object"
-			&& reason.cause !== null
-			&& "constraint" in reason.cause
-			&& typeof reason.cause.constraint === "string"
-		) {
-			constraint = reason.cause.constraint;
-		}
+		const constraint = constraintOf(error);
 		return ((constraint === undefined ? undefined : handlers.get(constraint)) ?? options.fallback)(error);
 	};
+}
+
+// The driver's own error names the constraint. Effect reads it only for a value that is taken.
+function constraintOf({ reason }: SqlError) {
+	if (reason._tag === "UniqueViolation") {
+		return reason.constraint;
+	}
+	const named = reason._tag === "ConstraintError" && Predicate.hasProperty(reason.cause, "constraint") ? reason.cause.constraint : undefined;
+	return Predicate.isString(named) ? named : undefined;
 }
 
 const IDENTIFIER_BYTES = 63;

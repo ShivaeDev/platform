@@ -1,11 +1,10 @@
 import type { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
+import type { Key, Row } from "#Row.ts";
 import type { OrderedValue } from "#repositoryFilter.ts";
 import type { Where } from "#WhoseRows.ts";
 
-type Row<T extends Model.Any> = Schema.Struct.Type<T["fields"]>;
-type Key<T extends Model.Any> = Extract<keyof T["fields"] & keyof Row<T>, string>;
 type OrderedKey<T extends Model.Any> = {
 	[TKey in Key<T>]: [NonNullable<Row<T>[TKey]>] extends [OrderedValue] ? TKey : never;
 }[Key<T>];

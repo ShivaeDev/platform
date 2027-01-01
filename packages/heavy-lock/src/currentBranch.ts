@@ -6,8 +6,5 @@ export const currentBranch = runCommand("git", ["symbolic-ref", "--quiet", "--sh
 		const branch = git.stdout.trim();
 		return git.exitCode === 0 && branch !== "" ? branch : undefined;
 	}),
-	Effect.catchIf(
-		(error) => error.reason._tag === "NotFound",
-		() => Effect.succeed(undefined),
-	),
+	Effect.catchReason("PlatformError", "NotFound", () => Effect.succeed(undefined)),
 );

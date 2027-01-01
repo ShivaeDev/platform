@@ -1,9 +1,10 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
+import { MIGRATIONS_TABLE } from "#migration.ts";
 import { packageTables } from "#packageTables.ts";
 
 // The host adds this schema component to every application's migrations: coordinateWorkerRelease keeps its rows there.
-export function workerTable(ledger = "effect_sql_migrations") {
+export function workerTable(ledger = MIGRATIONS_TABLE) {
 	const table = `${ledger}_workers`;
 	return packageTables({
 		create: Effect.gen(function* () {

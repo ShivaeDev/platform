@@ -26,15 +26,12 @@ const webhookBody = readBoundedBody().pipe(
 function receiptFailure(error: unknown) {
 	const response = problemResponse(new ServiceUnavailable({ message: "Webhook receipt failed" }));
 	const diagnostic = diagnosticError(error);
-	const cause = Cause.fail(diagnostic);
-	const responseCause = Cause.map(cause, (failure) =>
-		Object.assign(new Error("Webhook receipt failed", { cause: failure }), {
-			[HttpServerRespondable.symbol]: () => Effect.succeed(response),
-		}),
-	);
-	return Effect.logError("Webhook receipt failed", cause).pipe(
+	const failure = Object.assign(new Error("Webhook receipt failed", { cause: diagnostic }), {
+		[HttpServerRespondable.symbol]: () => Effect.succeed(response),
+	});
+	return Effect.logError("Webhook receipt failed", Cause.fail(diagnostic)).pipe(
 		Effect.annotateLogs({ errorTag: diagnostic._tag }),
-		Effect.andThen(Effect.failCause(responseCause)),
+		Effect.andThen(Effect.fail(failure)),
 	);
 }
 
