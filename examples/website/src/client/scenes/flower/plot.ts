@@ -1,129 +1,147 @@
-import { type Cause, Schema, Stream } from "effect";
+import { type Cause, Schema } from "effect";
 import { Command, Mount, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { CopyPrompt } from "#client/scenes/CopyPrompt.ts";
-import { begun, finished, longer } from "#client/scenes/flower/petals.ts";
-import { ringPointer } from "#client/scenes/flower/ringPointer.ts";
+import { messageAfter } from "#client/messageAfter.ts";
+import { AppOrder } from "#client/scenes/AppOrder.ts";
+import { extendLastPetal, type Petal, startPetal, turnTapIntoPetal } from "#client/scenes/flower/petals.ts";
 import { flowerStage } from "#client/scenes/flower/stage.ts";
-import { Order, promptOf, wished } from "#client/scenes/order.ts";
-import { sheetOf } from "#client/sheetOf.ts";
+import { RingTouch, trackRingPointer } from "#client/scenes/flower/trackRingPointer.ts";
+import { flowerHeadline, flowerPrompt } from "#client/scenes/flower/words.ts";
+import { sheetFrame } from "#client/sheetFrame.ts";
 import { Flower, Petals } from "#modules/chalk/Flower.ts";
-import { COLOURS, Face } from "#modules/chalk/shapes.ts";
+import { COLOURS, PublicCreature } from "#modules/chalk/shapes.ts";
 
-export const Events = UiSchema.TaggedEnum({ Planted: { left: Schema.Int } });
+export const Events = UiSchema.TaggedEnum({ FlowerPlanted: { slicesLeft: Schema.Int } });
 const Message = UiSchema.TaggedEnum({
-	Planted: { by: Face, left: Schema.Int },
-	PressedAgain: {},
-	PressedRing: {},
-	Refused: {},
-	Rested: {},
-	Told: {},
-	Touched: { touch: Schema.Any },
+	FlowerSaved: { creature: PublicCreature, slicesLeft: Schema.Int },
+	PausedDrawing: {},
+	PressedDrawAgain: {},
+	PressedKeyOnRing: {},
+	RevealDue: {},
+	RingTouched: { touch: RingTouch },
+	SaveFailed: {},
 });
 
-const Bed = Schema.Struct({ mine: Schema.NullOr(Flower), newest: Schema.Array(Flower) });
+const SavedFlowers = Schema.Struct({ newest: Schema.Array(Flower), ownFlower: Schema.NullOr(Flower) });
 
-// Who comes back and draws on goes on with the flower that they have.
-function drawn(petals: typeof Petals.Type | null, { mine }: typeof Bed.Type) {
-	return petals ?? mine?.petals ?? [];
+const PAUSE_BEFORE_SAVE = "380 millis";
+const TIME_UNTIL_REVEAL = "3 seconds";
+const TOP_OF_RING = [0, -800] as const;
+
+function petalsToShow(petals: typeof Petals.Type | null, { ownFlower }: typeof SavedFlowers.Type) {
+	return petals ?? ownFlower?.petals ?? [];
 }
 
-function headline<M>(h: Html.H<M>, isTold: boolean) {
-	return h.h2
-		.key(isTold ? "told" : "asks")
-		.class(isTold && "thumps")
-		.children(
-			isTold ? ["You just used", h.br, "Platform.", h.small("An ", h.em("agent"), " built this page with it.")] : ["Don’t read.", h.br, "Draw."],
-		);
+function applyTouch(petals: readonly Petal[], colour: Petal["colour"], { at, phase }: typeof RingTouch.Type) {
+	switch (phase) {
+		case "down":
+			return startPetal(petals, colour, at);
+		case "move":
+			return extendLastPetal(petals, at);
+		case "up":
+			return turnTapIntoPetal(petals);
+	}
 }
 
-// Nothing to read here: somebody draws a flower, and what the page has just done for them appears around it.
-export function plot<A extends { readonly by: typeof Face.Type; readonly left: number }, R>(
-	plants: (petals: typeof Petals.Type, isGuest: boolean) => Command.Unmatched<A, Cause.Cause<unknown>, R, "Effect">,
+// The flower scene. The visitor draws a flower in a ring, and a short pause saves ("plants") it. The picture then shows that this logged them in and
+// saved their flower, and a moment later the headline reveals that they have just used Platform. Somebody who returns continues with their flower.
+export function flowerPlot<A extends { readonly creature: typeof PublicCreature.Type; readonly slicesLeft: number }, R>(
+	saveFlower: (petals: typeof Petals.Type, isGuest: boolean) => Command.Unmatched<A, Cause.Cause<unknown>, R, "Effect">,
 ) {
 	return Html.component({
 		events: Events,
 		message: Message,
 		model: Schema.Struct({
-			blooms: Schema.Boolean,
-			by: Schema.NullOr(Face),
-			draws: Schema.Boolean,
+			creature: Schema.NullOr(PublicCreature),
+			hasUnsavedStroke: Schema.Boolean,
+			isBlooming: Schema.Boolean,
+			isDrawing: Schema.Boolean,
+			isPlanted: Schema.Boolean,
+			isRevealed: Schema.Boolean,
+			isSaving: Schema.Boolean,
 			petals: Schema.NullOr(Petals),
-			planted: Schema.Boolean,
-			saves: Schema.Boolean,
-			strokes: Schema.Int,
-			told: Schema.Boolean,
-			waits: Schema.Boolean,
+			strokeCount: Schema.Int,
 		}),
-		name: "Plot",
-		props: Schema.Struct({ bed: Bed, colour: Schema.Literals(COLOURS), isGuest: Schema.Boolean, order: Order }),
+		name: "FlowerPlot",
+		props: Schema.Struct({ colour: Schema.Literals(COLOURS), isGuest: Schema.Boolean, order: AppOrder, savedFlowers: SavedFlowers }),
 	}).make({
-		init: () => ({ blooms: false, by: null, draws: false, petals: null, planted: false, saves: false, strokes: 0, told: false, waits: false }),
+		init: () => ({
+			creature: null,
+			hasUnsavedStroke: false,
+			isBlooming: false,
+			isDrawing: false,
+			isPlanted: false,
+			isRevealed: false,
+			isSaving: false,
+			petals: null,
+			strokeCount: 0,
+		}),
 		subscriptions: ({ model }) => [
-			model.waits
-				&& !model.draws
-				&& !model.saves
-				&& Subscription.make("plants", model.strokes, () => Stream.tick("380 millis").pipe(Stream.drop(1), Stream.as(Message.Rested()))),
-			model.planted
-				&& !model.told
-				&& !model.draws
-				&& Subscription.make("tells", Stream.tick("3 seconds").pipe(Stream.drop(1), Stream.as(Message.Told()))),
+			model.hasUnsavedStroke
+				&& !model.isDrawing
+				&& !model.isSaving
+				&& Subscription.make("pause", model.strokeCount, () => messageAfter(PAUSE_BEFORE_SAVE, Message.PausedDrawing())),
+			model.isPlanted && !model.isRevealed && !model.isDrawing && Subscription.make("reveal", messageAfter(TIME_UNTIL_REVEAL, Message.RevealDue())),
 		],
 		update: {
-			Planted: ($, { by, left }) => $.evolve({ by, planted: true, saves: false }).emit(Events.Planted({ left })),
-			PressedAgain: ($) => $.evolve({ blooms: false, petals: [], planted: false, told: false, waits: false }),
-			PressedRing: ($) =>
+			FlowerSaved: ($, { creature, slicesLeft }) =>
+				$.evolve({ creature, isPlanted: true, isSaving: false }).emit(Events.FlowerPlanted({ slicesLeft })),
+			PausedDrawing: ($) =>
+				$.evolve({ hasUnsavedStroke: false, isBlooming: true, isSaving: true }).run(
+					saveFlower(petalsToShow($.model.petals, $.props.savedFlowers), $.props.isGuest).pipe(
+						Command.match({ onFailure: () => Message.SaveFailed(), onSuccess: Message.FlowerSaved }),
+					),
+				),
+			PressedDrawAgain: ($) => $.evolve({ hasUnsavedStroke: false, isBlooming: false, isPlanted: false, isRevealed: false, petals: [] }),
+			PressedKeyOnRing: ($) =>
 				$.evolve({
-					petals: finished(begun(drawn($.model.petals, $.props.bed), $.props.colour, [0, -800])),
-					strokes: (strokes) => strokes + 1,
-					waits: true,
+					hasUnsavedStroke: true,
+					petals: turnTapIntoPetal(startPetal(petalsToShow($.model.petals, $.props.savedFlowers), $.props.colour, TOP_OF_RING)),
+					strokeCount: (count) => count + 1,
 				}),
-			Refused: ($) => $.evolve({ saves: false }),
-			Rested: ($) => {
-				const petals = drawn($.model.petals, $.props.bed);
-				return $.evolve({ blooms: true, saves: true, waits: false }).run(
-					plants(petals, $.props.isGuest).pipe(Command.match({ onFailure: () => Message.Refused(), onSuccess: Message.Planted })),
-				);
+			RevealDue: ($) => $.evolve({ isRevealed: true }),
+			RingTouched: ($, { touch }) => {
+				const petals = applyTouch(petalsToShow($.model.petals, $.props.savedFlowers), $.props.colour, touch);
+				return touch.phase === "up"
+					? $.evolve({ hasUnsavedStroke: true, isDrawing: false, petals, strokeCount: (count) => count + 1 })
+					: $.evolve({ isDrawing: true, petals });
 			},
-			Told: ($) => $.evolve({ told: true }),
-			Touched: ($, { touch }) => {
-				const petals = drawn($.model.petals, $.props.bed);
-				if (touch.phase === "down") {
-					return $.evolve({ draws: true, petals: begun(petals, $.props.colour, touch.at) });
-				}
-				return touch.phase === "move"
-					? $.evolve({ petals: longer(petals, touch.at) })
-					: $.evolve({ draws: false, petals: finished(petals), strokes: (strokes) => strokes + 1, waits: true });
-			},
+			SaveFailed: ($) => $.evolve({ isSaving: false }),
 		},
-		view: (h, { blooms, by, petals, planted, strokes, told }) => {
-			const { bed, order } = h.props;
-			const { mine, newest } = bed;
-			const isBack = petals === null && mine !== null;
-			const [isPlanted, isTold] = [planted || isBack, told || isBack];
-			const shown = drawn(petals, bed);
-			return h.div.class("content", shown.length > 0 && "inked", (blooms || isBack) && "blooms", isPlanted && "planted", isTold && "over").children(
-				sheetOf(h, "flower-words").children(headline(h, isTold)),
-				sheetOf(h, "flower-stage").children(
-					flowerStage(h, { dusts: blooms && !isTold, me: by ?? mine?.by, newest, petals: shown, strokes }),
-					h.div
-						.class("touch")
-						.attrs({ "aria-label": "Draw your flower", role: "button", tabindex: "0" })
-						.onMount(ringPointer().pipe(Mount.map((touch) => Message.Touched({ touch }))))
-						.on("keydown", ({ key }) => (key === "Enter" || key === " " ? Message.PressedRing() : undefined), { preventDefault: true }),
-					isTold && Button(h, "draw again", { variant: "ghost" }).class("again").on("click", Message.PressedAgain()),
-				),
-				sheetOf(h, "flower-end").children(
-					isTold
-						&& h.div
-							.class("slip", "folded")
-							.children(
-								h.p("Build me an app with Platform. It ", h.span.class("wish").children(wished(order)), "."),
-								CopyPrompt(h, { props: { text: promptOf(order), words: "Copy" } }),
-							),
-				),
-			);
+		view: (h, { creature, isBlooming, petals, strokeCount, ...model }) => {
+			const { order, savedFlowers } = h.props;
+			const { ownFlower, newest: newestFlowers } = savedFlowers;
+			const isReturning = petals === null && ownFlower !== null;
+			const [isPlanted, isRevealed] = [model.isPlanted || isReturning, model.isRevealed || isReturning];
+			const flowerPetals = petalsToShow(petals, savedFlowers);
+			return h.div
+				.class(
+					"scene-content",
+					flowerPetals.length > 0 && "is-started",
+					(isBlooming || isReturning) && "is-blooming",
+					isPlanted && "is-planted",
+					isRevealed && "is-revealed",
+				)
+				.children(
+					flowerHeadline(h, isRevealed),
+					sheetFrame(h, "flower-stage").children(
+						flowerStage(h, {
+							hasDust: isBlooming && !isRevealed,
+							newestFlowers,
+							ownCreature: creature ?? ownFlower?.creature,
+							petals: flowerPetals,
+							strokeCount,
+						}),
+						h.div
+							.class("flower-touch-area")
+							.attrs({ "aria-label": "Draw your flower", role: "button", tabindex: "0" })
+							.onMount(trackRingPointer().pipe(Mount.map((touch) => Message.RingTouched({ touch }))))
+							.on("keydown", ({ key }) => (key === "Enter" || key === " " ? Message.PressedKeyOnRing() : undefined), { preventDefault: true }),
+						isRevealed && Button(h, "draw again", { variant: "ghost" }).class("draw-again").on("click", Message.PressedDrawAgain()),
+					),
+					flowerPrompt(h, isRevealed, order),
+				);
 		},
 	});
 }

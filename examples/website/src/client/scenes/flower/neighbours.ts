@@ -1,44 +1,52 @@
 import type { Html } from "effect/ui/html";
 import { creature } from "#client/creature/creature.ts";
 import { art } from "#client/scenes/art.ts";
-import { bloom } from "#client/scenes/flower/bloom.ts";
+import { EYE_RADIUS } from "#client/scenes/flower/petals.ts";
+import { repeatedPetals } from "#client/scenes/flower/repeatedPetals.ts";
 import type { Flower } from "#modules/chalk/Flower.ts";
-import type { Face } from "#modules/chalk/shapes.ts";
+import type { PublicCreature } from "#modules/chalk/shapes.ts";
 
-const GROUND = 308;
+const GROUND_Y = 308;
+const CREATURE_SIZE = { height: "54", width: "60" };
+const CREATURE_FEET = { x: 34, y: 48 };
 
 const STEMS = [
-	{ head: "translate(314 200) scale(.023)", name: "right", x: 346 },
-	{ head: "translate(34 230) scale(.019)", name: "left", x: 66 },
+	{ creatureX: 346, flowerTransform: "translate(314 200) scale(.023)", side: "right" },
+	{ creatureX: 66, flowerTransform: "translate(34 230) scale(.019)", side: "left" },
 ] as const;
 
-export function standing<M>(h: Html.H<M>, who: typeof Face.Type, x: number) {
-	return creature(h, who).attrs({ height: "54", width: "60", x: `${x - 34}`, y: `${GROUND - 48}` });
+export function standingCreature<M>(h: Html.H<M>, look: typeof PublicCreature.Type, x: number) {
+	return creature(h, look).attrs({ ...CREATURE_SIZE, x: `${x - CREATURE_FEET.x}`, y: `${GROUND_Y - CREATURE_FEET.y}` });
 }
 
-// The newest flowers of other people, each with the creature that drew it. A stem that nobody has taken has one of ours, and nobody beside it.
+function plantedFlower<M>(
+	h: Html.H<M>,
+	{ creature: neighbour, petals }: typeof Flower.Type,
+	{ creatureX, flowerTransform, side }: (typeof STEMS)[number],
+) {
+	return h.g.key(`${neighbour.id}`).children(
+		h.g
+			.attr("transform", flowerTransform)
+			.class("flower-petals", "chalk-grain", side === "right" && "is-newest")
+			.children(repeatedPetals(h, petals), h.circle.class("flower-centre").attr("r", EYE_RADIUS)),
+		h.g.class("neighbour-creature").children(
+			standingCreature(h, neighbour, creatureX),
+			art(h, "heart")
+				.attr("transform", `translate(${creatureX} ${GROUND_Y - 56})`)
+				.class("neighbour-heart"),
+		),
+	);
+}
+
+// The two stems beside the visitor's own. They carry the newest flowers of other visitors, each with the creature of whoever drew it. The newest one
+// is on the right, and CSS draws it stroke by stroke when it arrives. While there are fewer than two such flowers, a stem carries a ready-made one
+// from art.svg (`house-left`, `house-right`).
 export function neighbours<M>(h: Html.H<M>, flowers: readonly (typeof Flower.Type)[]) {
-	return STEMS.map(({ head, name, x }, index) => {
+	return STEMS.map((stem, index) => {
 		const flower = flowers[index];
 		return h.g
-			.key(name)
+			.key(stem.side)
 			.class("neighbour")
-			.children(
-				art(h, `stem-${name}`),
-				flower === undefined
-					? art(h, `house-${name}`)
-					: h.g.key(`${flower.by.id}`).children(
-							h.g
-								.attr("transform", head)
-								.class("chalked", "grainy", index === 0 && "sketched")
-								.children(bloom(h, flower.petals), h.circle.class("eye").attr("r", "170")),
-							h.g.class("maker").children(
-								standing(h, flower.by, x),
-								art(h, "heart")
-									.attr("transform", `translate(${x} ${GROUND - 56})`)
-									.class("heart"),
-							),
-						),
-			);
+			.children(art(h, `stem-${stem.side}`), flower === undefined ? art(h, `house-${stem.side}`) : plantedFlower(h, flower, stem));
 	});
 }

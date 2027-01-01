@@ -28,7 +28,22 @@ export const householdRegistration = {
 } satisfies AppModule;
 ```
 
-`HouseholdHandOver` is a service of your own with one method, `handOver(userId)`. It runs in the same transaction as the deletion. When it fails, everything is as it was, the person can still sign in, and the log has the reason. It runs too when somebody with `DeleteUsers` deletes the person in the admin area.
+The service names what its method uses, and a method that ends in `transact()` uses the last three:
+
+```ts
+import { SecureRandom } from "effect/crypto";
+import { Reactivity } from "effect/reactivity";
+import { SqlClient } from "effect/sql";
+import { defineService } from "@shivaedev/service/defineService.ts";
+
+export const HouseholdHandOver = defineService({
+	id: "app/HouseholdHandOver",
+	methods: () => ({ handOver }),
+	requires: [HouseholdRepository, MembersRepository, Reactivity.Reactivity, SecureRandom.SecureRandom, SqlClient.SqlClient],
+});
+```
+
+`handOver(userId)` is its only method. It runs in the same transaction as the deletion. When it fails, everything is as it was, the person can still sign in, and the log has the reason. It runs too when somebody with `DeleteUsers` deletes the person in the admin area.
 
 ## Know that no column is forgotten
 

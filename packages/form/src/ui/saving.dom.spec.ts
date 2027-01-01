@@ -35,6 +35,27 @@ forms.it(
 	},
 );
 
+const Idea = Schema.Struct({ cost: Schema.NullOr(Schema.Int), listId: Schema.String, title: Schema.Trim.check(Schema.isNonEmpty()) });
+
+forms.it(
+	"what the page gives every new idea is there again after a save, and not what the last one had",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Idea), (idea, { save }) => [idea.title("Title"), idea.cost("Cost"), save("Add idea")]);
+			return (h) => Form(h, { cost: null, listId: "trips" });
+		}),
+	],
+	function* ({ got, presses, types, value }) {
+		yield* types("Title", "Pottery class");
+		yield* types("Cost (optional)", "40");
+		yield* presses("Add idea");
+
+		expect(value({ label: "Title" })).toBe("");
+		expect(value({ label: "Cost (optional)" })).toBe("");
+		expect(got()).toStrictEqual([{ cost: 40, listId: "trips", title: "Pottery class" }]);
+	},
+);
+
 const Row = Schema.Struct({ id: Schema.Number, title: Schema.Trim.check(Schema.isNonEmpty()) });
 
 // A page with the sheet of a record. Moving on closes the sheet, and moving on again opens it.

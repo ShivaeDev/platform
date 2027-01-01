@@ -1,0 +1,268 @@
+/* The flower scene, in the order in which the visitor sees it. `is-started`: they have drawn something in the dashed ring. `is-blooming`: they paused,
+and the flower gets its centre. `is-planted`: it is saved, which also logged them in. Their creature (an avatar), the seed, the jar and the words "logged
+in" and "saved" (`.confirmations`) appear one after another. `is-revealed`: the headline tells them that they have just used Platform, the product of
+this website. `.short-app-prompt` is the piece of paper with a prompt to copy that comes with it.
+scene.css has the layout that all scenes share. It sets `--scene-height` (the free height of the window), `--drawing-column-width` (the width of the drawing's column) and
+`--sheet-unit` (1/376 of a sheet's width), and it reads `--drawing-width` (the width of this drawing), `--ground-height-units` (how many units the ground reaches up into it) and
+`--space-below-drawing` (the space under it). On a narrow screen that space is the prompt (96 units) with its gap and padding (44px). Lengths inside the picture are in
+the units of the viewBox in stage.ts, 376 wide. Petals have thicker strokes on the neighbours' flowers, because those are drawn about four times smaller.
+`.root-up` is the root of the scene above. It is shortened on a wide screen, where the words stand right below it. */
+.flower {
+	--drawing-width: min(48vw, var(--scene-height) * 0.9);
+	--ground-height-units: 106;
+
+	grid-template-rows: auto 1fr;
+	background: #2a302e;
+}
+.flower-words {
+	grid-area: 1 / 1;
+}
+.flower-end {
+	grid-area: 2 / 1;
+	align-self: start;
+}
+.flower-stage {
+	grid-area: 1 / 2 / 3 / 2;
+	align-self: end;
+	justify-self: center;
+	inline-size: var(--drawing-width);
+}
+.flower h2 small {
+	font-size: 0.5em;
+	text-wrap: balance;
+	white-space: normal;
+}
+.flower text {
+	font:
+		25px Chalk,
+		cursive;
+	text-anchor: middle;
+	fill: #f2dc86;
+}
+.chalk-grain {
+	filter: url("#grain");
+}
+.flower-petals path {
+	stroke-width: 51;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.is-newest path {
+	stroke-dasharray: 1;
+	animation: draw-petals 2.6s ease-in-out;
+}
+@keyframes draw-petals {
+	from {
+		stroke-dashoffset: 1;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+.neighbour .flower-petals path {
+	stroke-width: 145;
+}
+.flower-centre {
+	fill: #f0c75a;
+}
+.flower-pupil {
+	fill: #a97325;
+}
+
+.flower-touch-area {
+	position: absolute;
+	inset-block-start: calc(var(--sheet-unit) * -10);
+	inset-inline-start: calc(var(--sheet-unit) * 78);
+	inline-size: calc(var(--sheet-unit) * 220);
+	block-size: calc(var(--sheet-unit) * 220);
+	touch-action: none;
+	cursor: crosshair;
+	border-radius: 50%;
+}
+.empty-ring {
+	transition: opacity 0.3s;
+	animation: pulse-ring 2.4s 1s ease-in-out infinite;
+}
+.is-started .empty-ring {
+	opacity: 0;
+	transition: none;
+	animation: none;
+}
+@keyframes pulse-ring {
+	0%,
+	60%,
+	100% {
+		transform: none;
+	}
+	75% {
+		transform: scale(1.045);
+	}
+}
+.ring-dashes {
+	fill: none;
+	stroke: #f2dc86;
+	stroke-width: 3.5;
+	stroke-linecap: round;
+	stroke-dasharray: 1.1 0.9;
+}
+.planter,
+.flower-jar,
+.own-flower > circle {
+	transform: scale(0);
+}
+.is-blooming .own-flower > circle {
+	transform: none;
+	transition: transform 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.is-popping {
+	animation: pop-flower 0.4s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+@keyframes pop-flower {
+	from {
+		transform: scale(1.14);
+	}
+}
+.dust-particle {
+	opacity: 0;
+	animation: burst-dust 0.95s cubic-bezier(0.1, 0.7, 0.4, 1);
+}
+@keyframes burst-dust {
+	from {
+		opacity: 1;
+		transform: translate(var(--burst-start));
+	}
+	60% {
+		opacity: 1;
+		transform: translate(var(--burst-end));
+	}
+	to {
+		opacity: 0;
+		transform: translate(var(--fall-end));
+	}
+}
+
+.planter {
+	transform-origin: 136px 308px;
+}
+.is-planted .planter {
+	transform: none;
+	transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.flower-jar {
+	transform-origin: 188px 366px;
+}
+.is-planted .flower-jar {
+	transform: none;
+	transition: transform 0.45s 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.falling-seed {
+	opacity: 0;
+	fill: #ffe98c;
+}
+.is-planted .falling-seed {
+	animation: drop-seed 0.55s 0.3s ease-in;
+}
+@keyframes drop-seed {
+	from {
+		opacity: 1;
+		transform: translate(188px, 100px);
+	}
+	99% {
+		opacity: 1;
+	}
+	to {
+		opacity: 0;
+		transform: translate(184px, 334px);
+	}
+}
+.confirmations text {
+	font-size: 21px;
+}
+.logged-in-confirmation,
+.saved-confirmation {
+	opacity: 0;
+}
+.is-planted .logged-in-confirmation {
+	opacity: 1;
+	transition: opacity 0.3s 0.2s;
+}
+.is-planted .saved-confirmation {
+	opacity: 1;
+	transition: opacity 0.3s 1.1s;
+}
+.neighbour-heart {
+	scale: 0;
+}
+.is-planted .neighbour-heart {
+	scale: 1;
+	transition: scale 0.4s 1.7s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.is-planted .neighbour-creature {
+	animation: hop-happily 0.38s 1.7s ease-out 3;
+}
+@keyframes hop-happily {
+	50% {
+		transform: translateY(-14px);
+	}
+}
+.draw-again {
+	position: absolute;
+	inset-block-start: calc(var(--sheet-unit) * 342);
+	inset-inline-end: 0;
+	padding-inline: 8px;
+	font:
+		calc(var(--sheet-unit) * 19) / 1 Chalk,
+		cursive;
+	color: #f2dc86;
+	text-decoration: underline 1.5px;
+	text-underline-offset: 0.2em;
+	translate: 0 -50%;
+}
+
+.app-prompt.short-app-prompt {
+	flex-direction: row;
+	gap: calc(var(--sheet-unit) * 12);
+	align-items: center;
+	min-block-size: 0;
+	margin-block-start: calc(var(--sheet-unit) * 16);
+	animation: fade-in-slip 0.5s 0.3s backwards;
+}
+.short-app-prompt p {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	-webkit-line-clamp: 3;
+}
+@keyframes fade-in-slip {
+	from {
+		opacity: 0;
+	}
+}
+
+@media (width >= 900px) {
+	.flower > .root-up {
+		transform: scaleY(0.78);
+		transform-origin: 50% 0;
+	}
+}
+@media (width < 900px) {
+	.flower {
+		--drawing-width: var(--drawing-column-width);
+		--space-below-drawing: calc(44px + 96 * var(--drawing-column-width) / 376);
+
+		grid-template-rows: auto auto auto;
+		padding-block-end: 30px;
+	}
+	.flower-stage {
+		grid-area: 2 / 1;
+	}
+	.flower-end {
+		grid-area: 3 / 1;
+	}
+}
+/* The ring takes every touch while the visitor draws. Afterwards a finger on it must scroll the page again. */
+@media (pointer: coarse) {
+	.is-revealed .flower-touch-area {
+		display: none;
+	}
+}

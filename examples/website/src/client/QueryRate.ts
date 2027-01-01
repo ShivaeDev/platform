@@ -2,36 +2,39 @@ import { Schema, Stream } from "effect";
 import { Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-const SECONDS = 24;
-const Message = UiSchema.TaggedEnum({ Passed: {} });
+const SHOWN_SECONDS = 24;
+const LOWEST_CHART_TOP = 20;
+const Message = UiSchema.TaggedEnum({ SecondPassed: {} });
 
-// Every answer of the server says how many statements PostgreSQL has had. Once a second this takes what came since, and rests once nothing comes.
+// How many queries the database answers a second, as a number and a small bar chart. `sqlStatementCount` is the total since the deploy, which comes
+// with each answer of the server. The clock stops once every bar is empty, so that an idle page does no work.
 export const QueryRate = Html.component({
 	message: Message,
-	model: Schema.Struct({ counted: Schema.Number, seconds: Schema.Array(Schema.Number) }),
+	model: Schema.Struct({ lastTotal: Schema.Number, queriesPerSecond: Schema.Array(Schema.Number) }),
 	name: "QueryRate",
-	props: Schema.Struct({ statements: Schema.Number }),
+	props: Schema.Struct({ sqlStatementCount: Schema.Number }),
 }).make({
-	init: () => ({ counted: 0, seconds: Array.from({ length: SECONDS }, () => 0) }),
+	init: () => ({ lastTotal: 0, queriesPerSecond: Array.from({ length: SHOWN_SECONDS }, () => 0) }),
 	subscriptions: ({ model, props }) => [
-		(props.statements > model.counted || model.seconds.some((queries) => queries > 0))
-			&& Subscription.make("second", Stream.tick("1 second").pipe(Stream.drop(1), Stream.as(Message.Passed()))),
+		(props.sqlStatementCount > model.lastTotal || model.queriesPerSecond.some((queries) => queries > 0))
+			&& Subscription.make("second", Stream.tick("1 second").pipe(Stream.drop(1), Stream.as(Message.SecondPassed()))),
 	],
 	update: {
-		Passed: ($) => {
-			const { counted, seconds } = $.model;
-			const { statements } = $.props;
-			return { counted: statements, seconds: [...seconds.slice(1), counted === 0 ? 0 : statements - counted] };
+		SecondPassed: ($) => {
+			const { lastTotal, queriesPerSecond } = $.model;
+			const { sqlStatementCount } = $.props;
+			const isFirstTotal = lastTotal === 0;
+			return { lastTotal: sqlStatementCount, queriesPerSecond: [...queriesPerSecond.slice(1), isFirstTotal ? 0 : sqlStatementCount - lastTotal] };
 		},
 	},
-	view: (h, { seconds }) => {
-		const most = Math.max(20, ...seconds);
+	view: (h, { queriesPerSecond }) => {
+		const chartTop = Math.max(LOWEST_CHART_TOP, ...queriesPerSecond);
 		return h.dd.children(
-			`${seconds.at(-1) ?? 0}`,
+			`${queriesPerSecond.at(-1) ?? 0}`,
 			h.span
-				.class("rate")
+				.class("query-rate-chart")
 				.attr("aria-hidden", "true")
-				.children(seconds.map((queries, index) => h.i.key(`${index}`).style({ blockSize: `${(100 * queries) / most}%` }))),
+				.children(queriesPerSecond.map((queries, index) => h.i.key(`${index}`).style({ blockSize: `${(100 * queries) / chartTop}%` }))),
 		);
 	},
 });

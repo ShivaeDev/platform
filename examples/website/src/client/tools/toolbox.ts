@@ -1,23 +1,24 @@
 import { Schema } from "effect";
-import { CHALKS, COLOURS, STRENGTHS, WIPERS } from "#modules/chalk/shapes.ts";
+import { COLOURS, DRAWING_TOOLS, STRENGTHS, WIPING_TOOLS } from "#modules/chalk/shapes.ts";
 
-export type Tool = (typeof CHALKS | typeof WIPERS)[number];
+export type Tool = (typeof DRAWING_TOOLS | typeof WIPING_TOOLS)[number];
 type Strength = (typeof STRENGTHS)[number];
 
-// What this window has in its hand, and what it takes again once its hand is empty.
-export const Hand = Schema.Struct({
+// What this visitor draws or wipes with now. `lastTool` is the tool they held most recently, which the draw button takes up again after they put it
+// down.
+export const ToolInHand = Schema.Struct({
 	colour: Schema.Literals(COLOURS),
-	last: Schema.Literals([...CHALKS, ...WIPERS]),
+	lastTool: Schema.Literals([...DRAWING_TOOLS, ...WIPING_TOOLS]),
 	strength: Schema.Literals(STRENGTHS),
-	tool: Schema.Literals([...CHALKS, ...WIPERS, "none"]),
+	tool: Schema.Literals([...DRAWING_TOOLS, ...WIPING_TOOLS, "none"]),
 });
 
-export type Held = typeof Hand.Type;
+export type ToolInHand = typeof ToolInHand.Type;
 
-type Sizes = Record<Strength, number>;
-
-// How wide each tool is, in thousandths of the sheet's width. A wiper is as wide on every screen, so it says its own size.
-const WIDTHS: Record<Exclude<Tool, "wiper">, Sizes> = {
+// Every length below is in thousandths of the width of a sheet, a region of the page that visitors draw on. `side` is chalk held flat, `drop` wipes
+// with water. The wiper has no entry: it is equally large in pixels on every screen, so its stroke width is measured on the sheet it touches.
+// `paintMargin` is how far from its path a stroke can leave paint; the stars scatter furthest, by a little more than the stroke width.
+const TOOL_WIDTHS: Record<Exclude<Tool, "wiper">, Record<Strength, number>> = {
 	chalk: { 1: 5, 2: 8, 3: 15 },
 	drop: { 1: 44, 2: 74, 3: 118 },
 	pencil: { 1: 2.4, 2: 3.6, 3: 5.6 },
@@ -27,15 +28,18 @@ const WIDTHS: Record<Exclude<Tool, "wiper">, Sizes> = {
 	stars: { 1: 26, 2: 44, 3: 72 },
 };
 
-export function widthOf(tool: Exclude<Tool, "wiper">, strength: Strength) {
-	return WIDTHS[tool][strength];
+export function toolWidth(tool: Exclude<Tool, "wiper">, strength: Strength) {
+	return TOOL_WIDTHS[tool][strength];
 }
 
-const DRIPS = 200;
+const LONGEST_SPRAY_DRIP = 200;
+const SCATTER_IN_STROKE_WIDTHS = 1.2;
+const ROUGH_EDGE_MARGIN = 8;
 
-export function reachOf(tool: Tool, strength: Strength, width: number) {
-	return tool === "spray" && strength === 3 ? DRIPS : width * 1.2 + 8;
+export function paintMargin(tool: Tool, strength: Strength, strokeWidth: number) {
+	const isDripping = tool === "spray" && strength === 3;
+	return isDripping ? LONGEST_SPRAY_DRIP : strokeWidth * SCATTER_IN_STROKE_WIDTHS + ROUGH_EDGE_MARGIN;
 }
 
-export const isChalk = Schema.is(Schema.Literals(CHALKS));
-export const isWiper = Schema.is(Schema.Literals(WIPERS));
+export const isDrawingTool = Schema.is(Schema.Literals(DRAWING_TOOLS));
+export const isWipingTool = Schema.is(Schema.Literals(WIPING_TOOLS));

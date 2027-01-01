@@ -2,117 +2,127 @@ import { Schema } from "effect";
 import { Mount, UiSchema } from "effect/ui";
 import { Html, HtmlMount, HtmlSubscription } from "effect/ui/html";
 import { Button } from "@shivaedev/kit/Button.ts";
+import { AppOrder, appName, isOwnWish } from "#client/scenes/AppOrder.ts";
 import { art } from "#client/scenes/art.ts";
-import { beetle, crawler } from "#client/scenes/bugs/beetle.ts";
+import { addBugWave, advanceGarden, fastForwardGarden, INITIAL_GARDEN, sendTrap } from "#client/scenes/bugs/advanceGarden.ts";
+import { beetle, beetleInGarden } from "#client/scenes/bugs/beetle.ts";
 import { daisy } from "#client/scenes/bugs/daisy.ts";
 import { fixNote } from "#client/scenes/bugs/fixNote.ts";
-import { AGENT_AT, GROUND, Plot, SIGNS } from "#client/scenes/bugs/plot.ts";
-import { flooded, START, sent, skipped, stepped } from "#client/scenes/bugs/stepped.ts";
-import { trap } from "#client/scenes/bugs/trap.ts";
-import { fitted } from "#client/scenes/fitted.ts";
-import { appName, isOwn, Order } from "#client/scenes/order.ts";
-import { sheetOf } from "#client/sheetOf.ts";
+import { flytrap } from "#client/scenes/bugs/flytrap.ts";
+import { AGENT_X, BUG_SIGNS, Garden, GROUND_Y } from "#client/scenes/bugs/Garden.ts";
+import { fittedText } from "#client/scenes/fittedText.ts";
+import { sheetFrame } from "#client/sheetFrame.ts";
 
 const Message = UiSchema.TaggedEnum({
-	CameIntoView: { isIn: Schema.Boolean },
-	Passed: { seconds: Schema.Number },
-	PressedMore: {},
-	PressedSend: {},
-	Stilled: { isStill: Schema.Boolean },
+	FramePassed: { seconds: Schema.Number },
+	PressedMoreBugs: {},
+	PressedSendQuality: {},
+	ReducedMotionChanged: { isMotionReduced: Schema.Boolean },
+	VisibilityChanged: { isVisible: Schema.Boolean },
 });
 
-const LONGEST = 0.04;
-const BANG = Array.from({ length: 18 }, (_, index) => {
-	const [reach, way] = [index % 2 === 1 ? 20 : 44 + ((index * 13) % 16), (index * Math.PI) / 9];
-	return `${Math.round(reach * Math.cos(way))} ${Math.round(reach * Math.sin(way))}`;
-}).join("L");
+const MAX_FRAME_SECONDS = 0.04;
+const STAR_CORNERS = 18;
+const STAR_PATH = `M${Array.from({ length: STAR_CORNERS }, (_, index) => {
+	const isInnerCorner = index % 2 === 1;
+	const radius = isInnerCorner ? 20 : 44 + ((index * 13) % 16);
+	const angle = (index * 2 * Math.PI) / STAR_CORNERS;
+	return `${Math.round(radius * Math.cos(angle))} ${Math.round(radius * Math.sin(angle))}`;
+}).join("L")}Z`;
 
-function agent<M>(h: Html.H<M>) {
+function agentAtLaptop<M>(h: Html.H<M>) {
 	return h.g.children(
 		h.g
-			.attr("transform", `translate(${AGENT_AT} ${GROUND}) scale(1.1)`)
-			.children(art(h, "agent"), art(h, "agent-smiles"), art(h, "agent-types").class("types")),
-		art(h, "laptop").attr("transform", `translate(${AGENT_AT + 33} ${GROUND}) scale(.88)`),
+			.attr("transform", `translate(${AGENT_X} ${GROUND_Y}) scale(1.1)`)
+			.children(art(h, "agent"), art(h, "agent-smiles"), art(h, "agent-types").class("typing-hands")),
+		art(h, "laptop").attr("transform", `translate(${AGENT_X + 33} ${GROUND_Y}) scale(.88)`),
 	);
 }
 
-// The agent writes bugs and they eat the app. One press sends in Quality, which eats the bugs and tells the agent how to repair them.
+function headline<M>(h: Html.H<M>, hasTrapBitten: boolean) {
+	if (hasTrapBitten) {
+		return h.h2.key("quality").class("landing-headline").children("Quality", h.br, "eats them.", h.small("Comes with Platform."));
+	}
+	const bugAsLetterU = h.svg.class("headline-bug").attrs({ "aria-label": "u", role: "img", viewBox: "-26 -34 62 38" }).children(beetle(h));
+	return h.h2.key("bugs").children("Your agent", h.br, "writes b", bugAsLetterU, "gs.");
+}
+
+function stage<M>(h: Html.H<M>, garden: Garden, order: typeof AppOrder.Type) {
+	const { biteCount, biteFlashes, bugs, time } = garden;
+	const fixNoteSign = garden.fixNote === null ? undefined : BUG_SIGNS[garden.fixNote.signIndex];
+	const appLabel = fittedText(h, isOwnWish(order) ? appName(order) : "your app", { maxFontSize: 15, maxWidth: 112 });
+	return h.svg
+		.class(biteCount > 0 && (biteCount % 2 === 1 ? "is-jolted-by-odd-bite" : "is-jolted-by-even-bite"))
+		.attrs({
+			"aria-label": "An agent writes bugs. They walk to a flower, which is your app, and eat it, until a plant called Quality eats them.",
+			role: "img",
+			"text-anchor": "middle",
+			viewBox: "0 0 376 372",
+		})
+		.children(
+			h.g
+				.key("name")
+				.class("labels")
+				.children(appLabel.attrs({ "text-anchor": "end", x: "296", y: "352" })),
+			daisy(h, garden),
+			h.lazy(agentAtLaptop),
+			flytrap(h, garden),
+			h.g.key("bugs").children(bugs.map((bug) => beetleInGarden(h, bug, time))),
+			h.g.key("bite-flashes").children(
+				biteFlashes.map(({ key, x, y }) =>
+					h.path
+						.key(`${key}`)
+						.class("bite-flash")
+						.attrs({ d: STAR_PATH, transform: `translate(${x} ${y})` }),
+				),
+			),
+			fixNoteSign !== undefined && h.g.key(`fix-note-${garden.fixNote?.shownAt}`).children(h.lazy(fixNote, fixNoteSign)),
+		);
+}
+
+function showPressResult(garden: Garden, isMotionReduced: boolean) {
+	return isMotionReduced ? fastForwardGarden(garden, 3) : garden;
+}
+
+// The scene of the page that explains Quality, Platform's package of code checks. Bugs that an agent writes eat a flower, which is the visitor's app,
+// and a button sends in Quality, a flytrap plant that eats the bugs. Later the same button brings more bugs.
 export const Bugs = Html.component({
 	message: Message,
-	model: Schema.Struct({ isIn: Schema.Boolean, isStill: Schema.Boolean, plot: Plot }),
+	model: Schema.Struct({ garden: Garden, isMotionReduced: Schema.Boolean, isVisible: Schema.Boolean }),
 	name: "Bugs",
-	props: Schema.Struct({ order: Order }),
+	props: Schema.Struct({ order: AppOrder }),
 }).make({
-	init: () => ({ isIn: false, isStill: false, plot: START }),
+	init: () => ({ garden: INITIAL_GARDEN, isMotionReduced: false, isVisible: false }),
 	subscriptions: ({ model }) => [
-		HtmlSubscription.onMediaQuery("(prefers-reduced-motion: reduce)", (isStill) => Message.Stilled({ isStill })),
-		model.isIn && !model.isStill && HtmlSubscription.onAnimationFrame((delta) => Message.Passed({ seconds: Math.min(LONGEST, delta / 1000) })),
+		HtmlSubscription.onMediaQuery("(prefers-reduced-motion: reduce)", (isMotionReduced) => Message.ReducedMotionChanged({ isMotionReduced })),
+		model.isVisible
+			&& !model.isMotionReduced
+			&& HtmlSubscription.onAnimationFrame((milliseconds) => Message.FramePassed({ seconds: Math.min(MAX_FRAME_SECONDS, milliseconds / 1000) })),
 	],
 	update: {
-		CameIntoView: ($, { isIn }) => $.evolve({ isIn }),
-		Passed: ($, { seconds }) => $.evolve({ plot: (plot) => stepped(plot, seconds) }),
-		PressedMore: ($) => $.evolve({ plot: (plot) => ($.model.isStill ? skipped(flooded(plot), 3) : flooded(plot)) }),
-		PressedSend: ($) => $.evolve({ plot: (plot) => ($.model.isStill ? skipped(sent(plot), 3) : sent(plot)) }),
-		Stilled: ($, { isStill }) => $.evolve({ isStill, plot: (plot) => (isStill && plot === START ? skipped(plot, 6) : plot) }),
+		FramePassed: ($, { seconds }) => $.evolve({ garden: (garden) => advanceGarden(garden, seconds) }),
+		PressedMoreBugs: ($) => $.evolve({ garden: (garden) => showPressResult(addBugWave(garden), $.model.isMotionReduced) }),
+		PressedSendQuality: ($) => $.evolve({ garden: (garden) => showPressResult(sendTrap(garden), $.model.isMotionReduced) }),
+		// The garden never moves for these visitors, so they start with a picture in which the bugs are already busy.
+		ReducedMotionChanged: ($, { isMotionReduced }) =>
+			$.evolve({
+				garden: (garden) => (isMotionReduced && garden === INITIAL_GARDEN ? fastForwardGarden(garden, 6) : garden),
+				isMotionReduced,
+			}),
+		VisibilityChanged: ($, { isVisible }) => $.evolve({ isVisible }),
 	},
-	view: (h, { plot }) => {
-		const { bangs, bites, bugs, fix, time } = plot;
-		const { order } = h.props;
-		const isSafe = bites > 0;
-		const told = fix === null ? undefined : SIGNS[fix.sign];
-		return h.div.class("content").children(
-			sheetOf(h, "bugs-words").children(
-				h.h2
-					.key(isSafe ? "safe" : "mess")
-					.class(isSafe && "thumps")
-					.children(
-						isSafe
-							? ["Quality", h.br, "eats them.", h.small("Comes with Platform.")]
-							: [
-									"Your agent",
-									h.br,
-									"writes b",
-									h.svg.class("letter").attrs({ "aria-label": "u", role: "img", viewBox: "-26 -34 62 38" }).children(beetle(h)),
-									"gs.",
-								],
-					),
-				Button(h, isSafe ? "More bugs" : "Send in Quality")
-					.class("send", !isSafe && "beats")
-					.on("click", isSafe ? Message.PressedMore() : Message.PressedSend()),
+	view: (h, { garden }) => {
+		const hasTrapBitten = garden.biteCount > 0;
+		return h.div.class("scene-content").children(
+			sheetFrame(h, "bugs-words").children(
+				headline(h, hasTrapBitten),
+				Button(h, hasTrapBitten ? "More bugs" : "Send in Quality")
+					.class("bugs-button", !hasTrapBitten && "is-calling")
+					.on("click", hasTrapBitten ? Message.PressedMoreBugs() : Message.PressedSendQuality()),
 			),
-			sheetOf(h, "bugs-stage")
-				.onMount(HtmlMount.OnScreen({ threshold: 0.35 }).pipe(Mount.map((isIn) => Message.CameIntoView({ isIn }))))
-				.children(
-					h.svg
-						.class(bites % 2 === 1 ? "jolts" : bites > 0 && "jolts-again")
-						.attrs({
-							"aria-label": "An agent writes bugs. They walk to a flower, which is your app, and eat it, until a plant called Quality eats them.",
-							role: "img",
-							"text-anchor": "middle",
-							viewBox: "0 0 376 372",
-						})
-						.children(
-							h.g
-								.key("name")
-								.class("labels")
-								.children(
-									fitted(h, isOwn(order) ? appName(order) : "your app", { room: 112, size: 15 }).attrs({ "text-anchor": "end", x: "296", y: "352" }),
-								),
-							daisy(h, plot),
-							h.lazy(agent),
-							trap(h, plot),
-							h.g.key("bugs").children(bugs.map((bug) => crawler(h, bug, time))),
-							h.g.key("bangs").children(
-								bangs.map(({ key, x, y }) =>
-									h.path
-										.key(`${key}`)
-										.class("bang")
-										.attrs({ d: `M${BANG}Z`, transform: `translate(${x} ${y})` }),
-								),
-							),
-							told !== undefined && h.g.key(`fix-${fix?.at}`).children(h.lazy(fixNote, told)),
-						),
-				),
+			sheetFrame(h, "bugs-stage")
+				.onMount(HtmlMount.OnScreen({ threshold: 0.35 }).pipe(Mount.map((isVisible) => Message.VisibilityChanged({ isVisible }))))
+				.children(stage(h, garden, h.props.order)),
 		);
 	},
 });

@@ -30,7 +30,7 @@ Never record a finding in code you just wrote. If a rule reads your code wrongly
 
 ## Run the whole gate
 
-`pnpm ready` is the whole gate, `quality ci`. It runs `lint`, `typecheck` and `build` at the same time and `test` after them, so none of the first three may need what another one writes. If `package.json` has a `generate` script, every lint runs it first. Give a script that asks questions or changes a database another name. With `--coverage`, `quality ci` also writes `coverage/`, which you keep out of Git.
+`pnpm ready` is the whole gate, `quality ci`. It runs `lint`, `typecheck` and `build` at the same time, so none of them may need what another one writes, and `test` once they all pass. If `package.json` has a `generate` script, every lint runs it first. Give a script that asks questions or changes a database another name. With `--coverage`, `quality ci` also writes `coverage/`, which you keep out of Git.
 
 `quality setup` installs a pre-commit hook and the [merge driver](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/debt-and-hooks.md#merge-two-branches) for old debt. The hook checks only the staged files with the quick rules, so it does not replace `quality ci`.
 

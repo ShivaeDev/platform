@@ -10,7 +10,7 @@ Give a flaky test a clean second chance in CI, and learn that it needed one. Whe
 }
 ```
 
-Everything you put behind it goes to `vitest run`, such as `--project`, `--coverage` or `checkout.test.ts:12`. Only `--reporter` does not count, because a reporter would describe one attempt and not the run. In CI there is one rerun, and on your own machine none, so that a red test answers at once. `--reruns 2` changes that.
+Everything you put behind it goes to `vitest run`, such as `--project`, `--coverage` or `checkout.test.ts:12`. Only `--reporter` does not count, because a reporter would describe one attempt and not the run. In CI there is one rerun, and on your own machine none, so that a red test answers at once, with the command that repeats only the files that failed. `--reruns 2` changes that.
 
 **Remove every `retry` from your tests.** Vitest's own `retry` repeats a test in the same process, with the same mocks and open connections that made it fail, and nothing records it.
 

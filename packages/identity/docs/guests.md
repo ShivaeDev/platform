@@ -28,20 +28,23 @@ One press, no address and no password: a visitor becomes a guest, looks around i
 
    In an app that [keeps time zones](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md), `AccountPreferencesStore` already answers with the visitor's time zone here, so make the example's times in it.
 
-4. **Put the button on your page.** `startGuest` is a command, like those of `makeAuth().actions`. When it has worked, run `session.refresh`:
+4. **Put the button on your page.** `startGuest()` ends once the server knows the visitor as the guest, so you can save at once what they made before:
 
    ```ts
-   import { createAuthClient } from "better-auth/client";
-   import { anonymousClient } from "better-auth/client/plugins";
-   import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
-   import { startGuest } from "@shivaedev/identity/client/startGuest.ts";
+   import { Effect } from "effect";
+   import { checksSession } from "@shivaedev/client/adapters/checksSession.ts";
+   import { send } from "@shivaedev/client/ui/send.ts";
+   import { startGuest } from "@shivaedev/client/ui/startGuest.ts";
 
-   const client = createAuthClient({ baseURL: window.location.origin, plugins: [anonymousClient(), preferencesPlugin()] });
+   const saveWish = ({ text }: { readonly text: string }) => Effect.andThen(startGuest(), api.wishes.save.run({ text }));
 
-   export const tryTheApp = startGuest(client);
+   // in the view of a page with `prerendered: true` and `who: "anybody"`
+   checksSession(Button(h, "Try it", { runs: send(saveWish, { text }) })),
    ```
 
-   One address starts five guests an hour.
+   `checksSession` tells the compiler that you thought of visitors, because `wishes.save` needs somebody signed in. A button that only starts the guest does without it: `send(startGuest)`. Take a [finished page](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript) when you save something: every other page is made anew when the visitor becomes a guest, and a refusal would go unseen. A React screen runs `auth.actions.startGuest`.
+
+   Who is a guest or a member already stays who they are. One address starts five guests an hour.
 
 With `auth` and `jobs` in the description, the framework erases the guests who came a day ago, and with them [all they own](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md). **An app without jobs keeps them for good** unless it runs `eraseOldGuests(AppAuth)` from `@shivaedev/identity/server/better-auth/eraseOldGuests.ts` itself, provided with `mountedAccountDeletion(AppAuth)` from the same folder.
 

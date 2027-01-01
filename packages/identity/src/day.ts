@@ -2,8 +2,9 @@ import { DateTime, Option, Schema } from "effect";
 
 // A date on a person's calendar, such as 2026-12-31. It is text that sorts by time, and it needs no time zone.
 // The brand keeps out text that nobody checked, above all a date cut from toISOString, which is the day in UTC.
+// A date field makes 0026 out of a year typed as 26, so a year starts with no zero.
 export const Day = Schema.String.check(
-	Schema.isPattern(/^\d{4}-\d{2}-\d{2}$/u, { expected: "a date such as 2026-12-31" }),
+	Schema.isPattern(/^[1-9]\d{3}-\d{2}-\d{2}$/u, { expected: "a date such as 2026-12-31" }),
 	Schema.makeFilter(
 		(value) => {
 			const parsed = DateTime.make(value);

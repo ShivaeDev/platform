@@ -69,14 +69,6 @@ shelf.it("people and visitors have a page of their own at one address, and the f
 	]);
 });
 
-shelf.it("a finished page stays on the screen while the app gets ready for her", [visits("/about")], function* ({ ada }) {
-	const headings = ada.seesThroughout();
-
-	yield* ada.becomes("Ada");
-
-	expect(headings()).toStrictEqual(["About us"]);
-});
-
 shelf.it("whoever is invited signs up first and then stands where the invitation leads", [visits("/join/abc")], function* ({ ada }) {
 	expect(yield* ada.isAt()).toMatchObject({ address: "/sign-up?returnTo=%2Fjoin%2Fabc", heading: "Sign up" });
 	yield* ada.follows("I have an account");

@@ -21,6 +21,7 @@ interface Viewed {
 
 // What a person can ask the app: once, with a call, or for as long as a page is open, with a live view.
 const QUESTIONS = {
+	"caller's address": [(client, options) => client("unguarded.address", {}, options), (api, options) => api.unguarded.address.query({}, options)],
 	diary: [(client, options) => client("coaching.diary", undefined, options), (api, options) => api.coaching.diary.query(undefined, options)],
 	"every note": [(client, options) => client("notes.all", undefined, options), (api, options) => api.notes.all.query(undefined, options)],
 	forecast: [(client, options) => client("forecast.today", undefined, options), (api, options) => api.forecast.today.query(undefined, options)],

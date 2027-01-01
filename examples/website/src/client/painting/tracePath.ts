@@ -1,40 +1,42 @@
+import { distanceBetween } from "#client/pathMath.ts";
+
 type Point = readonly [number, number];
 
-function lengthsOf(points: readonly Point[]) {
-	let way = 0;
-	return points.map(([x, y], index) => {
-		const [fromX, fromY] = points[index - 1] ?? [x, y];
-		way += Math.hypot(x - fromX, y - fromY);
-		return way;
-	});
+// Shorter than anybody can see, but enough for the canvas to paint a path of a single point as a dot.
+const DOT_LENGTH = 0.1;
+
+function middleOf([x, y]: Point, [otherX, otherY]: Point): Point {
+	return [(x + otherX) / 2, (y + otherY) / 2];
 }
 
-// The smooth line through the points, between two places on its way.
-export function tracePath(points: readonly Point[], from: number, to: number) {
+// A smooth curve along the points, for the canvas to stroke. `from` and `to` are lengths along the path: the curve starts at the first point
+// that is not before `from` and ends exactly at `to`.
+export function tracePath(points: readonly Point[], { from, to }: { readonly from: number; readonly to: number }) {
 	const path = new Path2D();
-	const ways = lengthsOf(points);
-	let before: Point | undefined;
-	for (const [index, [x, y]] of points.entries()) {
-		const [lastX, lastY] = points[index - 1] ?? [x, y];
-		const [end, start] = [ways[index] ?? 0, ways[index - 1] ?? 0];
-		if (end < from) {
-			continue;
+	let segmentStart = 0;
+	let lastTraced: Point | undefined;
+	for (const [index, point] of points.entries()) {
+		const previous = points[index - 1] ?? point;
+		const segmentLength = distanceBetween(previous, point);
+		const segmentEnd = segmentStart + segmentLength;
+		if (segmentEnd >= from) {
+			const fraction = segmentEnd > to ? (to - segmentStart) / (segmentLength || 1) : 1;
+			const end: Point = [previous[0] + (point[0] - previous[0]) * fraction, previous[1] + (point[1] - previous[1]) * fraction];
+			if (lastTraced === undefined) {
+				path.moveTo(...end);
+				path.lineTo(end[0] + DOT_LENGTH, end[1]);
+			} else {
+				path.quadraticCurveTo(...lastTraced, ...middleOf(lastTraced, end));
+			}
+			lastTraced = end;
 		}
-		const share = end > to ? (to - start) / (end - start || 1) : 1;
-		const here: Point = [lastX + (x - lastX) * share, lastY + (y - lastY) * share];
-		if (before === undefined) {
-			path.moveTo(...here);
-			path.lineTo(here[0] + 0.1, here[1]);
-		} else {
-			path.quadraticCurveTo(...before, (before[0] + here[0]) / 2, (before[1] + here[1]) / 2);
-		}
-		before = here;
-		if (share < 1) {
+		if (segmentEnd > to) {
 			break;
 		}
+		segmentStart = segmentEnd;
 	}
-	if (before !== undefined) {
-		path.lineTo(...before);
+	if (lastTraced !== undefined) {
+		path.lineTo(...lastTraced);
 	}
 	return path;
 }
