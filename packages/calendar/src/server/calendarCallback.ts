@@ -1,5 +1,6 @@
 import { Effect, Option } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { CalendarSignIns } from "#server/CalendarSignIns.ts";
 
 export const CALLBACK_PATH = "/calendar/callback";
@@ -16,11 +17,11 @@ export const calendarCallback = HttpRouter.add(
 		const answer = new URL(url, "http://callback").searchParams;
 		const state = answer.get("state") ?? "";
 		const code = answer.get("code");
-		const returnTo = yield* (yield* CalendarSignIns).returnAddress(state);
-		if (Option.isNone(returnTo)) {
+		const signIn = yield* (yield* CalendarSignIns).findOne({ select: ["returnTo"], where: { owner: anyone, state } });
+		if (Option.isNone(signIn)) {
 			return HttpServerResponse.text("This link is too old. Go back to the app and connect your calendar again.", { status: GONE });
 		}
-		const page = new URL(returnTo.value);
+		const page = new URL(signIn.value.returnTo);
 		page.searchParams.set("state", state);
 		if (code !== null) {
 			page.searchParams.set("code", code);

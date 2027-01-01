@@ -4,7 +4,7 @@ import { Model } from "effect/schema";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { clientOptions, type SqlNameTransforms } from "#clientOptions.ts";
 import { jsonb } from "#jsonb.ts";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 class Row extends Model.Class<Row>("Row")({ createdAt: Schema.Date, id: Schema.Int }) {}
@@ -22,8 +22,8 @@ export function namedColumns(name: string, createdAt: string, client: SqlNameTra
 		client,
 		name,
 		repositories: Effect.all({
-			baskets: makeRepository(Basket, { tableName: "baskets" }),
-			rows: makeRepository(Row, { conflictColumns: ["id"], tableName: "rows" }),
+			baskets: makeRepository(Basket, { table: "baskets" }),
+			rows: makeRepository(Row, { conflictColumns: ["id"], table: "rows" }),
 		}),
 		tables: `create table baskets (id integer primary key, item_counts jsonb not null);
 			create table rows (id integer primary key, "${createdAt}" timestamptz not null)`,

@@ -2,7 +2,6 @@ import { Schema } from "effect";
 import { Model } from "effect/schema";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 
 // The owner is what puts the photos into the copy of an account's data and erases them with it.
 export class StoredPhoto extends Model.Class<StoredPhoto>("StoredPhoto")({
@@ -21,7 +20,4 @@ export class StoredPhoto extends Model.Class<StoredPhoto>("StoredPhoto")({
 	width: Schema.Int,
 }) {}
 
-export const StoredPhotos = defineRepository({
-	id: "@shivaedev/photos/StoredPhotos",
-	initialize: makeRepository(StoredPhoto, { tableName: "photos" }),
-});
+export const StoredPhotos = defineRepository(StoredPhoto, { table: "photos" });

@@ -1,8 +1,8 @@
 import { Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import { mapSqlError } from "#mapSqlError.ts";
-import { makeRepository } from "#repository.ts";
 import { Generated } from "#test/Generated.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 class Item extends Model.Class<Item>("Item")({
@@ -29,7 +29,7 @@ export const asItemError = mapSqlError({
 
 export const items = sqlStory({
 	name: "items with constraints",
-	repositories: Effect.all({ items: makeRepository(Item, { tableName: "items" }) }),
+	repositories: Effect.all({ items: makeRepository(Item, { table: "items" }) }),
 	tables: `create table items (id integer generated always as identity primary key, name text not null,
 		"parentId" integer constraint items_parent_fkey references items (id),
 		quantity integer not null constraint items_quantity_check check (quantity >= 0), shelf integer,

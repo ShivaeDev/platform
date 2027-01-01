@@ -1,17 +1,17 @@
 import { DateTime, Effect } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { transact } from "@shivaedev/sql/transact.ts";
+import { devicesOf } from "#server/devicesOf.ts";
 import { enqueueSealed } from "#server/enqueueSealed.ts";
-import { PushDevices } from "#server/PushDevices.ts";
-import { PushStanding } from "#server/PushStanding.ts";
 import { withdrawalPlaintext } from "#server/seal.ts";
 import { standingEnds } from "#server/standingEnds.ts";
+import { withdrawStanding } from "#server/withdrawStanding.ts";
 
 // It asks nobody's choice, because a person may turn a kind off while its notification still stands on their phone.
 export const withdraw = Effect.fn("Push.withdraw")(function* (owner: string, kind: string) {
-	const devices = yield* (yield* PushDevices).ofOwner(owner);
+	const devices = yield* devicesOf(owner);
 	yield* Effect.gen(function* () {
-		for (const { id } of yield* (yield* PushStanding).withdraw(owner, kind)) {
+		for (const { id } of yield* withdrawStanding(owner, kind)) {
 			yield* standingEnds.enqueue({ id });
 		}
 		yield* enqueueSealed(

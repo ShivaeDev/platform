@@ -5,7 +5,7 @@ import type { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
 import type { ColumnKey } from "#ColumnKey.ts";
 import { encrypted } from "#encrypted.ts";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 
 class Connection extends Model.Class<Connection>("TypedConnection")({
 	id: Schema.Number,
@@ -14,7 +14,7 @@ class Connection extends Model.Class<Connection>("TypedConnection")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const connections = yield* makeRepository(Connection, { tableName: "connections" });
+	const connections = yield* makeRepository(Connection, { table: "connections" });
 	const token = Redacted.make("token-a");
 
 	const inserted = connections.insert({ id: 1, owner: "alice", token });

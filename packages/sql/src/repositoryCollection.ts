@@ -1,26 +1,17 @@
 import { Data, Effect, Order, type Schema } from "effect";
-import type { Model } from "effect/schema";
 import { declaredBuckets } from "@shivaedev/changes/buckets.ts";
-import type { IdColumn } from "#PrimaryKey.ts";
 
 export interface RepositoryCollection {
 	readonly bucket: Readonly<Record<string, unknown>>;
 	readonly name: string;
 }
 
-export type RepositoryTable =
-	{ readonly collection: RepositoryCollection; readonly tableName?: never } | { readonly collection?: never; readonly tableName: string };
+// A table that the client reads is named by the collection of its model file, and any other by its name.
+export type AnyTable = string | RepositoryCollection;
+export type NameOf<TTable extends AnyTable> = TTable extends { readonly name: infer TName extends string } ? TName : Extract<TTable, string>;
 
-// A model without an id field has no default ID column to fall back on, so it must name one.
-export type RepositoryKey<TModel extends Model.Any, TId> = {
-	readonly idColumn?: TId;
-} & ("id" extends IdColumn<TModel> ? unknown : { readonly idColumn: TId });
-
-export type RepositoryOptions<TModel extends Model.Any, TId> = RepositoryTable & RepositoryKey<TModel, TId>;
-
-export function resolveRepositoryOptions<TOptions extends RepositoryTable & { readonly idColumn?: unknown }>(options: TOptions) {
-	const tableName = options.collection === undefined ? options.tableName : options.collection.name;
-	return { ...options, idColumn: options.idColumn ?? "id", tableName };
+export function nameOf(table: AnyTable) {
+	return typeof table === "string" ? table : table.name;
 }
 
 // A model and options that disagree are the application's bug, which no caller can act on, so building a repository dies with
@@ -38,7 +29,7 @@ export class BucketRegistrationError extends Data.TaggedError("BucketRegistratio
 			return `${registration}: fields ${JSON.stringify(this.invalidFields)} must decode to strings, numbers or absent values`;
 		}
 		if (this.collectionName === undefined) {
-			return `${registration}: model bucket fields ${JSON.stringify(this.modelFields)} need the repository's collection option in place of tableName: a collection named "${this.tableName}" with exactly those bucket fields`;
+			return `${registration}: model bucket fields ${JSON.stringify(this.modelFields)} need a collection as the repository's table in place of its name: one named "${this.tableName}" with exactly those bucket fields`;
 		}
 		return `${registration}: collection bucket fields ${JSON.stringify(this.collectionFields)} must equal model bucket fields ${JSON.stringify(this.modelFields)}`;
 	}

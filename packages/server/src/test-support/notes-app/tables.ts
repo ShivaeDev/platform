@@ -3,13 +3,17 @@ import { Model } from "effect/schema";
 import { Migrator, SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
+import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 
-export class List extends Model.Class<List>("NotesAppList")({ id: Schema.String, owner: bucket(Schema.String) }) {}
-export class Note extends Model.Class<Note>("NotesAppNote")({ id: Schema.String, listId: bucket(Schema.String), text: Schema.String }) {}
+class List extends Model.Class<List>("NotesAppList")({ id: Schema.String, owner: bucket(Schema.String) }) {}
+class Note extends Model.Class<Note>("NotesAppNote")({ id: Schema.String, listId: bucket(Schema.String), text: Schema.String }) {}
 
 export const lists = collection("lists", Schema.String, { owner: Schema.String });
 export const notes = collection("notes", Schema.String, { listId: Schema.String });
 export const settings = collection("settings", Schema.String);
+
+export const ListRepository = defineRepository(List, { table: lists });
+export const NoteRepository = defineRepository(Note, { table: notes });
 
 export const migrations = {
 	loader: Migrator.fromRecord({

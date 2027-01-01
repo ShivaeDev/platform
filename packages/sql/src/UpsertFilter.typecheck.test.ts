@@ -1,7 +1,7 @@
 import { Context, Effect, type Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import { expectTypeOf } from "vitest";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { Pull, revision } from "#test/pulls.ts";
 import type { UpsertRow } from "#upsertResult.ts";
 
@@ -18,7 +18,7 @@ class EncodedPull extends Model.Class<EncodedPull>("EncodedPull")({
 }) {}
 const syncOptions = { updateColumns: ["title", "updatedAt"], updateWhere: { updatedAt: { lt: { excluded: "updatedAt" } } } } as const;
 const program = Effect.gen(function* () {
-	const options = { conflictColumns: ["id"], idColumn: "id", tableName: "pulls" } as const;
+	const options = { conflictColumns: ["id"], idColumn: "id", table: "pulls" } as const;
 	const rows = yield* makeRepository(Pull, options);
 	const saved = rows.upsert(revision(12), syncOptions);
 	const many = rows.upsertMany([revision(12)], syncOptions);

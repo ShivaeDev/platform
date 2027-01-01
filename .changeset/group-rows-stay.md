@@ -11,7 +11,6 @@
 
 ### Changed
 
-- `@shivaedev/sql`: When a call of `makeRepository` does not compile, the first line names the mistake instead of "No overload matches this call".
 - `@shivaedev/identity`: `UserDirectory.names` takes null ids, so a column that became null needs no filter, and an open screen hears when somebody it names changes their name or deletes their account.
 - `@shivaedev/account`: The download says "Everything that goes with your account, as one file", because what a group keeps is not in it.
 - `@shivaedev/react`: The download says "Everything that goes with your account, as one file", because what a group keeps is not in it.

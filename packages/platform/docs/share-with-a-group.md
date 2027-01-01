@@ -47,10 +47,7 @@ class StoredMember extends Model.Class<StoredMember>("StoredFlatMember")({
 	userId: owner(Schema.String, { groupLosesIt: true }),
 }) {}
 
-export const MembersRepository = defineRepository({
-	id: "app/FlatMembersRepository",
-	initialize: makeRepository(StoredMember, { collection: flatMembers, conflictColumns: ["userId"], idColumn: "userId" }),
-});
+export const MembersRepository = defineRepository(StoredMember, { idColumn: "userId", table: flatMembers });
 ```
 
 ## 2. One place that knows the group of whoever asks
@@ -104,10 +101,7 @@ class StoredItem extends Model.Class<StoredItem>("StoredShoppingItem")({
 	name: ItemName.fields.name,
 }) {}
 
-export const ShoppingRepository = defineRepository({
-	id: "app/ShoppingRepository",
-	initialize: makeRepository(StoredItem, { collection: items }),
-});
+export const ShoppingRepository = defineRepository(StoredItem, { table: items });
 ```
 
 This table has no `owner`. That mark is for a row that goes when one person deletes their account:
@@ -279,7 +273,7 @@ When the group does something per day, such as a plan for the week, [a day is a 
 
 ## When somebody is in several groups
 
-- The key of a membership is `(flat_id, user_id)`, and both `idColumn` and `conflictColumns` name both. **With `idColumn: "userId"` alone, a new role applies in every group of that person.**
+- The key of a membership is `(flat_id, user_id)`, and `idColumn` names both. **With `idColumn: "userId"` alone, a new role applies in every group of that person.**
 - The page's address says which group is open, such as `/flats/:flatId`, and every query and command takes that id.
 - An id from the browser proves nothing. In place of `ownFlat()`, each query and each command calls `memberOf` first, and a command calls `waitForFlat(payload.flatId)` before it. `memberOf` gives the id back, so that everything after it uses the one that was checked:
 

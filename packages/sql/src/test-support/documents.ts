@@ -1,19 +1,19 @@
 import { Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
-import { makeRepository } from "#repository.ts";
 import { Generated } from "#test/Generated.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 class Document extends Model.Class<Document>("Document")({
 	id: Generated,
-	lockVersion: Generated,
 	name: Schema.String,
 	updatedAt: Model.DateTimeUpdateFromDate,
+	version: Generated,
 }) {}
 
 const page = { id: Schema.NumberFromString, name: Schema.String, ownerId: Schema.NumberFromString };
 
-export class Page extends Model.Class<Page>("Page")({ ...page, lockVersion: Generated }) {}
+export class Page extends Model.Class<Page>("Page")({ ...page, version: Generated }) {}
 
 const Doubled = Schema.Number.pipe(
 	Schema.decodeTo(Schema.Number, {
@@ -24,24 +24,28 @@ const Doubled = Schema.Number.pipe(
 
 class DoubledPage extends Model.Class<DoubledPage>("DoubledPage")({
 	...page,
-	lockVersion: Model.Field({ json: Doubled, select: Doubled, update: Doubled }),
+	version: Model.Field({ json: Doubled, select: Doubled, update: Doubled }),
 }) {}
 
-const pages = { idColumn: ["id", "ownerId"], tableName: "pages", versionColumn: "lockVersion" } as const;
+const Count = Schema.Literals([0, 1, 2]);
+class ChosenPage extends Model.Class<ChosenPage>("ChosenPage")({ ...page, version: Model.Field({ json: Count, select: Count, update: Count }) }) {}
 
-export const PAGES = `create table pages (id text primary key, "ownerId" text not null, name text not null, "lockVersion" integer not null)`;
+const pages = { idColumn: ["id", "ownerId"], table: "pages" } as const;
+
+export const PAGES = `create table pages (id text primary key, "ownerId" text not null, name text not null, "version" integer not null)`;
 
 export const pagesOfOwners = makeRepository(Page, { ...pages, conflictColumns: ["id"] });
 
 export const documents = sqlStory({
 	name: "versioned documents",
 	repositories: Effect.all({
-		documents: makeRepository(Document, { tableName: "documents", versionColumn: "lockVersion" }),
+		chosenPages: makeRepository(ChosenPage, pages),
+		documents: makeRepository(Document, { table: "documents" }),
 		doubledPages: makeRepository(DoubledPage, pages),
 		pages: pagesOfOwners,
 	}),
 	tables: `create table documents (id integer generated always as identity primary key, name text not null unique,
-		"lockVersion" integer not null, "updatedAt" timestamptz not null);
+		"version" integer not null, "updatedAt" timestamptz not null);
 		${PAGES}`,
 	verbs: {},
 });

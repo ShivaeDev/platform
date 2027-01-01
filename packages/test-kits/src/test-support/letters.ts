@@ -12,6 +12,8 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { appTestDatabase } from "#host/appTestDatabase.ts";
 import { type StartedHostOptions, startedHost } from "#host/started.ts";
 
+type Services = Layer.Layer<never, never, SqlClient.SqlClient>;
+
 const Letter = defineQueue({ name: "letters.send", schema: Schema.Struct({ to: Schema.String }) });
 const sentLetters = Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
@@ -26,18 +28,23 @@ const sendLetter = Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sq
 
 const auth = defineAuth({ options: { logger: { disabled: true } } });
 
-export const app = {
-	auth,
-	database: {},
-	jobs: { runIn: "web" },
-	modules: appModules([
-		{
-			jobs: [sendLetter],
-			migrations: { loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
-			name: "letters",
-		},
-	]),
-} as const satisfies AppDescription;
+function appWith(services: Services) {
+	return {
+		auth,
+		database: {},
+		jobs: { runIn: "web" },
+		modules: appModules([
+			{
+				jobs: [sendLetter],
+				migrations: { loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
+				name: "letters",
+				services,
+			},
+		]),
+	} as const satisfies AppDescription;
+}
+
+export const app = appWith(Layer.empty);
 
 const web = Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
 	routes: Layer.mergeAll(
@@ -67,17 +74,18 @@ interface State {
 	host?: Effect.Success<ReturnType<typeof start>>;
 	options: StartedHostOptions;
 	refusal?: string;
+	services: Services;
 }
 
-function start(options: StartedHostOptions) {
-	return startedHost(app, web, options);
+function start({ options, services }: State) {
+	return startedHost(appWith(services), web, options);
 }
 
 export const letters = storyKit({
 	...appTestDatabase(app),
 	after: {
 		*configured(state) {
-			const exit = yield* Effect.exit(start(state.options));
+			const exit = yield* Effect.exit(start(state));
 			if (Exit.isSuccess(exit)) {
 				state.host = exit.value;
 			} else {
@@ -85,7 +93,7 @@ export const letters = storyKit({
 			}
 		},
 	},
-	create: (): Effect.Effect<State, never, Scope.Scope> => Effect.succeed({ options: {} }),
+	create: (): Effect.Effect<State, never, Scope.Scope> => Effect.succeed({ options: {}, services: Layer.empty }),
 	inspect: ({ host, options, refusal }) => ({ baseUrl: host?.baseUrl, options, refusal }),
 	name: "letters",
 	stages: ["configured"],
@@ -153,6 +161,12 @@ export const behindProxy = letters.trait("configured", "the app runs behind a pr
 export function without(setting: string) {
 	return letters.trait("configured", `${setting} is not set`, (state) => {
 		state.options = { ...state.options, env: { [setting]: undefined } };
+	});
+}
+
+export function keepsRows(line: string, { layer }: { readonly layer: Services }) {
+	return letters.trait("configured", `the app keeps ${line}`, (state) => {
+		state.services = layer;
 	});
 }
 

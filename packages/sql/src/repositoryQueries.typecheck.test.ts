@@ -2,7 +2,8 @@ import { Context, Effect, type Option, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
 import { expectTypeOf } from "vitest";
-import { type FindMany, makeRepository } from "#repository.ts";
+import type { FindMany } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 
 class Codec extends Context.Service<Codec, string>()("@shivaedev/sql/WindowCodec") {}
 const Name = Schema.String.pipe(
@@ -14,7 +15,7 @@ const Name = Schema.String.pipe(
 class Row extends Model.Class<Row>("WindowRow")({ id: Schema.Number, name: Name, value: Schema.NumberFromString }) {}
 
 const program = Effect.gen(function* () {
-	const rows = yield* makeRepository(Row, { idColumn: "id", tableName: "rows" });
+	const rows = yield* makeRepository(Row, { idColumn: "id", table: "rows" });
 	const found = rows.findOne({ select: ["value"], where: { name: "A", value: { gt: 1 } } });
 	expectTypeOf<Effect.Success<typeof found>>().toEqualTypeOf<Option.Option<{ readonly value: number }>>();
 	expectTypeOf<Effect.Error<typeof found>>().toEqualTypeOf<SqlError | Schema.SchemaError>();
