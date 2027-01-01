@@ -1,5 +1,4 @@
-import { Effect, Equal, FileSystem, Option, Path, Schema, SchemaGetter } from "effect";
-import { byText } from "#byText.ts";
+import { Effect, Equal, FileSystem, Option, Order, Path, Schema, SchemaGetter } from "effect";
 import { readIfPresent, writeAtomically } from "#files.ts";
 import { digestsOf, lockfileOf, textsOf } from "#inputs.ts";
 import { generatedFolder, mayDecide } from "#project.ts";
@@ -56,7 +55,7 @@ export const countedNames = Effect.fn("Build.countedNames")(function* (root: str
 					const file = path.join(folder, name);
 					return file.startsWith(generated) ? name.endsWith(".d.ts") : `${file}${path.sep}` !== generated;
 				})
-				.toSorted(byText),
+				.toSorted(Order.String),
 		]),
 	);
 });

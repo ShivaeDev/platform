@@ -1,5 +1,5 @@
+import { Order } from "effect";
 import { type Type, TypeFlags } from "typescript/sync";
-import { byText } from "#byText.ts";
 import type { WireForm } from "#facts.ts";
 import { declaredIn, type TypeReading, typeArguments } from "#typeReading.ts";
 
@@ -35,7 +35,7 @@ function brandName(reading: TypeReading, type: Type): string | undefined {
 		.flatMap((member) => typeArguments(reading.checker, member))
 		.flatMap((key) => (key.isUnionType() ? key.getTypes() : [key]))
 		.flatMap((key) => (key.isStringLiteralType() ? [key.value] : []));
-	return keys.length === 0 ? undefined : [...new Set(keys)].sort(byText).join(" & ");
+	return keys.length === 0 ? undefined : [...new Set(keys)].sort(Order.String).join(" & ");
 }
 
 function schemaPart(reading: TypeReading, member: Type): string {
@@ -69,7 +69,9 @@ function unionText(reading: TypeReading, members: readonly Type[]): string {
 // undefined the wire already carries. A primitive intersected with an object of its own is a hand-written brand, refused with how to
 // build one.
 export function exportedForm(reading: TypeReading, type: Type, members: readonly Type[], path: string): WireForm | undefined {
-	const schemas = [...reading.schemasOf(members)].sort((left, right) => byText(`${left.file} ${left.className}`, `${right.file} ${right.className}`));
+	const schemas = [...reading.schemasOf(members)].sort((left, right) =>
+		Order.String(`${left.file} ${left.className}`, `${right.file} ${right.className}`),
+	);
 	const [only] = schemas;
 	if (only !== undefined && schemas.length === 1) {
 		return { declared: only, form: "exported" };

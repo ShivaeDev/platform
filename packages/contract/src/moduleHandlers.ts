@@ -1,4 +1,4 @@
-import { Effect, Layer, type Schema } from "effect";
+import { Effect, Layer, type Schema, String as Str } from "effect";
 import { Rpc, RpcGroup, RpcSchema } from "effect/rpc";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import type { Declared } from "#contract.ts";
@@ -27,10 +27,6 @@ function runOf(operation: QueryShape | CommandShape): Runnable | undefined {
 	return typeof run === "function" ? (payload) => Reflect.apply(run, operation, [payload]) : undefined;
 }
 
-function spanOwner(name: string) {
-	return `${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-}
-
 function served(operation: QueryShape | CommandShape, run: Runnable, span: string) {
 	return (payload: unknown) =>
 		Effect.gen(function* () {
@@ -57,7 +53,7 @@ export function moduleHandlers({ application, declaration }: AnyModule): Layer.L
 		if (!isEffectRpc(rpc) || run === undefined) {
 			return Layer.effectContext(Effect.die(new Error(`Module ${declaration.name} cannot serve ${tag}: it has no RPC or no run`)));
 		}
-		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(operation, run, `${spanOwner(declaration.name)}.${operation.name}`));
+		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(operation, run, `${Str.capitalize(declaration.name)}.${operation.name}`));
 		return operation.kind === "query" && operation.readPolicy !== undefined
 			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, true)))
 			: handler;

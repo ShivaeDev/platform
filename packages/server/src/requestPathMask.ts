@@ -1,4 +1,5 @@
 import { Context, Option } from "effect";
+import { memoize } from "effect/Function";
 import { HttpServerRequest } from "effect/http";
 import { maskedAddress, replaceWhole } from "@shivaedev/errors/maskedPath.ts";
 import { REDACTED, type SensitiveKey, withTextMask } from "@shivaedev/errors/sensitive.ts";
@@ -7,7 +8,7 @@ import { routeIn } from "#requestRoute.ts";
 type TextMask = (text: string) => string;
 
 const decodedPath = Option.liftThrowable(decodeURIComponent);
-const masks = new WeakMap<HttpServerRequest.HttpServerRequest, Map<string, TextMask | undefined>>();
+const masksOf = memoize<HttpServerRequest.HttpServerRequest, Map<string, TextMask | undefined>>(() => new Map());
 
 function decoded(path: string) {
 	return Option.getOrElse(decodedPath(path), () => path);
@@ -32,8 +33,7 @@ export function requestTextMask(context: Context.Context<never>): TextMask | und
 		return undefined;
 	}
 	const route = routeIn(context);
-	const byRoute = masks.get(request.value) ?? new Map<string, TextMask | undefined>();
-	masks.set(request.value, byRoute);
+	const byRoute = masksOf(request.value);
 	const key = route ?? "";
 	if (!byRoute.has(key)) {
 		byRoute.set(key, pathMask(request.value.url, route));
