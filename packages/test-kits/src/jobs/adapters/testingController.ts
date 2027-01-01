@@ -1,4 +1,5 @@
 import { Context, Duration, Effect, Exit, Layer, type Schema, Scope } from "effect";
+import type { TestClock } from "effect/testing";
 import type { ConstructorOptions, FindJobsOptions, PgBoss as PgBossDriver } from "pg-boss";
 import { TestClock as PgBossTestClock } from "pg-boss";
 import { runScheduleNow } from "@shivaedev/jobs/server/adapters/runScheduleNow.ts";
@@ -7,19 +8,42 @@ import { PgBossInspection } from "@shivaedev/jobs/server/inspection/service.ts";
 import { PgBoss } from "@shivaedev/jobs/server/PgBoss.ts";
 import { decodeStoredData } from "@shivaedev/jobs/server/storedRows.ts";
 import { testingClient } from "#jobs/adapters/testingClient.ts";
+import type { FailedJob } from "#jobs/Crashed.ts";
 import type { PgBossTestingOptions } from "#jobs/testing.ts";
 import { failuresUntilIdle, noneCrashed, type WorkerSignals } from "#jobs/testingIdle.ts";
 
 interface RunningClient extends WorkerSignals {
 	readonly boss: Context.Service.Shape<typeof PgBoss>;
 	readonly inspection: Context.Service.Shape<typeof PgBossInspection>;
-	readonly time: PgBossTestClock | undefined;
 }
+
+type Failures = Effect.Effect<readonly FailedJob[], Effect.Error<ReturnType<typeof failuresUntilIdle>>>;
+
+interface TimedRuntime {
+	readonly done: Failures;
+	readonly left: Failures;
+	readonly time: PgBossTestClock;
+}
+
+// The web server and the worker of a story share its clock, so time that passes for one passes for the jobs of both.
+const stories = new WeakMap<TestClock.TestClock, { readonly reported: Set<string>; readonly runtimes: Set<TimedRuntime> }>();
+
+function storyOf(clock: TestClock.TestClock) {
+	const story = stories.get(clock) ?? { reported: new Set(), runtimes: new Set() };
+	stories.set(clock, story);
+	return story;
+}
+
+// A process also sees the jobs that it only sends, so it tells of those once every worker is done with its own.
+const crashesOf = Effect.fnUntraced(function* (runtimes: readonly TimedRuntime[]) {
+	const done = yield* Effect.forEach(runtimes, (runtime) => runtime.done);
+	return [...done, ...(yield* Effect.forEach(runtimes, (runtime) => runtime.left))].flat();
+});
 
 export function testingController({ clock, retryPolicy }: PgBossTestingOptions) {
 	const failures = new Set<string>();
 	const queues = new Set<string>();
-	const reported = new Set<string>();
+	const reported = clock === undefined ? new Set<string>() : storyOf(clock).reported;
 	const scope = Effect.runSync(Scope.make());
 	let built = false;
 	let started: RunningClient | undefined;
@@ -30,7 +54,6 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		const runtime = yield* running;
 		return yield* Effect.provideService(failuresUntilIdle(runtime, names, reported, awaited), PgBossInspection, runtime.inspection);
 	});
-	// A web process whose jobs run in a worker only sends them, and nobody here can finish those.
 	function worked() {
 		const names = new Set(started?.boss.client.getWipData().map(({ name }) => name));
 		return [...queues.intersection(names)];
@@ -44,7 +67,6 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 		started = {
 			boss,
 			inspection,
-			time,
 			wakeWorkers: (due) => {
 				for (const { id, name } of client.getWipData()) {
 					if (due.has(name)) {
@@ -53,6 +75,15 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 				}
 			},
 		};
+		if (clock !== undefined && time !== undefined) {
+			const { runtimes } = storyOf(clock);
+			const runtime = { done: Effect.suspend(() => failuresOf(worked())), left: Effect.suspend(() => failuresOf([...queues], [])), time };
+			runtimes.add(runtime);
+			yield* Scope.addFinalizer(
+				scope,
+				Effect.sync(() => runtimes.delete(runtime)),
+			);
+		}
 	});
 	function clientFactory(options: ConstructorOptions): PgBossDriver {
 		if (built) {
@@ -93,16 +124,14 @@ export function testingController({ clock, retryPolicy }: PgBossTestingOptions) 
 			if (clock === undefined) {
 				return yield* Effect.die(new Error("Provide the story's TestClock to makePgBossTesting before passing time"));
 			}
-			const time = started?.time;
-			if (time === undefined) {
-				return yield* clock.adjust(duration);
-			}
-			const before = yield* failuresOf([...queues], worked());
+			const runtimes = [...storyOf(clock).runtimes];
+			const before = yield* crashesOf(runtimes);
 			const next = clock.currentTimeMillisUnsafe() + Duration.toMillis(Duration.fromInputUnsafe(duration));
-			yield* Effect.promise(() => time.setTime(next));
+			yield* Effect.forEach(runtimes, ({ time }) => Effect.promise(() => time.setTime(next)));
 			yield* clock.adjust(duration);
-			yield* Effect.promise(() => time.tick(0));
-			yield* noneCrashed([...before, ...(yield* failuresOf([...queues], worked()))]);
+			yield* Effect.forEach(runtimes, ({ time }) => Effect.promise(() => time.tick(0)));
+			const after = yield* crashesOf(runtimes);
+			yield* noneCrashed([...before, ...after]);
 		}),
 		trigger: (schedule: Pick<ScheduleDefinition, "name">) =>
 			Effect.flatMap(running, ({ boss }) => Effect.provideService(runScheduleNow(schedule), PgBoss, boss)),

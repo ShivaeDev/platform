@@ -170,15 +170,13 @@ In a story, `aiClient` from [`@shivaedev/test-kits`](https://github.com/ShivaeDe
 ```ts
 import { aiClient } from "@shivaedev/test-kits/mcp/aiClient.ts";
 
-const { user: ada } = yield* host.signedIn("ada");
+const { user: ada } = yield* host.signedIn("ada", { role: "owner" });
 const claude = yield* aiClient(audiences, ada);
 
 yield* claude.tools(); // ["list_notes", "read_note"]
 yield* claude.calls("read_note", { id: 7 }); // { answer: { title: "Milk" } }
 yield* claude.calls("read_note", { id: 8 }); // { refused: "Note not found" }
 ```
-
-**`user` carries no role here.** When a tool asks for a permission, take `connectedAssistant` from below, or it answers as if the person had none.
 
 When a tool breaks, `cause` beside `refused` says why, which a real client is never told. Your tools take their services from the running app: end the verb that calls them with `Effect.provide(host.context)`.
 

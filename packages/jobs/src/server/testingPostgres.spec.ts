@@ -97,6 +97,23 @@ mailApp.it(
 );
 
 mailApp.it(
+	"when a day passes for a website whose jobs a worker does, the worker has delivered the mail for tomorrow, and a crash there is told",
+	[mailboxFull("Bob", 1), appRunning("the story's clock", "after their delay"), websiteRunning],
+	function* ({ inbox, sendMail, timePassesForWebsite }) {
+		yield* sendMail("Ada", 86_400);
+		yield* timePassesForWebsite("1 day");
+		const delivered = [...(yield* inbox())];
+		yield* sendMail("Bob", 60);
+		const crashed = yield* Effect.flip(timePassesForWebsite("1 minute"));
+
+		yield* outcomes([
+			["inbox", delivered, ["Ada"]],
+			["the failure", crashed.message, "A job in mail failed and waits for its retry: Bob's mailbox is full"],
+		]);
+	},
+);
+
+mailApp.it(
 	"a worker on real time runs until the mail is delivered that a website with its own jobs client sent",
 	[appRunning("real time"), websiteRunning],
 	function* ({ inbox, sendMailFromWebsite, untilIdle }) {
