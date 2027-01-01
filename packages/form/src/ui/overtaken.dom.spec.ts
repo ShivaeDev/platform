@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { first, noteFrom } from "#test/apps/noteFrom.ts";
 import { taskFrom } from "#test/apps/taskFrom.ts";
 import { forms, holdsSaves, shows } from "#test/page/formStory.ts";
@@ -140,5 +141,28 @@ forms.it(
 		expect(said()).toBe("");
 		yield* presses("Save");
 		expect(got()).toStrictEqual([{ id: 1, kind: "plain", why: "Theirs" }]);
+	},
+);
+
+const Poster = Schema.Struct({ heroImage: Schema.String, id: Schema.Number, title: Schema.String });
+
+// The page draws the picture by itself, so the form never hears its name.
+const poster = shows((server) => {
+	const Form = form(server.saves(Poster), ({ heroImage, title }, { h, save, set }) => [
+		title("Title"),
+		h.p(`Shows ${heroImage.value}`),
+		Button(h, "Use the sea").on("click", set({ heroImage: "sea" })),
+		save("Save"),
+	]);
+	return (h, turn) => Form(h, { heroImage: turn === 0 ? "lake" : "forest", id: 1, title: "Summer" });
+});
+
+forms.it(
+	"alice picks a picture that the page draws by itself while bob picks another, and the question names it after its field",
+	[poster],
+	function* ({ presses, said, turns }) {
+		yield* presses("Use the sea");
+		yield* turns();
+		expect(said()).toBe("Somebody changed Hero image while you were writing. Choose whose to save.");
 	},
 );

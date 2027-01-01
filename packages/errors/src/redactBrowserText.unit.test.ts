@@ -7,6 +7,7 @@ it.each([
 	["Can't parse 'yes, maybe later'", "Can't parse '<redacted>'"],
 	["Invalid value `first line\nsecond line`", "Invalid value `<redacted>`"],
 	["Unterminated string in 'we fought about", "Unterminated string in '<redacted>'"],
+	["Give each Stars its own `key`, not `my diary`", "Give each Stars its own `key`, not `<redacted>`"],
 	["Cannot save token=abc at /notes?draft=dinner", "Cannot save token=<redacted> at /notes?draft=<redacted>"],
 ])("masks what a person typed in %s", (input, expected) => {
 	expect(redactBrowserText(input)).toBe(expected);

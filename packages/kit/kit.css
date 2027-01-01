@@ -786,10 +786,16 @@
 		}
 	}
 
+	/* Nothing is saved before the answer, so it stays in sight while its form is taller than the window. */
 	.kit-versions {
+		position: sticky;
+		inset-block-end: calc(0.5rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
+		z-index: 1;
 		display: grid;
 		gap: 1rem;
+		max-block-size: 50dvh;
 		padding: 0.75rem;
+		overflow-y: auto;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
 		background: var(--card);
@@ -816,6 +822,11 @@
 		& > div > :last-child {
 			margin-block-start: 0.25rem;
 		}
+	}
+
+	/* Without it, the next field that somebody tabs to can stand behind the question. */
+	:has(> .kit-versions) :focus-visible:not(.kit-versions *) {
+		scroll-margin-block-end: 60dvh;
 	}
 
 	.kit-figures {
