@@ -13,7 +13,10 @@ const START =
 	'<link rel="preload" as="fetch" crossorigin="use-credentials" href="/api/auth/get-session"/><script>globalThis[Symbol.for("@shivaedev/contract/EarlySocket")]=new WebSocket("/rpc")</script>';
 export const STARTED_PAGE = APP_PAGE.replace("<head>", `<head>${START}`);
 
-export const NOTE_PAGE = APP_PAGE.replace("</head>", '<link rel="modulepreload" crossorigin href="/assets/NotePage-a1b2c3d4.js"></head>');
+export const NOTE_PAGE = APP_PAGE.replace(
+	"</head>",
+	'<link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/NotePage-a1b2c3d4.js"></head>',
+);
 
 const TERMS = "Be kind to the notes. ".repeat(100);
 
