@@ -1,0 +1,38 @@
+/* The small form that opens where a visitor taps a sheet. `--x` and `--y` say where on the sheet that is. It is moved up by its own padding, so the words begin there, and it never sticks out at the right. */
+.note-editor {
+	--editor-padding: 12px;
+	--editor-width: 270px;
+
+	position: absolute;
+	inset-block-start: var(--y);
+	inset-inline-start: max(0px, min(var(--x), 100% - var(--editor-width)));
+	z-index: 6;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: start;
+	inline-size: var(--editor-width);
+	padding: var(--editor-padding);
+	margin-block-start: calc(-1 * var(--editor-padding));
+	color: var(--foreground);
+	pointer-events: auto;
+	cursor: auto;
+	background: #1a2326;
+	border: 1px dashed #8ea5a5;
+	border-radius: 12px;
+}
+.note-editor > :first-child {
+	flex: 1 1 100%;
+}
+.note-editor > .kit-button {
+	flex: 1;
+}
+.note-editor input.kit-input {
+	block-size: auto;
+	padding-block: 6px;
+	padding-inline: 10px;
+	font:
+		27px / 1.2 Chalk,
+		cursive;
+	color: var(--chalk-colour);
+}

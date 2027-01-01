@@ -1,0 +1,219 @@
+/* The scene in which bugs eat a daisy, the visitor's app, until the trap eats them: a flytrap plant that stands for Platform's package Quality.
+   The garden's positions are set in TypeScript for each frame. CSS animates only what moves in place. Lengths inside the SVG are in its units. */
+.bugs {
+	grid-template-columns: var(--drawing-column-width) var(--words-width);
+	background: linear-gradient(#2a3d61, #1f2f4d);
+}
+.bugs-words {
+	grid-area: 1 / 2;
+	margin-block-start: calc(var(--drawing-column-width) * 0.06);
+}
+.bugs-stage {
+	grid-area: 1 / 1;
+	align-self: end;
+}
+.headline-bug {
+	inline-size: 0.86em;
+	block-size: 0.62em;
+	margin-block-end: -0.02em;
+	margin-inline: -0.02em -0.04em;
+	overflow: visible;
+	animation: wiggle 0.5s ease-in-out infinite alternate;
+}
+@keyframes wiggle {
+	from {
+		transform: rotate(-7deg);
+	}
+	to {
+		transform: rotate(6deg) translateY(-2px);
+	}
+}
+.scene .bugs-button {
+	block-size: max(44px, calc(var(--sheet-unit) * 40));
+	padding-inline: 1.2em;
+	margin-block-start: calc(var(--sheet-unit) * 18);
+	font-size: calc(var(--sheet-unit) * 17);
+	font-weight: 780;
+}
+.is-calling {
+	animation: beckon 1.5s 1.5s ease-in-out infinite;
+}
+.is-calling:hover {
+	animation: none;
+}
+@keyframes beckon {
+	0%,
+	70%,
+	100% {
+		transform: none;
+	}
+	80% {
+		transform: scale(1.07) rotate(-1.5deg);
+	}
+}
+
+.daisy-stem,
+.daisy-stem-highlight {
+	fill: none;
+	stroke: #48733f;
+	stroke-width: 9;
+	stroke-linecap: round;
+}
+.daisy-stem-highlight {
+	stroke: #8db873;
+	stroke-width: 3;
+	transform: translateX(-2px);
+}
+.daisy-petal {
+	transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) var(--petal-return-delay);
+}
+.daisy-petal.is-lost {
+	opacity: 0;
+	transform: translate(var(--petal-drift), 170px) rotate(var(--petal-spin)) scale(0.7);
+	transition:
+		transform 0.9s ease-in,
+		opacity 0.15s 0.75s linear;
+}
+.daisy-leaf {
+	transform: scale(0);
+	transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.daisy-leaf.is-grown {
+	transform: none;
+}
+
+.bug-legs {
+	animation: step-sideways 0.16s linear infinite alternate;
+}
+.bug-back-legs {
+	animation-direction: alternate-reverse;
+}
+@keyframes step-sideways {
+	from {
+		transform: translateX(-3px);
+	}
+	to {
+		transform: translateX(3px);
+	}
+}
+.bug-sign {
+	transition: opacity 0.25s;
+}
+.is-sign-hidden .bug-sign {
+	opacity: 0;
+}
+.bug-sign-pole {
+	stroke: #b39e72;
+	stroke-width: 3;
+}
+.bug-sign text {
+	font-size: 13px;
+	font-weight: 750;
+}
+.typing-hands {
+	animation: tap-down 0.14s linear infinite alternate;
+}
+@keyframes tap-down {
+	to {
+		transform: translateY(2.5px);
+	}
+}
+
+.trap-neck,
+.trap-neck-highlight {
+	fill: none;
+	stroke: #54752f;
+	stroke-width: 15;
+	stroke-linecap: round;
+}
+.trap-neck-highlight {
+	stroke: #8fb552;
+	stroke-width: 5;
+}
+.trap-swallowed-bug {
+	fill: #6d9140;
+}
+.trap-rosette {
+	animation: pop-open 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.earth-crumb {
+	fill: #80603f;
+	animation: fly-up-and-drop 0.75s linear both;
+}
+@keyframes fly-up-and-drop {
+	45% {
+		transform: translate(calc(var(--crumb-x) * 0.7), var(--crumb-top));
+	}
+	99% {
+		opacity: 1;
+		transform: translate(var(--crumb-x), 8px);
+	}
+	100% {
+		opacity: 0;
+	}
+}
+.bite-flash {
+	opacity: 0;
+	fill: #fffdf2;
+	animation: flash 0.17s;
+}
+@keyframes flash {
+	0%,
+	50% {
+		opacity: 1;
+	}
+}
+/* The picture jolts at each bite. An animation starts again only under another name, so odd and even bites take turns. */
+.is-jolted-by-odd-bite {
+	animation: jolt-right-first 0.2s linear;
+}
+.is-jolted-by-even-bite {
+	animation: jolt-left-first 0.2s linear;
+}
+@keyframes jolt-right-first {
+	25% {
+		transform: translate(4px, 3px);
+	}
+	60% {
+		transform: translate(-3px, -2px);
+	}
+}
+@keyframes jolt-left-first {
+	25% {
+		transform: translate(-4px, 3px);
+	}
+	60% {
+		transform: translate(3px, -2px);
+	}
+}
+.fix-note {
+	animation: pop-open 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.fix-note .fix-note-problem {
+	font-size: 12.5px;
+	text-decoration: line-through;
+	fill: #8a7f69;
+}
+.fix-note .fix-note-advice {
+	font-size: 21px;
+	font-weight: 800;
+}
+
+@keyframes pop-open {
+	from {
+		transform: scale(0);
+	}
+}
+
+@media (width < 900px) {
+	.bugs {
+		grid-template-columns: var(--drawing-column-width);
+	}
+	.bugs-words {
+		grid-area: 1 / 1;
+		margin: 0;
+	}
+	.bugs-stage {
+		grid-area: 2 / 1;
+	}
+}

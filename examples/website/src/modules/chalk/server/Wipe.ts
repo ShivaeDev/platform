@@ -1,41 +1,49 @@
-import { DateTime, Effect, Schema } from "effect";
+import { DateTime, Effect } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
 import { anyone } from "@shivaedev/sql/anyone.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
-import { begunAt } from "#modules/chalk/server/begunAt.ts";
-import { ownCreature } from "#modules/chalk/server/ownCreature.ts";
-import { NoteRows, RubRows } from "#modules/chalk/server/repositories.ts";
-import { takesToken } from "#modules/chalk/server/takesToken.ts";
-import { Rub } from "#modules/chalk/shapes.ts";
+import { findOwnCreature } from "#modules/chalk/server/findOwnCreature.ts";
+import { plausibleStart } from "#modules/chalk/server/plausibleStart.ts";
+import { NoteRepository, WiperPathRepository } from "#modules/chalk/server/repositories.ts";
+import { spendSlice } from "#modules/chalk/server/spendSlice.ts";
+import { WipeUpdate } from "#modules/chalk/shapes.ts";
 
-const ends = Effect.fn("Chalk.ends")(function* (gone: readonly number[], now: DateTime.Utc) {
-	const rows = yield* NoteRows;
-	const notes = yield* rows.findMany({ orderBy: { direction: "asc", field: "id" }, where: { id: { in: gone }, stage: "live", userId: anyone } });
-	yield* Effect.forEach(notes, ({ id, userId }) => rows.updateVoid({ endedAt: now, id, stage: "wiped", userId }, { columns: ["endedAt", "stage"] }), {
-		discard: true,
+// Every visitor may wipe away the chalk of every other one, so the notes of anyone are found here.
+const endWipedNotes = Effect.fn("Chalk.endWipedNotes")(function* (wipedNoteIds: readonly number[], endedAt: DateTime.Utc) {
+	const notes = yield* NoteRepository;
+	const wipedNotes = yield* notes.findMany({
+		orderBy: { direction: "asc", field: "id" },
+		where: { id: { in: wipedNoteIds }, stage: "live", userId: anyone },
 	});
+	yield* Effect.forEach(
+		wipedNotes,
+		({ id, userId }) => notes.updateVoid({ endedAt, id, stage: "wiped", userId }, { columns: ["endedAt", "stage"] }),
+		{ discard: true },
+	);
 });
 
-const rub = Effect.fn("Chalk.rub")(function* (gone: readonly number[], rubs: readonly (typeof Rub.Type)[], creatureId: number) {
-	const now = yield* DateTime.now;
-	if (rubs.length > 0) {
-		yield* (yield* RubRows).upsertMany(
-			rubs.map((each) => ({ ...each, beganAt: begunAt(each.beganAt, now), creatureId, rubbedAt: now })),
-			{ updateColumns: ["points", "rubbedAt"] },
+const saveWipe = Effect.fn("Chalk.saveWipe")(function* ({ wipedNoteIds, wiperPaths }: typeof WipeUpdate.Type, creatureId: number) {
+	const savedPaths = yield* WiperPathRepository;
+	const savedAt = yield* DateTime.now;
+	if (wiperPaths.length > 0) {
+		yield* savedPaths.upsertMany(
+			wiperPaths.map((path) => ({ ...path, beganAt: plausibleStart(path.beganAt, savedAt), creatureId, savedAt })),
+			{ updateColumns: ["points", "savedAt"] },
 		);
 	}
-	if (gone.length > 0) {
-		yield* ends(gone, now);
+	if (wipedNoteIds.length > 0) {
+		yield* endWipedNotes(wipedNoteIds, savedAt);
 	}
 }, transact());
 
-// Each pass comes whole, so a save that is sent twice changes nothing. The page says which notes are gone, because only it knows where the letters are.
+// Saves where the wiper, a wet finger or water drops went over the chalk. A path that grows is sent again with all its points and replaces
+// the saved one. The browser says which notes are wiped away, because only it knows where the letters of a text are on the page.
 export const Wipe = command("wipe", {
-	payload: { gone: Schema.Array(Schema.Int).check(Schema.isMaxLength(200)), rubs: Schema.Array(Rub).check(Schema.isMaxLength(40)) },
-	*run({ gone, rubs }) {
-		const { id } = yield* ownCreature;
-		const taken = yield* takesToken;
-		yield* rub(gone, rubs, id);
-		return taken;
+	payload: WipeUpdate,
+	*run(wipe) {
+		const { id: creatureId } = yield* findOwnCreature;
+		const { slicesLeft } = yield* spendSlice;
+		yield* saveWipe(wipe, creatureId);
+		return { slicesLeft };
 	},
 });

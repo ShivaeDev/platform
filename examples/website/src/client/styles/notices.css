@@ -1,0 +1,52 @@
+/* Short messages, such as a save that failed, in a stack at the bottom right and above the toolbar. The list is a popover, and the first rule takes away
+   what the browser gives one. */
+.notices {
+	inset-block: auto 100px;
+	inset-inline: auto max(16px, calc(50vw - 620px));
+	display: grid;
+	gap: 10px;
+	inline-size: min(400px, calc(100vw - 32px));
+	padding: 0;
+	margin: 0;
+	overflow: visible;
+	color: var(--popover-foreground);
+	background: none;
+	border: 0;
+}
+.notice {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px 14px;
+	align-items: center;
+	padding-block: 10px;
+	padding-inline: 18px 10px;
+	font-size: 15px;
+	line-height: 1.4;
+	background: var(--popover);
+	border: 1px solid var(--border);
+	border-radius: 14px;
+	box-shadow: 0 14px 40px #0007;
+	animation: notice-slides-up 0.3s ease-out;
+}
+.notice p {
+	flex: 1 1 130px;
+	padding-block: 4px;
+	margin: 0;
+}
+.notice-actions {
+	display: flex;
+	gap: 4px;
+	margin-inline-start: auto;
+}
+.notice .kit-button[data-variant="ghost"] {
+	color: var(--muted-foreground);
+}
+.notice .kit-button[data-variant="ghost"]:hover {
+	color: var(--foreground);
+}
+@keyframes notice-slides-up {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}

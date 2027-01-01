@@ -47,16 +47,16 @@ appTheme.it(
 
 appTheme.it(
 	"a focus ring that fades into the surfaces is listed although the text stays readable",
-	[declares("ring", "light-dark(#3a3a3a, #d4d4d4)")],
+	[declares("ring", "light-dark(#9a9a9a, #d4d4d4)")],
 	function* ({ unreadableColors }) {
 		expect(yield* unreadableColors()).toStrictEqual([
-			"light: ring/0.5 on background: 2.73:1 (requires 3:1)",
-			"light: ring/0.5 on card: 2.73:1 (requires 3:1)",
-			"light: ring/0.5 on popover: 2.73:1 (requires 3:1)",
-			"light: ring/0.5 on muted: 2.66:1 (requires 3:1)",
-			"light: ring/0.5 on secondary: 2.66:1 (requires 3:1)",
-			"light: ring/0.5 on accent: 2.66:1 (requires 3:1)",
-			"light: ring/0.5 on input/0.3: 2.64:1 (requires 3:1)",
+			"light: ring on background: 2.81:1 (requires 3:1)",
+			"light: ring on card: 2.81:1 (requires 3:1)",
+			"light: ring on popover: 2.81:1 (requires 3:1)",
+			"light: ring on muted: 2.58:1 (requires 3:1)",
+			"light: ring on secondary: 2.58:1 (requires 3:1)",
+			"light: ring on accent: 2.58:1 (requires 3:1)",
+			"light: ring on input/0.3: 2.52:1 (requires 3:1)",
 		]);
 	},
 );

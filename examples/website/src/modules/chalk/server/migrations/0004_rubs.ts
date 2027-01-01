@@ -1,7 +1,9 @@
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 
-// The running server still reads `gone` while this one starts, so that column stays for now. A half wiped note ends, so that nothing comes back.
+// The wiper now thins chalk out like an eraser: `rubs` holds its strokes over a note, where `gone` listed the letters or points that it had removed.
+// The new version ignores `gone` and would show a partly wiped note whole again, so such notes are wiped completely. The column itself stays, because
+// the previous version of the server still reads it while this migration runs.
 export default Effect.gen(function* () {
 	const sql = yield* SqlClient.SqlClient;
 	yield* sql`alter table notes add column rubs jsonb not null default '[]'`;

@@ -1,12 +1,16 @@
 import { expect, it } from "vitest";
-import { path, walker } from "#client/tunnel/path.ts";
+import { measurePath, tunnelPath } from "#client/tunnel/path.ts";
 
-it("ends at the right on a phone and on a computer, where the janitor stands", () => {
-	for (const width of [376, 1240]) {
-		const points = path(width);
-		const { at, length } = walker(points);
-		const [x] = at(length);
-		expect(x).toBeGreaterThan(width * 0.6);
-		expect(at(0)).toStrictEqual(points[0]);
-	}
-});
+const PHONE_WIDTH_PX = 376;
+const COMPUTER_WIDTH_PX = 1240;
+
+it.each([PHONE_WIDTH_PX, COMPUTER_WIDTH_PX])(
+	"leads from the shaft to the right side, where the janitor stands, on a page %i pixels wide",
+	(width) => {
+		const points = tunnelPath(width);
+		const { length, pointAt } = measurePath(points);
+		const [endX] = pointAt(length);
+		expect(pointAt(0)).toStrictEqual(points[0]);
+		expect(endX).toBeGreaterThan(width * 0.6);
+	},
+);

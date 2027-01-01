@@ -2,59 +2,62 @@ import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { Bucket } from "#client/bucket.ts";
+import { BoardData, notesWithSavedPieces } from "#client/BoardData.ts";
 import { creature, JANITOR } from "#client/creature/creature.ts";
-import { numbers } from "#client/numbers.ts";
-import { sheetOf } from "#client/sheetOf.ts";
-import { crawlersOf } from "#client/tunnel/crawlersOf.ts";
-import { hints } from "#client/tunnel/hints.ts";
-import { paints } from "#client/tunnel/paints.ts";
-import { Heard, wallNow } from "#client/wallNow.ts";
+import { liveNumbers } from "#client/liveNumbers.ts";
+import { sheetFrame } from "#client/sheetFrame.ts";
+import { TokenBucket } from "#client/tokenBucket.ts";
+import { crawlersFromNotes } from "#client/tunnel/crawlersFromNotes.ts";
+import { paintTunnel } from "#client/tunnel/paint.ts";
+import { technicalHints } from "#client/tunnel/technicalHints.ts";
 
-const Message = UiSchema.TaggedEnum({ PressedRush: {} });
+const Message = UiSchema.TaggedEnum({ PressedFastForward: {} });
 
-// Where the chalk goes: everything that anybody saves falls in here and crawls to the janitor, each piece by itself.
+// The last scene of the page, which shows what happens to chalk: every piece that anybody draws falls into a tunnel and crawls to the janitor, the
+// background job that removes it after 15 minutes. Under the picture stand live numbers about the server and links to the code.
 export const Tunnel = Html.component({
 	message: Message,
-	model: Schema.Struct({ rushes: Schema.Int }),
+	model: Schema.Struct({ fastForwardPresses: Schema.Int }),
 	name: "Tunnel",
 	props: Schema.Struct({
-		ahead: Schema.Number,
-		bucket: Bucket,
-		made: Schema.Array(Schema.Number),
-		tookMs: Schema.NullOr(Schema.Number),
-		wall: Heard,
+		boardData: BoardData,
+		bucket: TokenBucket,
+		lastSaveDelayMs: Schema.NullOr(Schema.Number),
+		ownNoteKeys: Schema.Array(Schema.Number),
+		serverClockOffsetMs: Schema.Number,
 	}),
 }).make({
-	init: () => ({ rushes: 0 }),
-	update: { PressedRush: ($) => $.evolve({ rushes: (rushes) => rushes + 1 }) },
-	view: (h, { rushes }) => {
-		const { ahead, bucket, made, tookMs, wall } = h.props;
-		const notes = wallNow(wall);
-		const crawlers = crawlersOf(notes, made);
-		const taken = notes.reduce((sum, { stage, swept = 0 }) => sum + swept + (stage === "swept" ? 1 : 0), 0);
-		const statements = Math.max(0, ...wall.answers.map((answer) => answer.statements));
-		return h.div.class("content").children(
-			sheetOf(h, "tunnel-words").children(
+	init: () => ({ fastForwardPresses: 0 }),
+	update: { PressedFastForward: ($) => $.evolve({ fastForwardPresses: (presses) => presses + 1 }) },
+	view: (h, { fastForwardPresses }) => {
+		const { boardData, bucket, lastSaveDelayMs, ownNoteKeys, serverClockOffsetMs } = h.props;
+		const notes = notesWithSavedPieces(boardData);
+		const crawlers = crawlersFromNotes(notes, ownNoteKeys);
+		const sweptPieceCount = notes.reduce((sum, { sweptPieces = 0 }) => sum + sweptPieces, 0);
+		const sweepCount = sweptPieceCount + notes.filter(({ stage }) => stage === "swept").length;
+		const sqlStatementCount = Math.max(0, ...boardData.answerStats.map((answer) => answer.sqlStatementCount));
+		return h.div.class("scene-content").children(
+			sheetFrame(h, "tunnel-words").children(
 				h.h2("It all gets swept."),
-				h.p.class("then").children("Every half second of a line crawls down here by itself, and goes 15 minutes after it was drawn."),
+				h.p.class("tunnel-explanation").children("Every half second of a line crawls down here by itself, and goes 15 minutes after it was drawn."),
 			),
-			sheetOf(h, "tunnel-stage").children(made.length === 0 && h.span.class("try").children("draw here and watch it fall")),
-			h.div.class("dug").children(
+			sheetFrame(h, "tunnel-stage").children(ownNoteKeys.length === 0 && h.span.class("tunnel-invitation").children("draw here and watch it fall")),
+			h.div.class("tunnel-picture").children(
 				h.canvas
 					.attrs({ "aria-label": `${crawlers.length} pieces of chalk crawl through a tunnel to the janitor`, role: "img" })
-					.onMount(paints({ ahead, crawlers, rushes })),
+					.onMount(paintTunnel({ crawlers, fastForwardPresses, serverClockOffsetMs })),
+				// A new key makes a new element, so the janitor swings his wiper each time that he takes something.
 				h.div
-					.key(`${taken}`)
-					.class("janitor", taken > 0 && "sweeps")
-					.children(creature(h, JANITOR, { holding: "wiper", how: crawlers.length === 0 ? "asleep" : "rests" })),
+					.key(`${sweepCount}`)
+					.class("janitor", sweepCount > 0 && "is-sweeping")
+					.children(creature(h, JANITOR, { holding: "wiper", pose: crawlers.length === 0 ? "asleep" : "resting" })),
 			),
-			h.div.class("below").children(
+			h.div.class("tunnel-details").children(
 				Button(h, "See 15 minutes in 9 seconds", { disabled: crawlers.length === 0, variant: "outline" })
-					.class("rush")
-					.on("click", Message.PressedRush()),
-				numbers(h, { notes, own: bucket, rubs: wall.rubs.length, statements, tookMs }),
-				hints(h),
+					.class("fast-forward-button")
+					.on("click", Message.PressedFastForward()),
+				liveNumbers(h, { bucket, lastSaveDelayMs, notes, sqlStatementCount, wiperPaths: boardData.wiperPaths.length }),
+				technicalHints(h),
 			),
 		);
 	},

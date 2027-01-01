@@ -1,0 +1,145 @@
+/* The last scene, a dark brown tunnel under the chalkboard. Pieces of chalk crawl through the picture, which is a canvas, to the janitor at its end.
+   Below it are the button for the fast forward, live numbers about the server and the closed technical hints. `--space-below-drawing` is the
+   padding under the scene, which scene.css sets for every scene. */
+.tunnel {
+	--space-below-drawing: 40px;
+
+	grid-template-rows: auto auto auto;
+	background: #4a3627;
+}
+.scene.tunnel {
+	padding-block-start: 44px;
+}
+.scene.tunnel h2 {
+	font-size: calc(var(--sheet-unit) * 41);
+}
+.tunnel-explanation {
+	margin-block: 0.6em 0;
+	margin-inline: 0;
+	font-size: calc(var(--sheet-unit) * 20);
+	font-weight: 480;
+	line-height: 1.3;
+}
+.tunnel-words {
+	grid-area: 1 / 1;
+}
+.tunnel-stage {
+	grid-area: 1 / 2;
+}
+.tunnel-invitation {
+	position: absolute;
+	inset-block-start: 34%;
+	inset-inline-start: 14%;
+	font:
+		calc(var(--sheet-unit) * 24) / 1 Chalk,
+		cursive;
+	color: #f2dc8699;
+	white-space: nowrap;
+	rotate: -4deg;
+}
+/* Chalk falls into the tunnel from where it was drawn, so the canvas reaches 240px up over the sheets, as layOut.ts makes it. The janitor stands on the
+   floor of the tunnel's last row, whose middle is half a row above the bottom; the heights of the rows are in path.ts. */
+.tunnel-picture {
+	position: relative;
+	grid-area: 2 / 1 / 3 / -1;
+	container-type: inline-size;
+}
+.tunnel-picture canvas {
+	display: block;
+	inline-size: 100%;
+	margin-block-start: -240px;
+	pointer-events: none;
+}
+.janitor {
+	--half-row: 39px;
+
+	position: absolute;
+	inset-block-end: calc(var(--half-row) - 25px);
+	inset-inline-end: 36px;
+	inline-size: 76px;
+	transform-origin: 50% 90%;
+}
+.janitor svg {
+	display: block;
+	inline-size: 100%;
+}
+.janitor.is-sweeping {
+	animation: swing-wiper 0.24s ease-in-out;
+}
+@keyframes swing-wiper {
+	40% {
+		transform: rotate(-15deg) translateX(-7px);
+	}
+}
+.tunnel-details {
+	display: grid;
+	grid-area: 3 / 1 / 4 / -1;
+	gap: 26px;
+	justify-items: start;
+	padding-block-start: 22px;
+	font-family: Page, sans-serif;
+}
+.kit-button.fast-forward-button {
+	color: #f3ead2;
+	background: none;
+	border-color: #8d7358;
+}
+.technical-hints {
+	inline-size: 100%;
+}
+.technical-hints summary {
+	inline-size: fit-content;
+	font:
+		650 21px / 1.4 Besley,
+		serif;
+	color: #f2dc86;
+	cursor: pointer;
+}
+.technical-hints ol {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+	gap: 22px 34px;
+	padding: 0;
+	margin-block: 18px;
+	list-style: none;
+}
+.technical-hints strong {
+	font:
+		720 18px / 1.3 Besley,
+		serif;
+}
+.technical-hints p {
+	margin-block: 4px;
+	font-size: 15px;
+	color: #e5d6b4;
+}
+.technical-hints a {
+	font:
+		700 14px "Courier Prime",
+		monospace;
+	color: #f2dc86;
+}
+.technical-hints .whole-code a {
+	font: inherit;
+}
+
+@media (width < 900px) {
+	.tunnel {
+		grid-template-rows: auto auto auto auto;
+	}
+	.tunnel-stage {
+		grid-area: 2 / 1;
+	}
+	.tunnel-picture {
+		grid-row: 3 / 4;
+	}
+	.tunnel-details {
+		grid-row: 4 / 5;
+	}
+	.janitor {
+		--half-row: 30px;
+
+		inset-inline-end: 30px;
+		inline-size: 64px;
+	}
+}

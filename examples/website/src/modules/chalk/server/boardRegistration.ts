@@ -1,11 +1,12 @@
 import { Layer } from "effect";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 import { migrationsIn } from "@shivaedev/server/migrationsIn.ts";
-import { check, sweep } from "#modules/chalk/server/jobs.ts";
-import { Creatures, FlowerRows, LineRows, NoteRows, RubRows } from "#modules/chalk/server/repositories.ts";
+import { checkText, sweepNote } from "#modules/chalk/server/jobs.ts";
+import { CreatureRepository, FlowerRepository, LineRepository, NoteRepository, WiperPathRepository } from "#modules/chalk/server/repositories.ts";
 
+// What the server needs to run the chalkboard: the job that checks new texts and the one that removes old chalk, the tables, and the access to them.
 export const boardRegistration = {
-	jobs: [check, sweep],
+	jobs: [checkText, sweepNote],
 	migrations: migrationsIn(import.meta.dirname),
-	services: Layer.mergeAll(Creatures.layer, FlowerRows.layer, LineRows.layer, NoteRows.layer, RubRows.layer),
+	services: Layer.mergeAll(CreatureRepository.layer, FlowerRepository.layer, LineRepository.layer, NoteRepository.layer, WiperPathRepository.layer),
 } satisfies AppModule;

@@ -5,7 +5,6 @@ import { withHeavyLock } from "@shivaedev/heavy-lock/withHeavyLock.ts";
 import { coverageArgs } from "#adapters/coverageArgs.ts";
 import { generateFirst } from "#engine/generateFirst.ts";
 import { GateFailed, setupFailure } from "#failure.ts";
-import { plural } from "#report/plural.ts";
 
 const TOGETHER = [
 	["peers", "check"],
@@ -34,11 +33,11 @@ const step = Effect.fn("Cli.step")(function* (cwd: string, args: readonly string
 	);
 });
 
-// The tests take every core there is, so they run alone. The steps before them mostly wait for one core each.
+// The tests take every core there is, so they run alone. Repairing another step means running everything again, so they wait until the rest passes.
 export const ci = Effect.fn("Cli.ci")(
 	function* (cwd: string, coverage = false) {
 		yield* generateFirst(cwd);
-		const failures: (string | undefined)[] = [];
+		const failed: string[] = [];
 		const running = yield* Effect.forEach(TOGETHER, (args) => Effect.map(Effect.forkScoped(step(cwd, args, false)), (fiber) => ({ args, fiber })));
 		for (const { args, fiber } of running) {
 			yield* announce(args);
@@ -46,17 +45,22 @@ export const ci = Effect.fn("Cli.ci")(
 			if (output !== "") {
 				yield* Console.log(output);
 			}
-			failures.push(failure);
+			if (failure !== undefined) {
+				failed.push(failure);
+			}
+		}
+		if (failed.length > 0) {
+			yield* Console.error([`quality: ci failed ${failed.length} of ${TOGETHER.length} steps, so the tests did not run:`, ...failed].join("\n"));
+			return yield* new GateFailed();
 		}
 		const test = ["run", "test", ...(coverage ? coverageArgs : [])];
 		yield* announce(test);
-		failures.push((yield* step(cwd, test, true)).failure);
-		const failed = failures.filter((failure) => failure !== undefined);
-		if (failed.length > 0) {
-			yield* Console.error([`quality: ci failed ${failed.length} of ${plural(failures.length, "step")}:`, ...failed].join("\n"));
+		const { failure } = yield* step(cwd, test, true);
+		if (failure !== undefined) {
+			yield* Console.error(`quality: ci passed everything but the tests:\n${failure}`);
 			return yield* new GateFailed();
 		}
-		yield* Console.log(`quality: ci passed ${plural(failures.length, "step")}.`);
+		yield* Console.log(`quality: ci passed ${TOGETHER.length + 1} steps.`);
 	},
 	Effect.scoped,
 	(effect) => withHeavyLock(effect, { command: "quality ci" }).pipe(Effect.catchTag("HeavyLockError", setupFailure)),

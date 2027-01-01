@@ -1,0 +1,149 @@
+@property --filled-fraction {
+	syntax: "<number>";
+	inherits: false;
+	initial-value: 1;
+}
+/* A round button in the lower right corner, in reach of the thumb, takes the drawing tool and puts it down. Above it a smaller button opens the
+   toolbox with tools, colours and strengths. The bar hides while a text is written, because the editor can open right below it. */
+.toolbar {
+	position: fixed;
+	inset-block-end: calc(14px + env(safe-area-inset-bottom));
+	inset-inline-end: max(14px, calc(var(--page-side-padding) - 110px));
+	z-index: 22;
+	display: grid;
+	gap: 12px;
+	justify-items: center;
+	inline-size: 72px;
+	animation: pop-in 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+.kit-button.draw-button {
+	position: relative;
+	display: grid;
+	gap: 0;
+	align-content: center;
+	justify-items: center;
+	inline-size: 72px;
+	block-size: 72px;
+	padding: 0;
+	font-size: 11px;
+	font-weight: 650;
+	line-height: 1.1;
+	color: var(--foreground);
+	background: #232a28;
+	border-radius: 50%;
+	box-shadow: 0 5px 18px #000a;
+}
+.draw-button svg {
+	inline-size: 30px;
+	block-size: 30px;
+	overflow: visible;
+}
+.kit-button.draw-button:hover {
+	background: #2e3835;
+}
+.kit-button.draw-button.is-out-of-tokens {
+	color: var(--destructive);
+}
+/* The visitor's rate limit as the rim of the round button: yellow for the saves that are left. It grows back to a full ring over time. */
+.token-ring {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline-start: 0;
+	inline-size: 72px;
+	block-size: 72px;
+	pointer-events: none;
+	background: conic-gradient(var(--primary) calc(var(--filled-fraction) * 1turn), #5c5330 0);
+	border-radius: 50%;
+	mask: radial-gradient(circle, #0000 30.5px, #000 31.5px);
+	animation: refill-ring var(--time-until-full) linear forwards;
+}
+@keyframes refill-ring {
+	to {
+		--filled-fraction: 1;
+	}
+}
+.kit-button.open-toolbox-button {
+	inline-size: 52px;
+	block-size: 52px;
+	background: #232a28;
+	border: 2px solid #4b5853;
+	border-radius: 50%;
+	box-shadow: 0 5px 18px #0008;
+}
+.open-toolbox-button svg {
+	inline-size: 30px;
+	block-size: 30px;
+}
+main:has(.note-editor) .toolbar {
+	visibility: hidden;
+}
+.toolbox {
+	display: grid;
+	gap: 16px;
+}
+.tool-choices {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 4px;
+}
+.tool-choices button {
+	display: grid;
+	gap: 2px;
+	justify-items: center;
+	inline-size: auto;
+	block-size: auto;
+	padding-block: 7px 5px;
+	padding-inline: 0;
+	font-size: 12px;
+	border-radius: 10px;
+}
+.tool-choices svg {
+	inline-size: 30px;
+	block-size: 30px;
+	overflow: visible;
+}
+.colour-choices {
+	display: grid;
+	grid-template-columns: repeat(5, 36px);
+	gap: 10px;
+	justify-content: space-between;
+}
+.colour-choices.is-unused {
+	opacity: 0.35;
+}
+.colour-choices button {
+	inline-size: 36px;
+	block-size: 36px;
+	background: var(--chalk-colour);
+	border: 0;
+	border-radius: 50%;
+}
+.colour-choices:not(.is-unused) button[aria-pressed="true"] {
+	outline: 2px solid var(--foreground);
+	outline-offset: 2px;
+}
+.strength-choices {
+	display: flex;
+	gap: 4px;
+}
+.strength-choices button {
+	display: grid;
+	flex: 1;
+	place-items: center;
+	block-size: 44px;
+	padding: 0;
+	border-radius: 10px;
+}
+.strength-choices i {
+	inline-size: var(--dot-size);
+	block-size: var(--dot-size);
+	background: var(--chalk-colour);
+	border-radius: 50%;
+}
+.is-for-wiper i {
+	inline-size: 22px;
+	block-size: 14px;
+	background: #e4e1d6;
+	border-radius: 3px;
+	opacity: var(--wiper-opacity);
+}

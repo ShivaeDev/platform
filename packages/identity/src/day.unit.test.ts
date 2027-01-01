@@ -16,5 +16,5 @@ it("names the weekday from Monday, 1, to Sunday, 7, and writes the date in words
 });
 
 it("takes only a date that exists, written as an ISO date", () => {
-	expect(["2026-02-28", "2026-02-31", "2026-3-01", "2026-12-31T10:00:00Z"].filter(Schema.is(Day))).toStrictEqual(["2026-02-28"]);
+	expect(["2026-02-28", "2026-02-31", "2026-3-01", "2026-12-31T10:00:00Z", "0026-12-31"].filter(Schema.is(Day))).toStrictEqual(["2026-02-28"]);
 });

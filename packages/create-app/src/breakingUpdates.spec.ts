@@ -21,6 +21,8 @@ const CHANGELOG = `# Changelog
 - \`@shivaedev/http\`: \`makeApiClient\` takes no \`retries\`.
 - \`@shivaedev/server\`: A list takes the place of \`apiWarnings\`.
 - \`@shivaedev/http\`: The owner moves the key into a file.
+- \`@shivaedev/http\`: A list takes no \`onDecodeError\`.
+- \`@shivaedev/build\`: A module that calls \`makeApiClient\` is generated.
 
 ## 1.1.0 - 2026-12-24
 
@@ -42,6 +44,7 @@ updates.it(
 		createdWith010("--minimal"),
 		published010,
 		appCommits("calls an outside API", {
+			"src/server/forecasts.ts": 'export const forecasts = weather.list({ onDecodeError: "skip" });\n',
 			"src/server/weather.ts": `import {
 	apiWarnings,
 	makeApiClient,
@@ -55,8 +58,9 @@ export const weather = makeApiClient({ schema: Forecast });
 		installedChangelog("@shivaedev/platform", CHANGELOG),
 		installedSource("@shivaedev/http", "index.ts", {
 			after: "makeApiClient()",
-			before: "export const apiWarnings = makeApiClient({ retries, schema })",
+			before: "export const apiWarnings = makeApiClient({ onDecodeError, retries, schema })",
 		}),
+		installedSource("@shivaedev/build", "index.ts", { after: "generate()", before: "generate()" }),
 	],
 	function* ({ answer, update }) {
 		yield* update();
@@ -65,16 +69,20 @@ export const weather = makeApiClient({ schema: Forecast });
 			[
 				"answer",
 				() => answer(),
-				expect.stringContaining(`2 of 6 breaking changes took away a name that this app still has. Start with these:
+				expect.stringContaining(`3 of 8 breaking changes took away a name that this app still has. Start with these:
 - \`@shivaedev/http\`: \`makeApiClient\` takes no \`schema\`.
   Used in src/server/weather.ts
 - \`@shivaedev/server\`: A list takes the place of \`apiWarnings\`.
   Used in src/server/weather.ts
+- \`@shivaedev/http\`: A list takes no \`onDecodeError\`.
+  Used in src/server/forecasts.ts
 
-1 of 6 breaking changes name nothing that can be looked up in this app, such as a step for its owner. Read them:
+1 of 8 breaking changes name nothing that can be looked up in this app, such as a step for its owner. Read them:
 - \`@shivaedev/http\`: The owner moves the key into a file.
 
-1 of 6 breaking changes are about something this app imports. Read them, because a typecheck does not find all:
+2 of 8 breaking changes are about something this app imports. Read them, because a typecheck does not find all:
+- \`@shivaedev/build\`: A module that calls \`makeApiClient\` is generated.
+  Imported in src/server/weather.ts
 - \`@shivaedev/errors\`: \`taxonomy.ts\` is now \`failures.ts\`.
   Imported in src/server/weather.ts
 `),
@@ -148,7 +156,7 @@ updates.it(
 
 		yield* outcomes([
 			["platform's pin", () => Effect.map(frameworkPins(), (pinned) => pinned["@shivaedev/platform"]), "1.9.0"],
-			["breaking changes", () => answer(), expect.stringContaining("2 of 6 breaking changes are about something this app imports.")],
+			["breaking changes", () => answer(), expect.stringContaining("2 of 8 breaking changes are about something this app imports.")],
 			["answer", () => answer(), expect.stringContaining("Applied create-app 0.2.0.")],
 			[
 				"CI",

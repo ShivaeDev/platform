@@ -7,20 +7,24 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 const BUILD_RUNS = "until grep -q build steps.txt; do sleep 0.02; done";
 
 repositoryStory.it(
-	"quality ci lints while it type-checks and builds, prints each step in turn, tests after one failed and one was killed, then names both and rejects",
+	"quality ci lints while it type-checks and builds, prints each step in turn, and when one failed and one was killed names both and runs no test",
 	[repositoryHas(ciApplication({ build: "echo built", lint: `${BUILD_RUNS} && echo linted && exit 3`, typecheck: "kill -9 $$" }))],
 	function* ({ outcome, reads, runs, stderr, stdout }) {
 		yield* runs("ci");
 
 		yield* outcomes([
 			["exit", () => outcome(), "rejected"],
-			["steps", () => reads("steps.txt"), expect.stringMatching(/^(?:(?:lint|typecheck|build)\n){3}test\n$/u)],
+			["steps", () => reads("steps.txt"), expect.stringMatching(/^(?:(?:lint|typecheck|build)\n){3}$/u)],
 			[
 				"output",
 				() => stdout(),
 				expect.stringMatching(/pnpm run lint`\n[^`]*linted\n[\s\S]*pnpm run typecheck`\n[\s\S]*pnpm run build`\n[^`]*built\n/u),
 			],
-			["summary", () => stderr(), "quality: ci failed 2 of 5 steps:\n  pnpm run lint (exit 3)\n  pnpm run typecheck (killed before it exited)\n"],
+			[
+				"summary",
+				() => stderr(),
+				"quality: ci failed 2 of 4 steps, so the tests did not run:\n  pnpm run lint (exit 3)\n  pnpm run typecheck (killed before it exited)\n",
+			],
 		]);
 	},
 	CLI_TIMEOUT,
