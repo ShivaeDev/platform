@@ -22,8 +22,10 @@ runs:
       # The logged settings name the session that holds up a server-wide barrier, such as the one every DROP DATABASE waits on.
       run: |
         image=$(grep --only-matching --max-count=1 'postgres:[^"]*@sha256:[0-9a-f]*' packages/local-postgres/src/server/localContainer.ts)
+        if [ -n "$NOSYNC" ]; then extra="--no-sync"; fi
+        (while ! docker logs --timestamps development-postgres 2>&1 | grep -q 'listening on IPv4 address "0.0.0.0"'; do sleep .1; done; date -u +%FT%T.%N > "$RUNNER_TEMP/ready.txt") > /dev/null 2>&1 &
         nohup docker run --detach --quiet --name development-postgres --publish 127.0.0.1:55432:5432 \
-          --env POSTGRES_PASSWORD=postgres --env "POSTGRES_INITDB_ARGS=--set max_connections=500" \
+          --env POSTGRES_PASSWORD=postgres --env "POSTGRES_INITDB_ARGS=--set max_connections=500 $extra" \
           --mount type=volume,src=development-postgres,dst=/var/lib/postgresql "$image" \
           -c log_connections=on -c log_disconnections=on -c log_lock_waits=on > "$RUNNER_TEMP/postgres.log" 2>&1 &
         echo $! > "$RUNNER_TEMP/postgres.pid"
