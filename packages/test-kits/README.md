@@ -35,7 +35,7 @@ Any other outside HTTP service comes from test-story's [`fakeHttpService`](https
 
 ## The app's database
 
-`appTestDatabase(app)` from `@shivaedev/test-kits/host/appTestDatabase.ts` gives each story its own copy of a PostgreSQL database that the app's migrations have prepared. Spread the result into a story kit, as the [test-sql guide](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits) shows.
+`appTestDatabase(app)` from `@shivaedev/test-kits/host/appTestDatabase.ts` gives each story its own copy of a PostgreSQL database that the app's migrations have prepared. The tests stop there when the migrations lack a column that the sign-in needs, or an index that a delete needs. Spread the result into a story kit, as the [test-sql guide](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#story-kits) shows.
 
 ## The running app
 
@@ -48,6 +48,8 @@ const host = yield* startedHost(app, web);
 const stranger = yield* host.visitor();
 const alice = yield* host.signedIn("alice", { role: "owner" });
 ```
+
+It also stops when a table would hold up [the deletion of an account](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#know-that-no-column-is-forgotten), and names the column.
 
 `visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#visit-the-app). `signedIn` is somebody with an account who has signed in already. Ask for the same name again and you get the same person, so a verb can take a name. She is `alice@app.test`, and gives a `password` when the story asks for it later.
 

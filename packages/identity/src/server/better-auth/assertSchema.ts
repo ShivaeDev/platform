@@ -8,7 +8,7 @@ export class BetterAuthSchemaDrift extends Schema.TaggedError<BetterAuthSchemaDr
 	missing: Schema.Array(Schema.String),
 }) {
 	override get message() {
-		return `Auth schema needs a new migration:\n${this.missing.join("\n")}`;
+		return `The sign-in tables need a new migration, which \`node src/server/main.ts auth-migration\` writes:\n${this.missing.join("\n")}`;
 	}
 }
 
