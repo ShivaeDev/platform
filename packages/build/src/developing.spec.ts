@@ -87,6 +87,23 @@ developmentApp.it(
 );
 
 developmentApp.it(
+	"what an open page asks for while the server restarts waits for the new one",
+	[],
+	function* ({ callsTheApp, connects, hostStarts, saves, start }) {
+		yield* start({ worker: false });
+		yield* hostStarts();
+		expect(yield* callsTheApp()).toBe("hello");
+
+		yield* saves({ "src/server/greeting.ts": 'export const greeting = "good morning";\n' });
+		yield* hostStarts();
+		yield* outcomes([
+			["its connection", () => connects(), true],
+			["its call", () => callsTheApp(), "good morning"],
+		]);
+	},
+);
+
+developmentApp.it(
 	"a server that ends on a mistake starts again with the save that repairs it, and not when the output goes to a log in the app's folder",
 	[],
 	function* ({ endsAgain, hostStarts, saves, start, untilPrinted }) {

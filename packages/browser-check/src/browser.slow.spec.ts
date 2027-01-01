@@ -109,8 +109,14 @@ browser.it(
 	},
 );
 
+browser.it("an app that is still starting is waited for", [], function* ({ checksTheStartingApp, outcome }) {
+	yield* checksTheStartingApp();
+
+	expect(yield* outcome()).toBe("passed");
+});
+
 browser.it("whoever forgot to start the app is told to start it", [], function* ({ checksTheStoppedApp, outcome }) {
 	yield* checksTheStoppedApp();
 
-	expect(yield* outcome()).toBe("failed: Your app does not answer. Start it first, or name its address with --url.");
+	expect(yield* outcome()).toBe("failed: Your app does not answer. Start it with pnpm dev, or name its address with --url.");
 });

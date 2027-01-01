@@ -2,6 +2,7 @@ import { join, sep } from "node:path";
 import { Effect, Queue } from "effect";
 import { createServer, type Plugin, type ViteDevServer } from "vite";
 import { settledRounds } from "#adapters/buildPlugin.ts";
+import { heldProxy } from "#adapters/heldProxy.ts";
 import { BuildFailure } from "#BuildFailure.ts";
 import type { SettledRounds } from "#generateRound.ts";
 
@@ -17,6 +18,7 @@ function failure(cause: unknown) {
 
 function developmentPlugin(pages: Effect.Effect<void>, saved: Queue.Queue<SavedFile>, uses: (server: ViteDevServer) => void): Plugin {
 	return {
+		config: heldProxy(pages),
 		configureServer(server) {
 			uses(server);
 			server.middlewares.use((request, _response, next) => {

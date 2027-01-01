@@ -1,4 +1,4 @@
-import { Console, DateTime, Effect, FileSystem, Option } from "effect";
+import { Console, DateTime, Effect, FileSystem, Option, Schedule } from "effect";
 import { Browser, type BrowserSession } from "#Browser.ts";
 import { BrowserCheckError } from "#BrowserCheckError.ts";
 import type { BrowserPage } from "#BrowserPage.ts";
@@ -16,6 +16,8 @@ export interface CheckOptions {
 	readonly theme: Look["theme"];
 	readonly url: string;
 }
+
+const WHILE_THE_APP_STARTS = { schedule: Schedule.spaced("250 millis"), times: 32 };
 
 const FOLDER = ".browser-check";
 
@@ -94,6 +96,7 @@ export const check = Effect.fn("BrowserCheck.check")(function* (options: CheckOp
 	const sizes = yield* sizesOf(options.size);
 	const now = Option.isSome(earlier) ? earlier.value.takenAt : yield* DateTime.nowAsDate;
 	const session = yield* (yield* Browser).open;
+	yield* Effect.retry(session.reach(base.href), WHILE_THE_APP_STARTS);
 	yield* fs.remove(FOLDER, { force: true, recursive: true });
 	yield* fs.makeDirectory(FOLDER, { recursive: true });
 	yield* fs.writeFileString(`${FOLDER}/${TAKEN_AT}`, now.toISOString());

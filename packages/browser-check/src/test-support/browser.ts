@@ -1,6 +1,8 @@
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem } from "effect";
+import { TestClock } from "effect/testing";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type CliRun, runCli } from "#test/runCli.ts";
 import { startHost } from "#test/startHost.ts";
@@ -53,6 +55,16 @@ export const browser = storyKit({
 				story.tell(`browser-check is given the address ${url}`);
 				return runsAt(url, []);
 			},
+			checksTheStartingApp: Effect.fn("BrowserStory.checksTheStartingApp")(function* () {
+				story.tell("browser-check looks at an app that starts a moment later");
+				const { url } = yield* Effect.scoped(startHost);
+				const server = createServer((_request, response) => response.end("<h1>Notes</h1>"));
+				yield* Effect.addFinalizer(() => Effect.sync(() => server.close().closeAllConnections()));
+				const starts = TestClock.withLive(Effect.sleep("3 seconds")).pipe(
+					Effect.andThen(Effect.sync(() => server.listen(Number(new URL(url).port), "127.0.0.1"))),
+				);
+				yield* Effect.all([starts, runsAt(url, ["--text", "Notes"])], { concurrency: "unbounded", discard: true });
+			}),
 			checksTheStoppedApp: () => {
 				story.tell("browser-check looks at an app that is not running");
 				return Effect.flatMap(Effect.scoped(startHost), ({ url }) => runsAt(url, []));

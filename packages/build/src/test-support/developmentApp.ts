@@ -100,6 +100,10 @@ export const developmentApp = storyKit({
 				.toSorted(),
 		);
 		return {
+			callsTheApp: Effect.fn("DevelopmentStory.callsTheApp")(function* () {
+				const address = new URL("/api/greeting", viteAddress(state.lines));
+				return yield* Effect.promise(() => fetch(address).then((answer) => (answer.ok ? answer.text() : `HTTP ${answer.status}`)));
+			}),
 			compiledCodeFolders: Effect.fn("DevelopmentStory.compiledCodeFolders")(function* () {
 				const fs = yield* FileSystem.FileSystem;
 				return yield* Effect.forEach(["server", "worker"], (kind) =>
@@ -108,6 +112,13 @@ export const developmentApp = storyKit({
 						(folder) => `${kind}: ${folder === "none" ? folder : relative(state.root, dirname(folder))}`,
 					),
 				);
+			}),
+			connects: Effect.fn("DevelopmentStory.connects")(function* () {
+				const { promise, resolve } = Promise.withResolvers<boolean>();
+				const socket = new WebSocket(new URL("/api/live", viteAddress(state.lines)));
+				socket.addEventListener("open", () => resolve(true));
+				socket.addEventListener("error", () => resolve(false));
+				return yield* Effect.promise(() => promise);
 			}),
 			developerStops: Effect.fn("DevelopmentStory.developerStops")(function* () {
 				yield* state.runner.child?.kill("SIGINT") ?? Effect.void;

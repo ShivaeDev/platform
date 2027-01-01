@@ -4,10 +4,18 @@ export const LIST = "src/modules/notes/list.ts";
 export const LISTED = NOTES_PROJECT[LIST] ?? "";
 
 // The runner lets a waiting page through as soon as the server listens, so the file must be there before.
-const LISTENS_LATE = `import { createServer } from "node:http";
+const LISTENS_LATE = `import { createHash } from "node:crypto";
+import { rmSync } from "node:fs";
+import { createServer } from "node:http";
+const app = createServer((_request, response) => response.end(greeting));
+app.on("upgrade", ({ headers }, socket) => {
+	const accepted = createHash("sha1").update(headers["sec-websocket-key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").digest("base64");
+	socket.write("HTTP/1.1 101 Switching Protocols\\r\\nUpgrade: websocket\\r\\nConnection: Upgrade\\r\\nSec-WebSocket-Accept: " + accepted + "\\r\\n\\r\\n");
+});
 setTimeout(() => {
 	writeFileSync("listening.txt", "yes");
-	createServer().listen(0, "127.0.0.1");
+	rmSync("app.sock", { force: true });
+	app.listen("app.sock");
 }, 1000);
 `;
 
@@ -83,7 +91,8 @@ writeFileSync("database.txt", readFileSync("prepared.txt", "utf8") + files.join(
 	"src/server/worker.ts": hostFile("worker"),
 	"src/unselected.ts": 'throw new Error("Development did not start the hosts from source");\n',
 	"vite.config.ts": `import { buildPlugin } from "@shivaedev/build/adapters/buildPlugin.ts";
-const withoutFilesOfHosts = { ignored: ["**/*.cache", "**/*.txt", "**/node-compile-cache/**"] };
-export default { plugins: [buildPlugin()], server: { host: "127.0.0.1", port: Number(process.env.WEB_PORT ?? 0), strictPort: true, watch: withoutFilesOfHosts } };
+const withoutFilesOfHosts = { ignored: ["**/*.cache", "**/*.sock", "**/*.txt", "**/node-compile-cache/**"] };
+const proxy = { "/api/": { target: { socketPath: "app.sock" }, ws: true } };
+export default { plugins: [buildPlugin()], server: { host: "127.0.0.1", proxy, port: Number(process.env.WEB_PORT ?? 0), strictPort: true, watch: withoutFilesOfHosts } };
 `,
 };
