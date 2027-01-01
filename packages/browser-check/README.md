@@ -19,10 +19,10 @@ The pictures are in `.browser-check`, and their names say the page, the person a
 | `--size 1920x700`     | What fits into a window of this size, instead of the phone (390x844) and the computer (1440x900). |
 | `--light`             | The light theme.                                                                                  |
 | `--text "Your notes"` | Fails unless each page shows this text.                                                           |
-| `--url`               | Another address than `http://127.0.0.1:5173`.                                                     |
+| `--url`               | Another address than the one of `pnpm dev`.                                                       |
 | `--against folder`    | Compares with the pictures of an earlier run.                                                     |
 
-`--as` uses the password that the starter gives its demo people. Set `BROWSER_CHECK_PASSWORD` if yours have another one. If your app always needs a password or an address of its own, put it into the `browser-check` script of your `package.json`.
+`--as` uses the password that the starter gives its demo people. Set `BROWSER_CHECK_PASSWORD` if yours have another one. If your app always needs a password of its own, put it into the `browser-check` script of your `package.json`.
 
 ## Compare old with new
 

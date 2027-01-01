@@ -41,7 +41,7 @@ import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
 export default appTestConfig();
 ```
 
-The first is `vite.config.ts`. An app on React adds `react()` from `@vitejs/plugin-react` to its list. The dev server runs on port 5173 and sends `/rpc`, `/mcp`, `/calendar/callback`, `/push/answer` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. `{ webPort: 5273 }` as the second argument moves the dev server.
+The first is `vite.config.ts`. An app on React adds `react()` from `@vitejs/plugin-react` to its list. The dev server runs on port 5173 and sends `/rpc`, `/mcp`, `/calendar/callback`, `/push/answer` and everything under `/api/`, `/_platform` and `/.well-known` on to your host, on the port in `PORT` or 3000. Every other address is a page of your app, so begin the addresses of your own routes with `/api/`. To run a second app beside this one, give it [two ports of its own](#run-two-apps-at-once).
 
 The build puts the libraries that every page needs into a file of their own. After a deployment that changes only your code, a returning browser fetches your code again and keeps the libraries. A library that only a lazy page imports loads with that page. Your code that the first page needs is one file, and so is what four or more lazy pages share, because a phone takes longer to open many small files than a few larger ones.
 
@@ -95,6 +95,17 @@ Save, and look at the page:
 - **A server or worker that ends on a mistake** starts again with your next save.
 
 If the app has a `src/nativeApp.ts`, a window as narrow as a phone shows a clock and leaves the space of a phone's bars, as [the installed app](https://github.com/ShivaeDev/platform/tree/main/packages/native#what-your-screens-have-to-do) does. Scroll once: a header that slides behind the clock does so on every phone. The website that you build shows none of this.
+
+### Run two apps at once
+
+Give the second one two ports of its own in its `.env.local`:
+
+```sh
+PORT=3100
+PUBLIC_URL=http://127.0.0.1:5273
+```
+
+The dev server, the links in mails and `pnpm browser-check` follow `PUBLIC_URL`, and the host listens on `PORT`.
 
 ## Add an operation
 
@@ -340,7 +351,7 @@ Without the attribute there is no script. If your app sends a `script-src` conte
 | a message over the page while you work          | The generator refused something. The last client stays in use until you save a repair.                |
 | `imports from "…", which resolves to nothing`   | An operation imports a file that is not there yet. Write the file, and the page comes back by itself. |
 | a type error with `the generated file is stale` | The client is older than the operation. Run `pnpm generate`.                                          |
-| `Port 5173 is already in use`                   | Another dev server runs. Stop it, or give this one its own `webPort`.                                 |
+| `Port 5173 is already in use`                   | Another dev server runs. Stop it, or give this one [ports of its own](#run-two-apps-at-once).         |
 
 `shivaedev-build generate --check` writes nothing and fails when a file is missing or out of date.
 

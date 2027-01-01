@@ -28,6 +28,7 @@ const requested = Effect.fn("DevelopmentStory.requested")((origin: string, path:
 
 interface Development {
 	address: string;
+	configuredPort: number;
 	readonly hostUrl: string;
 	readonly modulePlugin: Plugin;
 	origin: string;
@@ -40,13 +41,14 @@ const listens = Effect.fn("DevelopmentStory.listens")(function* (engine: Develop
 	vi.stubEnv("PUBLIC_URL", engine.publicUrl);
 	const config = (() => {
 		try {
-			return appViteConfig([engine.modulePlugin], { webPort: 0 });
+			return appViteConfig([engine.modulePlugin]);
 		} finally {
 			vi.unstubAllEnvs();
 		}
 	})();
+	engine.configuredPort = config.server.port;
 	const vite = yield* Effect.acquireRelease(
-		Effect.promise(() => createViteServer({ ...config, configFile: false, root: engine.root, server: { ...config.server, watch: null } })),
+		Effect.promise(() => createViteServer({ ...config, configFile: false, root: engine.root, server: { ...config.server, port: 0, watch: null } })),
 		(server) => Effect.promise(() => server.close()),
 	);
 	yield* Effect.promise(() => vite.listen());
@@ -87,7 +89,7 @@ export const development = storyKit({
 			name: "fixture-modules",
 			resolveId: (id) => resolved.get(id),
 		};
-		const engine: Development = { address: "", hostUrl, modulePlugin, origin: "", publicUrl: undefined, root };
+		const engine: Development = { address: "", configuredPort: 0, hostUrl, modulePlugin, origin: "", publicUrl: undefined, root };
 		return engine;
 	},
 	inspect: ({ origin }) => ({ origin }),
@@ -96,6 +98,7 @@ export const development = storyKit({
 	stages: ["configured"],
 	verbs: (engine) => ({
 		answers: (path: string) => requested(engine.origin, path),
+		configuredPort: () => Effect.succeed(engine.configuredPort),
 		hostReceives: Effect.fn("DevelopmentStory.hostReceives")(function* (path: string, headers?: Record<string, string>) {
 			const { body, status } = yield* requested(engine.origin, path, headers);
 			return status === 200 ? yield* Schema.decodeEffect(HostRecord)(body) : `not forwarded: Vite answered HTTP ${status}`;
