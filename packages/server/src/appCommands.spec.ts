@@ -5,6 +5,7 @@ const COMMANDS = `This app has:
   start           Run the web server
   migrate         Apply the migrations
   setup           Create the local databases, with --fresh an empty one
+  auth-migration  Print a migration for what the sign-in needs and the database lacks
 `;
 
 deployedApp.it(

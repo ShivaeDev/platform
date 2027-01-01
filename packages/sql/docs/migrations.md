@@ -45,7 +45,3 @@ export const migrations = { ...migrationsIn(import.meta.dirname), components: [t
 `apply` runs after the migrations, at every `pnpm migrate`, so it has to be harmless when the work is done. `pending` says what is missing, for the web server and the worker, which only check.
 
 **An index whose building broke off stays behind, unusable, and `if not exists` takes it for a good one.** The `pending` above finds it, so the web server does not start. Drop the index and run `pnpm migrate` again.
-
-## Without an app
-
-`migratePostgres({ loader: loadMigrationsIn(import.meta.dirname) })` runs the folder `migrations` beside the file, and `assertPostgresMigrations({ loader })` fails when one is missing, for a program that only checks. Two processes may start at once: the second waits for the first, for five seconds unless you set `lockTimeout`.

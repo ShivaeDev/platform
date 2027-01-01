@@ -7,6 +7,7 @@ import { TestClock } from "effect/testing";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
@@ -24,7 +25,7 @@ export const APP_ORIGIN = "https://app.example.test";
 
 const settings = { "BETTER_AUTH_SECRET": "auth-email-queue-stories-secret-with-32-characters", "PUBLIC_URL": APP_ORIGIN };
 
-// appHost's default body limit, which the auth routes need from a server built outside it.
+// webHost's default body limit, which the auth routes need from a server built outside it.
 const hostRequestLimit = HttpRouter.middleware(
 	(effect) => Effect.provideService(effect, HttpIncomingMessage.MaxBodySize, ByteSize.bytes(1024 * 1024)),
 	{ global: true },
@@ -61,7 +62,10 @@ export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmai
 		),
 	);
 	const emails = yield* AuthEmails.emails.pipe(Effect.provideContext(worker), Effect.provide(config));
-	const { auth, routes } = yield* betterAuthMount(Auth, { emails }).pipe(Effect.provideContext(sql), Effect.provide(config));
-	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(Effect.provideContext(server));
+	const { auth, routes, sessions } = yield* betterAuthMount(Auth, { emails }).pipe(Effect.provideContext(sql), Effect.provide(config));
+	yield* Layer.build(HttpRouter.serve(Layer.merge(routes, hostRequestLimit), { disableLogger: true })).pipe(
+		Effect.provideContext(server),
+		Effect.provideService(SessionPolicy, sessions),
+	);
 	return { auth, baseUrl, jobs, mail };
 });

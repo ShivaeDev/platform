@@ -41,8 +41,6 @@ For **sign-in with Google**, write `providers: ["google"]` in `defineAuth` and [
 
 An app on a phone signs in through [`native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#connect-the-host).
 
-An app that has no jobs has to remove expired sessions itself, with `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts`.
-
 ## Ask who is calling
 
 | The module declares              | Its operations read          | Who gets in                               |
@@ -202,8 +200,6 @@ When your server answers on two addresses, such as `example.com` and `www.exampl
 ## When you need more
 
 - [Let strangers try your app](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) without an address or a password
-- [Without Better Auth or without the app host](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/own-host.md)
-- [Keep the auth tables you have](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/existing-users.md)
 - [Let people see and disconnect their AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), or [give a program a token](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/personal-tokens.md)
 
 ## Test it

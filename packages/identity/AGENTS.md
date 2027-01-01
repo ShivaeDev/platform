@@ -6,4 +6,6 @@ The ideal is that a missing check cannot compile: a handler that reads `Identity
 
 Whatever ends a person's access, such as a new password, has to end all of it: sessions, connected clients, personal tokens, copy links and the phones that get notifications. A new thing that outlives a session joins `server/better-auth/accessEnds.ts`.
 
-The application host, its routes and its database belong to the server package, and the screens to account and admin. [docs/own-host.md](docs/own-host.md) says what a server around the operations must do and which headers can be forged.
+The application host, its routes and its database belong to the server package, and the screens to account and admin.
+
+**A middleware never decides by the headers it is given.** A call can carry headers of its own in its body, and they win over the real ones, so any website could write `cookie` or `authorization` there. `resolveSession` in `server/session.ts` reads the real ones, checks the website and finds the session; `transportHeaders` has any other. A middleware that starts with `resolveSession` also needs `server/recheckEachUpdate.ts`, or an open screen keeps its access after a sign-out.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 - 2027-01-01
+
+### Added
+
+- `developmentOrigin` is where the dev server listens.
+
 ## 0.4.1 - 2026-12-31
 
 ### Changed

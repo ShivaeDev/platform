@@ -39,6 +39,7 @@ export function readerVerbs({ page, pending, signedIn, work }: OpenShelf, tell: 
 	}
 	return {
 		address: () => Effect.sync(() => page.href?.()),
+		askedForGuests: () => Effect.sync(() => [...signedIn.guestsAskedFor]),
 		becomes: (person: Person | null, { keepsLoans = false } = {}) => {
 			tell(`${person ?? "nobody"} is signed in${keepsLoans ? " and keeps the loans" : ""} when she comes back to the app`);
 			signedIn.as = person && sessionOf(person, keepsLoans);

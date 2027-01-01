@@ -8,7 +8,7 @@ import type { WebOptions } from "#WebOptions.ts";
 import { wrongSetting } from "#WrongSetting.ts";
 import type { WorkerDescription } from "#workerHost.ts";
 
-export type DescribedApp = AppDescription & { readonly auth?: DefinedAuth | RoleAuthDeclaration<string> };
+export type DescribedApp = AppDescription & { readonly auth: DefinedAuth | RoleAuthDeclaration<string> };
 
 interface AppParts {
 	readonly admin?: string | undefined;
@@ -25,7 +25,7 @@ const setup = Effect.fnUntraced(function* (args: readonly string[]) {
 });
 
 const start = Effect.fnUntraced(function* (app: AppDescription, web: AppParts["web"]) {
-	if (app.jobs?.runIn === "worker") {
+	if (app.jobs.runIn === "worker") {
 		yield* Effect.sync(() => foundWorker.publish(undefined));
 	}
 	const options = yield* web;
@@ -67,16 +67,14 @@ const commandsOf = Effect.fnUntraced(function* (parts: AppParts) {
 	const { auth, jobs } = app;
 	return [
 		{ does: "Run the web server", name: "start", run: start(app, web) },
-		...(jobs?.runIn === "worker" ? [{ does: "Run the jobs", name: "worker", run: worker({ ...app, jobs: { ...jobs, runIn: jobs.runIn } }) }] : []),
+		...(jobs.runIn === "worker" ? [{ does: "Run the jobs", name: "worker", run: worker({ ...app, jobs: { ...jobs, runIn: jobs.runIn } }) }] : []),
 		{ does: "Apply the migrations", name: "migrate", run: migrate(app) },
 		{ does: "Create the local databases, with --fresh an empty one", name: "setup", run: Effect.void },
 		...(seed === undefined ? [] : [{ does: "Migrate and fill the local database", name: "seed", run: migrateAndSeed(app, seed) }]),
-		...(role === undefined || auth?.roles === undefined
+		...(role === undefined || auth.roles === undefined
 			? []
 			: [{ does: "Create the administrator that ADMIN_EMAIL and ADMIN_PASSWORD name", name: "admin", run: admin(auth, role) }]),
-		...(auth === undefined
-			? []
-			: [{ does: "Print a migration for what the sign-in needs and the database lacks", name: "auth-migration", run: authMigration(auth) }]),
+		{ does: "Print a migration for what the sign-in needs and the database lacks", name: "auth-migration", run: authMigration(auth) },
 	];
 });
 

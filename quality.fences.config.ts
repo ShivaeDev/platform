@@ -13,7 +13,7 @@ export default [
 		.from(workspace.except(anyOf(hosts, testKits)))
 		.mayNotImport(hosts)
 		.demonstratedBy({
-			illegal: ["packages/jobs/src/server/adapters/enqueue.ts", "packages/server/src/appHost.ts"],
+			illegal: ["packages/jobs/src/server/adapters/enqueue.ts", "packages/server/src/webHost.ts"],
 			legal: ["packages/test-kits/src/contract/liveMemoryProtocol.ts", "packages/server/src/servedGroup.ts"],
 		}),
 ];

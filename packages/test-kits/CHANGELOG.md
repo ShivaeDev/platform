@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.70.0 - 2027-01-01
+
+### Added
+
+- The `user` of `host.signedIn` has the role and the permissions of the person, so `aiClient` answers a tool that asks for a permission.
+
+### Fixed
+
+- `host.timePasses` also runs the schedules and jobs that came due in the story's worker.
+
 ## 0.69.0 - 2027-01-01
 
 ### Added

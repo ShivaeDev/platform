@@ -1,5 +1,5 @@
 import type { AuthContext } from "better-auth";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { HttpRouter } from "effect/http";
 import { localAuthGuard } from "#server/adapters/local.ts";
 import type { authRouteHandler } from "#server/better-auth/routeHandler.ts";
@@ -19,9 +19,8 @@ export function mountRoutes(handler: ReturnType<typeof authRouteHandler>, api: o
 	const routes = addresses(api, context);
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
-			const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
-			const native = policy?.nativeOrigins;
-			const handle = native === undefined ? handler : localAuthGuard(handler, [...native, ...(policy?.origin.trustedOrigins ?? [])]);
+			const { nativeOrigins: native, origin } = yield* SessionPolicy;
+			const handle = native === undefined ? handler : localAuthGuard(handler, [...native, ...(origin.trustedOrigins ?? [])]);
 			yield* Effect.forEach(routes, (address) => router.add("*", `/api/auth${address}`, handle), { discard: true });
 		}),
 	);

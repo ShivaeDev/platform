@@ -23,7 +23,7 @@ export const makeLists = makeRepository(List, { keepsDeleted: true, tableName: "
 
 `lists.delete(…)` then sets the list aside. `lists.recentlyDeleted({ where: { householdId } })` gives what was deleted in the last 30 days, the newest first and with its `deletedAt`, and `lists.restore({ id, householdId })` brings a list back with everything that belongs to it. It answers with the rows that came back, `[]` if it was too late. Check who lives in the household before both, as you do before `delete`.
 
-Each row is erased for good 30 days after its delete, and what points at it goes with it. An app with [jobs](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) does that by itself. **An app without jobs keeps deleted rows forever,** unless it runs `eraseDeletedRows()` from `@shivaedev/sql/eraseDeletedRows.ts` once a day.
+Each row is erased for good 30 days after its delete, and what points at it goes with it. The app does that by itself.
 
 ## What the rest of the app sees
 

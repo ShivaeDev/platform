@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notesApp } from "#test/notes-app/story.ts";
-import { servesSite, signedIn, withoutSessions, wrote } from "#test/notes-app/traits.ts";
+import { servesSite, signedIn, wrote } from "#test/notes-app/traits.ts";
 
 notesApp.it(
 	"a visitor can ask which page the app serves now but is refused alice's notes, a save, a visit and a page without a sign-in check, by post and by socket, before anything of the app runs",
@@ -79,14 +79,3 @@ notesApp.it("alice sees which account she signs in with, and a visitor sees none
 notesApp.it("a visit whose message names bob's account is still alice's own", [signedIn("alice", "bob")], function* ({ reads }) {
 	expect(yield* reads("alice", "visit", "bob")).toBe("alice visits alice as alice");
 });
-
-notesApp.it(
-	"when the app has no sessions, a visit that belongs to a person is refused as unauthorized",
-	[withoutSessions],
-	function* ({ noticed, reads }) {
-		yield* outcomes([
-			["alice's journal", () => reads("alice", "journal"), "failed with unauthorized"],
-			["what the app noticed", () => noticed(), []],
-		]);
-	},
-);

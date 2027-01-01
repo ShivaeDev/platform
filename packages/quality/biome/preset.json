@@ -566,7 +566,7 @@
 							},
 							{
 								"group": ["@shivaedev/errors/rpcBoundary.ts", "@shivaedev/server/hostBoundary.ts"],
-								"message": "appHost puts this boundary around every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures."
+								"message": "webHost puts this boundary around every handler it serves. Remove the wrapping, build the handlers with rpcHandlers from @shivaedev/server/rpcHandlers.ts and declare the operation's expected failures."
 							}
 						]
 					}

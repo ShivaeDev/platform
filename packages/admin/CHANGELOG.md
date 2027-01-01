@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.3 - 2027-01-01
+
+### Fixed
+
+- The README names the three stylesheets that the pages need.
+
 ## 0.58.2 - 2027-01-01
 
 ### Changed

@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/platform",
-	"version": "0.123.0",
+	"version": "0.124.0",
 	"description": "Everything your agent needs to build a full app in Effect, one way for each job",
 	"keywords": [
 		"agents",
@@ -82,19 +82,7 @@
 		"@effect/atom-react": {
 			"optional": true
 		},
-		"@effect/platform-node": {
-			"optional": true
-		},
-		"@effect/sql-pg": {
-			"optional": true
-		},
 		"@tanstack/react-router": {
-			"optional": true
-		},
-		"better-auth": {
-			"optional": true
-		},
-		"pg-boss": {
 			"optional": true
 		},
 		"react": {

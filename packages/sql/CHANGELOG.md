@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.80.0 - 2027-01-01
+
+### Breaking
+
+- An entry of `where` that may be `undefined` does not compile, and an `undefined` that gets there is refused, because it used to find every row. For a filter that somebody may leave empty, leave the entry out: `where: { ...(tag === undefined ? {} : { tag }), userId }`.
+
 ## 0.79.1 - 2027-01-01
 
 ### Fixed

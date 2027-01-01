@@ -1,8 +1,9 @@
 import { Effect, ErrorReporter, Layer, Option } from "effect";
 import { CommandPublication } from "@shivaedev/changes/commandPublication.ts";
 import type { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
-import { appHost } from "@shivaedev/server/appHost.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
+import { bareHost } from "@shivaedev/server/test-support/bareHost.ts";
+import { plainApp } from "@shivaedev/server/test-support/plainApp.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { storyMigration } from "@shivaedev/test-kits/host/storyMigration.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -66,7 +67,7 @@ export const openHost = Effect.fnUntraced(function* ({ backstage, reports, signe
 		},
 	);
 	const reporter = ErrorReporter.layer([ErrorReporter.make(({ error }) => reports.push(error.message))]);
-	const notes = { database: {}, modules };
+	const notes = { ...plainApp, modules };
 	yield* storyMigration(notes, (yield* PostgresTestDatabase).url);
 	return yield* startedHost(notes, Effect.succeed({ sessions: sessions(signedIn) })).pipe(Effect.provide([spans.layer, reporter]));
 });
@@ -80,4 +81,4 @@ export function hostOf({ host }: { readonly host?: NotesHost }) {
 	return host;
 }
 
-export const startWithoutPolicies = Effect.scoped(Layer.build(appHost({ config: { port: 0 }, ...forgottenPolicies, policy: "loopback" })));
+export const startWithoutPolicies = Effect.scoped(Layer.build(bareHost({ config: { port: 0 }, ...forgottenPolicies })));

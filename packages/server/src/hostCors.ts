@@ -29,8 +29,8 @@ const answered = Effect.fnUntraced(function* <E, R>(
 export function hostCors(trustedProxy: string | undefined) {
 	return HttpRouter.middleware(
 		Effect.gen(function* () {
-			const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
-			const origins: Origins = { declared: policy?.origin.trustedOrigins ?? [], native: policy?.nativeOrigins ?? [] };
+			const { nativeOrigins = [], origin } = yield* SessionPolicy;
+			const origins: Origins = { declared: origin.trustedOrigins ?? [], native: nativeOrigins };
 			return (effect) =>
 				Effect.gen(function* () {
 					const request = yield* HttpServerRequest.HttpServerRequest;

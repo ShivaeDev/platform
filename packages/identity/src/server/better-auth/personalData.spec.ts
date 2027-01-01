@@ -28,7 +28,7 @@ const EXPIRED = {
 	text: "This download link has expired or was already used. Go back to your account and start the download again.",
 };
 const MISSING_COLLECTOR =
-	"No collector receives the owned models that repositories report, so identity cannot see what to export, erase or count as covered: provide collectRepositoryModels from @shivaedev/sql/RepositoryModels.ts before the repositories are built, as appHost does";
+	"No collector receives the owned models that repositories report, so identity cannot see what to export, erase or count as covered: provide collectRepositoryModels from @shivaedev/sql/RepositoryModels.ts before the repositories are built, as webHost does";
 
 const Copy = Schema.fromJsonString(
 	Schema.Struct({

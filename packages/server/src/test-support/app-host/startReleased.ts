@@ -11,8 +11,8 @@ import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { hostTime } from "@shivaedev/test-kits/host/time.ts";
 import { type LogRecorder, logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { appDatabase } from "#appDatabase.ts";
-import { appHost } from "#appHost.ts";
 import { Ping, pingHandlers } from "#test/app-host/ping.ts";
+import { bareHost } from "#test/bareHost.ts";
 import type { disconnectProxy } from "#test/disconnectProxy.ts";
 
 export const Work = defineQueue({ name: "host.work", schema: Schema.Struct({ id: Schema.String }) });
@@ -75,11 +75,10 @@ function hostLayer(state: State, release: string, options: HostOptions, onClient
 			);
 		}),
 	);
-	return appHost({
+	return bareHost({
 		config: { port: 0 },
 		group: Ping,
 		handlers: pingHandlers,
-		policy: "loopback",
 		services: (options.runsJobs === false ? Layer.empty : workerLayer([handler])).pipe(
 			Layer.provideMerge(queueLayer([handler])),
 			Layer.provide(client),

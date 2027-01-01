@@ -6,15 +6,9 @@ import { resolveSession } from "@shivaedev/identity/server/session.ts";
 
 // Effect answers such a call without a word on the server, so an installed app that is older than the server would fail unnoticed.
 export const turnedAway = Effect.fnUntraced(function* <R extends Rpc.Any>({ requests }: RpcGroup.RpcGroup<R>) {
-	const policy = yield* Effect.serviceOption(SessionPolicy);
+	const policy = yield* SessionPolicy;
 	const signedIn = Effect.fnUntraced(function* (headers: Headers.Input, operation: string) {
-		if (Option.isNone(policy)) {
-			return true;
-		}
-		const session = yield* resolveSession(Headers.fromInput(headers), operation).pipe(
-			Effect.provideService(SessionPolicy, policy.value),
-			Effect.option,
-		);
+		const session = yield* resolveSession(Headers.fromInput(headers), operation).pipe(Effect.provideService(SessionPolicy, policy), Effect.option);
 		return Option.isSome(Option.flatten(session));
 	});
 	return Effect.fnUntraced(function* ({ message, request: { headers, tag } }: RpcServer.InvalidRequest) {

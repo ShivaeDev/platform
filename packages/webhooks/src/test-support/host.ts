@@ -6,6 +6,8 @@ import { CLOCK_OVERRIDE_SETTING } from "pg-boss";
 import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { migrateApp } from "@shivaedev/server/migrateApp.ts";
+import { nobodySignedIn } from "@shivaedev/server/test-support/nobody.ts";
+import { plainApp } from "@shivaedev/server/test-support/plainApp.ts";
 import { webHost } from "@shivaedev/server/webHost.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
@@ -101,7 +103,7 @@ function hostLayer(state: InboxState) {
 			state.testing = testing;
 			const handled = [issueQueue.handle(recordHandled(state, issueQueue.name)), auditQueue.handle(recordHandled(state, auditQueue.name))] as const;
 			const app = {
-				database: {},
+				...plainApp,
 				jobs: { runIn: "web" as const },
 				modules: appModules([
 					{
@@ -118,6 +120,7 @@ function hostLayer(state: InboxState) {
 			const web = Effect.succeed({
 				maxBodySize: MAX_BODY_BYTES,
 				routes: webhookRoute({ basePath: "/hooks", sources: registeredSources }),
+				sessions: nobodySignedIn,
 			});
 			return Layer.unwrap(Effect.as(state.migrated ? Effect.void : migrateApp(app), webHost(app, web))).pipe(
 				Layer.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: signingEnvironment }))),

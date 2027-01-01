@@ -8,9 +8,9 @@ import type { MigrationOptions } from "#MigrationOptions.ts";
 import type { ModuleLayer } from "#ModuleLayer.ts";
 
 export interface AppDescription {
-	readonly auth?: DescribedAuth;
+	readonly auth: DescribedAuth;
 	readonly database: DescribedDatabase;
-	readonly jobs?: DescribedJobs;
+	readonly jobs: DescribedJobs;
 	readonly modules?: Effect.Effect<DescribedModules, DuplicateModuleQueue>;
 	// Built before the database is opened, so it can refuse a start that would fail later.
 	readonly preflight?: ModuleLayer;

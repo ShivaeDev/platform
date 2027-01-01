@@ -24,13 +24,16 @@ function refusesGuest({ code }: AuthFailure) {
 	return code === "GUEST_NEEDS_ACCOUNT";
 }
 
+function client() {
+	return createAuthClient({ "baseURL": hostOrigin(), plugins: [oauthProviderClient()] });
+}
+
 export function consentCalls() {
-	const client = createAuthClient({ "baseURL": hostOrigin(), plugins: [oauthProviderClient()] });
 	const program = authCall((query: string, signal) =>
-		client.oauth2.publicClientPrelogin({ "client_id": new URLSearchParams(query).get("client_id") ?? "", "oauth_query": query }, { signal }),
+		client().oauth2.publicClientPrelogin({ "client_id": new URLSearchParams(query).get("client_id") ?? "", "oauth_query": query }, { signal }),
 	);
 	const consent = authCall((answer: { readonly accept: boolean; readonly "oauth_query": string }, signal) =>
-		client.oauth2.consent(answer, { signal }),
+		client().oauth2.consent(answer, { signal }),
 	);
 	function answers(answer: Parameters<typeof consent>[0]) {
 		return Effect.mapError(consent(answer), accountRefusal({}));

@@ -16,7 +16,7 @@ import { prerenderApp } from "#ui/prerenderApp.ts";
 export const openShelf = Effect.gen(function* () {
 	const server = shelfServer();
 	const work = yield* componentWork;
-	const signedIn: SignedIn = { as: null, isSilent: false, misses: 0 };
+	const signedIn: SignedIn = { as: null, guestsAskedFor: [], isSilent: false, misses: 0 };
 	const auth = makeAuth({ fetch: sessionServer(signedIn) });
 	const page: { container?: HTMLElement; go?: (steps: number) => void; href?: () => string; registry?: AtomRegistry } = {};
 	const atom = Atom.transform(auth.session.atom, (get) => {

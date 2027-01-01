@@ -18,12 +18,12 @@ export const browserRateLimiter = RateLimiter.layer.pipe(Layer.provide(rateLimit
 export const browserAdmission = Effect.fnUntraced(function* (route: string, limit: number) {
 	const limiter = yield* RateLimiter.RateLimiter;
 	const client = yield* HostClientAddress;
-	const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
+	const { nativeOrigins } = yield* SessionPolicy;
 	const resolve = clientAddress(client);
 	return <R>(received: Effect.Effect<HttpServerResponse.HttpServerResponse, Refusal, R>) =>
 		Effect.gen(function* () {
 			const request = yield* HttpServerRequest.HttpServerRequest;
-			const refused = yield* refusedTransport(client.trustedProxy, policy?.nativeOrigins);
+			const refused = yield* refusedTransport(client.trustedProxy, nativeOrigins);
 			if (Option.isSome(refused)) {
 				return refused.value;
 			}

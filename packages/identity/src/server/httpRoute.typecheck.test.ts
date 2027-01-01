@@ -1,8 +1,7 @@
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AgUiServer, Tool, Toolkit } from "effect/ai";
 import { HttpServerResponse } from "effect/http";
 import { agentRoute } from "@shivaedev/http/server/agentRoute.ts";
-import { webHost } from "@shivaedev/server/webHost.ts";
 import { OptionalIdentity, SessionUser } from "#identity.ts";
 import { AuthenticatedUser } from "#middleware.ts";
 import { httpRoute } from "#server/httpRoute.ts";
@@ -40,22 +39,4 @@ const nativeHandlers = [
 	httpRoute("POST", "/agent", "signedIn", agentRoute(agent)),
 ];
 
-const open = webHost({ database: {} }, Effect.succeed({ routes: httpRoute("GET", "/open", "anybody", HttpServerResponse.text("open")) }));
-const starts: Effect.Effect<never, unknown> = Layer.launch(open);
-const withoutSessions = webHost({ database: {} }, Effect.succeed({ routes: httpRoute("GET", "/hello", "signedIn", hello) }));
-// @ts-expect-error An app without sessions has nobody who is signed in.
-const lacksSessions: Effect.Effect<never, unknown> = Layer.launch(withoutSessions);
-void [
-	silent,
-	typo,
-	unknownCaller,
-	perhapsSignedIn,
-	operationWord,
-	permissionName,
-	everyMethod,
-	unknownAsker,
-	either,
-	nativeHandlers,
-	starts,
-	lacksSessions,
-];
+void [silent, typo, unknownCaller, perhapsSignedIn, operationWord, permissionName, everyMethod, unknownAsker, either, nativeHandlers];

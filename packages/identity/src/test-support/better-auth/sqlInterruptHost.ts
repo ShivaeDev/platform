@@ -3,6 +3,7 @@ import { ConfigProvider, Effect, Layer, Option, Schema } from "effect";
 import { Headers as HttpHeaders, HttpRouter } from "effect/http";
 import { AUTH_TEST_SECRET, signedInUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { appOptions, DEFAULT_ROLE } from "#test/app/database.ts";
 import { Roles } from "#test/app/roles.ts";
 import { aroundApi } from "#test/better-auth/aroundApi.ts";
@@ -29,7 +30,10 @@ export const sqlInterruptHost = Effect.gen(function* () {
 	}
 	const handler = mounted.auth.handler;
 	mounted.auth.handler = (request) => track(request.headers, handler(request));
-	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit).pipe(Layer.provide(NodeCrypto.layer)), { disableLogger: true });
+	const app = HttpRouter.toWebHandler(
+		Layer.merge(mounted.routes, hostRequestLimit).pipe(Layer.provide([NodeCrypto.layer, Layer.succeed(SessionPolicy, mounted.sessions)])),
+		{ disableLogger: true },
+	);
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 	aroundApi(mounted.auth, "getSession", (headers, lookup) => track(headers, lookup()));
 	const { provider } = mounted.sessions;

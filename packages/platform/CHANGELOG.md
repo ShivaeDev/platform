@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.124.0 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/account` from 0.6.1 to 0.6.2.
+- Update `@shivaedev/admin` from 0.58.2 to 0.58.3.
+- Update `@shivaedev/calendar` from 0.2.19 to 0.2.20.
+- Update `@shivaedev/chat` from 0.2.2 to 0.2.3.
+- Update `@shivaedev/client` from 0.8.0 to 0.8.1.
+- Update `@shivaedev/contract` from 0.89.1 to 0.90.0.
+- Update `@shivaedev/email` from 0.22.3 to 0.22.4.
+- Update `@shivaedev/environment` from 0.4.1 to 0.5.0.
+- Update `@shivaedev/feedback` from 0.4.2 to 0.4.3.
+- Update `@shivaedev/form` from 0.35.0 to 0.35.1.
+- Update `@shivaedev/identity` from 0.87.1 to 0.88.0.
+- Update `@shivaedev/jobs` from 0.69.3 to 0.69.4.
+- Update `@shivaedev/kit` from 0.7.0 to 0.7.1.
+- Update `@shivaedev/mcp` from 0.28.2 to 0.28.3.
+- Update `@shivaedev/native` from 0.29.0 to 0.29.1.
+- Update `@shivaedev/photos` from 0.4.2 to 0.4.3.
+- Update `@shivaedev/push` from 0.9.2 to 0.9.3.
+- Update `@shivaedev/react` from 0.109.2 to 0.109.3.
+- Update `@shivaedev/server` from 0.86.2 to 0.87.0.
+- Update `@shivaedev/sql` from 0.79.1 to 0.80.0.
+- Update `@shivaedev/webhooks` from 0.19.6 to 0.19.7.
+
+### Breaking
+
+- `@shivaedev/identity`: `defineSeed` takes its database from `main.ts seed` and opens none itself. An app that gives its `seed` to `appCommands` changes nothing, and can delete the services that it provided to `run` by hand.
+- `@shivaedev/identity`: `addresses` of `UserDirectory` gives only confirmed email addresses, so an app no longer writes to somebody whose address another person typed in. An app that lets people in before they confirm tells them on the screen that mails start after that. A service of your own that looked at `emailVerified` first can go.
+- `@shivaedev/server`: `appHost` is gone, and so is an app without accounts. Start with `webHost` and return the `sessions` of `betterAuthMount` from `web`. The option `policy: "loopback"` has no successor.
+- `@shivaedev/server`: An app's description always has `auth` and `jobs`. Where one is missing, add `auth: AppAuth`, what you give to `betterAuthMount`, and `jobs: { runIn: "web" }`. The next deployment creates the tables of the jobs, and from then on the app removes expired sessions, old guests and deleted rows by itself.
+- `@shivaedev/server`: `@effect/platform-node`, `@effect/sql-pg`, `@shivaedev/jobs` and `better-auth` are required peers. An app made with `create-app` has them.
+- `@shivaedev/contract`: A query with a `readPolicy` asks it also when another operation or a tool runs it with `.run(…)`, so its `run` can fail with `QueryReadDenied` and with what the policy fails with. Where the types don't allow that, answer it, with `Effect.catchTag("QueryReadDenied", () => …)`. A job has no person, so move what it shares with such a query into a function that both call. For a tool of `mcp`, answer it with what a stranger should hear, such as `Effect.catchTag("QueryReadDenied", () => new NotFound({ message: "That list does not exist" }))`, or they read that something went wrong.
+- `@shivaedev/sql`: An entry of `where` that may be `undefined` does not compile, and an `undefined` that gets there is refused, because it used to find every row. For a filter that somebody may leave empty, leave the entry out: `where: { ...(tag === undefined ? {} : { tag }), userId }`.
+
 ## 0.123.0 - 2027-01-01
 
 ### Changed

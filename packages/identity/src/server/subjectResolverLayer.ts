@@ -1,6 +1,5 @@
 import { Context, Effect, Layer, Option } from "effect";
 import type { Rpc } from "effect/rpc";
-import { unauthorized } from "@shivaedev/access/refusal.ts";
 import { DefinedModule } from "@shivaedev/contract/defineModule.ts";
 import { operationKind } from "@shivaedev/contract/operationKind.ts";
 import { subjectHeader } from "@shivaedev/contract/subjectHeader.ts";
@@ -39,10 +38,9 @@ function delegated<E>(rule: DelegationRule<E>, deny: (id: string) => E) {
 export function subjectResolverLayer() {
 	return Layer.effect(
 		SubjectResolver,
-		Effect.map(Effect.serviceOption(SessionPolicy), (sessions) => {
+		Effect.map(SessionPolicy, (sessions) => {
 			function resolved<E>(guard: SubjectMiddleware<E, SessionPolicy>): SubjectMiddleware<E> {
-				return (effect, call) =>
-					Option.isSome(sessions) ? guard(effect, call).pipe(Effect.provideService(SessionPolicy, sessions.value)) : Effect.fail(unauthorized());
+				return (effect, call) => guard(effect, call).pipe(Effect.provideService(SessionPolicy, sessions));
 			}
 			return {
 				delegated: <E>(rule: DelegationRule<E>, deny: (id: string) => E) => resolved(delegated(rule, deny)),

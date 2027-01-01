@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.87.0 - 2027-01-01
+
+### Added
+
+- The `seed` of `main.ts` runs with everything that the app's modules bring, so demo data is made with the app's own commands.
+
+### Breaking
+
+- `appHost` is gone, and so is an app without accounts. Start with `webHost` and return the `sessions` of `betterAuthMount` from `web`. The option `policy: "loopback"` has no successor.
+- An app's description always has `auth` and `jobs`. Where one is missing, add `auth: AppAuth`, what you give to `betterAuthMount`, and `jobs: { runIn: "web" }`. The next deployment creates the tables of the jobs, and from then on the app removes expired sessions, old guests and deleted rows by itself.
+- `@effect/platform-node`, `@effect/sql-pg`, `@shivaedev/jobs` and `better-auth` are required peers. An app made with `create-app` has them.
+
 ## 0.86.2 - 2027-01-01
 
 ### Fixed

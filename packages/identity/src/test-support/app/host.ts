@@ -4,7 +4,7 @@ import { HttpRouter, HttpServer, HttpServerResponse } from "effect/http";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
-import { appHost } from "@shivaedev/server/appHost.ts";
+import { bareHost } from "@shivaedev/server/test-support/bareHost.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
 import { ChangeObserver } from "@shivaedev/sql/transact.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
@@ -132,7 +132,7 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 	const stop = Scope.close(hostScope, Exit.void);
 	yield* Effect.addFinalizer(() => stop);
 	const context = yield* Layer.build(
-		appHost({
+		bareHost({
 			config: { ...(maxBodySize === undefined ? {} : { maxBodySize }), port: 0 },
 			group: ServedApi,
 			handlers,

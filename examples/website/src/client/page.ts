@@ -1,7 +1,6 @@
 import { Array as Arr, Clock, Effect, Schema, Stream } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command, Component, Subscription, UiAtom } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 import { send } from "@shivaedev/client/ui/send.ts";
@@ -36,12 +35,8 @@ const ReadClock = Command.make("ReadClock", {}, () => Effect.map(Clock.currentTi
 // `withBoardData` keeps everybody's notes, their texts and lines in chalk, up to date. A new visitor sees scenes and a flower to draw. Drawing it signs
 // them in as a guest, and only guests may use chalk on the page. A few seconds later the secret opens below the flower, the live part of the page.
 // Everything a guest saves counts against their rate limit, so what they wipe is saved once every half second.
-export function page(
-	{ board, visitor }: Api,
-	session: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>,
-	becomeGuest: Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>,
-) {
-	const view = pageView({ board, visitor }, becomeGuest);
+export function page({ board, visitor }: Api, session: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>) {
+	const view = pageView({ board, visitor });
 	function wipe(input: Parameters<typeof visitor.wipe.run>[0]) {
 		return send(visitor.wipe, input).pipe(Command.match({ onFailure: () => Component.noop, onSuccess: Message.SavesLeftChanged }));
 	}
