@@ -6,7 +6,7 @@ import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
 
-class StoredToken extends Model.Class<StoredToken>("PersonalToken")({
+export class StoredToken extends Model.Class<StoredToken>("PersonalToken")({
 	createdAt: Model.DateTimeInsertFromDate,
 	digest: serverOnly(Schema.String),
 	id: Schema.String,
