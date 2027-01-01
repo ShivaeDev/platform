@@ -81,8 +81,10 @@ export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plu
 export const startHost = Effect.fn("App.startHost")(function* (settings: AppSettings) {
 	const { base, dayStart, env, handOvers, maxBodySize } = settings;
 	const environment = ConfigProvider.layer(ConfigProvider.fromEnvRecord(env));
+	const openSessions: number[] = [];
 	const lookups = {
 		accounts: 0,
+		openSessions,
 		provider: "available",
 		sessionEndsBeforeAccounts: false,
 		sessions: 0,
@@ -104,14 +106,21 @@ export const startHost = Effect.fn("App.startHost")(function* (settings: AppSett
 	const fixtures = {
 		$context: Promise.all([mounted.auth.$context, unguarded.$context]).then(([guarded, { internalAdapter }]) => ({ ...guarded, internalAdapter })),
 	};
-	aroundApi(mounted.auth, "getSession", (_headers, lookup) => {
-		lookups.sessions += 1;
+	function whileStored<A>(lookup: () => Promise<A>) {
 		return lookups.storage === "available"
 			? lookup()
 			: Promise.reject(Object.assign(new Error("database closed"), { cookie: "session=cookie-plaintext" }));
+	}
+	aroundApi(mounted.auth, "getSession", (_headers, lookup) => {
+		lookups.sessions += 1;
+		return whileStored(lookup);
 	});
 	const { internalAdapter: guardedAdapter } = yield* Effect.promise(() => mounted.auth.$context);
-	const { findAccounts } = guardedAdapter;
+	const { findAccounts, findSessions } = guardedAdapter;
+	guardedAdapter.findSessions = (tokens, options) => {
+		openSessions.push(tokens.length);
+		return whileStored(() => findSessions(tokens, options));
+	};
 	guardedAdapter.findAccounts = (userId) => (lookups.provider === "down" ? Promise.reject(providerError()) : findAccounts(userId));
 	aroundApi(mounted.auth, "listUserAccounts", (_headers, lookup) => {
 		lookups.accounts += 1;

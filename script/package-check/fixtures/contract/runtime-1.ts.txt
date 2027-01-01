@@ -1,4 +1,5 @@
 import { Effect, Layer, Option, Queue, Schema, Stream } from 'effect';
+import { Digest } from 'effect/crypto';
 import * as Atom from 'effect/reactivity/Atom';
 import * as AtomRegistry from 'effect/reactivity/AtomRegistry';
 import * as Reactivity from 'effect/reactivity/Reactivity';
@@ -6,6 +7,7 @@ import { type Rpc, RpcClient, type RpcGroup, type RpcMessage, RpcSerialization, 
 import { collection, invalidationKeys } from '@shivaedev/changes/keys.ts';
 import { changesHandlerLayer } from '@shivaedev/contract/changesHandlerLayer.ts';
 import { contract } from '@shivaedev/contract/contract.ts';
+import { encodedAnswers } from '@shivaedev/contract/encodedAnswers.ts';
 import { LiveServer } from '@shivaedev/contract/live-server/service.ts';
 import { subscribe } from '@shivaedev/contract/live-server/subscribe.ts';
 import { makeClient } from '@shivaedev/contract/makeClient.ts';
@@ -28,7 +30,7 @@ await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
   Api.application.toLayer({ 'workspace.read': () => read }),
   changesHandlerLayer(Api, rpc => ({ queries: [query] }) => Stream.unwrap(Effect.gen(function* () {
    const subscription = yield* querySubscription(rpc, query, Option.none());
-   return subscribe(subscription, () => read).pipe(Stream.provideContext(live));
+   return subscribe(subscription, () => read).pipe(Stream.provideContext(live), Stream.provide(Digest.layerWebCrypto));
   })))
  );
  const runtime = Atom.context();
@@ -36,7 +38,7 @@ await Effect.runPromise(Effect.scoped(Effect.gen(function* () {
   resumeListener = listener;
   return () => { resumeListener = undefined; };
  }));
- const api = makeClient({ workspace: Api }, { protocol: memoryProtocol(Api).pipe(Layer.provide(handlers)), runtime }).api.workspace;
+ const api = makeClient({ workspace: Api }, { protocol: memoryProtocol(encodedAnswers(Api)).pipe(Layer.provide(handlers)), runtime }).api.workspace;
  const registry = yield* Effect.acquireRelease(Effect.sync(() => AtomRegistry.make()), current => Effect.sync(() => current.dispose()));
  const atom = api.read.query();
  registry.mount(atom);

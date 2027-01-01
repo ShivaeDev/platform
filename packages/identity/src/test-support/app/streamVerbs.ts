@@ -105,11 +105,13 @@ export function streamVerbs({ host, idOf, named, rpc }: Callers) {
 		sessionStorageFails: () => {
 			host.lookups.storage = "down";
 		},
+		sessionsInEachLookup: () => host.lookups.openSessions,
 		storedSessions: (name: string) =>
 			Effect.map(
 				stored((storage) => storage.sessionsFor(idOf(name))),
 				(sessions) => sessions.map(({ expired }) => (expired ? "expired" : "valid")),
 			),
+		streamEnding: (name: string) => Effect.flatMap(openStream(name), ({ ending }) => ending),
 		streamEndings: () => Effect.suspend(() => Effect.all(Object.fromEntries([...streams].map(([name, { ending }]) => [name, ending])))),
 		sweeps: Effect.fnUntraced(function* () {
 			const announced: unknown[] = [];

@@ -2,8 +2,8 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { type Duration, Layer } from "effect";
 import { HttpServer } from "effect/http";
 import { hostHttpServer } from "#adapters/hostHttpServer.ts";
+import { LeanWebSocket } from "#adapters/LeanWebSocket.ts";
 import { hostHttpServices } from "#hostHttpServices.ts";
-import { LeanWebSocket } from "#LeanWebSocket.ts";
 
 interface Listener {
 	readonly gracefulShutdownTimeout?: Duration.Input | undefined;
