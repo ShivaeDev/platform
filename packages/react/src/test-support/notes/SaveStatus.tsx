@@ -1,6 +1,6 @@
 function wording({ dirty, saving }: { readonly dirty: boolean; readonly saving: boolean }) {
 	if (saving) {
-		return "Saving…";
+		return "One moment…";
 	}
 	return dirty ? "Unsaved changes" : "All changes saved";
 }
