@@ -53,7 +53,7 @@ const longest = yield* books.findMany({
 });
 ```
 
-All entries in `where` must be true. `note: null` finds the rows without a note. **`note: undefined` counts as no entry at all, so it finds every row.**
+All entries in `where` must be true. `note: null` finds the rows without a note. An entry that may be `undefined` does not compile and is refused, because a lost value would find every row. For a filter that somebody may leave empty, leave the entry out: `where: { ...(tag === undefined ? {} : { tag }), userId }`.
 
 `where` has no "or" and no joins; [write such a query yourself](#write-the-sql-yourself). For endless scrolling, the newest rows of each group and totals per group, see [long lists](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md).
 

@@ -5,6 +5,7 @@ import { anyone } from "#anyone.ts";
 import { checkWhose } from "#checkWhose.ts";
 import type { Filterable } from "#encryptedKeys.ts";
 import { isNotNull, type Listed, type NotNull, type Pattern, type Without } from "#filterOperators.ts";
+import { lostValue } from "#lostValue.ts";
 import { keeperColumns } from "#markedColumns.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
 import { type TupleFilter, tuplePredicate } from "#tupleIn.ts";
@@ -22,8 +23,7 @@ export type FindManyFilter<TModel extends Model.Any> = Partial<TupleFilter<TMode
 		| Schema.Struct.Type<TModel["fields"]>[TField]
 		| (Comparisons<Schema.Struct.Type<TModel["fields"]>[TField]> & Pattern<Schema.Struct.Type<TModel["fields"]>[TField]>)
 		| NotNull<Schema.Struct.Type<TModel["fields"]>[TField]>
-		| Listed<Schema.Struct.Type<TModel["fields"]>[TField]>
-		| undefined;
+		| Listed<Schema.Struct.Type<TModel["fields"]>[TField]>;
 };
 
 const operators = { gt: ">", gte: ">=", like: "like", lt: "<", lte: "<=" } as const;
@@ -130,8 +130,8 @@ export const makeFilter = Effect.fnUntraced(function* <TModel extends Model.Any>
 	function where(input: Readonly<Record<string, unknown>> & Partial<TupleFilter<Model.Any>> = {}) {
 		return Effect.gen(function* () {
 			const predicates = yield* Effect.forEach(
-				Object.entries(input).filter(([key, value]) => value !== undefined && !(value === anyone && keepers.includes(key))),
-				([key, value]) => predicate(key, value),
+				Object.entries(input).filter(([key, value]) => !(value === anyone && keepers.includes(key))),
+				([key, value]) => (value === undefined ? Effect.fail(lostValue(key)) : predicate(key, value)),
 			);
 			const tuple = yield* tuplePredicate(input, fieldAt).pipe(Effect.provideService(SqlClient.SqlClient, sql));
 			if (tuple !== undefined) {

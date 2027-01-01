@@ -82,9 +82,11 @@ const program = Effect.gen(function* () {
 	expectTypeOf<Effect.Services<typeof deleted>>().toEqualTypeOf<FilterEncoding>();
 	expectTypeOf<Effect.Success<typeof deleted>>().toEqualTypeOf<void>();
 	plain.delete(1);
-	// @ts-expect-error A delete needs at least one defined filter entry.
+	// @ts-expect-error A delete needs at least one filter entry.
 	plain.delete({});
 	const maybeKind = Option.getOrUndefined(Option.some("x"));
+	// @ts-expect-error A filter entry that may be undefined could find every row.
+	plain.findMany({ where: { kind: maybeKind } });
 	// @ts-expect-error A delete whose only entry may be undefined could match every row.
 	plain.delete({ kind: maybeKind });
 	// @ts-expect-error A delete entry that may be undefined could match more rows than meant.
