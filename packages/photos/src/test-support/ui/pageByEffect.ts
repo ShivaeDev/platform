@@ -55,19 +55,8 @@ const opened = Effect.fnUntraced(function* ({ protocol, session: { user }, tell,
 	return { ...driver, becomes };
 });
 
-// The window of a story lays nothing out, so its observer never tells. Without one, Effect UI takes everything as on the screen.
-const everythingIsNear = Effect.acquireRelease(
-	Effect.sync(() => {
-		const { IntersectionObserver } = window;
-		Object.assign(window, { IntersectionObserver: undefined });
-		return IntersectionObserver;
-	}),
-	(IntersectionObserver) => Effect.sync(() => Object.assign(window, { IntersectionObserver })),
-);
-
 // Closing it frees the address bar for the next page of the story.
 export const pageByEffect = Effect.fnUntraced(function* (browser: Browser, path = "/") {
-	yield* everythingIsNear;
 	const scope = yield* Effect.acquireRelease(Scope.make(), (made) => Scope.close(made, Exit.void));
 	const page = yield* Scope.provide(opened(browser, path), scope);
 	return { ...page, closes: Scope.close(scope, Exit.void) };
