@@ -5,41 +5,6 @@ on:
     branches: [ shivae/project-thread-m62d48 ]
 permissions: {}
 jobs:
-  webkit:
-    name: webkit 1.42.1
-    runs-on: ubuntu-22.04
-    timeout-minutes: 15
-    steps:
-      - name: Write the script
-        run: |
-          cat > real.cjs <<'SCRIPT'
-          // a save that fails on a phone: how big is the notice?
-          const { createRequire } = require("node:module"); const pw = createRequire(process.env.PW ?? __filename)("playwright"); const { devices } = pw, name_ = process.argv[3] ?? "chromium";
-          (async () => { const b = await pw[name_].launch(); const d = devices["iPhone 15"];
-          for (const [name, o] of [["ph", { ...d, deviceScaleFactor: 1 }], ["pc", { viewport: { width: 1440, height: 900 } }]]) {
-          	const c = await b.newContext(o); const p = await c.newPage(); await p.addInitScript(() => { const Real = WebSocket, open = []; window.WebSocket = class extends Real { constructor(...a) { super(window.isCut ? "ws://127.0.0.1:9/" : a[0], a[1]); open.push(this) } }; window.cutNow = () => { window.isCut = true; window.fetch = () => Promise.reject(new TypeError("Load failed")); for (const w of open) w.close() } });
-          	await p.goto(process.argv[2]); await p.waitForSelector(".flower", { state: "attached" }); await p.waitForTimeout(1500);
-          	await p.locator(".flower-touch-area").scrollIntoViewIfNeeded();
-          	const r = await p.locator(".flower-touch-area").boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, R = r.width / 2.5;
-          	await p.mouse.move(cx, cy); await p.mouse.down(); for (let i = 0; i <= 30; i++) { const k = i / 30 * 6.28; await p.mouse.move(cx + Math.sin(k) * R * .25, cy - R * (.55 - .42 * Math.cos(k))) } await p.mouse.up();
-          	await p.waitForSelector(".is-planted", { state: "attached", timeout: 12000 }); await p.waitForTimeout(3500); await p.locator("text=/psst/i").first().click(); await p.waitForTimeout(3500); await p.locator(".take-chalk-button").click(); await p.waitForTimeout(900);
-          	await p.evaluate(() => cutNow()); await c.route(/.*/, (r) => r.abort());
-          	const v = p.viewportSize(); await p.mouse.move(40, v.height * .8); await p.mouse.down(); for (let i = 0; i < 20; i++) { await p.mouse.move(40 + i * 9, v.height * .8 + Math.sin(i / 3) * 20); await p.waitForTimeout(30) } await p.mouse.up();
-          	await p.waitForSelector(".notice", { timeout: 20000 }).catch(() => console.log(name, "no notice")); await p.waitForTimeout(900);
-          	console.log(name, JSON.stringify(await p.evaluate(() => [".notices", ".notice"].map((s) => { const e = document.querySelector(s); if (!e) return s + " none"; const r = e.getBoundingClientRect(), y = getComputedStyle(e); return [s, e.tagName, r.x, r.y, r.width, r.height, y.position, y.inset, y.height, y.display, e.getAttribute("style"), e.outerHTML.slice(0, 600)] }))));
-          	await p.screenshot({ path: __dirname + `/notice-${name_}-${name}.png` }); await c.close() }
-          await b.close() })().catch((e) => { console.log("FAILED", e.message.slice(0, 300)); process.exit(1) });
-          SCRIPT
-      - name: Measure
-        run: |
-          mkdir -p out; npm init -y > /dev/null && npm install playwright@1.42.1 > /dev/null && npx playwright install --with-deps webkit > /dev/null
-          node real.cjs https://platform.shivae.dev/ webkit | cut -c1-280; mv notice-*.png out/ || true
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: notice-old
-          path: out
-          retention-days: 3
   iphone:
     name: iphone
     runs-on: macos-latest
@@ -49,7 +14,7 @@ jobs:
         run: |
           cat > iproxy.mjs <<'SCRIPT'
           // iproxy.mjs <address> [udid]: the live page in a simulated iPhone without Safari's driver. The page itself tells what its ring hears.
-          import { execFileSync } from "node:child_process";
+          import { execFileSync, spawn } from "node:child_process";
           import { mkdirSync } from "node:fs";
           import { createServer } from "node:http";
           import { request as ask } from "node:https";
@@ -69,6 +34,7 @@ jobs:
           const headersOf = (headers) => ({ ...headers, "accept-encoding": "identity", ...(headers.cookie && { cookie: headers.cookie.replaceAll("local-Secure-", "__Secure-") }), host: live.host, ...(headers.origin && { origin: live.origin }), ...(headers.referer && { referer: `${live.origin}/` }) });
           const server = createServer((request, response) => {
           	if (request.url === "/told") { let all = ""; request.on("data", (part) => { all += part }); request.on("end", () => { told = JSON.parse(all); response.end() }); return }
+          	if (request.url === "/state") { response.end(JSON.stringify(told ?? null)); return }
           	if (request.url === "/cut") { cut = true; for (const socket of sockets) socket.destroy(); response.end(); return }
           	if (cut) { request.destroy(); return }
           	const asked = ask({ headers: headersOf(request.headers), host: live.hostname, method: request.method, path: request.url, port: 443 }, (r) => {
@@ -86,7 +52,10 @@ jobs:
           	asked.on("upgrade", (r, far, first) => { socket.write(`HTTP/1.1 101 Switching Protocols\r\n${Object.entries(r.headers).map(([k, v]) => `${k}: ${v}`).join("\r\n")}\r\n\r\n`); socket.write(first); far.write(head); far.pipe(socket); socket.pipe(far); far.on("error", () => socket.destroy()); socket.on("error", () => far.destroy()) });
           	asked.on("response", (r) => { console.log("no socket", r.statusCode); socket.destroy() }); asked.on("error", () => socket.destroy()); asked.end();
           });
-          server.listen(4299);
+          // The proxy is a process of its own: a picture or a click takes up to minutes on a slow Mac, and the page must not lose its connection meanwhile.
+          const proxy = phone && spawn(process.execPath, [process.argv[1], address], { stdio: "inherit" });
+          process.on("exit", () => proxy?.kill());
+          if (phone) { setInterval(() => fetch("http://localhost:4299/state").then((r) => r.json()).then((state) => { told = state ?? undefined }, () => {}), 300) } else server.listen(4299);
           let n = 0;
           const shot = (what) => phone && execFileSync("xcrun", ["simctl", "io", phone, "screenshot", `out/iphone-${String(++n).padStart(2, "0")}-${what}.png`], { stdio: "ignore" });
           // Starting osascript can take a minute on a slow Mac, and the window stays where it is.
@@ -106,8 +75,10 @@ jobs:
           	await until(() => told.hint); tap(told.hint); await pause(9000); await until(() => told.take); say("the secret"); shot("secret");
           	tap(told.take); await pause(2500); say("chalk in hand"); shot("in-hand");
           	const before = told.ink, line = Array.from({ length: 24 }, (_, i) => [i === 0 ? "dd" : "dm", 40 + i * 11, 540 + Math.sin(i / 3) * 26]);
-          	mouse(...line, ["du", line.at(-1)[1], line.at(-1)[2]]); await pause(4000); say(`the line, ink ${before} before`); shot("line");
-          	await fetch("http://localhost:4299/cut"); await pause(1000); mouse(...line.map(([what, x, y]) => [what, x, y - 30]), ["du", line.at(-1)[1], line.at(-1)[2] - 30]); await until(() => told.notice, 40); await pause(1500); say("without a connection"); shot("notice");
+          	mouse(...line, ["du", line.at(-1)[1], line.at(-1)[2]]); await pause(6000); say(`the line, ink ${before} before`); shot("line"); await pause(3000); say("the line, later");
+          	mouse(...line.map(([what, x, y]) => [what, x, y - 50]), ["du", line.at(-1)[1], line.at(-1)[2] - 50]); await pause(6000); say("a second line"); shot("second-line");
+          	tap(told.draw); await pause(2500); mouse(["dd", 40, 560], ...Array.from({ length: 12 }, (_, i) => ["dm", 40, 560 - i * 25]), ["du", 40, 260]); await pause(4000); say("swiped with the chalk put down"); shot("swiped");
+          	proxy.kill();
           	process.exit(0);
           }
           SCRIPT
