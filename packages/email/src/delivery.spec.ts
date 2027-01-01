@@ -10,7 +10,7 @@ const LINK = `https://app.test${PATH}`;
 const RETRIES = 9;
 
 email.it(
-	"an email that the web process queues goes out as text and HTML with full links, once, by the worker, with its job id as key and the app's name and icon, and the inbox reads its link",
+	"an email that the web process queues goes out as text and HTML with full links, once, by the worker, with its job id as key, the app's name and icon and a subject of one line, and the inbox reads its link",
 	[throughResend],
 	function* ({ delivered, enqueue, nextEmail, nextLink, startWorker, untilIdle }) {
 		const id = yield* enqueue("Confirm", PATH);

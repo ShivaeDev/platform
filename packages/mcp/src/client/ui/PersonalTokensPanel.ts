@@ -34,7 +34,9 @@ export function PersonalTokensPanel<M>(h: Html.H<M>) {
 	return Stack(h).children(
 		h.p
 			.class("kit-hint")
-			.children("A program that cannot sign in takes a personal token instead. It can do what a connected program can, until you remove it."),
+			.children(
+				"A program that cannot sign in takes a personal token instead. It can do what a connected program can, until you remove it or change your password.",
+			),
 		NewPersonalToken(h, {}),
 		Tokens(h),
 	);

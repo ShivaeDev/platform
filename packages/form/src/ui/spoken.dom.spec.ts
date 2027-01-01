@@ -22,7 +22,7 @@ forms.it(
 
 		yield* presses("Save exercise");
 		expect(focused()).toBe("Name: Required");
-		expect(said()).toBe("Not saved. Name: Required. 1 more to fix.");
+		expect(said()).toBe("Name: Required. 1 more to fix.");
 
 		yield* types("Rest (seconds, optional)", "6");
 		yield* leaves("Rest (seconds, optional)");
@@ -31,7 +31,7 @@ forms.it(
 		yield* types("Name", "Row");
 		yield* types("Rest (seconds, optional)", "60");
 		yield* presses("Save exercise");
-		expect(said()).toBe("Saved");
+		expect(said()).toBe("Done");
 	},
 );
 
@@ -73,7 +73,7 @@ forms.it(
 		yield* types("Quick amounts 3", "9000");
 		yield* presses("Save");
 		expect(focused()).toBe("Quick amounts 3: Enter 1 to 5,000 mL");
-		expect(said()).toBe("Not saved. Quick amounts 3: Enter 1 to 5,000 mL.");
+		expect(said()).toBe("Quick amounts 3: Enter 1 to 5,000 mL.");
 
 		yield* types("Quick amounts 3", "750");
 		yield* presses("Save");
@@ -97,7 +97,7 @@ forms.it(
 	function* ({ got, group, picks, presses, said }) {
 		yield* presses("Save rating");
 		expect(group("Your rating")).toBe("invalid: Required");
-		expect(said()).toBe("Not saved. Your rating: Required.");
+		expect(said()).toBe("Your rating: Required.");
 
 		yield* picks("3 stars");
 		yield* presses("Not now");
@@ -154,10 +154,10 @@ forms.it(
 	function* ({ answers, focused, presses, said }) {
 		yield* presses("Save rating");
 		expect(focused()).toBe("Save rating");
-		expect(said()).toBe("Saving…");
+		expect(said()).toBe("One moment…");
 
 		yield* answers();
-		expect(said()).toBe("Saved");
+		expect(said()).toBe("Done");
 	},
 );
 

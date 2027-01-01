@@ -6,7 +6,7 @@ import { type FormEngine, loadsAgain, openPage } from "#test/page/formEngine.ts"
 
 function isSaving({ page, server }: FormEngine) {
 	const said = [...(page?.root.querySelectorAll("[role=status]") ?? [])].map(({ textContent }) => textContent);
-	return said.includes("Saving…") && !server.holding();
+	return said.includes("One moment…") && !server.holding();
 }
 
 export function formVerbs(engine: FormEngine, tell: (line: string) => void) {

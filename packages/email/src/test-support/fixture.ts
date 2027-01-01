@@ -17,7 +17,7 @@ export const Emails = defineEmailQueue(
 			footer: { label: "Read the <help>", path: "/help?from=mail&about=links" },
 			heading: "Welcome <back>",
 			lines: [{ bold: "Al & Bo", rest: " wrote:" }, "Dear Alice,\nyou have an account."],
-			subject: `${_tag} your account`,
+			subject: `${_tag}\r\nyour account`,
 			to: "alice@example.test",
 		}),
 	{ name: "story-email" },

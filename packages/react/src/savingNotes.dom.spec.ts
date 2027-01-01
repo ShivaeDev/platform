@@ -25,7 +25,7 @@ notesApp.it(
 		yield* alice.types("Title", "buy oat milk");
 		yield* alice.presses("Save");
 		yield* alice.types("Text", "2 litres");
-		expect(yield* alice.editor()).toStrictEqual({ status: "Saving…", text: "2 litres", title: "buy oat milk" });
+		expect(yield* alice.editor()).toStrictEqual({ status: "One moment…", text: "2 litres", title: "buy oat milk" });
 
 		yield* theServer.letsGo("save");
 		expect(yield* alice.editor()).toStrictEqual({ status: "Unsaved changes", text: "2 litres", title: "Buy oat milk" });
