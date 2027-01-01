@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-import { Config, Effect } from "effect";
+import { Config, Effect, Option } from "effect";
 import { Flag } from "effect/cli";
+import { localSettings } from "@shivaedev/environment/adapters/localSettings.ts";
+import { developmentOrigin } from "@shivaedev/environment/developmentOrigin.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { playwright } from "#adapters/playwright.ts";
 import { check } from "#check.ts";
@@ -16,12 +18,20 @@ defineScript(import.meta, {
 			Flag.withDescription("Window such as 1920x700, instead of a phone (390x844) and a computer (1440x900)."),
 		),
 		text: Flag.String("text").pipe(Flag.atLeast(0), Flag.withDescription("Visible text required on each page; repeat for more checks.")),
-		url: Flag.String("url").pipe(Flag.withDefault("http://127.0.0.1:5173")),
+		url: Flag.String("url").pipe(Flag.optional, Flag.withDescription("Address of the app, instead of the one that pnpm dev uses.")),
 	},
 	description: "Pictures of your running app, as a phone and as a computer. Start the app first.",
-	run: ({ light, pages, ...options }) =>
+	run: ({ light, pages, url, ...options }) =>
 		Effect.gen(function* () {
+			yield* localSettings;
 			const password = yield* Config.String("BROWSER_CHECK_PASSWORD").pipe(Config.withDefault("local-demo-password"));
-			yield* check({ ...options, pages: pages.length === 0 ? ["/"] : pages, password, theme: light ? "light" : "dark" });
+			const origin = yield* developmentOrigin;
+			yield* check({
+				...options,
+				pages: pages.length === 0 ? ["/"] : pages,
+				password,
+				theme: light ? "light" : "dark",
+				url: Option.getOrElse(url, () => origin),
+			});
 		}).pipe(Effect.provide(playwright)),
 });
