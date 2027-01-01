@@ -100,7 +100,7 @@ export const Finder = part("Finder", {
 Finder(h, { onEmit: { Picked: ({ id }) => set({ id }) } });
 ```
 
-`starts` runs a command, or changes the state, when the answers are there and again with every new one. Compare with `before`, which is `undefined` at first, or it runs each time:
+`starts` runs a command, or changes the state, when the answers are there and again with every new one. A change of the part's own `state` does not run it: what a press starts goes into `set` or `runs`. Compare with `before`, which is `undefined` at first, or it runs each time:
 
 ```ts
 starts: ({ note }, before) => note.id !== before?.note.id && send(api.notes.markSeen, { id: note.id }, { silent: true }),
