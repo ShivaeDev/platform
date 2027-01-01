@@ -170,7 +170,7 @@ export function diaryOn(system: PhoneSystem) {
 			app: notes.app,
 			host: (yield* startHost(notes.app)).url,
 			parts: [engine.tabs],
-			start: () => Effect.as(startDiary(), { unmount: () => undefined }),
+			start: startDiary,
 			system,
 		});
 		yield* engine.phone.opens();
