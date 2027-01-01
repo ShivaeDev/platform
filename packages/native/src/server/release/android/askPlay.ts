@@ -1,8 +1,8 @@
 import { Clock, type Duration, Effect, Redacted, Schema } from "effect";
 import { HttpClientRequest } from "effect/http";
-import { signToken } from "#server/release/adapters/signToken.ts";
 import type { PlayAccount } from "#server/release/android/playAccount.ts";
 import { askStore } from "#server/release/askStore.ts";
+import { signToken } from "#server/release/signToken.ts";
 
 const STORE = "Google Play";
 const TOKENS = "https://oauth2.googleapis.com/token";
@@ -14,7 +14,7 @@ const Token = Schema.Struct({ accessToken: Schema.String }).pipe(Schema.encodeKe
 export const playToken = Effect.fn("Native.playToken")(function* ({ email, key }: PlayAccount) {
 	const now = Math.floor((yield* Clock.currentTimeMillis) / 1000);
 	const claims = { aud: TOKENS, exp: now + LIFETIME_SECONDS, iat: now, iss: email, scope: "https://www.googleapis.com/auth/androidpublisher" };
-	const assertion = yield* signToken("RS256", key, {}, claims);
+	const assertion = yield* signToken("RS256", key, claims);
 	const request = HttpClientRequest.post(TOKENS).pipe(
 		HttpClientRequest.bodyUrlParams({ "assertion": Redacted.value(assertion), "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer" }),
 	);

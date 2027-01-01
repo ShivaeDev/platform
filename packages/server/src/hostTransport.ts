@@ -1,7 +1,7 @@
-import { Config, ConfigProvider, Effect, Option, Result, Schema } from "effect";
-import * as NetAddress from "effect/net/NetAddress";
-import { TrustedProxy } from "@shivaedev/http/server/adapters/trustedProxy.ts";
+import { Config, ConfigProvider, Effect, Option, Schema } from "effect";
+import { loopbackAddress } from "@shivaedev/environment/loopbackAddress.ts";
 import { clientIpHeaderConfig } from "@shivaedev/http/server/clientAddress.ts";
+import { TrustedProxy } from "@shivaedev/http/server/trustedProxy.ts";
 import { TrustedProxyRequired } from "#TrustedProxyRequired.ts";
 
 interface Options {
@@ -21,12 +21,7 @@ export const hostTransport = Effect.fn("Server.hostTransport")(function* (option
 	const trustedProxy = Option.getOrUndefined(yield* Config.schema(TrustedProxy, "TRUSTED_PROXY").pipe(Config.option));
 	const host = options.config?.host ?? (yield* Config.String("HOST").pipe(Config.withDefault("127.0.0.1")));
 	const port = options.config?.port ?? (yield* Config.schema(PortNumber, "PORT").pipe(Config.withDefault(3000)));
-	const loopback =
-		host.toLowerCase() === "localhost"
-		|| Result.match(NetAddress.ipFromString(host), {
-			onFailure: () => false,
-			onSuccess: (address) => NetAddress.isLoopback(NetAddress.toCanonical(address)),
-		});
+	const loopback = host.toLowerCase() === "localhost" || loopbackAddress(host);
 	if (!loopback && trustedProxy === undefined) {
 		return yield* Effect.fail(new TrustedProxyRequired());
 	}

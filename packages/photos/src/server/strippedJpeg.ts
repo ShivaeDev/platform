@@ -1,3 +1,4 @@
+import { Bytes } from "effect";
 import { APP1, exifOrientation, hasHeader, orientationSegment } from "#server/exifOrientation.ts";
 import { word } from "#word.ts";
 
@@ -16,16 +17,6 @@ const ICC_HEADER = [...new TextEncoder().encode("ICC_PROFILE"), 0x00];
 // JFIF, the ICC colour profile (the only APP2 kept) and Adobe's colour transform change how the picture looks; every other APPn
 // segment and comments carry only metadata (Exif with GPS, XMP, maker notes, the MPF index of a second picture), so they are dropped.
 const KEPT_APPS = new Set([APP0, APP14]);
-
-function concat(parts: readonly Uint8Array[]) {
-	const joined = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-	let at = 0;
-	for (const part of parts) {
-		joined.set(part, at);
-		at += part.length;
-	}
-	return joined;
-}
 
 interface Walked {
 	readonly kept: readonly Uint8Array[];
@@ -102,7 +93,7 @@ export function strippedJpeg(bytes: Uint8Array): { readonly bytes: Uint8Array; r
 	const lead = kept[0]?.[1] === APP0 ? 1 : 0;
 	const header = orientation === undefined ? [] : [orientationSegment(orientation)];
 	return {
-		bytes: concat([bytes.subarray(0, 2), ...kept.slice(0, lead), ...header, ...kept.slice(lead)]),
+		bytes: Bytes.concat([bytes.subarray(0, 2), ...kept.slice(0, lead), ...header, ...kept.slice(lead)]),
 		turned: orientation !== undefined && orientation >= 5,
 	};
 }
