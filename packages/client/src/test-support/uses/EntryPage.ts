@@ -40,6 +40,7 @@ const deleteEntry = Effect.fnUntraced(function* ({ slug }: { readonly slug: stri
 });
 
 export const EntryPage = page("/content/:slug", {
+	queries: ({ params: { slug } }) => ({ entry: api.descriptors.current.query({ slug }) }),
 	title: "Entry",
 	view: (h, { goTo, params: { slug } }) =>
 		h.main(

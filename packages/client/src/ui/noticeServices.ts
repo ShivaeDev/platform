@@ -3,6 +3,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Toaster, type ToastRequest } from "effect/ui/kit";
 import { focusStays } from "#adapters/focusStays.ts";
 import { failedRefreshes } from "#ui/failedRefreshes.ts";
+import type { GoTo } from "#ui/GoTo.ts";
 import type { Serve } from "#ui/makeSend.ts";
 import { Notices } from "#ui/Notices.ts";
 import { PressNotice } from "#ui/noticeCorner.ts";
@@ -35,7 +36,7 @@ const everyNotice = Layer.effect(
 export function noticeServices<R>(
 	words: UnexpectedWords,
 	serve: Effect.Effect<Serve, never, R>,
-): Layer.Layer<Notices | PressNotice | SendCommand | Toaster | WaitBeforeRead | WaitBeforeShown, never, AtomRegistry.AtomRegistry | R> {
+): Layer.Layer<Notices | PressNotice | SendCommand | Toaster | WaitBeforeRead | WaitBeforeShown, never, AtomRegistry.AtomRegistry | GoTo | R> {
 	return Layer.mergeAll(
 		SendCommand.for(words, serve),
 		PressNotice.layer,
