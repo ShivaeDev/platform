@@ -9,6 +9,7 @@ import { countAgainstRateLimit } from "#modules/chalk/server/countAgainstRateLim
 import { insertNote } from "#modules/chalk/server/insertNote.ts";
 import { SweepNoteQueue } from "#modules/chalk/server/jobs.ts";
 import { LineRepository, NoteRepository } from "#modules/chalk/server/repositories.ts";
+import { drawnLineAttributes } from "#modules/chalk/server/visitorSpanAttributes.ts";
 import { type LineUpdate, LineUpdates, MAX_PIECES_PER_LINE } from "#modules/chalk/shapes.ts";
 
 type Update = typeof LineUpdate.Type;
@@ -65,6 +66,7 @@ const continueLine = Effect.fn("Chalk.continueLine")(function* (noteId: number, 
 export const DrawLines = command("drawLines", {
 	payload: LineUpdates,
 	*run({ lines }) {
+		yield* Effect.annotateCurrentSpan(drawnLineAttributes(lines));
 		const savedAt = yield* DateTime.now;
 		const { savesLeft } = yield* countAgainstRateLimit;
 		const noteIds = yield* Effect.forEach(lines, (line) =>
