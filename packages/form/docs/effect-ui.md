@@ -142,7 +142,7 @@ In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift wi
 | They leave the page during a save        | The save goes on, and the corner tells them when it failed                                                                                                       |
 | They press twice                         | One save                                                                                                                                                         |
 
-`save` takes the look of a button, such as `save("Delete for good", { variant: "destructive" })`, and only its icon with `save("Send", { icon: SendIcon, label: "hidden" })`. A command that asks for no field needs no form: that is a button with `runs`.
+`save` takes the look of a button, such as `save("Delete for good", { variant: "destructive" })`, and only its icon with `save("Send", { icon: SendIcon, label: "hidden" })`. It is a `<button>`, so a class of your own goes onto it: `save("Send").class("rounded-full")`. A command that asks for no field needs no form: that is a button with `runs`.
 
 `says` tells in the corner what the save did, with the same words as on [`send`](https://github.com/ShivaeDev/platform/tree/main/packages/client#send-a-command), also when the form has gone by then:
 
