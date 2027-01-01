@@ -43,3 +43,20 @@ account.it(
 		yield* outcomes([["the page", () => reads(), ["Settings"]]]);
 	},
 );
+
+account.it("erin's note stays while neither the answer nor the news of her change has come", [], function* (page) {
+	const { buttons, holds, opens, presses, reads, untilUpToDate } = page;
+	yield* opens("erin", "/settings");
+	const [use = ""] = yield* buttons();
+	const answer = yield* holds("identity.accountPreferences.set");
+	const news = yield* holds("identity.accountPreferences.$changes");
+
+	yield* presses(use);
+	yield* answer.arrives;
+	yield* outcomes([["the page", () => reads(), ["Settings", expect.stringContaining("This device is on")]]]);
+
+	yield* news.delivers;
+	yield* answer.delivers;
+	yield* untilUpToDate();
+	yield* outcomes([["the page", () => reads(), ["Settings"]]]);
+});
