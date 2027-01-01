@@ -17,10 +17,10 @@ export const webhooks = webhookRoute({
 	basePath: "/api/webhooks",
 	sources: {
 		github: githubSource({
-			key: Config.Redacted("GITHUB_WEBHOOK_SECRET"),
 			events: {
 				issues: webhookEvent(IssueEvent, ({ issue }) => [IndexIssue.enqueue({ number: issue.number })]),
 			},
+			key: Config.Redacted("GITHUB_WEBHOOK_SECRET"),
 		}),
 	},
 });
@@ -98,7 +98,7 @@ import type { WebhookStrategy } from "@shivaedev/webhooks/server/registration.ts
 import { WebhookUnauthorized } from "@shivaedev/webhooks/server/WebhookUnauthorized.ts";
 
 const shopStrategy: WebhookStrategy<Mac.Mac> = {
-	delivery: (headers) => ({ id: headers["x-shop-delivery"], event: headers["x-shop-event"] }),
+	delivery: (headers) => ({ event: headers["x-shop-event"], id: headers["x-shop-delivery"] }),
 	verify: (body, headers, key) =>
 		Effect.gen(function* () {
 			const mac = yield* Mac.Mac;
@@ -111,9 +111,9 @@ const shopStrategy: WebhookStrategy<Mac.Mac> = {
 };
 
 export const shop = {
+	events: { order: webhookEvent(OrderEvent, ({ id }) => [SendReceipt.enqueue({ orderId: id })]) },
 	key: Config.Redacted("SHOP_WEBHOOK_SECRET"),
 	strategy: shopStrategy,
-	events: { order: webhookEvent(OrderEvent, ({ id }) => [SendReceipt.enqueue({ orderId: id })]) },
 };
 ```
 
@@ -130,10 +130,10 @@ import { FetchHttpClient } from "effect/http";
 import { deliverWebhook } from "@shivaedev/test-kits/webhooks/deliver.ts";
 
 const response = yield* deliverWebhook({
-	url: `${appUrl}/api/webhooks/github`,
-	source: sources.github,
 	body: JSON.stringify({ issue: { number: 42 } }),
 	headers: { "x-github-delivery": "delivery-1", "x-github-event": "issues" },
+	source: sources.github,
+	url: `${appUrl}/api/webhooks/github`,
 }).pipe(Effect.provide(FetchHttpClient.layer));
 ```
 

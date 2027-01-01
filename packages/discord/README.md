@@ -10,7 +10,7 @@ import { DiscordRest } from "@shivaedev/discord/rest/service.ts";
 
 const Message = Schema.Struct({ id: Schema.String });
 
-export const announce = Effect.fn("announce")(function* (channelId: string, content: string) {
+export const announce = Effect.fn("News.announce")(function* (channelId: string, content: string) {
 	const rest = yield* DiscordRest;
 	const answer = yield* rest.request("POST", `/channels/${channelId}/messages`, { content });
 	return yield* Schema.decodeUnknownEffect(Message)(answer);

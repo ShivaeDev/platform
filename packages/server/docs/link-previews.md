@@ -12,7 +12,7 @@ export const eventPreview = linkPreview(
 	Effect.gen(function* () {
 		const { id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: Schema.FiniteFromString }));
 		const event = yield* publishedEvent(id);
-		return { title: event.title, description: event.place };
+		return { description: event.place, title: event.title };
 	}),
 );
 ```

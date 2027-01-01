@@ -36,7 +36,9 @@ One press, no address and no password: a visitor becomes a guest, looks around i
    import { send } from "@shivaedev/client/ui/send.ts";
    import { startGuest } from "@shivaedev/client/ui/startGuest.ts";
 
-   const saveWish = ({ text }: { readonly text: string }) => Effect.andThen(startGuest(), api.wishes.save.run({ text }));
+   function saveWish({ text }: { readonly text: string }) {
+   	return Effect.andThen(startGuest(), api.wishes.save.run({ text }));
+   }
 
    // in the view of a page with `prerendered: true` and `who: "anybody"`
    checksSession(Button(h, "Try it", { runs: send(saveWish, { text }) })),

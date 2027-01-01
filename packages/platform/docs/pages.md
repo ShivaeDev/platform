@@ -65,8 +65,9 @@ A page of only words has no `queries`. What it remembers is its [`state`](https:
 Only what draws on a canvas, follows a pointer or counts time is an `Html.component` with a `model` and an `update`. A part around it reads and gives it the answers as props, and `onPropsChange` tells it of new ones. Its `update` sends with `send` as well:
 
 ```ts
-const draw = (lines: Lines) =>
-	send(api.wall.draw, { lines }).pipe(Command.match({ onFailure: () => Message.Refused(), onSuccess: (saved) => Message.Answered(saved) }));
+function draw(lines: Lines) {
+	return send(api.wall.draw, { lines }).pipe(Command.match({ onFailure: () => Message.Refused(), onSuccess: (saved) => Message.Answered(saved) }));
+}
 // in update:
 Ticked: ($) => $.run(draw($.model.lines)),
 ```
@@ -111,7 +112,7 @@ A link in a menu or a row of tabs is `pageLink`. It is marked with `aria-current
 
 ```ts
 pageLink(h, AppRoute.BooksPage).class(LINK).children("Books"),
-pageLink(h, AppRoute.PullsPage, { params, current: AppRoute.isAnyOf(["RunPage"]) }).children("Pull requests"),
+pageLink(h, AppRoute.PullsPage, { current: AppRoute.isAnyOf(["RunPage"]), params }).children("Pull requests"),
 ```
 
 `backLink(h, AppRoute.BooksPage).children("Back")` leads back to where somebody came from, with its filter and its place in the list, past the filters chosen on this page itself, and to `BooksPage` for whoever came by a link from outside.
@@ -213,7 +214,7 @@ A part that stands there while its query is on its way, or that shows the failur
 import { asResult } from "@shivaedev/client/ui/asResult.ts";
 
 queries: () => ({ here: asResult(api.wall.here.query()) }),
-view: (h, { here }) => h.p(AsyncResult.getOrElse(here, () => 0), " people are here"),
+view: (h, { here }) => h.p(`${AsyncResult.getOrElse(here, () => 0)} people are here`),
 ```
 
 A part that only some may see says `who`, like a page: `part("Statistics", { …, who: ReadStatistics })`. Everybody else gets nothing there, and nothing is read for them. The browser draws the part, so its queries ask for the permission as well, or it does not compile. A part without `who` that reads what only some may read has to stand on a page, or in a part, whose `who` is that permission.

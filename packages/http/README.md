@@ -14,12 +14,12 @@ import { makeApiClient } from "@shivaedev/http/apiClient.ts";
 const Food = Schema.Struct({ name: Schema.String });
 
 const example = Effect.gen(function* () {
-	const foods = yield* makeApiClient({ source: "foods", bodyLimit: 256 * 1024, timeout: "6 seconds" });
+	const foods = yield* makeApiClient({ bodyLimit: 256 * 1024, source: "foods", timeout: "6 seconds" });
 
 	const oats = yield* foods.read("https://api.example/foods/oats", Food);
-	const renamed = yield* foods.write(
-		HttpClientRequest.patch("https://api.example/foods/oats").pipe(HttpClientRequest.bodyJsonUnsafe({ name: "Oats" })),
-		Food,
+	const renamed = yield* HttpClientRequest.patch("https://api.example/foods/oats").pipe(
+		HttpClientRequest.bodyJson({ name: "Oats" }),
+		Effect.flatMap((request) => foods.write(request, Food)),
 	);
 	yield* foods.send(HttpClientRequest.post("https://api.example/foods/oats/publish"));
 	return { oats, renamed };
@@ -54,7 +54,7 @@ export class FoodSource extends Context.Service<
 export const foodSource = Layer.effect(
 	FoodSource,
 	Effect.gen(function* () {
-		const foods = yield* makeApiClient({ source: "foods", bodyLimit: 256 * 1024, cacheFor: "5 minutes" });
+		const foods = yield* makeApiClient({ bodyLimit: 256 * 1024, cacheFor: "5 minutes", source: "foods" });
 		return { food: (name: string) => foods.read(`https://api.example/foods/${encodeURIComponent(name)}`, Food) };
 	}),
 );
@@ -72,7 +72,7 @@ To act on the API's own explanation, such as a revoked grant, give the client an
 ```ts
 const OauthError = Schema.Struct({ error: Schema.String });
 
-const tokens = yield* makeApiClient({ source: "whoop", errorSchema: OauthError, bodyLimit: 64 * 1024 });
+const tokens = yield* makeApiClient({ bodyLimit: 64 * 1024, errorSchema: OauthError, source: "whoop" });
 const refreshed = yield* tokens
 	.write(
 		HttpClientRequest.post("https://api.example/oauth2/token").pipe(HttpClientRequest.bodyUrlParams({ grant_type: "refresh_token", refresh_token })),
@@ -94,7 +94,7 @@ import { HttpClient } from "effect/http";
 import { reportRefusedKey } from "@shivaedev/http/reportRefusedKey.ts";
 
 const http = reportRefusedKey(yield* HttpClient.HttpClient, { service: "USDA", setting: "USDA_API_KEY" });
-const foods = yield* makeApiClient({ source: "usda", bodyLimit: 256 * 1024 }).pipe(Effect.provideService(HttpClient.HttpClient, http));
+const foods = yield* makeApiClient({ bodyLimit: 256 * 1024, source: "usda" }).pipe(Effect.provideService(HttpClient.HttpClient, http));
 ```
 
 **Use it only for a key of your app.** When a person connects an account of their own, such as a watch, a refusal ends that one connection, and there is nothing for you to renew.
@@ -108,7 +108,7 @@ While an API is down, everybody waits for the timeout. To fail at once instead, 
 ```ts
 import { CircuitBreaker } from "effect/persistence";
 
-const breaker = CircuitBreaker.layer({ tripPolicy: CircuitBreaker.consecutive(5), openDuration: "30 seconds" }).pipe(
+const breaker = CircuitBreaker.layer({ openDuration: "30 seconds", tripPolicy: CircuitBreaker.consecutive(5) }).pipe(
 	Layer.provide(CircuitBreaker.layerStoreMemory()),
 );
 

@@ -3,24 +3,21 @@
 Describes your app for Railway: a PostgreSQL database with backups, a web server that migrates before it starts, and a worker that finishes its jobs before it stops. You name the services, their variables and the database's limits, and everything else has a value that works.
 
 ```ts
-// .railway/railway.ts
+// .railway/project.ts
 import { Effect } from "effect";
-import { volume } from "railway/iac";
-import { defineRailway } from "@shivaedev/deploy/adapters/railway/define.ts";
+import { project, type RailwayContext, volume } from "railway/iac";
 import { databaseService } from "@shivaedev/deploy/railway/databaseService.ts";
 import { webService } from "@shivaedev/deploy/railway/webService.ts";
 import { workerService } from "@shivaedev/deploy/railway/workerService.ts";
 
-export default defineRailway((ctx, project) =>
-	Effect.gen(function* () {
-		const { database, resources } = yield* databaseService("Postgres", {
-			limits: { cpu: 2, memoryBytes: 1_073_741_824 },
-			volume: volume("postgres-volume"),
-		});
-		const env = { DATABASE_URL: database.env.DATABASE_URL };
-		return project(ctx.projectName ?? "my-app", { resources: [...resources, webService("web", { env }), workerService("worker", { env })] });
-	}),
-);
+export const railwayProject = Effect.fnUntraced(function* (ctx: RailwayContext) {
+	const { database, resources } = yield* databaseService("Postgres", {
+		limits: { cpu: 2, memoryBytes: 1_073_741_824 },
+		volume: volume("postgres-volume"),
+	});
+	const env = { "DATABASE_URL": database.env.DATABASE_URL };
+	return project(ctx.projectName ?? "app", { resources: [...resources, webService("web", { env }), workerService("worker", { env })] });
+});
 ```
 
 [Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) takes an app from the starter to its first public address, and says what a push after it does.
@@ -31,12 +28,12 @@ Both take Railway's own service options, and what you write replaces the value f
 
 ```ts
 const web = webService("web", {
-	env: {
-		BETTER_AUTH_SECRET: ctx.shared.BETTER_AUTH_SECRET,
-		DATABASE_URL: database.env.DATABASE_URL,
-		PUBLIC_URL: ctx.shared.PUBLIC_URL,
-	},
 	deploy: { limitOverride: { containers: { cpu: 2, memoryBytes: 1_073_741_824 } } },
+	env: {
+		"BETTER_AUTH_SECRET": ctx.shared.BETTER_AUTH_SECRET,
+		"DATABASE_URL": database.env.DATABASE_URL,
+		"PUBLIC_URL": ctx.shared.PUBLIC_URL,
+	},
 });
 ```
 
@@ -64,11 +61,11 @@ import { bucket, ref } from "railway/iac";
 const files = bucket("files", { region: "ams" });
 const web = webService("web", {
 	env: {
-		ACCESS_KEY_ID: ref(files, "ACCESS_KEY_ID"),
-		BUCKET: ref(files, "BUCKET"),
-		ENDPOINT: ref(files, "ENDPOINT"),
-		REGION: ref(files, "REGION"),
-		SECRET_ACCESS_KEY: ref(files, "SECRET_ACCESS_KEY"),
+		"ACCESS_KEY_ID": ref(files, "ACCESS_KEY_ID"),
+		"BUCKET": ref(files, "BUCKET"),
+		"ENDPOINT": ref(files, "ENDPOINT"),
+		"REGION": ref(files, "REGION"),
+		"SECRET_ACCESS_KEY": ref(files, "SECRET_ACCESS_KEY"),
 	},
 });
 ```

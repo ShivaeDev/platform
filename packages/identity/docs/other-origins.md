@@ -19,7 +19,7 @@ In the browser, name the server before the app starts. A `fetch` of your own nee
 ```ts
 import { nameHost } from "@shivaedev/contract/namedHost.ts";
 
-nameHost({ origin: "https://notes.example.com", bearerToken: null });
+nameHost({ bearerToken: null, origin: "https://notes.example.com" });
 ```
 
 `www.example.com` and `notes.example.com` share a login. For an address with another ending, such as `example.org`, the browser holds the login back until you allow it. Both have to use HTTPS then, and some browsers refuse it even so:

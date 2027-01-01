@@ -7,11 +7,11 @@ Runs an Effect app: it serves the app's calls, live queries and pages from one a
 Describe the app once, in a file that starts nothing:
 
 ```ts
-// app.ts
+// src/server/app.ts
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
 import { modules } from "#generated/server/modules.ts";
-import { AppAuth } from "./AppAuth.ts";
+import { AppAuth } from "#server/AppAuth.ts";
 
 export const app = {
 	auth: AppAuth,
@@ -24,11 +24,11 @@ export const app = {
 What only the web server has, such as the sign-in and the pages, goes into an Effect of its own. It runs when the database is open, so it can use the services of your modules:
 
 ```ts
-// web.ts
+// src/server/web.ts
 import { Effect } from "effect";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
-import { AppAuth } from "./AppAuth.ts";
+import { AppAuth } from "#server/AppAuth.ts";
 
 export const web = Effect.gen(function* () {
 	const { routes, sessions } = yield* betterAuthMount(AppAuth);
@@ -47,8 +47,8 @@ One more file starts all of it. It is the only one that runs, so this is also wh
 import { appCommands } from "@shivaedev/server/adapters/appCommands.ts";
 
 appCommands({
-	app: () => import("./app.ts"),
-	web: () => import("./web.ts"),
+	app: () => import("#server/app.ts"),
+	web: () => import("#server/web.ts"),
 });
 ```
 
@@ -63,7 +63,7 @@ Each part of the app says in one place what it brings:
 ```ts
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 import { migrationsIn } from "@shivaedev/server/migrationsIn.ts";
-import { NotesRepository } from "./Repository.ts";
+import { NotesRepository } from "#modules/notes/server/Repository.ts";
 
 export const notes = {
 	migrations: migrationsIn(import.meta.dirname),
@@ -181,8 +181,8 @@ Passwords, tokens, cookies and the ids in a request's path are covered in everyt
 
 ```ts
 const Contact = Schema.Struct({
-	name: Schema.String,
 	deliveryAddress: Schema.String.annotate({ sensitive: true }),
+	name: Schema.String,
 });
 ```
 

@@ -7,7 +7,7 @@ import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import { Effect } from "effect";
 import { mcpStdio } from "@shivaedev/mcp/stdio.ts";
 
-mcpStdio({ name: "Weather", version: "1", tools: weatherTools }).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain);
+mcpStdio({ name: "Weather", tools: weatherTools, version: "1" }).pipe(Effect.provide(NodeServices.layer), NodeRuntime.runMain);
 ```
 
 `weatherTools` is made like `noteTools` in the [guide](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#readme), and `Layer.mergeAll` joins several. **Write nothing to stdout yourself, because the client reads its messages there.** Log with `Effect.log`, which goes to stderr. Because nobody signs in, the tools cannot ask for `SessionUser`.
