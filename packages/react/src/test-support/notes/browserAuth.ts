@@ -25,6 +25,12 @@ export function browserAuth(fetch: typeof globalThis.fetch, runtime: SessionRunt
 		readSession((signal) => client.getSession({ fetchOptions: { signal } })),
 		{ runtime },
 	);
+	let signingIn = false;
+	function signsIn(is: boolean) {
+		return Effect.sync(() => {
+			signingIn = is;
+		});
+	}
 	return {
 		changePassword: accountClient(client).changePassword,
 		confirmEmail: accountCommand("confirmEmail", { token: Schema.String }, ({ token }) =>
@@ -34,6 +40,7 @@ export function browserAuth(fetch: typeof globalThis.fetch, runtime: SessionRunt
 			),
 		),
 		deleteAccount: ask("/delete-account", { method: "POST" }),
+		isSigningIn: () => signingIn,
 		sendConfirmation: accountCommand(
 			"sendConfirmation",
 			{ "callbackURL": Schema.optionalKey(Schema.String), email: Schema.String },
@@ -43,6 +50,12 @@ export function browserAuth(fetch: typeof globalThis.fetch, runtime: SessionRunt
 		signIn: Atom.fn<string>()((name) =>
 			ask("/sign-in", { body: JSON.stringify({ name }), headers: { "content-type": "application/json" }, method: "POST" }).pipe(
 				Effect.andThen(session.refresh),
+				(signing) =>
+					Effect.acquireUseRelease(
+						signsIn(true),
+						() => signing,
+						() => signsIn(false),
+					),
 			),
 		),
 		signOut: authAction<void, string, unknown>(() => ask("/sign-out", { method: "POST" })),

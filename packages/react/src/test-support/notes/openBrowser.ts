@@ -102,7 +102,7 @@ const openTab = Effect.fnUntraced(function* (
 				&& (recalls
 					|| ((formAtWork(view.container) ?? view.container.querySelector("[aria-busy=true]")) !== null
 						&& !(holds("add") || holds("save") || isHolding("find") || isHolding("delete-account") || isHolding("change-password")))
-					|| (checks && (session.waiting || registry.get(auth.signIn).waiting))
+					|| (checks && (session.waiting || auth.isSigningIn()))
 					|| (!isHolding("sign-out") && registry.get(auth.signOut).waiting)))
 		);
 	}

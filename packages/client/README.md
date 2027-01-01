@@ -201,7 +201,9 @@ It starts anew for another person. A form that writes for somebody is made with 
 
 `prerendered: true` on a page with `who: "anybody"` is for what everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. It stands outside the `shell`, has no parameter in its address and no `queries`; a part whose query is in `asResult` reads once the page is open. Its `title` and `description` are what a shared link shows. An [invitation](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-preview-of-an-invitation) gets words of its own with `linkPreview`.
 
-Such a page may share its address with one for people who are signed in, such as `/`. The pages are written when [`src/client/prerender.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) exports them, as it does in a new app.
+It stays open, with what somebody typed, when they sign in on it or [become a guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md), and the next visitor gets it empty. Every other page is made anew for the person. A form on a page that stayed keeps no draft over a reload.
+
+Such a page may share its address with one for people who are signed in, such as `/`, and then they get that one. The pages are written when [`src/client/prerender.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) exports them, as it does in a new app.
 
 ## Change how the app looks around the pages
 
