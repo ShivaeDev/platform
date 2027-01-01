@@ -29,6 +29,8 @@ export function indexedStore({ database, options, store }: IndexedStore, factory
 			transaction.oncomplete = () => resolve(request?.result);
 			transaction.onerror = () => reject(transaction.error);
 			transaction.onabort = () => reject(transaction.error);
+			// Safari stops a page that somebody leaves, and a transaction it had not ended then locks the store for every later page.
+			transaction.commit();
 		});
 	};
 }
