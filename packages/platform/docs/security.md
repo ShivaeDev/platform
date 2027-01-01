@@ -38,7 +38,7 @@ Then write the story in which Bob looks and does not find what Alice added.
 
 **What a route for anybody shows.** [A route of your own](../../server/README.md#add-a-route-of-your-own) says who may call it: `"signedIn"`, a permission or `"anybody"`. For anybody means without a check, so a private link checks its code in the handler. For a webhook, take [webhooks](../../webhooks/README.md), which checks the signature.
 
-**What costs money or reaches strangers.** A call that sends a mail, asks an AI or uses a paid API gets a [`rateLimit`](../../rate-limit/README.md) for each person. In a mail to somebody who has no account, write the words yourself. With the sender's own text in it, anybody with an account can send spam in your name.
+**What costs money or reaches strangers.** A call that sends a mail, asks an AI or uses a paid API gets a [`rateLimit`](../../rate-limit/README.md) for each person. So does whatever a visitor without an account can write, there [for each address](../../rate-limit/README.md#limit-people-without-an-account). In a mail to somebody who has no account, write the words yourself. With the sender's own text in it, anybody with an account can send spam in your name.
 
 **Addresses that people type.** When your server opens an address from the browser, such as for a link preview, it also reaches what only your server can see. Allow the hosts that you mean.
 
