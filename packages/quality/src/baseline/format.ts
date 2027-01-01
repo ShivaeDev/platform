@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Order, Schema } from "effect";
 import { type Decoded, decodeWith } from "#decoded.ts";
 import { keyOf } from "#engine/violation.ts";
 
@@ -18,13 +18,7 @@ export interface BaselineEntry {
 	readonly rule: string;
 }
 
-function codepoints(left: string, right: string): number {
-	return left < right ? -1 : Number(left > right);
-}
-
-function byPathAndRule(left: BaselineEntry, right: BaselineEntry): number {
-	return codepoints(left.file, right.file) || codepoints(left.rule, right.rule);
-}
+const byPathAndRule = Order.Struct({ file: Order.String, rule: Order.String });
 
 export function decodeBaseline(raw: string | undefined): Decoded<readonly BaselineEntry[]> {
 	const issues: string[] = [];

@@ -53,12 +53,7 @@ export const collectInventory = Effect.fn("Inventory.collectInventory")(function
 	const owned = yield* ownedPaths(root, paths);
 	const zones = yield* Effect.forEach(sourceZones, (zone) => zoneFiles(root, zone, paths), { concurrency: READ_CONCURRENCY });
 	const relativePaths = zones.flat().map((absolute) => posix(relative(root, absolute)));
-	const files = withoutOwned(owned, [...new Set(relativePaths)]).toSorted((left, right) => {
-		if (left === right) {
-			return 0;
-		}
-		return left < right ? -1 : 1;
-	});
+	const files = withoutOwned(owned, [...new Set(relativePaths)]).toSorted();
 	const sourcePaths = files.filter(isSource);
 	const sources = yield* Effect.forEach(sourcePaths, (path) => readSource(root, path), { concurrency: READ_CONCURRENCY });
 	return { files, manifestFiles: yield* manifestsIn(root, paths), owned, sources };

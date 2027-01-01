@@ -1,6 +1,5 @@
-import { Effect, Path } from "effect";
+import { Effect, Order, Path } from "effect";
 import { builtForBrowser } from "#builtForBrowser.ts";
-import { byText } from "#byText.ts";
 import { clientModulesIn } from "#clientModules.ts";
 import type { SourceTree } from "#compiler/sourceTrees.ts";
 import { definedModulesIn } from "#definedModulesIn.ts";
@@ -26,7 +25,7 @@ export interface ListEntry {
 
 function inPathOrder(found: readonly FileRegistrations[]): readonly ListEntry[] {
 	return [...found]
-		.sort((left, right) => byText(left.file, right.file))
+		.sort((left, right) => Order.String(left.file, right.file))
 		.flatMap(({ file, registrations }) => registrations.map((name) => ({ file, name })));
 }
 

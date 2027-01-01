@@ -1,5 +1,6 @@
 import { posix } from "node:path";
 import { Data, Effect, Result, Schema } from "effect";
+import { memoize } from "effect/Function";
 import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import { PackageManifest } from "#PackageManifest.ts";
 import type { RuleInputs } from "#rule.ts";
@@ -25,17 +26,7 @@ interface ManifestInventory {
 
 const decodeManifest = Schema.decodeUnknownResult(Schema.fromJsonString(PackageManifest));
 
-const inventories = new WeakMap<ReadText, ManifestInventory>();
-
-function inventoryFor(readText: ReadText): ManifestInventory {
-	const known = inventories.get(readText);
-	if (known !== undefined) {
-		return known;
-	}
-	const inventory: ManifestInventory = { entries: new Map() };
-	inventories.set(readText, inventory);
-	return inventory;
-}
+const inventoryFor = memoize<ReadText, ManifestInventory>(() => ({ entries: new Map() }));
 
 const decode = Effect.fn("Manifests.decode")(function* (
 	readText: ReadText,

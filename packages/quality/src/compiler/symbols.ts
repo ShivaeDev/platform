@@ -1,3 +1,4 @@
+import { memoize } from "effect/Function";
 import { type CallLikeExpression, isShorthandPropertyAssignment, type Node } from "typescript/ast";
 import { type API, type Checker, type Signature, SymbolFlags, type Type, TypeFlags, type Symbol as TypeScriptSymbol } from "typescript/sync";
 
@@ -14,13 +15,13 @@ interface Answers {
 	readonly types: Map<TypeScriptSymbol, Type>;
 }
 
-const answered = new WeakMap<Checker, Answers>();
-
-function answers(checker: Checker): Answers {
-	const known = answered.get(checker) ?? { located: new Map(), signatures: new Map(), symbols: new Map(), targets: new Map(), types: new Map() };
-	answered.set(checker, known);
-	return known;
-}
+const answers = memoize<Checker, Answers>(() => ({
+	located: new Map(),
+	signatures: new Map(),
+	symbols: new Map(),
+	targets: new Map(),
+	types: new Map(),
+}));
 
 function ask<TKey, TValue>(
 	known: Map<TKey, TValue | undefined>,
@@ -110,13 +111,7 @@ export function typeOf(checker: Checker, symbol: TypeScriptSymbol): Type {
 	return type;
 }
 
-const properties = new WeakMap<Type, Map<string, TypeScriptSymbol | undefined>>();
-
-function propertiesOf(type: Type): Map<string, TypeScriptSymbol | undefined> {
-	const known = properties.get(type) ?? new Map<string, TypeScriptSymbol | undefined>();
-	properties.set(type, known);
-	return known;
-}
+const propertiesOf = memoize<Type, Map<string, TypeScriptSymbol | undefined>>(() => new Map());
 
 export function askProperties({ api }: Asked, types: readonly Type[], names: readonly string[]): void {
 	const missing = [...new Set(types)].flatMap((type) => names.filter((name) => !propertiesOf(type).has(name)).map((name) => ({ name, type })));

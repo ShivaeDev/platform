@@ -1,6 +1,6 @@
+import { Order } from "effect";
 import { SymbolFlags, type Type, TypeFlags } from "typescript/sync";
 import { exportedForm, isBranded } from "#brandForm.ts";
-import { byText } from "#byText.ts";
 import type { Literal, WireForm } from "#facts.ts";
 import { isJson } from "#isJson.ts";
 import { declaredIn, literalOf, type TypeReading } from "#typeReading.ts";
@@ -22,7 +22,7 @@ function discriminant(reading: TypeReading, members: readonly Type[]): string | 
 }
 
 function byValue(left: Literal, right: Literal): number {
-	return byText(String(left), String(right));
+	return Order.String(String(left), String(right));
 }
 
 function discriminated(reading: TypeReading, members: readonly Type[], tag: string, path: string, read: Read): WireForm | undefined {

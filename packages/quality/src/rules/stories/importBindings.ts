@@ -1,3 +1,4 @@
+import { memoize } from "effect/Function";
 import {
 	type Expression,
 	type ImportDeclaration,
@@ -37,13 +38,9 @@ function bindingsOf({ importClause, moduleSpecifier }: ImportDeclaration): Reado
 	];
 }
 
-const known = new WeakMap<SourceFile, ImportBindings>();
-
-export function importBindings(source: SourceFile): ImportBindings {
-	const bindings = known.get(source) ?? new Map(source.statements.filter(isImportDeclaration).flatMap(bindingsOf));
-	known.set(source, bindings);
-	return bindings;
-}
+export const importBindings = memoize(
+	(source: SourceFile): ImportBindings => new Map(source.statements.filter(isImportDeclaration).flatMap(bindingsOf)),
+);
 
 // What a name, or a member of a namespace, was imported as.
 export function importedValue(node: Expression, bindings: ImportBindings): ImportBinding | undefined {
