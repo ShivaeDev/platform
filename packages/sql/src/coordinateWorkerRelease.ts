@@ -2,6 +2,7 @@ import { Clock, Context, Duration, Effect, Exit, Layer, Predicate, Schedule, Sco
 import { isSqlError } from "effect/sql/SqlError";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import { registerClock } from "#adapters/registerClock.ts";
+import { MIGRATIONS_TABLE } from "#migration.ts";
 import { releaseWorkers } from "#releaseWorkers.ts";
 import { WorkerRelease } from "#worker-release/service.ts";
 
@@ -12,7 +13,7 @@ function isCloseable(scope: Scope.Scope): scope is Scope.Closeable {
 export const coordinateWorkerRelease = Effect.fn("Sql.coordinateWorkerRelease")(function* (
 	release: string,
 	pollInterval: Duration.Input = "1 second",
-	table = "effect_sql_migrations",
+	table = MIGRATIONS_TABLE,
 ) {
 	const gate = Context.get(yield* Layer.build(WorkerRelease.layer), WorkerRelease);
 	const owningScope = yield* Effect.scope;
