@@ -18,6 +18,8 @@ The clock can change an answer too. A query that asks [`isAhead`](https://github
 
 - **The connection is lost.** What she sees stays. The browser connects again after half a second, later every five seconds, and then gets the current values.
 - **She saves while the connection is lost.** The command waits up to ten seconds for the connection and then fails. A command that was already sent when the connection broke fails at once and is **never sent twice**, because nobody knows whether the server has done it. An app that was frozen on the phone meanwhile finds that out within three seconds after it wakes.
+- **The app is deployed while she saves.** The server that goes finishes her command, for up to 20 seconds, and answers before it closes her connection. The page then connects to the new one.
+- **The new version answers in another shape.** What she sees stays, and her page says that it is out of date and offers to reload.
 - **She opens her phone again,** or comes back to the tab. Every open list is read again.
 - **The database is away for a moment.** A list with a value keeps it. One without shows the failure and a Retry, and fills by itself when the database is back.
 - **She may not read it any more.** The list disappears with the next change of its data. It comes back with a later change once she may read it again. A page that was refused when she opened it stays refused until she opens it again or signs in.

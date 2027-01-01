@@ -6,7 +6,7 @@ export function webService(name: string, config: Omit<ServiceConfigInput, "varia
 		tracing: { autoInstrumentation: false, enabled: true },
 		...config,
 		deploy: {
-			// A web process that also runs jobs first gives its open requests 20 seconds and then its running jobs 65.
+			// A web process that also runs jobs first gives its open requests and commands 20 seconds and then its running jobs 65.
 			drainingSeconds: 90,
 			healthcheckPath: "/health",
 			healthcheckTimeout: 120,
