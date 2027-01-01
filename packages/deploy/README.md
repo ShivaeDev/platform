@@ -88,11 +88,3 @@ Railway backs the disk up every day, week and month. `backupSchedules` on the vo
 A new database takes updates within its major version by itself. **Railway does not turn that on for a database that already runs,** and `railway config plan` does not say so. Do it once in the service's settings, under **Source > Configure Auto Updates**.
 
 When `railway config plan` stops with `PostgresImageRefused` and names an `ENTRYPOINT`, a new image starts in another way than this package expects. Update this package.
-
-## Install
-
-An app from `pnpm create @shivaedev/app` has it. Another one adds it with:
-
-```sh
-pnpm add --save-dev @shivaedev/deploy railway
-```

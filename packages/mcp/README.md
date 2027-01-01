@@ -196,11 +196,3 @@ yield* claude.calls("read_note", { id: 7 }); // { answer: { title: "Milk" } }
 ```
 
 `claude.clientId` is what your app disconnects. After that, every call is `{ refused: "MCP HTTP status 401" }`.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. A library adds it with:
-
-```sh
-pnpm add @shivaedev/mcp effect
-```

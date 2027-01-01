@@ -135,59 +135,14 @@ Name one SVG in `index.html`, as `<link href="/favicon.svg" rel="icon" />`. The 
 
 Write `data-theme="system"` on the `<html>` of your `index.html`, or `"light"` or `"dark"`. Every page then turns [light or dark](https://github.com/ShivaeDev/platform/tree/main/packages/client#change-how-the-app-looks-around-the-pages) before it is first drawn. This takes a small inline script, so if your app sends a `script-src` content security policy, allow that script.
 
-## Set up an application
+## Change the colors
 
-An app from `pnpm create @shivaedev/app` has all of this. In another one, write `vite.config.ts`:
+Your stylesheet gives the colors their values, such as `--background`, `--card` and `--muted-foreground`. The build adds the classes for these names, such as `bg-card` and `text-muted-foreground`, and a `dark:` variant that follows `data-theme`, so declare neither yourself. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) lists the names.
 
-```ts
-import tailwindcss from "@tailwindcss/vite";
-import { appViteConfig } from "@shivaedev/build/appViteConfig.ts";
+## Run two apps side by side
 
-export default appViteConfig([tailwindcss()]);
-```
+Give one of them another `PORT` for its server and another port for its page, as the second argument in `vite.config.ts`: `appViteConfig([tailwindcss()], { webPort: 5273 })`.
 
-And `vitest.config.ts`:
+## Where a test runs
 
-```ts
-import { appTestConfig } from "@shivaedev/build/adapters/appTestConfig.ts";
-
-export default appTestConfig();
-```
-
-[Vitest](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains how the name of a test file decides where it runs. To run two apps side by side, give one of them another `PORT` for its server and `{ webPort: 5273 }` as the second argument of `appViteConfig`.
-
-Your stylesheet imports Tailwind and gives the colors their values:
-
-```css
-@import "tailwindcss" source("../");
-
-:root {
-	--background: #ffffff;
-	--foreground: #0a0a0a;
-	--card: #ffffff;
-	--muted-foreground: #666666;
-}
-```
-
-The build adds the classes for these names, such as `bg-card` and `text-muted-foreground`, and a `dark:` variant that follows `data-theme`, so declare neither yourself. [tailwind.css](https://github.com/ShivaeDev/platform/blob/main/packages/admin/tailwind.css) lists the names.
-
-Then add the import path and the scripts to `package.json`, and `src/generated/` to `.gitignore`:
-
-```json
-{
-	"imports": {
-		"#*": "./src/*"
-	},
-	"scripts": {
-		"dev": "shivaedev-build dev",
-		"generate": "shivaedev-build generate",
-		"prepare": "pnpm generate"
-	}
-}
-```
-
-`shivaedev-build dev` starts the app from [`src/server/main.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app). An app whose screens are React [needs a few more lines](https://github.com/ShivaeDev/platform/blob/main/packages/build/docs/react.md).
-
-```sh
-pnpm add --save-dev @shivaedev/build vite vitest
-```
+[Vitest](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains how the name of a test file decides it. An app whose screens are React [needs a few more lines](https://github.com/ShivaeDev/platform/blob/main/packages/build/docs/react.md).

@@ -78,10 +78,6 @@ A row with something in it that has `aria-current` is marked: `(name, run) => h.
 
 ## Set it up
 
-```sh
-pnpm add @shivaedev/table effect
-```
-
 ```css
 @import "@shivaedev/table/table.css";
 ```

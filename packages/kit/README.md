@@ -137,8 +137,6 @@ SortableList(
 
 ## Set it up
 
-An app from `create-app` has this already. Another one installs it with `pnpm add @shivaedev/kit effect`.
-
-Import `@shivaedev/kit/kit.css` once in your CSS, and give your page the color variables that shadcn uses, such as `--background`, `--card` and `--primary`, for light and dark with `light-dark(…)`. Copy them from [`main.css` of the starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/main.css), because a control whose color is missing is drawn without it. The page is dark where its `color-scheme` is dark. `--kit-radius` rounds the corners.
+The colors are variables in your `main.css`, named as shadcn names them, such as `--background`, `--card` and `--primary`, for light and dark with `light-dark(…)`. Keep all of those in [`main.css` of the starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/main.css), because a control whose color is missing is drawn without it. The page is dark where its `color-scheme` is dark. `--kit-radius` rounds the corners.
 
 You don't need Tailwind. With it, a class that you chain onto a control wins over the kit's look: `Button(h).class("w-full")`.

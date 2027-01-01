@@ -73,11 +73,3 @@ A message is kept until its writer's account is deleted, and it is in the copy o
 ## Hear of it
 
 Everybody whose role has [`ReadErrors`](https://github.com/ShivaeDev/platform/tree/main/packages/admin#choose-who-may-do-what) can open the inbox and gets the mails. Your reply to such a mail goes to the person who wrote. The mails need the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#readme) in `jobs.services` of your app's description. **Without it, no mail is sent and nothing says so.** After 20 mails in an hour the rest is only in the inbox, and so is what a [guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) writes.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Any other adds it with:
-
-```sh
-pnpm add @shivaedev/feedback effect
-```

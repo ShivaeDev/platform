@@ -170,9 +170,3 @@ To read the queues in your own code, for a health check or an alert, see [Look a
 ## Test it
 
 A story on the [running app](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) lets the real jobs run and moves the time forward. A kit without that host takes [`makePgBossTesting`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md).
-
-## Install
-
-```sh
-pnpm add @shivaedev/jobs @effect/sql-pg effect
-```

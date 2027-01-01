@@ -139,9 +139,3 @@ Everything else that GitHub refuses fails with a class from `@shivaedev/http/err
 ## Test it
 
 `fakeGitHubApp` from test-kits [stands in for GitHub](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/github.md), and your real client talks to it.
-
-## Install
-
-```sh
-pnpm add @shivaedev/github effect
-```

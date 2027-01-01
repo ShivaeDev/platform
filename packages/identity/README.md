@@ -33,20 +33,7 @@ export const Greeting = defineModule({ middleware: AuthenticatedUser, name: "gre
 
 ## Add sign-in to your app
 
-An app from create-app has all of this already.
-
-1. **Mount it.** `betterAuthMount(AppAuth)` goes into [`web.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/server#start-your-app), and `auth: AppAuth` into the app's description.
-
-2. **Set two variables.** `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`. With `pnpm dev` you can leave `PUBLIC_URL` out.
-
-3. **Create the tables.** This compares your database with `AppAuth` and prints a migration for what is missing:
-
-   ```sh
-   node src/server/main.ts auth-migration > src/server/migrations/0001_auth.ts
-   pnpm migrate
-   ```
-
-4. **Sign in from the browser.** `makeAuth()` from [`client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) has the session and everything that people do with their account, and [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) has the pages. In React, read [the session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md).
+A new app has sign-in: `AppAuth` declares it, `web.ts` mounts it, and [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) has its pages. Deployed, it needs two variables. `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`.
 
 For **sign-in with Google**, write `providers: ["google"]` in `defineAuth` and [get the two keys](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md). GitHub or another provider goes into `options.socialProviders`, and its keys come in [where you mount the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). The ready pages show a button for each.
 
@@ -220,11 +207,3 @@ When your server answers on two addresses, such as `example.com` and `www.exampl
 ## Test it
 
 A story starts with a person who is signed in, or plays a whole sign-in with a provider that runs on your computer: [Sign-in](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/sign-in.md) in `@shivaedev/test-kits`.
-
-## Install
-
-```sh
-pnpm add @shivaedev/identity better-auth effect
-```
-
-Without Better Auth, leave `better-auth` out.

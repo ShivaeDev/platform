@@ -98,10 +98,6 @@ It says nothing to a screen reader, so write the number beside it.
 
 ## Set it up
 
-```sh
-pnpm add @shivaedev/chart effect
-```
-
 ```css
 @import "@shivaedev/chart/chart.css";
 ```

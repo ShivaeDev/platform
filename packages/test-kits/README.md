@@ -95,13 +95,3 @@ A story that itself writes or reads `encrypted(...)` columns needs `columnKeyTes
 ## Published change keys
 
 `body.pipe(expectPublished(keys))` from `@shivaedev/test-kits/sql/testing.ts` checks which [keys](https://github.com/ShivaeDev/platform/blob/main/packages/changes/README.md) the body announced, in any order. Put it around the code that commits, because what was rolled back does not count.
-
-## Install
-
-An app made with create-app has it. Elsewhere:
-
-```sh
-pnpm add --save-dev @shivaedev/test-kits effect
-```
-
-The runtime packages a kit works with are peers, such as Better Auth for sign-in. [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md) also need `@shivaedev/native`, `@effect/platform-node`, `@capacitor/core` and `@aparajita/capacitor-secure-storage`, and the plugin of each optional part the app has.

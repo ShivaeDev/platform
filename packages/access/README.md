@@ -46,9 +46,3 @@ const Invitation = Schema.Struct({ email: Schema.String, role: AppAccess.Role })
 ## Refuse without `@shivaedev/identity`
 
 A server with a sign-in of its own fails with `unauthorized()` or `forbidden(PublishNotes)` from `@shivaedev/access/refusal.ts`.
-
-## Install
-
-```sh
-pnpm add @shivaedev/access effect
-```

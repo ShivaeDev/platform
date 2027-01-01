@@ -45,11 +45,3 @@ const files = memoryFiles();
 ```
 
 Everything that gets the same `files` sees the same files, so a story can store one before the app starts and read one after it.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. A library adds it with:
-
-```sh
-pnpm add @shivaedev/files effect
-```

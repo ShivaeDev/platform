@@ -40,11 +40,3 @@ The host of `@shivaedev/server` creates it. A database that is migrated without 
 ## Test it
 
 The budget follows Effect's clock, so a story gives it back with `TestClock.adjust`.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one adds it with:
-
-```sh
-pnpm add @shivaedev/rate-limit @shivaedev/errors @shivaedev/sql effect
-```

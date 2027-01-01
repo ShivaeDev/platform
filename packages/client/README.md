@@ -211,13 +211,3 @@ Such a page may share its address with one for people who are signed in, such as
 - **`Theme`** from `@shivaedev/client/ui/Theme.ts` is what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`. It needs [a line in `index.html`](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark).
 
 You write nothing for a lost connection, for a new version while the page is open, and for where the focus goes when a pressed button disappears. A page that crashes says so in its place and the host hears of it. Only a component of your own leaves its place empty, so give one that may fail a `fallback` where you draw it, or put a `part` around it.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one adds it with:
-
-```sh
-pnpm add @shivaedev/client effect better-auth
-```
-
-Leave `better-auth` out when you bring a sign-in of your own.

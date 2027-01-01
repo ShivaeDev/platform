@@ -128,11 +128,3 @@ const events = yield* google.events("ada@gmail");
 ```
 
 `connected` connects the user `ada` without a visit to Google. For the visit itself, pass the address from `connect` to `agree` or `decline` and open the address you get back. `takeAccessAway` is what a person does in their Google account.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. A library adds it with:
-
-```sh
-pnpm add @shivaedev/calendar effect
-```

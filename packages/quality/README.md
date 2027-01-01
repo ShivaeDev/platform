@@ -28,56 +28,9 @@ Never record a finding in code you just wrote. If a rule reads your code wrongly
 
 **A lint that passes on your machine can fail in CI,** because it leaves the slow checks out. `quality lint --full` runs everything now.
 
-## Connect a repository
+## Run the whole gate
 
-An app from create-app has all of this. In another repository, install the package at the root:
-
-```sh
-pnpm add --save-dev @shivaedev/quality @effect/platform-node @effect/platform-node-shared effect
-```
-
-It needs Node 24 or later. Add `biome.json`:
-
-```json
-{
-	"extends": ["@shivaedev/quality/biome/preset.json"]
-}
-```
-
-And `tsconfig.json`, here for a React app:
-
-```json
-{
-	"extends": "@shivaedev/quality/tsconfig/app.json",
-	"include": ["src"]
-}
-```
-
-`tsconfig/base.json` is the same without React and the browser. A package that publishes its build adds `tsconfig/package.json` for the build:
-
-```json
-{
-	"extends": ["./tsconfig.json", "@shivaedev/quality/tsconfig/package.json"],
-	"compilerOptions": { "outDir": "dist", "rootDir": "src" },
-	"include": ["src"]
-}
-```
-
-Then the scripts in `package.json`:
-
-```json
-{
-	"scripts": {
-		"format": "quality fix",
-		"lint": "quality lint",
-		"ready": "quality ci",
-		"setup": "pnpm install && quality setup",
-		"typecheck": "tsc --noEmit"
-	}
-}
-```
-
-`quality ci` is the whole gate. It runs `lint`, `typecheck` and `build` at the same time and `test` after them, so none of the first three may need what another one writes. If `package.json` has a `generate` script, every lint runs it first. Give a script that asks questions or changes a database another name. With `--coverage`, `quality ci` also writes `coverage/`, which you keep out of Git.
+`pnpm ready` is the whole gate, `quality ci`. It runs `lint`, `typecheck` and `build` at the same time and `test` after them, so none of the first three may need what another one writes. If `package.json` has a `generate` script, every lint runs it first. Give a script that asks questions or changes a database another name. With `--coverage`, `quality ci` also writes `coverage/`, which you keep out of Git.
 
 `quality setup` installs a pre-commit hook and the [merge driver](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/debt-and-hooks.md#merge-two-branches) for old debt. The hook checks only the staged files with the quick rules, so it does not replace `quality ci`.
 

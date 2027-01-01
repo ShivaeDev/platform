@@ -258,9 +258,9 @@ The registration says `migrations: migrationsIn(import.meta.dirname)`, from `@sh
 
 Test against a real PostgreSQL with your own migrations, which [`@shivaedev/test-sql`](https://github.com/ShivaeDev/platform/tree/main/packages/test-sql#readme) prepares. To see that a write reaches the screens, look at the screen.
 
-## Install
+## Connect from a script
 
-An app has this package through `@shivaedev/platform`, and its [server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) opens the connection. A library or a script takes `pnpm add @shivaedev/sql effect @effect/sql-pg` and connects itself:
+The [server](https://github.com/ShivaeDev/platform/tree/main/packages/server#readme) connects the app. A script connects itself:
 
 ```ts
 const database = Layer.unwrap(Effect.map(Config.Redacted("DATABASE_URL"), (url) => postgresLayer(url, clientOptions({}))));

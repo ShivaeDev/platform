@@ -173,7 +173,3 @@ On a screen, a command finishes when the server has saved, and lists follow a mo
 ## Test it
 
 Test an operation through the app, as a person uses it: [write a story](https://github.com/ShivaeDev/platform/tree/main/packages/test-story#write-a-story). For a screen without a host, [contract's kit](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md) serves a module inside the test's process.
-
-## Install
-
-An app from create-app has it. Otherwise run `pnpm add @shivaedev/contract effect`, and [set up `@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#set-up-an-application), which writes the generated files.

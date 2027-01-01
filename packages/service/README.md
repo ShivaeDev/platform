@@ -68,7 +68,3 @@ The error carries a name that says why. Two of them do not say what to do:
 ## Test it
 
 A story puts its own in the place of a service at the edge of the app: `Layer.succeed(Welcome, { send: … })`.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one runs `pnpm add @shivaedev/service effect`.

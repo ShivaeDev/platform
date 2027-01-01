@@ -69,7 +69,3 @@ Railway builds the new version, migrates the database, starts the new worker and
 **The old version serves on the new tables until the new one answers.** A migration must therefore leave the old version working: add a column in one push, and remove the old one in a later push.
 
 A job that is still running after 65 seconds is interrupted and tried again on the new version. [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md) says how to write one that takes longer.
-
-## On another host
-
-The app is two Node processes, `node src/server/main.ts start` and `node src/server/main.ts worker`, after `pnpm build` and `pnpm migrate`. [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md) says which settings they need, what your proxy must send and how a release takes over. If your own certificate authority signed the database's certificate, start every process with `NODE_EXTRA_CA_CERTS=/path/to/ca.pem`.

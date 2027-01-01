@@ -27,7 +27,7 @@ export const invitationsRegistration = Invitation.registration satisfies AppModu
 
 **A call that mails an address from the browser needs a limit,** such as [`rateLimit`](https://github.com/ShivaeDev/platform/tree/main/packages/rate-limit#readme) for each person, and words of your own. With text from the sender in it, everybody with an account can send spam in your app's name.
 
-The exported registration is all the wiring: `pnpm generate` finds it. An app from `create-app` already has everything else. In your own app, the [description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) needs `jobs`, with [`mailerLayer`](#choose-the-mailer-by-environment) in its `services`.
+The exported registration is all the wiring: `pnpm generate` finds it. The app's [description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) has `jobs`, with [`mailerLayer`](#choose-the-mailer-by-environment) in its `services`.
 
 ## Write the mail
 
@@ -99,11 +99,3 @@ A second try never sends a mail twice within a day, because Resend recognises th
 ## Test it
 
 `inbox()` from `@shivaedev/test-kits` stands in for Resend, and a story [reads the mail and follows its link](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#email-delivery).
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Any other adds it with:
-
-```sh
-pnpm add @shivaedev/email effect
-```

@@ -1,6 +1,6 @@
 # Sign in with Google
 
-Name the provider once. An app from create-app has done so:
+Name the provider once. A new app has done so:
 
 ```ts
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";

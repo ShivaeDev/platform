@@ -70,11 +70,3 @@ export function Write() {
 	return <Scene className="bg-secondary max-lg:h-120 [&_h2]:font-black" picture={<Pen />} title="Write it." />;
 }
 ```
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Anything else adds it with:
-
-```sh
-pnpm add @shivaedev/site react
-```

@@ -175,9 +175,3 @@ export const help = httpRoute("POST", "/api/help", "signedIn", agentRoute(agent)
 ```
 
 A tool that names `SessionUser` in its `dependencies` finds who asks. [`@shivaedev/chat`](https://github.com/ShivaeDev/platform/tree/main/packages/chat#readme) is the conversation on the page.
-
-## Install
-
-```sh
-pnpm add @shivaedev/http effect
-```
