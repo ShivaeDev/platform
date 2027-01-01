@@ -21,7 +21,19 @@ export interface DeclaredClass {
 export type Literal = string | number | boolean;
 
 export type Primitive =
-	"BigInt" | "Boolean" | "Date" | "DateTimeUtc" | "Json" | "JsonObject" | "Never" | "Null" | "Number" | "String" | "Undefined" | "Void";
+	| "BigInt"
+	| "Boolean"
+	| "Date"
+	| "DateTimeUtc"
+	| "Json"
+	| "JsonObject"
+	| "Never"
+	| "Null"
+	| "Number"
+	| "String"
+	| "TimeZoneNamed"
+	| "Undefined"
+	| "Void";
 
 export interface Field {
 	readonly form: WireForm;

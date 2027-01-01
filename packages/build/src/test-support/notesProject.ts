@@ -180,6 +180,7 @@ interface NoteStats {
 	readonly status: "draft" | "published";
 	readonly level: NoteLevel;
 	readonly checkedAt: DateTime.Utc;
+	readonly zone: DateTime.TimeZone.Named;
 	readonly latest: string | null;
 	readonly range: readonly [number, number];
 	readonly pair: [string, number];
@@ -213,6 +214,7 @@ export const Stats = query("stats", {
 			bytes: 0n,
 			check: { count: 0, ok: true },
 			checkedAt: DateTime.makeUnsafe(0),
+			zone: DateTime.zoneMakeNamedUnsafe("Asia/Tokyo"),
 			confirmed: true,
 			count: rows.length,
 			events: [],

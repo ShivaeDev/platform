@@ -42,6 +42,27 @@ The clock answers for any person, so a job can use it too. `dayOfMoment(personId
 
 A `Day` from `@shivaedev/identity/day.ts` is text such as `2026-12-31`, which sorts by time, and a schema for payloads and rows. The same file has `addDays`, `daysBetween`, `weekdayOf` and `formatDay`, and the schema `Weekday`. `Days` is from one day to another, which people [book in a calendar](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md).
 
+## The day at a place
+
+A flat's cleaning plan, a studio's lessons and a shop's opening hours follow the clock where they are, wherever the reader is. Give the place a text column for its zone, `zone: Schema.TimeZoneNamedFromString` in the model and in the payload, which refuses a zone that does not exist. Then ask for its day:
+
+```ts
+import { mondayOf } from "@shivaedev/identity/day.ts";
+import { todayIn } from "@shivaedev/identity/server/todayIn.ts";
+
+const week = mondayOf(yield* todayIn(flat.zone));
+```
+
+An open page reads again when the day is over there, as with `AccountClock`. Everything in `@shivaedev/identity/accountDays.ts` takes such a zone too:
+
+```ts
+const startsAt = momentOfClock(studio.zone, { date: day, time: "15:30" }); // None for an hour that the clock skips or shows twice
+const { dayOfMoment } = accountDays(studio.zone);
+const { date, time } = clockOfMoment(studio.zone, lesson.startsAt);
+```
+
+The form that starts the flat sends the zone of the browser, `NewFlat(h, { zone: DateTime.zoneMakeLocal() })`. Leave it out of later edits, or one from a holiday moves every plan. Somebody may have started the flat on a holiday, so show `flat.zone.id` on its page with a command of its own that changes it. In a text write `flat.zone.id` too, because the zone itself reads "TimeZone.Named(Europe/Berlin)". A changed zone moves the days that are counted from moments, so keep the `Day` with what was done. What is planned by the clock there needs a new moment, in the same transaction: `momentOfClock(zone, clockOfMoment(studio.zone, lesson.startsAt))`.
+
 ## Count per day
 
 `days` gives a query one row for each day, also for days on which nothing happened:

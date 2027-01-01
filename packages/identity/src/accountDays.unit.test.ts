@@ -1,4 +1,4 @@
-import { DateTime, Option } from "effect";
+import { DateTime, Option, Schema } from "effect";
 import { expect, it } from "vitest";
 import { accountDays, clockOfMoment, momentOfClock } from "#accountDays.ts";
 import { Day } from "#day.ts";
@@ -69,4 +69,12 @@ it("starts a day at its first midnight where the clocks go back from one to midn
 		"2026-11-01",
 		"2026-11-01",
 	]);
+});
+
+it("counts the days of a place by its own zone", () => {
+	const studio = Schema.decodeUnknownSync(Schema.TimeZoneNamedFromString)("Asia/Tokyo");
+	const moment = utc("2026-11-04T16:00:00Z");
+	expect(accountDays(studio).dayOfMoment(moment)).toBe("2026-11-05");
+	expect(clockOfMoment(studio, moment)).toStrictEqual({ date: "2026-11-05", time: "01:00" });
+	expect(momentOfClock(studio, { date: "2026-11-05", time: "01:00" })).toStrictEqual(Option.some(moment));
 });

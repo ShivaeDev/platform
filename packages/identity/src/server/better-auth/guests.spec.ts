@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { sendsEmails } from "#test/app/emailTraits.ts";
-import { guestsCannotBePrepared, guestsMayTry } from "#test/app/guestTraits.ts";
+import { guestsCannotBePrepared, guestsMayTry, robinCannotBeHandedOver } from "#test/app/guestTraits.ts";
 import { notesAndProjects } from "#test/app/ownedDataTraits.ts";
 import { emailOf } from "#test/app/people.ts";
 import { deviceIn, guestApp, passwordMemberAs, signedInAs } from "#test/app/story.ts";
@@ -85,6 +85,19 @@ guestApp.it(
 			["the notes", () => ownersIn("notes"), { notes: ["alice", "bob"] }],
 			["the guest's browser", () => profile({ cookie: "robin" }), SIGNED_OUT],
 		]);
+	},
+);
+
+guestApp.it(
+	"a guest whose hand-over fails stays, and the others who are a day old still leave",
+	[guestsMayTry, robinCannotBeHandedOver, signedInAs({ alice: "member", bob: "member" }), notesAndProjects],
+	function* ({ oldGuestsGo, ownersIn, triesTheApp, timePasses }) {
+		yield* triesTheApp("robin");
+		yield* timePasses("24 hours");
+
+		yield* oldGuestsGo();
+
+		yield* outcomes([["the notes", () => ownersIn("notes"), { notes: ["alice", "bob", "robin"] }]]);
 	},
 );
 

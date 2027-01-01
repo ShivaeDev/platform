@@ -78,9 +78,9 @@ app.it(
 );
 
 app.it(
-	"when the hand-over fails, its own change rolls back with the deletion, and alice still signs in with every row in place",
+	"when the hand-over fails, its own change rolls back with the deletion, alice still signs in with every row in place, and the log names the hand-over",
 	[givesProjectsToBob(Effect.fail(new HandOverRefused())), passwordMember("alice", "bob"), notesAndProjects],
-	function* ({ announcedKeys, deletesAccount, ownersIn, passwordSignIn }) {
+	function* ({ announcedKeys, deletesAccount, diagnosticMentions, hostStops, ownersIn, passwordSignIn }) {
 		const answer = yield* deletesAccount("alice");
 
 		yield* outcomes([
@@ -89,6 +89,9 @@ app.it(
 			["owners", () => ownersIn("notes", "projects"), UNTOUCHED],
 			["alice signs in", () => passwordSignIn("alice"), "signed in"],
 		]);
+
+		yield* hostStops();
+		yield* outcomes([["where the hand-over stands", () => diagnosticMentions("Projects.handOver"), ["logs", "spans"]]]);
 	},
 );
 

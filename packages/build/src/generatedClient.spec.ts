@@ -31,6 +31,7 @@ const BARE_STATS = {
 	status: "draft",
 	unset: undefined,
 	words: { "": 1, "a b": Number.POSITIVE_INFINITY },
+	zone: DateTime.zoneMakeNamedUnsafe("Asia/Tokyo"),
 };
 
 const FULL_STATS = {
