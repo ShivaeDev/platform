@@ -16,7 +16,11 @@ const WORDS = {
 	checking: ["ConfirmEmail", "Confirming your email…", "One moment."],
 	confirmed: ["ConfirmEmail", "Confirming your email…", "One moment."],
 	foreign: ["ConfirmEmailForeign", "This link is for another account", "Sign out of this account first. Then open the link again."],
-	signIn: ["ConfirmEmailSignIn", "Sign in to confirm your email", "If you didn't create an account here, close this page. Nothing happens then."],
+	signIn: [
+		"ConfirmEmailSignIn",
+		"Sign in to confirm your email",
+		"Changing your email? Sign in with the old one. If you don't have an account here, close this page.",
+	],
 	spent: ["ConfirmEmailSpent", "This link doesn't work anymore", "This link has expired or was already used."],
 	unanswered: ["ConfirmEmailUnanswered", "We couldn't confirm your email", "Check your connection and try again. Your link still works."],
 } as const;

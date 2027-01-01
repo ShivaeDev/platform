@@ -35,7 +35,11 @@ notesApp.it(
 	function* ({ alice }) {
 		yield* outcomes([
 			["page", () => alice.page(), "Sign in to confirm your email"],
-			["what happened", () => alice.region("What happened"), "If you didn't create an account here, close this page. Nothing happens then."],
+			[
+				"what happened",
+				() => alice.region("What happened"),
+				"Changing your email? Sign in with the old one. If you don't have an account here, close this page.",
+			],
 		]);
 
 		yield* alice.presses("Sign in");

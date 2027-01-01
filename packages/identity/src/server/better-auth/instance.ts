@@ -19,7 +19,7 @@ import { newAddressLimit } from "#server/better-auth/adapters/newAddressLimit.ts
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { phoneSignIn } from "#server/better-auth/adapters/phoneSignIn.ts";
 import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
-import { refuseOtherPerson } from "#server/better-auth/adapters/refuseOtherPerson.ts";
+import { refuseGuestOverMember } from "#server/better-auth/adapters/refuseGuestOverMember.ts";
 import { roleSeedHooks } from "#server/better-auth/adapters/roleSeedHooks.ts";
 import { signInPolicy } from "#server/better-auth/adapters/signInPolicy.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
@@ -77,7 +77,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			accountChanges,
 			confirmNewAddress,
 			confirmWithPassword,
-			refuseOtherPerson,
+			refuseGuestOverMember,
 			...(mount.emails === undefined ? [] : [yield* newAddressLimit(waitFor(mount.emails, "ApproveEmailChange"), runtime)]),
 			// The mount's own checks come last, because a hook of the app may refuse a session or hand it to somebody else.
 			databaseHooksPlugin("short-names", shortNames),

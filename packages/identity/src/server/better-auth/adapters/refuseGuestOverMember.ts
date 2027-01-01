@@ -4,7 +4,7 @@ import { Option } from "effect";
 import { memberHere } from "#server/better-auth/adapters/memberHere.ts";
 
 // A page for everybody has its "Try it" in front of members too, and one press would leave them in an empty account.
-export const refuseOtherPerson = {
+export const refuseGuestOverMember = {
 	hooks: {
 		before: [
 			{
@@ -17,5 +17,5 @@ export const refuseOtherPerson = {
 			},
 		],
 	},
-	id: "identity-refuse-other-person",
+	id: "identity-refuse-guest-over-member",
 } satisfies BetterAuthPlugin;

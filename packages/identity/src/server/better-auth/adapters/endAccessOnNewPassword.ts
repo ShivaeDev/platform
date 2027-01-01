@@ -5,7 +5,8 @@ interface Storage {
 	readonly internalAdapter: Pick<AuthContext["internalAdapter"], "deleteAccount" | "deleteUserSessions" | "findAccounts" | "updateUser">;
 }
 
-// Somebody else may have made an account whose address nobody confirmed, and the owner of the address is here now. Only the new password leads there from now on.
+// Somebody else may have made an account whose address nobody confirmed, and the owner of the address is here now. Only the new password leads there from now on,
+// and whoever came in by an older way since it was set goes too.
 async function handToOwner({ internalAdapter }: Storage, userId: string) {
 	for (const { id, providerId } of await internalAdapter.findAccounts(userId)) {
 		if (providerId !== "credential") {
