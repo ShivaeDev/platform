@@ -12,7 +12,7 @@ it("keeps the line that this window draws under the chalk, and shows the saved o
 			[10, 0],
 		],
 	] as const;
-	const lines = [{ noteId: 5, strokes, updatedAt: DateTime.makeUnsafe(0) }];
+	const lines = [{ noteId: 5, strokes, swept: 0, updatedAt: DateTime.makeUnsafe(0) }];
 	const drawn = wallNow({ lines, notes: [LINE] });
 	const finished = drawn.map((line) => ({ ...line, stage: "live" as const }));
 

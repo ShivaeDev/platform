@@ -49,6 +49,7 @@ const ACCEPTED = [
 	{ line: 'import { ChildProcessSpawner } from "effect/process";', path: "src/spawner.ts" },
 	{ line: 'import { spawnSync } from "node:child_process";', path: "vite.config.ts" },
 	{ line: "const answer = LanguageModel.generateText({ toolkit }); const tools = Tools.toLayer({ search });", path: "src/server/chat.ts" },
+	{ line: "const help = AgUiServer.agent({ toolkit: Tools }); const answers = Tools.toLayer({ search });", path: "src/server/help.ts" },
 	{ line: 'class Add extends Command.Service<Add>()("Add", {}) {\n\tstatic readonly layer = this.toLayer(add);\n}', path: "src/notes/AddNote.ts" },
 	{ line: "const served = Notes.toLayer({ list });", path: "src/test-support/server.ts" },
 	{ line: 'const url = Config.Redacted("DATABASE_URL");', path: "src/server/database.ts" },

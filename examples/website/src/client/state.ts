@@ -14,7 +14,7 @@ export const State = Schema.Struct({
 	ahead: Schema.Number,
 	bucket: Bucket,
 	hand: Hand,
-	joined: Schema.Literals(["unknown", "no", "asks", "yes"]),
+	joined: Schema.Literals(["unknown", "no", "yes"]),
 	lastSave: Schema.NullOr(Schema.Number),
 	made: Schema.Array(Schema.Number),
 	newest: Schema.NullOr(Schema.Int),
@@ -24,13 +24,14 @@ export const State = Schema.Struct({
 	replayed: Schema.NullOr(Replayed),
 	replaying: Schema.Boolean,
 	rubs: Schema.declare((value): value is RubsOn => value instanceof Map),
+	secret: Schema.Literals(["hidden", "planted", "open", "known"]),
 	tookMs: Schema.NullOr(Schema.Number),
 });
 
 export const START: typeof State.Type = {
 	ahead: 0,
 	bucket: FULL,
-	hand: { colour: "yellow", strength: 2, tool: "none" },
+	hand: { colour: "yellow", last: "chalk", strength: 2, tool: "none" },
 	joined: "unknown",
 	lastSave: null,
 	made: [],
@@ -41,6 +42,7 @@ export const START: typeof State.Type = {
 	replayed: null,
 	replaying: false,
 	rubs: new Map(),
+	secret: "hidden",
 	tookMs: null,
 };
 

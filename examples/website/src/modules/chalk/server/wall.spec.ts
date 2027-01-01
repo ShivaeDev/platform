@@ -64,6 +64,29 @@ wall.it(
 	},
 );
 
+wall.it(
+	"the janitor takes a line as it was drawn, one piece after the other",
+	[guest("alice")],
+	function* ({ draws, jobsRun, passes, strangerSees, swept }) {
+		const line = yield* draws("alice", [0, 10]);
+		yield* passes("10 seconds");
+		yield* draws("alice", [20, 30], { done: true, line });
+		yield* passes("14 minutes");
+		yield* passes("50 seconds");
+		yield* jobsRun();
+		yield* outcomes([
+			["pieces that are gone", swept, [1]],
+			["the wall", strangerSees, ["a line of 4 points: live"]],
+		]);
+
+		yield* passes("10 seconds");
+		yield* jobsRun();
+		yield* passes("10 seconds");
+
+		expect(yield* strangerSees()).toStrictEqual([]);
+	},
+);
+
 wall.it("somebody without an account can neither write, wipe nor plant a flower", [guest("alice")], function* (page) {
 	const { jobsRun, plants, strangerSees, strangerSeesFlowers, wipes, writes } = page;
 	yield* writes("alice", "hello");
