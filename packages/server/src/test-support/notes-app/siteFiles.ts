@@ -2,16 +2,20 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
+import { showsLastLook } from "@shivaedev/contract/adapters/lastLook.ts";
 
 // The page as Vite writes it, with a script of its own before the one that starts the app.
 const INDEX = `the app<script>theme()</script><script type="module" crossorigin src="/assets/app-a1b2c3d4.js"></script>`;
 function appPage(origin: string) {
-	return `<head>${INDEX}<meta content="Notes" property="og:title"/><meta content="${origin}/share.png" property="og:image"/></head>`;
+	return `<head>${INDEX}<meta content="Notes" property="og:title"/><meta content="${origin}/share.png" property="og:image"/></head><body><div id="root"></div></body>`;
 }
 export const APP_PAGE = appPage("https://www.notes.example");
 const START =
 	'<link rel="preload" as="fetch" crossorigin="use-credentials" href="/api/auth/get-session"/><script>globalThis[Symbol.for("@shivaedev/contract/EarlySocket")]=new WebSocket("/rpc")</script>';
-export const STARTED_PAGE = APP_PAGE.replace("<head>", `<head>${START}`);
+const STARTED_PAGE = APP_PAGE.replace("<head>", `<head>${START}`);
+export function pageOf(person: string) {
+	return STARTED_PAGE.replace("</body>", `<script>${showsLastLook(person)}</script></body>`);
+}
 
 export const NOTE_PAGE = APP_PAGE.replace("</head>", '<link rel="modulepreload" crossorigin href="/assets/NotePage-a1b2c3d4.js"></head>');
 
