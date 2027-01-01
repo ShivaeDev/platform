@@ -10,6 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - { what: webkit, on: ubuntu-22.04, version: 1.42.1 }
           - { what: iphone, on: macos-latest }
     name: ${{ matrix.what }}
     runs-on: ${{ matrix.on }}
@@ -75,7 +76,12 @@ jobs:
           const run = (f, ...args) => call("POST", `${s}/execute/sync`, { args, script: `return (${f.toString()})(...arguments)` });
           let n = 0; const shot = async (what) => { await pause(300); execFileSync("xcrun", ["simctl", "io", phone, "screenshot", `out/iphone-${String(++n).padStart(2, "0")}-${what}.png`], { stdio: "ignore" }) };
           const click = (q, t = "") => run((q, t) => { const e = [...document.querySelectorAll(q)].find((x) => x.textContent.includes(t)); if (!e) throw new Error(`no ${q} ${t}`); e.click(); return 1 }, q, t);
-          const draw = (points) => call("POST", `${s}/actions`, { actions: [{ id: "finger", type: "pointer", parameters: { pointerType: "touch" }, actions: [{ type: "pointerMove", duration: 0, ...points[0] }, { type: "pointerDown", button: 0 }, ...points.slice(1).map((at) => ({ type: "pointerMove", duration: 25, ...at })), { type: "pointerUp", button: 0 }] }] });
+          const byDriver = (points) => call("POST", `${s}/actions`, { actions: [{ id: "finger", type: "pointer", parameters: { pointerType: "touch" }, actions: [{ type: "pointerMove", duration: 0, ...points[0] }, { type: "pointerDown", button: 0 }, ...points.slice(1).map((at) => ({ type: "pointerMove", duration: 25, ...at })), { type: "pointerUp", button: 0 }] }] });
+          // The Mac's own mouse on the simulator's window: a finger as a person has it. The page starts 62 below the top of a screen of 402 by 874.
+          const byMouse = (points) => { execFileSync("osascript", ["-e", 'tell application "Simulator" to activate']); const [l, t, w, h] = execFileSync("osascript", ["-e", 'tell application "System Events" to tell process "Simulator" to get {position, size} of window 1'], { encoding: "utf8" }).split(",").map(Number); const k = w / 402, bar = h - 874 * k; const on = ({ x, y }) => `${Math.round(l + x * k)},${Math.round(t + bar + (62 + y) * k)}`; console.log("window", l, t, w, h); execFileSync("cliclick", ["-w", "40", `dd:${on(points[0])}`, ...points.slice(1).map((at) => `dm:${on(at)}`), `du:${on(points.at(-1))}`]) };
+          const record = () => run(() => { window.__seen = []; for (const t of ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchend", "touchcancel", "mousedown", "click"]) addEventListener(t, (e) => { const p = e.touches?.[0] ?? e; if (window.__seen.length < 400) window.__seen.push(`${t} ${Math.round(p.clientX)},${Math.round(p.clientY)} ${e.target.className?.baseVal ?? e.target.className} ${e.pointerType ?? ""}`) }, { capture: true, passive: true }); return 1 });
+          const seen = async () => { const all = await run(() => window.__seen.splice(0)); console.log("seen", all.length, JSON.stringify([...all.slice(0, 5), ...all.slice(-4)])) };
+          let draw = byDriver;
           try {
           	await call("POST", `${s}/url`, { url: address }); await pause(4000);
           	await run(() => { window.__e = {}; const keep = (k) => { window.__e[k] = (window.__e[k] ?? 0) + 1 }; addEventListener("error", (e) => keep(`${e.message} ${e.error?.stack}`.slice(0, 400))); addEventListener("unhandledrejection", (e) => keep(`${e.reason}`.slice(0, 400))) });
@@ -85,11 +91,13 @@ jobs:
           	await run(() => document.querySelector(".touch").scrollIntoView({ block: "center" })); await pause(700);
           	const r = await run(() => { const { height, left, top, width } = document.querySelector(".touch").getBoundingClientRect(); return { height, left, top, width } });
           	const cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2.5;
-          	const at = await run(() => scrollY); await draw(Array.from({ length: 25 }, (_, i) => { const k = (i / 24) * Math.PI * 2; return { x: Math.round(cx + Math.sin(k) * R * 0.25), y: Math.round(cy - R * (0.55 - 0.42 * Math.cos(k))) } }));
-          	console.log("scrolled while drawing the flower by", (await run(() => scrollY)) - at); await pause(3000); console.log("planted", await run(() => document.querySelectorAll(".planted").length)); await shot("planted"); await pause(1500);
+          	const ring = Array.from({ length: 25 }, (_, i) => { const k = (i / 24) * Math.PI * 2; return { x: Math.round(cx + Math.sin(k) * R * 0.25), y: Math.round(cy - R * (0.55 - 0.42 * Math.cos(k))) } });
+          	console.log("ring", JSON.stringify(r)); await record();
+          	for (const way of [byDriver, byMouse]) { draw = way; const at = await run(() => scrollY); await way(ring); await pause(3000); await seen(); const planted = await run(() => document.querySelectorAll(".planted").length); console.log(way.name, "planted", planted, "scrolled", (await run(() => scrollY)) - at, "errors", JSON.stringify(await run(() => window.__e))); await shot(`planted-${way.name}`); if (planted) break }
+          	await pause(1500);
           	await click(".psst"); await pause(4200); await shot("secret"); await click(".take"); await pause(900); await shot("in-hand");
           	const [w, h] = await run(() => [innerWidth, innerHeight]); const before = await run(() => scrollY);
-          	await draw(Array.from({ length: 30 }, (_, i) => ({ x: Math.round(w * (0.15 + i * 0.022)), y: Math.round(h * 0.55 + Math.sin(i / 3) * 34) }))); console.log("scrolled while drawing by", (await run(() => scrollY)) - before); await pause(1500); await shot("drawn");
+          	await draw(Array.from({ length: 30 }, (_, i) => ({ x: Math.round(w * (0.15 + i * 0.022)), y: Math.round(h * 0.55 + Math.sin(i / 3) * 34) }))); await seen(); console.log("scrolled while drawing by", (await run(() => scrollY)) - before); await pause(1500); await shot("drawn");
           	await click(".toolbar .more"); await pause(900); await shot("palette"); await run(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))); await pause(300); await click(".toolbar .round"); await pause(300);
           	await run(() => scrollTo(0, 1e6)); await pause(2500); await shot("tunnel"); await click(".hints summary"); await pause(900); await shot("how");
           	console.log("overflow", await run(() => [document.documentElement.scrollWidth, innerWidth].join("/")), "errors", JSON.stringify(await run(() => window.__e)));
@@ -98,13 +106,16 @@ jobs:
           SCRIPT
       - if: matrix.what != 'iphone'
         run: |
-          npm init -y > /dev/null && npm install playwright > /dev/null && npx playwright install --with-deps ${{ matrix.what }} > /dev/null
+          npm init -y > /dev/null && npm install playwright@${{ matrix.version || 'latest' }} > /dev/null && npx playwright install --with-deps ${{ matrix.what }} > /dev/null
           node way.mjs ${{ matrix.what }} https://platform.shivae.dev/
       - if: matrix.what == 'iphone'
         run: |
           sudo safaridriver --enable
           PHONE=$(xcrun simctl list devices available | grep -E "^ +iPhone [0-9]+ \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl bootstatus "$PHONE" -b > /dev/null
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          defaults write com.apple.iphonesimulator ShowChrome -bool false
+          brew install cliclick > /dev/null 2>&1
           open -a Simulator
           mkdir -p out
           for try in 1 2 3 4 5 6; do xcrun simctl openurl "$PHONE" https://platform.shivae.dev/ && break; sleep 15; done
