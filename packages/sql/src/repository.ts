@@ -17,6 +17,7 @@ import { type RepositoryOptions, type RepositoryTable, resolveRepositoryOptions,
 import { makeQueries } from "#repositoryQueries.ts";
 import type { Repository, VersionedRepository } from "#repositoryShapes.ts";
 import { repositoryWrites } from "#repositoryWrites.ts";
+import type { SaysWhatTheGroupLoses } from "#WhoseColumn.ts";
 import type { Where } from "#WhoseRows.ts";
 
 type Key<TModel extends Model.Any> = Extract<keyof TModel["fields"] & keyof Row<TModel>, string>;
@@ -52,7 +53,7 @@ export function makeRepository<
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
 	const TVersion extends VersionColumn<TModel, TId> = VersionColumn<TModel, TId>,
 >(
-	model: TModel,
+	model: TModel & SaysWhatTheGroupLoses<TModel>,
 	options: RepositoryOptions<TModel, TId> & {
 		readonly versionColumn: TVersion;
 		readonly conflictColumns: TConflict;
@@ -66,7 +67,7 @@ export function makeRepository<
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
 	const TVersion extends VersionColumn<TModel, TId> = VersionColumn<TModel, TId>,
 >(
-	model: TModel,
+	model: TModel & SaysWhatTheGroupLoses<TModel>,
 	options: RepositoryOptions<TModel, TId> & {
 		readonly versionColumn: TVersion;
 		readonly conflictColumns?: never;
@@ -77,7 +78,7 @@ export function makeRepository<
 	const TConflict extends ConflictColumns<TModel>,
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
 >(
-	model: TModel,
+	model: TModel & SaysWhatTheGroupLoses<TModel>,
 	options: RepositoryOptions<TModel, TId> & {
 		readonly versionColumn?: never;
 		readonly conflictColumns: TConflict;
@@ -90,11 +91,11 @@ export function makeRepository<
 		InsertOrFind<TModel, TId, TConflict>
 >;
 export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
-	model: TModel,
+	model: TModel & SaysWhatTheGroupLoses<TModel>,
 	options: RepositoryOptions<TModel, TId> & { readonly keepsDeleted: true; readonly versionColumn?: never; readonly conflictColumns?: never },
 ): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel> & DeletedRows<TModel>>;
 export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
-	model: TModel,
+	model: TModel & SaysWhatTheGroupLoses<TModel>,
 	options: RepositoryOptions<TModel, TId> & { readonly versionColumn?: never; readonly conflictColumns?: never },
 ): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel>>;
 export function makeRepository(model: Model.Any, options: AnyOptions): Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey> {

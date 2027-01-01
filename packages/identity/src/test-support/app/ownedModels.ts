@@ -53,7 +53,10 @@ class AccountSettings extends Model.Class<AccountSettings>("OwnedDataAccountSett
 class Phone extends Model.Class<Phone>("OwnedDataPhone")({ id: Schema.Number, userId: owner(Schema.String, { device: true }) }) {}
 class Review extends Model.Class<Review>("OwnedDataReview")({ id: Schema.Number, reviewerId: owner(Schema.String) }) {}
 
-class FlatMember extends Model.Class<FlatMember>("OwnedDataFlatMember")({ flatId: sharedWith(Schema.String), userId: owner(Schema.String) }) {}
+class FlatMember extends Model.Class<FlatMember>("OwnedDataFlatMember")({
+	flatId: sharedWith(Schema.String),
+	userId: owner(Schema.String, { groupLosesIt: true }),
+}) {}
 class FlatItem extends Model.Class<FlatItem>("OwnedDataFlatItem")({
 	addedBy: Schema.NullOr(Schema.String),
 	flatId: sharedWith(Schema.String),

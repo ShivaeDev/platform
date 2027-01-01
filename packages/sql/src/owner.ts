@@ -3,15 +3,20 @@ import { isEncrypted } from "#encryptedKeys.ts";
 import { markedColumns, OWNER } from "#markedColumns.ts";
 import { OwnerFieldError } from "#repositoryCollection.ts";
 import { serverOnlyStored } from "#serverOnly.ts";
-import type { Mark } from "#WhoseColumn.ts";
+import type { GroupLosesIt, Mark } from "#WhoseColumn.ts";
 
 const DEVICE = "@shivaedev/sql/ownerDevice";
 
 export interface OwnerOptions {
 	// The row lets one of the person's devices or programs in, such as a phone that gets notifications. Identity deletes it when they get a new password.
 	readonly device?: boolean;
+	readonly groupLosesIt?: true;
 }
 
+export function owner<TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>>(
+	schema: TSchema,
+	options: OwnerOptions & { readonly groupLosesIt: true },
+): TSchema["Rebuild"] & Mark<"owner"> & GroupLosesIt;
 export function owner<TSchema extends Schema.Top & Schema.ConstraintCodec<string | null, unknown, never, never>>(
 	schema: TSchema,
 	options?: OwnerOptions,
