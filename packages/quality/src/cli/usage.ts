@@ -8,7 +8,7 @@ export const USAGE = `Usage:
   quality baseline prune [--config <file>]
   quality hooks pre-commit [--config <file>]
 
-ci                Check pnpm peers and run the application scripts lint, typecheck and build together, then test. Runs every step, then lists the ones that failed and exits 1.
+ci                Check pnpm peers and run the application scripts lint, typecheck and build together, then test. Runs every step, then prints the output of those that failed, lists them and exits 1.
 setup             Install the git pre-commit hook, shared by every worktree, and the merge driver for quality-baseline.jsonl.
                   Keeps a hook that is not quality's. Does nothing in a folder without its own .git.
 lint              Run the fast rules, or every rule when CI is set, CLAUDE_CODE_REMOTE is true or --full is given.
@@ -17,7 +17,8 @@ lint              Run the fast rules, or every rule when CI is set, CLAUDE_CODE_
                   Exits 1 on an error-level violation, a file over its baseline, a stale exception
                   or a baseline entry for an unknown rule.
 fix               Sort every package.json, apply Biome's lint fixes, unsafe ones included, its assist actions and formatting, then format again.
-                  With paths, touch only those files and folders.
+                  Then lint, and exit 1 for what is left.
+                  With paths, touch only those files and folders, and do not lint.
 baseline merge    Merge Git baseline versions into <current>: deletions win and counts take the minimum.
 baseline write    Record every current finding, or only the named --rule ids, including findings in unchanged files.
                   Fix what you can first; review each case of new rules and report misreads to Platform.

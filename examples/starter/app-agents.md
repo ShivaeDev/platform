@@ -55,7 +55,7 @@ A page is one file that exports a `page`: its address, who may see it, what it r
 
 ## Before you push
 
-`pnpm dev` runs the app, `pnpm format` repairs the format, and `pnpm ready` runs everything that CI runs. The [README](README.md) has the other commands. Never skip the pre-commit hook.
+`pnpm dev` runs the app, `pnpm format` repairs what it can and names every finding it leaves to you, so run it before the tests. `pnpm ready` runs everything that CI runs. The [README](README.md) has the other commands. Never skip the pre-commit hook.
 
 Write about one story for each thing a person does, on the real host, with the [story-testing skill](.agents/skills/story-testing/SKILL.md). Platform proves its own behavior. Extend the kits in `src/test-support` and in each module's `test-support`. A fake replaces a port through the `replacements` of `src/test-support/host.ts`; give the thing to replace a service of its own instead of the host an option.
 

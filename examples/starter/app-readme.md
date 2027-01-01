@@ -20,7 +20,7 @@ Open `http://127.0.0.1:5173` and create an account. Mails are printed in the ter
 | `pnpm db:seed`                                     | Makes a demo owner and a demo user, both named in `src/server/seed.ts`                                                                                                          |
 | `pnpm db:setup --fresh`                            | Empties the development database. Stop `pnpm dev` first.                                                                                                                        |
 | `pnpm test`                                        | Runs the stories on their own PostgreSQL databases                                                                                                                              |
-| `pnpm format`                                      | Formats the code and applies fixes                                                                                                                                              |
+| `pnpm format`                                      | Formats the code, applies fixes and lints what is left                                                                                                                          |
 | `pnpm ready`                                       | Runs everything that CI runs                                                                                                                                                    |
 | `pnpm browser-check --page / --as owner@demo.test` | [Pictures](https://github.com/ShivaeDev/platform/tree/main/packages/browser-check#readme) of the running app as a phone and as a computer, and what looks different than before |
 
