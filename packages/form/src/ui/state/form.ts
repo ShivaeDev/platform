@@ -14,7 +14,7 @@ export const FormState = Schema.Struct({
 	opened: Schema.Boolean,
 	refused: Schema.NullOr(Refusal),
 	savesNext: Schema.Boolean,
-	sent: Schema.NullOr(Schema.Struct({ input: Values, newer: Schema.Boolean, typed: Values })),
+	sent: Schema.NullOr(Schema.Struct({ before: Values, input: Values, newer: Schema.Boolean, typed: Values })),
 	start: Values,
 	submitted: Schema.Boolean,
 	told: Schema.NullOr(Told),

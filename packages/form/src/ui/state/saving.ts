@@ -51,7 +51,7 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 			input: rules.changedOnly(now.input, untouched.input),
 			typed: toKept(rules.plan, typed),
 		},
-		state: { ...tried, sent: { input: now.input, newer: false, typed } },
+		state: { ...tried, sent: { before: { ...rules.rowOf(props), ...state.lastSaved }, input: now.input, newer: false, typed } },
 	};
 }
 
@@ -68,7 +68,9 @@ export function saved(rules: FormRules, state: FormState, props: FormProps, answ
 		...emptyState(rules.starting()),
 		byHand: state.byHand,
 		lastSaved:
-			sent?.newer === false ? rules.savedInto(props, sent.input, answer) : rules.sentInto(props, onScreen(props.drawn, state.byHand, sentText)),
+			sent?.newer === false
+				? rules.savedInto(props, sent.input, answer)
+				: rules.sentInto(props, onScreen(props.drawn, state.byHand, sentText), sent?.before ?? {}),
 		opened: state.opened,
 		told: { again: false, id: "", what: "saved" },
 		typed: Object.assign({}, ...Object.keys(left).map((path) => casesAround(rules.plan, path, typed)), left),
