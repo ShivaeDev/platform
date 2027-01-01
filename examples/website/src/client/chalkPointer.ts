@@ -1,6 +1,7 @@
 import { DateTime, Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
 import { nearestSheet } from "#client/nearestSheet.ts";
+import { passedBy } from "#client/passedBy.ts";
 
 export interface Touch {
 	readonly at: DateTime.Utc;
@@ -80,8 +81,7 @@ function listens(part: Element, wall: HTMLElement, report: (touch: Omit<Touch, "
 		}
 	}
 	function moves(event: PointerEvent) {
-		const between = event.getCoalescedEvents();
-		for (const each of between.length === 0 ? [event] : between) {
+		for (const each of passedBy(event)) {
 			if (before === undefined) {
 				return;
 			}
