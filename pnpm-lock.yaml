@@ -1478,6 +1478,9 @@ importers:
       '@effect/vitest':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)(vitest@5.1.2)
+      '@shivaedev/identity':
+        specifier: workspace:*
+        version: link:../identity
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

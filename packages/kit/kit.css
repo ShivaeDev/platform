@@ -411,6 +411,140 @@
 		}
 	}
 
+	/* Calendar */
+
+	.kit-calendar {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		inline-size: 100%;
+		max-inline-size: 22rem;
+		font-size: 0.875rem;
+		outline: none;
+
+		& table {
+			inline-size: 100%;
+			/* Seven days stand side by side also on a narrow phone with large text. */
+			font-size: min(0.875rem, 4.5vw);
+			table-layout: fixed;
+			border-spacing: 0 0.125rem;
+			border-collapse: separate;
+		}
+		& th {
+			padding-block: 0.25rem;
+			padding-inline: 0;
+			font-size: min(0.75rem, 3.75vw);
+			font-weight: 500;
+			color: var(--muted-foreground);
+			text-align: center;
+		}
+		& td {
+			padding: 0;
+		}
+	}
+
+	.kit-calendar-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+
+		& .kit-button:dir(rtl) {
+			scale: -1 1;
+		}
+		/* At an end of the calendar it is off, and not busy. */
+		& .kit-button[aria-disabled="true"] {
+			--kit-icon-goes: none;
+			cursor: default;
+			opacity: 0.35;
+			animation: none;
+
+			&::after {
+				content: none;
+			}
+		}
+	}
+
+	.kit-calendar-month {
+		font-weight: 600;
+		text-align: center;
+	}
+
+	.kit-calendar td > button {
+		--kit-day: transparent;
+		position: relative;
+		inline-size: 100%;
+		block-size: 2.5rem;
+		padding: 0;
+		font: inherit;
+		font-variant-numeric: tabular-nums;
+		color: inherit;
+		cursor: pointer;
+		background: var(--kit-day);
+		border: 0;
+		border-radius: 0.5rem;
+
+		@media (pointer: coarse) {
+			block-size: 2.75rem;
+		}
+		@media (hover: hover) {
+			&:hover:not(:disabled, [data-in], [data-reach]) {
+				--kit-day: var(--accent);
+			}
+		}
+		&[data-today] {
+			font-weight: 700;
+			text-decoration: underline;
+			text-underline-offset: 0.25rem;
+		}
+		&[data-outside-month] {
+			color: var(--muted-foreground);
+		}
+		&:disabled {
+			cursor: default;
+			opacity: 0.4;
+		}
+		&[data-in] {
+			--kit-day: color-mix(in oklab, var(--primary) 15%, transparent);
+			border-radius: 0;
+		}
+		&[data-reach] {
+			--kit-day: color-mix(in oklab, var(--primary) 12%, transparent);
+			border-radius: 0;
+		}
+		&[data-start] {
+			border-start-start-radius: 0.5rem;
+			border-end-start-radius: 0.5rem;
+		}
+		&[data-end] {
+			border-start-end-radius: 0.5rem;
+			border-end-end-radius: 0.5rem;
+		}
+		&:is([data-start], [data-end]) {
+			--kit-day: var(--primary);
+			color: var(--primary-foreground);
+		}
+		&:focus-visible {
+			z-index: 1;
+			outline: 2px solid var(--ring);
+			outline-offset: 2px;
+		}
+	}
+
+	.kit-calendar td > button[data-unavailable] {
+		color: var(--muted-foreground);
+		cursor: not-allowed;
+		background:
+			linear-gradient(
+				to top left,
+				transparent calc(50% - 0.5px),
+				var(--muted-foreground) calc(50% - 0.5px) calc(50% + 0.5px),
+				transparent calc(50% + 0.5px)
+			)
+			center / 1.75rem 1.75rem no-repeat,
+			var(--muted);
+		border-radius: 0;
+	}
+
 	.kit-check {
 		display: flex;
 		gap: 0.5rem;
@@ -2350,6 +2484,25 @@
 		}
 		.kit-switch:checked::after {
 			background: HighlightText;
+		}
+		.kit-calendar td > button {
+			&:disabled,
+			&[data-unavailable] {
+				color: GrayText;
+				opacity: 1;
+			}
+			&[data-unavailable] {
+				text-decoration: line-through;
+			}
+			&[data-reach] {
+				border-block: 2px solid Highlight;
+			}
+			&[data-in] {
+				color: HighlightText;
+				outline-color: CanvasText;
+				forced-color-adjust: none;
+				background: Highlight;
+			}
 		}
 		.kit-grip:disabled,
 		:is(.kit-button, .kit-list-row, .kit-menu-item):is([aria-disabled="true"], :disabled, [data-disabled]) {

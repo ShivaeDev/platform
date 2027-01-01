@@ -48,6 +48,13 @@ export interface MomentPlan {
 	readonly utc: boolean;
 }
 
+export interface DaysPlan {
+	// Two days in any length, also one that a check of the command refuses, because that one is still hers to repair.
+	readonly isSpan: (draft: unknown) => boolean;
+	readonly kind: "days";
+	readonly read: Read;
+}
+
 export interface WholePlan {
 	readonly ast: SchemaAST.AST;
 	readonly kind: "flag" | "own";
@@ -65,4 +72,4 @@ interface ConstantPlan {
 }
 
 // What a form knows of one field: which control it gets, how its text becomes a value, and what it starts with.
-export type Plan = Common & (CasesPlan | ConstantPlan | GroupPlan | ListPlan | MomentPlan | PickPlan | TextPlan | WholePlan);
+export type Plan = Common & (CasesPlan | ConstantPlan | DaysPlan | GroupPlan | ListPlan | MomentPlan | PickPlan | TextPlan | WholePlan);

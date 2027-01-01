@@ -26,6 +26,8 @@ export interface Options {
 	readonly looks?: ((value: unknown) => string | View.Children<ViewMessage, never> | View.Content<ViewMessage, never>) | undefined;
 	readonly placeholder?: string | undefined;
 	readonly sets?: Sets | undefined;
+	readonly taken?: readonly unknown[] | undefined;
+	readonly today?: string | undefined;
 	readonly zone?: string;
 }
 

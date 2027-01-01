@@ -38,6 +38,8 @@ function keptAs(plan: Plan): readonly Kept[] {
 			return [asItIs(isString)];
 		case "list":
 			return [asItIs((value) => Array.isArray(value) && value.every(isString))];
+		case "days":
+			return [asItIs((value) => (value === null ? plan.nullable || plan.optional : plan.isSpan(value)))];
 		case "choice":
 		case "flag":
 		case "many":

@@ -155,7 +155,6 @@ export class IsbnTaken extends Data.TaggedError("IsbnTaken") {}
 
 const onSqlError = mapSqlError({
 	constraints: { "books_isbn_key": () => new IsbnTaken() },
-	fallback: (error) => error,
 });
 
 export const lendNewBook = Effect.fn("Library.lendNewBook")(function* (book: (typeof Book.insert)["~type.make.in"], reader: string) {
@@ -165,7 +164,7 @@ export const lendNewBook = Effect.fn("Library.lendNewBook")(function* (book: (ty
 }, transact({ onSqlError }));
 ```
 
-`transact()` without options leaves a `SqlError` as it is. `mapSqlError` turns a rule of the database, such as a name that is taken, into an error of your own, by the name of the constraint in your migration. Let `fallback` return the error itself: an app then tells people to try again when the connection was lost, and reports everything else as a bug.
+`transact()` without options leaves a `SqlError` as it is. `mapSqlError` turns a rule of the database, such as a name that is taken, into an error of your own, by the name of the constraint in your migration. Every other error stays as it is, so an app tells people to try again when the connection was lost, and reports everything else as a bug.
 
 When two people press at the same moment and PostgreSQL refuses one of them, `transact` undoes that one and runs everything inside once more. So **send mails, call other services and start work after the transaction, not in it.** They cannot be taken back when it fails, and would happen twice when it runs again. A [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme) queued inside is safe, because it is a row like the others.
 

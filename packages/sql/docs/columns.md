@@ -8,6 +8,7 @@ Which schema to give a column that is more than plain text or a small number. Th
 | `numeric(12, 2)`          | `Schema.BigDecimalFromString`                             | A `BigDecimal`, exact to the last digit                                                             |
 | `timestamptz`             | `Schema.Date` or `Schema.DateTimeUtcFromDate`             | A moment                                                                                            |
 | `date`                    | `Day` from `@shivaedev/identity/day.ts`                   | A day as `"2026-09-30"`, which no time zone can move to the day before                              |
+| `daterange`               | `daterange(Days)` from `@shivaedev/sql/daterange.ts`      | `{ from, to }`, with both days included                                                             |
 | `integer[]`, `text[]`     | `Schema.Array(Schema.Int)`, `Schema.Array(Schema.String)` | An array. A filter compares the whole array                                                         |
 | `jsonb`                   | `jsonb(Details)` from `@shivaedev/sql/jsonb.ts`           | The value, checked by `Details`                                                                     |
 | `json`                    | `json(Details)` from `@shivaedev/sql/json.ts`             | The same, with its keys in the order they were written. Only for somebody who depends on that order |
