@@ -58,7 +58,8 @@ const MISNAMED = {
 		'"Helpers" exports several things, so it is a topic file named in camelCase, such as helpers.ts.',
 	],
 	"packages/app/src/item-panel.tsx": ["export default function ItemPanel() {}", '"item-panel" does not name its export ItemPanel.'],
-	"packages/app/src/items/listItems.ts": ["export function listItems() {}", '"listItems" repeats its folder "items".'],
+	"packages/app/src/items/listItems.ts": ["export function listItems() {}", '"listItems" repeats its folder "items". Name the file list.ts.'],
+	"packages/app/src/labels/queues.ts": ["export class SendLabel {}", '"queues" does not name its export SendLabel. Name the file Send.ts.'],
 	"packages/app/src/limits.ts": [
 		"export const MAX_ITEMS = 10; export function available() { return MAX_ITEMS; }",
 		'"limits" does not name its export available.',
@@ -100,7 +101,7 @@ const MISNAMED = {
 	"packages/app/src/top-nav/MobileGroup.tsx": ["export function MobileFooterGroup() {}", '"MobileGroup" does not name its export MobileFooterGroup.'],
 	"src/fetch.ts": [
 		"export function loadItem() {}",
-		"\"fetch\" does not name its export loadItem. The file name and the names of its folders spell the export, in any order, and the file's first letter follows the export's case: listItems in items/ is items/list.ts, ItemPanel is ItemPanel.tsx or item/Panel.tsx. Rename the file or the export.",
+		"\"fetch\" does not name its export loadItem. Name the file loadItem.ts. The file name and the names of its folders spell the export, in any order, and the file's first letter follows the export's case: listItems in items/ is items/list.ts, ItemPanel is ItemPanel.tsx or item/Panel.tsx.",
 	],
 } as const;
 
