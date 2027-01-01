@@ -1,17 +1,14 @@
 import { Predicate, Schema } from "effect";
-import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
-import type { Component, Router, View } from "effect/ui";
+import type { Component, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Auth } from "@shivaedev/client/Auth.ts";
 import type { SetOrGoTo } from "@shivaedev/client/ui/Asks.ts";
-import type { GoTo } from "@shivaedev/client/ui/GoTo.ts";
-import type { ForSignedIn } from "@shivaedev/client/ui/needs.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
 import { runningApp } from "@shivaedev/client/ui/runningApp.ts";
-import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import { Account } from "@shivaedev/identity/generated/Account.ts";
 import type { SignInOffers } from "@shivaedev/identity/signInOffers.ts";
-import type { NeedsAccount, Profile } from "#account.ts";
+import type { Profile } from "#account.ts";
+import type { Needs } from "#settings/Needs.ts";
 import { offersOf } from "#ways/offers.ts";
 
 export interface Known<TProps> {
@@ -26,7 +23,7 @@ interface Definition<TProps, C> {
 }
 
 type Placed<TProps> = TProps & { readonly key?: string };
-type Always = AtomRegistry | Component.Shared<"Session"> | ForSignedIn | GoTo | NeedsAccount | Router.Services | SendCommand;
+type Always = Component.Shared<"Session"> | Needs;
 
 // R is what this part needs beyond what each of them needs.
 export type ProfileView<TProps = unknown, R = never> = <M>(

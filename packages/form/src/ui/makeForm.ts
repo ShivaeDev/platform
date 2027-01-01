@@ -13,7 +13,7 @@ import { type Pieces, pieces } from "#ui/draw/pieces.ts";
 import { fromBefore, spoken, untold } from "#ui/draw/spoken.ts";
 import { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import type { Saves } from "#ui/saving/saveCommand.ts";
-import type { Values } from "#ui/schema/Plan.ts";
+import { Values } from "#ui/schema/Plan.ts";
 import { typedAs } from "#ui/schema/typedAs.ts";
 import { type Drawn, forgetDrawn, nothingDrawn } from "#ui/state/Drawn.ts";
 import { FormProps } from "#ui/state/FormProps.ts";
@@ -24,7 +24,7 @@ export type AnyCommand = FormCommand & Saves;
 export type AnyView = (fields: Controls, ui: Pieces<Values>, page: Values) => View.Children<ViewMessage, never>;
 
 const MOST_FILLS_AT_ONCE = 9;
-const Given = Schema.Struct({ key: Schema.String, says: Schema.Any, values: Schema.Record(Schema.String, Schema.Unknown) });
+const Given = Schema.Struct({ key: Schema.String, says: Schema.Any, values: Values });
 const Model = Schema.Struct({ drawn: FormProps.fields.drawn, fills: FormProps.fields.fills, turn: FormProps.fields.turn });
 
 function whatIsDrawn({ names, offers }: Drawn) {

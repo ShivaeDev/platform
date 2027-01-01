@@ -16,12 +16,12 @@ export const shelf = storyKit({
 		const { letsGo, letsItsCodeGo, ...server } = engine.server.verbs;
 		return {
 			ada,
-			passes: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), ada.settles()),
 			theServer: {
 				...server,
 				letsGo: (start: string) => Effect.andThen(letsGo(start), ada.settles()),
 				letsItsCodeGo: () => Effect.andThen(letsItsCodeGo(), ada.settles()),
 			},
+			timePasses: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), ada.settles()),
 		};
 	},
 });

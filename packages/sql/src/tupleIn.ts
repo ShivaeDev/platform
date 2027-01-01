@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
+import type { Key, Row } from "#Row.ts";
 import { tupleUnnest } from "#tupleUnnest.ts";
 
 export type TupleColumnType =
@@ -30,8 +31,6 @@ export type TupleColumnType =
 	| "varchar";
 
 export const tupleFilter = Symbol("sql/tupleIn");
-type Row<TModel extends Model.Any> = Schema.Struct.Type<TModel["fields"]>;
-type Key<TModel extends Model.Any> = Extract<keyof Row<TModel>, string>;
 
 export interface TupleFilter<TModel extends Model.Any> {
 	readonly [tupleFilter]: {

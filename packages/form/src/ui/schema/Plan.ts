@@ -1,6 +1,8 @@
-import type { Effect, SchemaAST } from "effect";
+import { type Effect, Schema, type SchemaAST } from "effect";
 
-export type Values = Readonly<Record<string, unknown>>;
+export const Values = Schema.Record(Schema.String, Schema.Unknown);
+export type Values = typeof Values.Type;
+
 export type Read = (draft: unknown) => { readonly value: unknown } | { readonly wrong: string };
 export type Group = readonly (readonly [name: string, plan: Plan])[];
 

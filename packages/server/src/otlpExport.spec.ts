@@ -57,7 +57,7 @@ host.it(
 			status: (attempt) => [refused, refused, accepted, refused][attempt - 1],
 		}),
 	],
-	function* ({ calls, collected, flushes, leaks, logs, passes }) {
+	function* ({ calls, collected, flushes, leaks, logs, timePasses }) {
 		const refusal = {
 			annotations: { "otlp.response": "Unsupported content type; token=<redacted>", "otlp.status": refused },
 			message: "OTLP trace export failed",
@@ -66,7 +66,7 @@ host.it(
 		for (const text of ["first", "second"]) {
 			expect(yield* calls(({ echo }) => echo({ text }))).toBe(text);
 			yield* flushes();
-			yield* passes("1 minute");
+			yield* timePasses("1 minute");
 		}
 		yield* outcomes([
 			["exports", () => collected(), [exported, exported]],
@@ -88,11 +88,11 @@ host.it(
 host.it(
 	"a collector that is away costs no request its answer and is logged once, without secrets",
 	[collectorIsAway],
-	function* ({ calls, flushes, leaks, logs, passes }) {
+	function* ({ calls, flushes, leaks, logs, timePasses }) {
 		for (const text of ["first", "second"]) {
 			expect(yield* calls(({ echo }) => echo({ text }))).toBe(text);
 			yield* flushes();
-			yield* passes("1 minute");
+			yield* timePasses("1 minute");
 		}
 
 		yield* outcomes([

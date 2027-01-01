@@ -16,10 +16,7 @@ const restedFor = Atom.family((query: Query<unknown, unknown>) => {
 		(get) => (AsyncResult.isSuccess(get(isOver)) ? get(query) : AsyncResult.initial(true)),
 		(refresh) => refresh(query),
 	);
-	const request = queryRequest(query);
-	if (request !== undefined) {
-		rememberRequest(later, request);
-	}
+	rememberRequest(later, queryRequest(query));
 	return later;
 });
 

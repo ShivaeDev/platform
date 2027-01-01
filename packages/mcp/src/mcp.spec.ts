@@ -106,10 +106,10 @@ mcpStory.it(
 mcpStory.it(
 	"Alice's Claude is shut out while she is banned or not admitted and comes back with the same token; once her account is removed it stays out, and Bob's goes on",
 	[connected("Alice"), connected("Bob")],
-	function* ({ account, admits, calls, passes }) {
+	function* ({ account, admits, calls, timePasses }) {
 		yield* account("Alice", "Ada bans them for ten minutes");
 		yield* outcomes([["banned for ten minutes", () => calls("Alice", "whoami"), SIGN_IN]]);
-		yield* passes("11 minutes");
+		yield* timePasses("11 minutes");
 		yield* outcomes([["after ten minutes", () => calls("Alice", "whoami"), "Alice"]]);
 
 		yield* account("Alice", "Ada bans them for good");
@@ -185,13 +185,13 @@ mcpStory.it(
 mcpStory.it(
 	"a program with Alice's personal token acts as her at the MCP endpoint alone, Bob cannot end it, and it is out once she revokes it",
 	[],
-	function* ({ asksAppWithToken, asksWithInventedToken, asksWithToken, makesToken, passes, revokesTokens, tokens }) {
+	function* ({ asksAppWithToken, asksWithInventedToken, asksWithToken, makesToken, timePasses, revokesTokens, tokens }) {
 		const token = { created: "2026-01-01T00:00:00.000Z", name: "Morning briefing" };
 		yield* outcomes([
 			["the token", () => makesToken("Alice"), expect.stringMatching(/^story_pat_[\w-]{43}$/u)],
 			["her list", () => tokens("Alice"), [{ ...token, used: "never" }]],
 		]);
-		yield* passes("2 days");
+		yield* timePasses("2 days");
 		yield* revokesTokens("Bob", "Alice");
 		yield* outcomes([
 			["the program", () => asksWithToken("Alice"), "Alice"],
@@ -247,8 +247,8 @@ for (const way of ["resetsPassword", "changesPassword"] as const) {
 mcpStory.it(
 	"Alice comes back after two days and mistypes her current password: the change is refused, and Claude goes on",
 	[connected("Alice", "Alice", { offline: true })],
-	function* ({ calls, changesPassword, passes, renews }) {
-		yield* passes("2 days");
+	function* ({ calls, changesPassword, timePasses, renews }) {
+		yield* timePasses("2 days");
 
 		yield* outcomes([
 			["the change", () => changesPassword("Alice", "a-mistyped-password"), "APIError: Invalid password"],

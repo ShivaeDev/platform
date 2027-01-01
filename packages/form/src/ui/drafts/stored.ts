@@ -1,11 +1,9 @@
 import { Equal, Option, Schema } from "effect";
-import type { Values } from "#ui/schema/Plan.ts";
+import { Values } from "#ui/schema/Plan.ts";
 import { isInside } from "#ui/state/Drawn.ts";
 
-const Kept = Schema.Record(Schema.String, Schema.Unknown);
-
 export const TypedOver = Schema.Record(Schema.String, Schema.Array(Schema.Number));
-export const Draft = Schema.Struct({ byHand: Schema.Array(Schema.String), start: Kept, typed: Kept, typedOver: TypedOver });
+export const Draft = Schema.Struct({ byHand: Schema.Array(Schema.String), start: Values, typed: Values, typedOver: TypedOver });
 export type Draft = typeof Draft.Type;
 
 export const NO_DRAFT: Draft = { byHand: [], start: {}, typed: {}, typedOver: {} };

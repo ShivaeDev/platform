@@ -64,13 +64,13 @@ const sheet = shows((server) => {
 	return (h, turn) => h.div(turn % 2 === 0 && Form(h, { id: 1, title: "One" }));
 });
 
-forms.it("a double tap saves once, and a tap a second later saves again", [sheet], function* ({ got, presses, waits }) {
+forms.it("a double tap saves once, and a tap a second later saves again", [sheet], function* ({ got, presses, timePasses }) {
 	yield* presses("Save");
 	yield* presses("Save");
 	const one = { id: 1, title: "One" };
 	expect(got()).toStrictEqual([one]);
 
-	yield* waits("1 second");
+	yield* timePasses("1 second");
 	yield* presses("Save");
 
 	expect(got()).toStrictEqual([one, one]);

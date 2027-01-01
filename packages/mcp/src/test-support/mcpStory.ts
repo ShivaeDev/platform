@@ -223,7 +223,6 @@ function appStory(address: Address) {
 					await engine.auth.api.updateOAuthConsent({ body: { id: consent?.id ?? "", update: { scopes } }, headers });
 				});
 			},
-			passes: (time: Duration.Input) => TestClock.adjust(time),
 			renews: Effect.fnUntraced(function* (person: Member) {
 				story.tell(`${person}'s Claude renews its token`);
 				const renewed = yield* refreshClient(engine.resource, held(engine.signedIn, person));
@@ -254,6 +253,7 @@ function appStory(address: Address) {
 				story.tell(`${person} steps down to user`);
 				return Effect.asVoid(assignRole({ roles: Roles }, engine.team[person].id, "user"));
 			},
+			timePasses: (time: Duration.Input) => TestClock.adjust(time),
 			tools: (device: Device) => listTools(held(engine.clients, device)),
 		}),
 	});

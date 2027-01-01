@@ -149,7 +149,7 @@ consentStory.it(
 consentStory.it(
 	"a request that somebody changed, that is missing or that has expired leaves Ada nothing to allow, and a program on her computer is shown by its scheme",
 	[],
-	function* ({ asks, opens, passes, presses }) {
+	function* ({ asks, opens, timePasses, presses }) {
 		yield* asks({ callback: "cursor://claude.ai/callback" });
 		yield* outcomes([
 			["somebody changed it", () => opens("another address for her answer"), NOTHING_WAITS],
@@ -160,7 +160,7 @@ consentStory.it(
 				expect.stringContaining("Your answer goes to\nAn app on this device (cursor:)\nSigned in as"),
 			],
 		]);
-		yield* passes("11 minutes");
+		yield* timePasses("11 minutes");
 		yield* outcomes([
 			["she allows it too late", () => presses("Allow"), expect.stringContaining("That did not work. Connect again from your program.")],
 			["it has expired", () => opens(), NOTHING_WAITS],
@@ -183,12 +183,12 @@ consentStory.it(
 consentStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the page of Effect UI" })(
 	"a click that falls through to the page from a window that lay over it does not allow the program, and half a second later Ada can",
 	[],
-	function* ({ asks, opens, passes, presses, windowAboveCloses }) {
+	function* ({ asks, opens, timePasses, presses, windowAboveCloses }) {
 		yield* asks({ name: "Claude" });
 		yield* opens();
 		yield* windowAboveCloses();
 		yield* outcomes([["the click that falls through", () => presses("Allow"), expect.stringContaining("Allow only if")]]);
-		yield* passes("1 second");
+		yield* timePasses("1 second");
 		yield* outcomes([["her own click", () => presses("Allow"), DONE]]);
 	},
 );

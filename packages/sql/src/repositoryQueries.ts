@@ -6,13 +6,11 @@ import type { Aggregate } from "#aggregateQuery.ts";
 import { latestPerGroup as makeLatestPerGroup } from "#latestPerGroup.ts";
 import { makeAggregate } from "#makeAggregate.ts";
 import { makeQueryClauses } from "#makeQueryClauses.ts";
+import type { Key, Row } from "#Row.ts";
 import type { RecordRead } from "#recordRepositoryRead.ts";
 import type { FindMany, FindOne, LatestPerGroup } from "#repository.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 import type { Asked, Where } from "#WhoseRows.ts";
-
-type Key<TModel extends Model.Any> = Extract<keyof TModel["fields"] & keyof Row<TModel>, string>;
-type Row<TModel extends Model.Any> = Schema.Struct.Type<TModel["fields"]>;
 
 const CountResult = Schema.Tuple([Schema.Struct({ count: Schema.Number })]);
 

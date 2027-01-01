@@ -142,7 +142,6 @@ export const consentStory = storyKit({
 			story.tell("Ada opens her connected apps");
 			return (yield* opensPage({ host, state }, "Ada", "/connected-apps", story.tell)).replace(host.baseUrl, "https://notes.test");
 		}),
-		passes: (time: Duration.Input) => TestClock.adjust(time),
 		presses: Effect.fnUntraced(function* (name: string) {
 			const page = yield* Effect.fromNullishOr(state.page);
 			yield* page.click({ name, role: "button" });
@@ -154,6 +153,7 @@ export const consentStory = storyKit({
 			story.tell("Ada opens her tokens again");
 			return opensPage({ host, state }, "Ada", "/tokens", story.tell);
 		},
+		timePasses: (time: Duration.Input) => TestClock.adjust(time),
 		toolsOfProgram: Effect.fnUntraced(function* () {
 			const answeredAt = window.location.href;
 			yield* closesBrowser(state);

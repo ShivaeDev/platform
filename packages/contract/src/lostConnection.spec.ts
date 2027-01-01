@@ -11,17 +11,17 @@ notesApp.it(
 		yield* alice.comesBack("online");
 		yield* alice.comesBack("visibilitychange");
 		yield* alice.writes("One");
-		yield* alice.waits("5 seconds");
+		yield* alice.timePasses("5 seconds");
 		expect(yield* alice.connections()).toMatchObject({ opened: 1 });
 
 		yield* alice.entersTunnel();
 		yield* alice.comesBack("online");
 		const writing = yield* Effect.forkScoped(alice.writes("Two"));
 		yield* alice.untilWaitsForConnection();
-		yield* alice.waits("1 second");
+		yield* alice.timePasses("1 second");
 		yield* alice.comesBack("visibilitychange");
 		expect(yield* alice.waitingFor()).toBe("a connection");
-		yield* alice.waits("1500 millis");
+		yield* alice.timePasses("1500 millis");
 		yield* alice.reconnects();
 
 		yield* outcomes([
@@ -86,7 +86,7 @@ notesApp.it(
 		yield* alice.losesConnection();
 		const waiting = yield* Effect.forkScoped(alice.writes("Waited too long"));
 		yield* alice.untilWaitsForConnection();
-		yield* alice.waits("10 seconds");
+		yield* alice.timePasses("10 seconds");
 		const late = yield* Fiber.join(waiting);
 		const writing = yield* Effect.forkScoped(alice.writes("Given up"));
 		yield* alice.untilWaitsForConnection();
@@ -101,7 +101,7 @@ notesApp.it(
 		]);
 
 		yield* alice.networkReturns();
-		yield* alice.waits("5 seconds");
+		yield* alice.timePasses("5 seconds");
 		yield* alice.untilOnline();
 		yield* alice.comesBack("online");
 		yield* alice.writes("Sent");
@@ -164,7 +164,7 @@ notesApp.it(
 		yield* theServer.untilHeld();
 		yield* alice.entersTunnel();
 		yield* alice.comesBack("visibilitychange");
-		yield* alice.waits("2500 millis");
+		yield* alice.timePasses("2500 millis");
 		const answer = yield* Fiber.join(writing);
 		yield* theServer.letsGo("replies");
 		yield* alice.reconnects();
