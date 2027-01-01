@@ -2,19 +2,34 @@ name: Experiment
 on: { push: { branches: [ shivae/project-thread-14tuqd ] } }
 permissions: { contents: read, actions: read }
 jobs:
-  v:
+  old:
     runs-on: ubuntu-24.04-arm
-    strategy: { fail-fast: false, matrix: { n: [ 1, 2, 3, 4, 5, 6, 7, 8 ], v: [ plain, dirty, tmpfs, nosync ] } }
-    name: ${{ matrix.v }} ${{ matrix.n }}
+    strategy: { fail-fast: false, matrix: { n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 ] } }
+    steps:
+      - { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { persist-credentials: false, fetch-depth: 2, ref: main } }
+      - { uses: ./.github/actions/setup, with: { postgres: "true" } }
+      - id: measured
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          before=$(date --utc --date="@$(($(git show --no-patch --format=%ct) - 600))" +%FT%TZ)
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs" -f event=merge_group -f status=success -f "created=<$before" -f per_page=20 --jq "first(.workflow_runs[] | select(.updated_at < \"$before\")).id")
+          echo "run-id=$run" >> "$GITHUB_OUTPUT"
+      - {
+          uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333,
+          with:
+            { github-token: "${{ github.token }}", run-id: "${{ steps.measured.outputs.run-id }}", name: test-balancing, path: .ci/test-balancing },
+        }
+      - run: pnpm db:setup
+      - run: node --conditions=@shivaedev/source script/ci/postgresLogging.ts
+      - run: echo SETUP-DONE
+      - run: |
+          (while sleep 2; do df -m --output=used /var/lib/docker /var/lib/containerd | tail -n +2 | tr '\n' ' '; free -m | awk '/Mem/{print "AVAIL",$7}'; done > /tmp/mem.txt) &
+          pnpm test --workspace --ci-shard --shard=${{ matrix.n }}/10 --coverage; kill %1; echo "TESTS-DONE"; sort -n /tmp/mem.txt | tail -1; sort -n -k4 /tmp/mem.txt | head -1
+  new:
+    runs-on: ubuntu-24.04-arm
+    strategy: { fail-fast: false, matrix: { n: [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 ] } }
     steps:
       - { uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1, with: { persist-credentials: false, fetch-depth: 2 } }
-      - run: |
-          mount | grep ' / '; docker info --format '{{.Driver}} {{.DockerRootDir}} {{.ServerVersion}}'; free -g | sed -n 2p; cat /proc/sys/vm/dirty_background_ratio /proc/sys/vm/dirty_ratio; ls /usr/lib/postgresql || true
-          case ${{ matrix.v }} in
-            dirty) sudo sysctl -w vm.dirty_background_ratio=60 vm.dirty_ratio=80 vm.dirty_expire_centisecs=60000 vm.dirty_writeback_centisecs=60000; sudo mount -o remount,barrier=0,commit=600 / ;;
-            tmpfs) sudo systemctl stop docker.socket docker containerd; sudo mount -t tmpfs tmpfs /var/lib/docker; sudo mount -t tmpfs tmpfs /var/lib/containerd; sudo systemctl start docker ;;
-            nosync) echo NOSYNC=1 >> $GITHUB_ENV ;;
-          esac
       - id: timings
         background: true
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -25,6 +40,7 @@ jobs:
       - { uses: ./.github/actions/setup, with: { postgres: "true" } }
       - run: pnpm db:setup
       - wait: timings
+      - run: echo SETUP-DONE
       - run: |
-          echo SETUP-DONE; sleep 0.3
-          echo "PGREADY $(cat "$RUNNER_TEMP/ready.txt")"; echo "CREATED $(docker inspect -f '{{.Created}} {{.State.StartedAt}}' development-postgres)"
+          (while sleep 2; do df -m --output=used /var/lib/docker /var/lib/containerd | tail -n +2 | tr '\n' ' '; free -m | awk '/Mem/{print "AVAIL",$7}'; done > /tmp/mem.txt) &
+          pnpm test --workspace --ci-shard --shard=${{ matrix.n }}/10 --coverage; kill %1; echo "TESTS-DONE"; sort -n /tmp/mem.txt | tail -1; sort -n -k4 /tmp/mem.txt | head -1

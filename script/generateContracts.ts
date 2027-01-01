@@ -5,12 +5,15 @@ import { generate } from "@shivaedev/build/generate.ts";
 import { defineScript } from "@shivaedev/script/adapters/defineScript.ts";
 import { packageFolders } from "#ci/adapters/packageFolders.ts";
 
-// Starting Node and the compiler takes far longer than generating, so one process generates for every package.
+// Starting Node and the compiler takes longer than generating, so one process generates for every package. The examples come last:
+// an install runs the starter's own script beside this one, which has then left nothing to do.
 defineScript(import.meta, {
 	run: () =>
 		Effect.gen(function* () {
 			const path = yield* Path.Path;
-			const generated = packageFolders(path.resolve()).filter(({ manifest }) => manifest.scripts?.generate === "shivaedev-build generate");
+			const generated = packageFolders(path.resolve())
+				.filter(({ manifest }) => manifest.scripts?.generate === "shivaedev-build generate")
+				.toReversed();
 			yield* Effect.forEach(
 				generated,
 				({ directory, manifest }) =>
