@@ -1,15 +1,11 @@
 import {
 	type CallExpression,
-	type Expression,
 	findAncestor,
 	type Identifier,
 	isArrowFunction,
 	isCallExpression,
-	isElementAccessExpression,
 	isExpression,
-	isIdentifier,
 	isObjectLiteralExpression,
-	isPropertyAccessExpression,
 	isStringLiteralLikeNode,
 	isTaggedTemplateExpression,
 	type Node,
@@ -20,22 +16,14 @@ import { declarationsOf, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { packageNameOf } from "#imports/packageName.ts";
 import { boundaryReference, importedModule } from "#rules/effect/boundaryReference.ts";
+import { rootName } from "#rules/stories/rootName.ts";
 import { serviceProperty } from "#serviceAssemblySyntax.ts";
-
-function rootIdentifier(expression: Expression): Identifier | undefined {
-	if (isIdentifier(expression)) {
-		return expression;
-	}
-	return isPropertyAccessExpression(expression) || isElementAccessExpression(expression) || isCallExpression(expression)
-		? rootIdentifier(expression.expression)
-		: undefined;
-}
 
 function calleeOf(node: Node): Identifier | undefined {
 	if (isTaggedTemplateExpression(node)) {
-		return rootIdentifier(node.tag);
+		return rootName(node.tag);
 	}
-	return isCallExpression(node) ? rootIdentifier(node.expression) : undefined;
+	return isCallExpression(node) ? rootName(node.expression) : undefined;
 }
 
 function bridgeCall(checker: Checker, node: Node): boolean {
@@ -74,7 +62,7 @@ export const UNNAMED_BRIDGE = "a Promise bridge";
 export function promiseBridge(checker: Checker, workspace: ReadonlySet<string>) {
 	const library = outsideLibrary(checker, workspace);
 	function bridged(callback: Node): string | undefined {
-		const root = isExpression(callback) && !isFunctionLike(callback) ? rootIdentifier(callback) : undefined;
+		const root = isExpression(callback) && !isFunctionLike(callback) ? rootName(callback) : undefined;
 		const direct = root === undefined ? undefined : library(root);
 		if (direct !== undefined) {
 			return direct;

@@ -17,12 +17,13 @@ import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { symbolAt, targetOf, typeAt } from "#compiler/symbols.ts";
 import { containerDependency } from "#containerDependency.ts";
+import { effectPart } from "#effectPart.ts";
 import type { Finding } from "#rule.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { serviceTypes } from "#rules/effect/serviceTypes.ts";
 import { returnValues } from "#rules/stories/returnValues.ts";
 import { serviceProperty } from "#serviceAssemblySyntax.ts";
-import { effectApi, effectSuccess, resolvedValue } from "#serviceModelSyntax.ts";
+import { effectApi, resolvedValue } from "#serviceModelSyntax.ts";
 
 export interface ServiceDefinition {
 	readonly config: ObjectLiteralExpression;
@@ -91,7 +92,7 @@ function callDependency(
 
 function retainsDependency(checker: Checker, initialize: Expression, services: ReturnType<typeof serviceTypes>): boolean {
 	const type = typeAt(checker, initialize);
-	const state = effectSuccess(checker, type);
+	const state = effectPart(checker, type, "_A");
 	if (services.carries(type) || (state !== undefined && (services.carries(state) || containerDependency(checker, state, services)))) {
 		return true;
 	}

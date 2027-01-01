@@ -9,9 +9,9 @@ import {
 	type Node,
 	SyntaxKind,
 } from "typescript/ast";
-import type { Checker, Type, Symbol as TypeScriptSymbol } from "typescript/sync";
+import type { Checker, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
-import { propertyOf, targetOf, typeOf, valueAt } from "#compiler/symbols.ts";
+import { targetOf, valueAt } from "#compiler/symbols.ts";
 import { boundaryReference } from "#rules/effect/boundaryReference.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";
 
@@ -58,10 +58,4 @@ export function resolvedValue(checker: Checker, expression: Expression, seen = n
 		return resolvedValue(checker, declaration.initializer, seen);
 	}
 	return declaration !== undefined && (isFunctionDeclaration(declaration) || isMethodDeclaration(declaration)) ? declaration : value;
-}
-
-export function effectSuccess(checker: Checker, type: Type): Type | undefined {
-	const brand = propertyOf(type, "~effect/Effect");
-	const success = brand === undefined ? undefined : typeOf(checker, brand).getProperty("_A");
-	return success === undefined ? undefined : typeOf(checker, success).getCallSignatures()[0]?.getReturnType();
 }

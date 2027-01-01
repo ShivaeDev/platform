@@ -6,6 +6,7 @@ import { services } from "#services.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { packageRoot, type SeedFile } from "#testing/adapters/tree.ts";
 import { type AnnotatedFiles, withMarks, withoutMarks } from "#testing/annotatedFiles.ts";
+import { pathsOf } from "#testing/pathsOf.ts";
 import { type RuleEngine, ruleChecks } from "#testing/ruleChecks.ts";
 
 const writeAll = Effect.fn("RuleStory.writeAll")(function* (root: string, files: readonly SeedFile[]) {
@@ -17,10 +18,6 @@ const writeAll = Effect.fn("RuleStory.writeAll")(function* (root: string, files:
 		yield* fs.writeFileString(target, file.content);
 	}
 });
-
-function pathsOf(files: readonly SeedFile[]): string {
-	return files.map((file) => file.path).join(", ");
-}
 
 export function locationOf(finding: Finding): string {
 	return finding.line === undefined ? finding.file : `${finding.file}:${finding.line}`;
