@@ -6,6 +6,7 @@ import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#generation.ts";
 import { historicalTemplate } from "#historicalTemplate.ts";
 import { installedFramework } from "#installedFramework.ts";
+import { moveGuideLinks } from "#moveGuideLinks.ts";
 import { raiseSharedWorkflow } from "#raiseSharedWorkflow.ts";
 import { besideScreens, isReactApp, LAST_REACT } from "#reactApp.ts";
 import { reportBreaking } from "#reportBreaking.ts";
@@ -109,6 +110,7 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 	if (!RELEASE_AGE.test(workspace) && RELEASE_AGE.test(yield* appWorkspace(target))) {
 		yield* Console.log("pnpm now takes no version of a package before it is 7 days old: minimumReleaseAge in pnpm-workspace.yaml.");
 	}
+	yield* moveGuideLinks(target);
 	const { after, failures, gone } = yield* updateChecks(target, before);
 	yield* reportBreaking(target, { after, before, workspaceBefore: workspace }, gone);
 	if (deletions.length > 0) {
