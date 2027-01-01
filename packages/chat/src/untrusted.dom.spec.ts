@@ -37,6 +37,13 @@ agentStory.it("a link says to which site it leads, unless its words do", [], fun
 	]);
 });
 
+agentStory.it("words that turn the writing around do not turn the site around", [], function* (page) {
+	yield* page.says("Where is my bank?");
+	yield* page.writes("1", "[\u202Emoc.knab](https://evil.test)");
+
+	yield* outcomes([["the sites", page.linkSites, [" (evil.test)"]]]);
+});
+
 agentStory.it("nothing that a model was tricked into writing runs or tells another site what somebody said", [], function* (page) {
 	yield* page.says("Hello");
 	yield* page.writes(
