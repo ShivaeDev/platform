@@ -113,8 +113,6 @@ account.it(
 		]);
 
 		yield* opens("another visitor", "/sign-in?error=account_not_linked");
-		yield* outcomes([
-			["refused", () => refusals(), ["This email has an account that was never confirmed. Sign in with your password and confirm it first."]],
-		]);
+		yield* outcomes([["refused", () => refusals(), ["This email has an account that was never confirmed. Sign in to it with your email first."]]]);
 	},
 );

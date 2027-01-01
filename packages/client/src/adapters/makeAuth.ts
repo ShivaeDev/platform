@@ -36,11 +36,12 @@ export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch
 	});
 	const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));
 	const account = accountClient(client);
-	const { signIn, signOut, signUp, startGuest } = account;
+	const { signIn, signInWithCode, signOut, signUp, startGuest } = account;
 	const enters = Effect.ignore(session.refresh);
 	const actions: AuthActions = {
 		...account,
 		signIn: { ...signIn, run: (input) => Effect.tap(signIn.run(input), enters) },
+		signInWithCode: { ...signInWithCode, run: (input) => Effect.tap(signInWithCode.run(input), enters) },
 		signOut: Atom.fn<void>()(() => signOut.run({})),
 		signUp: {
 			...signUp,

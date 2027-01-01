@@ -47,13 +47,14 @@ The server needs identity's [ready account module](https://github.com/ShivaeDev/
 
 `accountPages` makes a page for each of these routes that your app has, and the server decides how people sign in:
 
-| Your app                                | List                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------ |
-| lets everybody join                     | `...accountRoutes`                                                       |
-| has passwords, and nobody signs up here | `SignIn` and `ResetPassword`, and `ConfirmEmail` for an `AccountSection` |
-| has only providers such as GitHub       | `SignIn: accountRoutes.SignIn`                                           |
+| Your app                                                                                                                          | List                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| lets everybody join                                                                                                               | `...accountRoutes`                                                       |
+| has passwords, and nobody signs up here                                                                                           | `SignIn` and `ResetPassword`, and `ConfirmEmail` for an `AccountSection` |
+| has only providers such as GitHub                                                                                                 | `SignIn: accountRoutes.SignIn`                                           |
+| [mails codes](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/sign-in-with-a-code.md) and has no passwords | `SignIn`, and `ConfirmEmail` for an `AccountSection`                     |
 
-**An app without `SignUp` still takes a stranger who presses a provider's button, until you let [the server refuse them](https://github.com/ShivaeDev/platform/tree/main/packages/identity#decide-who-may-sign-in).**
+**An app without `SignUp` still takes a stranger who presses a provider's button, until you write [`signUp: false`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md) in `defineAuth`.**
 
 A page that friends are invited to says `who: "invited"` instead of `"signedIn"`. A visitor then comes to `/sign-up` first, not to `/sign-in`.
 

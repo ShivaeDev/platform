@@ -18,6 +18,7 @@ type SeedFailure = Effect.Error<ReturnType<typeof accountRoleSeed>>;
 
 export interface AppSettings {
 	readonly base: AppOptions;
+	codes: true | undefined;
 	dayStart: TimeOfDay | undefined;
 	// The mount and the host read this one environment at request time too, so a story changes it while the app runs.
 	readonly env: Record<string, string | undefined>;
@@ -30,12 +31,13 @@ export interface AppSettings {
 	nativeOrigins: readonly string[] | undefined;
 	options: Pick<
 		DeclaredOptions,
-		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "rateLimit" | "user"
+		"account" | "advanced" | "baseURL" | "databaseHooks" | "emailAndPassword" | "emailVerification" | "onAPIError" | "plugins" | "rateLimit" | "user"
 	> & { readonly session?: { readonly updateAge?: number } };
 	providers: readonly SignInProvider[] | undefined;
 	roles: typeof Roles | undefined;
 	session: (session: Session) => Session;
 	siblingOrigins: readonly string[] | undefined;
+	signUp: false | undefined;
 }
 
 export type SettingsChange = Partial<Omit<AppSettings, "base" | "env">> & { readonly env?: AppSettings["env"] };
@@ -51,6 +53,7 @@ export function changeSettings(settings: AppSettings, { env, mount, options, ...
 export function appSettings(base: AppOptions): AppSettings {
 	return {
 		base,
+		codes: undefined,
 		dayStart: undefined,
 		env: { "BETTER_AUTH_SECRET": "story-auth-secret-with-at-least-32-characters" },
 		guests: undefined,
@@ -65,5 +68,6 @@ export function appSettings(base: AppOptions): AppSettings {
 		roles: Roles,
 		session: (session) => session,
 		siblingOrigins: undefined,
+		signUp: undefined,
 	};
 }

@@ -1,13 +1,13 @@
 import { type Duration, Effect, Redacted } from "effect";
 import * as TestClock from "effect/testing/TestClock";
-import type { AuthEmail } from "#server/better-auth/emails.ts";
+import type { LinkEmail } from "#server/better-auth/emails.ts";
 import { answerWords } from "#test/app/answerWords.ts";
 import { type Caller, type Callers, stored } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
 import { emailOf } from "#test/app/people.ts";
 import { CURRENT_PASSWORD } from "#test/passwords.ts";
 
-type Kind = AuthEmail["_tag"];
+type Kind = LinkEmail["_tag"];
 
 interface EmailRequest {
 	readonly newAddress?: string;
@@ -15,7 +15,7 @@ interface EmailRequest {
 	readonly returnTo?: string;
 }
 
-function readable(message: AuthEmail) {
+function readable(message: LinkEmail) {
 	const { origin, pathname, searchParams } = new URL(Redacted.value(message.url));
 	const { "callbackURL": afterLink, returnTo = afterLink, token, ...query } = Object.fromEntries(searchParams);
 	return {

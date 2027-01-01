@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { Identity, SessionUser } from "#identity.ts";
 import { asUser } from "#server/asUser.ts";
+import { broken } from "#server/better-auth/adapters/hookRuntime.ts";
 import type { BetterAuthDatabaseHooks, BetterAuthHookError } from "#server/better-auth/databaseHooks.ts";
 import type { AuthDeclaration } from "#server/better-auth/define.ts";
 import type { RememberVisitor } from "#server/better-auth/rememberVisitor.ts";
@@ -34,7 +35,7 @@ export function guestHooks<R>(
 							yield* Effect.orDie(remember(id, endpoint.headers));
 						}
 						const access = yield* Effect.orDie(resolveRole(roles, guests.role));
-						yield* prepare.pipe(asUser({ email, emailVerified, id, name, ...access }));
+						yield* broken(prepare).pipe(asUser({ email, emailVerified, id, name, ...access }));
 					}),
 				before: (user) => Effect.succeed("isAnonymous" in user && user.isAnonymous === true ? { data: { ...user, role: guests.role } } : true),
 			},

@@ -2,7 +2,7 @@ import type { Router } from "effect/ui";
 import type { PageAt } from "@shivaedev/client/ui/needs.ts";
 import { List } from "@shivaedev/kit/List.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
-import { PasswordRow } from "#PasswordRow.ts";
+import { ownPassword } from "#PasswordRow.ts";
 import { ConfirmationNote } from "#settings/ConfirmationNote.ts";
 import { EmailRow } from "#settings/EmailRow.ts";
 import { NameRow } from "#settings/NameRow.ts";
@@ -12,11 +12,11 @@ import { SignInAccountSetting } from "#settings/SignInAccount.ts";
 import { otherAccount } from "#ways/leftDialog.ts";
 import { ProviderRefusal } from "#ways/ProviderRefusal.ts";
 
-export const AccountSection: ProfileView<unknown, PageAt<"/confirm-email" | "/reset-password"> | Router.Router> = profileView({
+export const AccountSection: ProfileView<unknown, PageAt<"/confirm-email"> | Router.Router> = profileView({
 	name: "AccountSection",
 	view: (h, { offers, profile }) => {
 		const { email, emailVerified, hasPassword, signIns } = profile;
-		const last = !hasPassword && signIns.length === 1;
+		const last = !hasPassword && offers.codes === null && signIns.length === 1;
 		return Stack(h)
 			.style({ gap: "1.5rem" })
 			.children(
@@ -31,11 +31,13 @@ export const AccountSection: ProfileView<unknown, PageAt<"/confirm-email" | "/re
 					),
 				ProviderRefusal(h, {}),
 				otherAccount(h, profile),
-				List(h, "Ways to sign in").children(
-					PasswordRow(h),
-					signIns.map((own) => SignInAccountSetting(h, { key: own.id, props: { account: own, last } })),
-					emailVerified && offers.providers.map((provider) => NewSignInAccountSetting(h, { key: provider.id, props: { offers, profile, provider } })),
-				),
+				(offers.codes === null || offers.providers.length + signIns.length > 0)
+					&& List(h, "Ways to sign in").children(
+						ownPassword(h),
+						signIns.map((own) => SignInAccountSetting(h, { key: own.id, props: { account: own, last } })),
+						emailVerified
+							&& offers.providers.map((provider) => NewSignInAccountSetting(h, { key: provider.id, props: { offers, profile, provider } })),
+					),
 			);
 	},
 });

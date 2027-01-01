@@ -24,7 +24,7 @@ export const confirmDeletion = Effect.fn("Identity.confirmDeletion")(function* (
 	const [stored, providerId, owner] = [sql(account.column("password")), sql(account.column("providerId")), sql(account.column("userId"))];
 	const [credential] = yield* readSql(Credential)`select ${stored} as password from ${sql(account.table)}
 		where ${owner} = ${userId} and ${providerId} = 'credential' and ${stored} is not null`;
-	if (credential === undefined) {
+	if (credential === undefined || options.emailAndPassword?.enabled !== true) {
 		// The address shows that the person means it, and the sign-in shows who they are, as a password does.
 		if (recentSignIn !== true) {
 			return yield* new PreconditionFailed({ message: "Sign in again before you delete your account." });

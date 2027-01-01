@@ -1,0 +1,95 @@
+import type { BetterAuthPlugin, GenericEndpointContext } from "better-auth";
+import { createAuthEndpoint, formCsrfMiddleware, getIP } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
+import { Clock, Duration, Effect, Schema } from "effect";
+import { SqlClient } from "effect/sql";
+import { isSqlError, type SqlError } from "effect/sql/SqlError";
+import { runtimeMode } from "@shivaedev/environment/deployment.ts";
+import { ASK_CODE_PATH, AskCode, type CodeTicket, USE_CODE_PATH, UseCode } from "#mailedCode.ts";
+import { type EndAccess, handOver, needsHandOver } from "#server/better-auth/adapters/handOver.ts";
+import { broken, type HookFailure, type hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
+import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
+import { codeRefusals, countCode, issueCode, MAILS_CODES, takeCode, tryCode } from "#server/better-auth/signInCode.ts";
+import type { tables } from "#server/better-auth/tables.ts";
+
+interface CodeSettings<R> {
+	readonly deliver: BetterAuthEmails<R>["deliver"];
+	readonly endAccess: EndAccess;
+	readonly names: ReturnType<typeof tables>;
+	readonly runHook: Effect.Success<ReturnType<typeof hookRuntime<R>>>["runHook"];
+	readonly signUp: boolean;
+}
+
+const LONGER_THAN_QUEUEING_A_MAIL = Duration.millis(300);
+const hidesWhoGetsMail = Effect.sleep(LONGER_THAN_QUEUEING_A_MAIL).pipe(Effect.provideService(Clock.Clock, Clock.Clock.defaultValue()));
+
+function wasHereCookie({ context }: GenericEndpointContext) {
+	return context.createAuthCookie("code_was_here", { maxAge: Duration.toSeconds("365 days") });
+}
+
+export const mailedCodes = Effect.fnUntraced(function* <R>({ deliver, endAccess, names, runHook, signUp }: CodeSettings<R>) {
+	const sql = yield* SqlClient.SqlClient;
+	// Whoever builds the app signs in to their own machine with one address all day.
+	const counted = (yield* runtimeMode) !== "development";
+
+	function run<A>({ request }: Pick<GenericEndpointContext, "request">, effect: Effect.Effect<A, HookFailure | SqlError, R | SqlClient.SqlClient>) {
+		return runHook(() => effect.pipe(Effect.catchIf(isSqlError, Effect.die)), request?.signal);
+	}
+
+	const ask = createAuthEndpoint(
+		ASK_CODE_PATH,
+		{ body: Schema.toStandardSchemaV1(AskCode), method: "POST", use: [formCsrfMiddleware] },
+		async (ctx) => {
+			const { email } = ctx.body;
+			const known = await ctx.context.internalAdapter.findUserByEmail(email);
+			const network = ctx.request && getIP(ctx.request, ctx.context.options);
+			const wasHere = known !== null && (await ctx.getSignedCookie(wasHereCookie(ctx).name, ctx.context.secret)) === known.user.id;
+			const [ticket] = await run(
+				ctx,
+				Effect.gen(function* () {
+					if (counted) {
+						yield* countCode(email, network, wasHere);
+					}
+					const issued = yield* issueCode(names, email);
+					// Without an account there is a code and no mail, so a wrong try is answered alike for every address.
+					if (known !== null || signUp) {
+						yield* broken(deliver({ _tag: "SignInCode", code: issued.code, user: { email } }));
+					}
+					return issued.ticket;
+				}).pipe(sql.withTransaction, (issue) => Effect.all([issue, signUp ? Effect.void : hidesWhoGetsMail], { concurrency: "unbounded" })),
+			);
+			return ctx.json({ ticket } satisfies typeof CodeTicket.Type);
+		},
+	);
+
+	const use = createAuthEndpoint(
+		USE_CODE_PATH,
+		{ body: Schema.toStandardSchemaV1(UseCode), method: "POST", use: [formCsrfMiddleware] },
+		async (ctx) => {
+			const { internalAdapter } = ctx.context;
+			const { email, name, ticket } = ctx.body;
+			await run(ctx, tryCode(names, ctx.body));
+			const known = await internalAdapter.findUserByEmail(email, { includeAccounts: true });
+			if (known === null && !signUp) {
+				return run(ctx, Effect.fail(codeRefusals.wrong));
+			}
+			const person = known ?? name;
+			if (person === undefined) {
+				return run(ctx, Effect.fail(codeRefusals.unnamed));
+			}
+			await run(ctx, takeCode(names, ticket));
+			const found =
+				typeof person === "string"
+					? await internalAdapter.createUser({ email, emailVerified: true, name: person }, { method: "email-otp" })
+					: person.user;
+			const user = needsHandOver(found, known?.accounts) ? await handOver(ctx, found.id, endAccess) : found;
+			const session = await internalAdapter.createSession(user.id);
+			await setSessionCookie(ctx, { session, user });
+			const { attributes, name: cookie } = wasHereCookie(ctx);
+			await ctx.setSignedCookie(cookie, user.id, ctx.context.secret, attributes);
+			return ctx.json({});
+		},
+	);
+
+	return { endpoints: { askSignInCode: ask, signInWithCode: use }, id: MAILS_CODES } satisfies BetterAuthPlugin;
+});

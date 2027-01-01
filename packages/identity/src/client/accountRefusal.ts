@@ -1,8 +1,18 @@
-import { Predicate } from "effect";
-import { AuthUnavailable, BadRequest, Conflict, Forbidden, PreconditionFailed, TooManyRequests, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
+import { Predicate, Schema } from "effect";
+import {
+	AuthUnavailable,
+	BadRequest,
+	Conflict,
+	Forbidden,
+	NotFound,
+	PreconditionFailed,
+	TooManyRequests,
+	Unauthorized,
+} from "@shivaedev/errors/taxonomy.ts";
 import type { AuthFailure } from "#client/AuthFailure.ts";
 
 export interface RefusedFields {
+	readonly code?: string;
 	readonly email?: string;
 	readonly newPassword?: string;
 	readonly password?: string;
@@ -12,7 +22,10 @@ function rejected(field: string | undefined, message: string) {
 	return new BadRequest({ ...(field === undefined ? {} : { field }), message });
 }
 
-function sentence({ cause, code }: AuthFailure, { email, newPassword, password }: RefusedFields) {
+// A rule of the app refuses with a code and a sentence of its own, and that sentence is for the person whom it refuses.
+const isSaid = Schema.is(Schema.Struct({ code: Schema.String, message: Schema.NonEmptyString }));
+
+function sentence({ cause, code }: AuthFailure, { code: codeField, email, newPassword, password }: RefusedFields) {
 	if (Predicate.hasProperty(cause, "code") && cause.code === "UNAUTHORIZED") {
 		return new Unauthorized({ message: "You are signed out. Sign in and try again." });
 	}
@@ -21,6 +34,10 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 			return rejected(password, "The email address or the password is incorrect.");
 		case "INVALID_USERNAME_OR_PASSWORD":
 			return rejected(password, "The username or the password is incorrect.");
+		case "CODE_WRONG":
+			return rejected(codeField, "That code is wrong. Check it in the newest email.");
+		case "CODE_OVER":
+			return rejected(codeField, "That code no longer works. Press “Send another code”.");
 		case "INVALID_PASSWORD":
 			return rejected(password, "The password is incorrect.");
 		case "PASSWORD_TOO_SHORT":
@@ -52,6 +69,13 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 		case "RATE_LIMITED":
 			return new TooManyRequests({ message: "Too many attempts. Wait a moment and try again." });
 		default:
+			if (Predicate.hasProperty(cause, "status") && cause.status === 403 && isSaid(cause)) {
+				return new Forbidden({ message: cause.message });
+			}
+			// A page from before the app changed its ways to sign in asks at an address that is closed now, and no try of it can work.
+			if (Predicate.hasProperty(cause, "status") && cause.status === 404 && !Predicate.hasProperty(cause, "code")) {
+				return new NotFound({ message: "Signing in works differently here now. Reload the page, or close the app and open it again." });
+			}
 			return new AuthUnavailable({
 				message: Predicate.hasProperty(cause, "status")
 					? "That did not work. Try again in a moment."
@@ -60,7 +84,6 @@ function sentence({ cause, code }: AuthFailure, { email, newPassword, password }
 	}
 }
 
-// A form shows the sentence by itself; an application with words of its own chooses them by the code.
 export function accountRefusal(fields: RefusedFields) {
 	return (failure: AuthFailure) => Object.assign(sentence(failure, fields), { cause: failure.cause, code: failure.code });
 }

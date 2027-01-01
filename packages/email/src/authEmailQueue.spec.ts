@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_ORIGIN } from "#test/authEmailHost.ts";
-import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable } from "#test/authEmails.ts";
+import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable, signsInWithCodes } from "#test/authEmails.ts";
 
 const CONFIRMS = "/confirm-email";
 const ALICE = "alice@example.test";
@@ -78,6 +78,25 @@ authEmails.it(
 			["a second confirmation request within the default minute", confirmedAgain, "accepted"],
 			["emails after it", confirmationsLater, 2],
 			["emails after a second reset request, once the app's own window passed", resetsLater, 3],
+		]);
+	},
+);
+
+authEmails.it(
+	"the mail with a code names the app and its site, shows the code in the subject and large in the words, and has no link that somebody could press instead",
+	[signsInWithCodes],
+	function* ({ codeEmail }) {
+		yield* outcomes([
+			[
+				"the mail",
+				() => codeEmail(),
+				{
+					html: expect.not.stringContaining("href="),
+					subject: "<code> is your code for Example",
+					text: `Type this code only on ${new URL(APP_ORIGIN).host}, on the page where you asked for it. It works for 10 minutes.\nNever tell it to anyone, not even to us.\n\n<code>\n\nIf you did not ask for it, you can ignore this email.`,
+					to: ALICE,
+				},
+			],
 		]);
 	},
 );

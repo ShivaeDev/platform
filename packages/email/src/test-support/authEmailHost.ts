@@ -31,14 +31,19 @@ const hostRequestLimit = HttpRouter.middleware(
 	{ global: true },
 );
 
-export const authEmailHost = Effect.fnUntraced(function* (options: Pick<AuthEmailQueueOptions, "copy" | "windows">) {
+export interface AuthEmailHostOptions extends Pick<AuthEmailQueueOptions, "copy" | "windows"> {
+	readonly codes?: boolean;
+}
+
+export const authEmailHost = Effect.fnUntraced(function* ({ codes, ...options }: AuthEmailHostOptions) {
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
 	const baseUrl = HttpServer.formatAddress(address);
 	const Auth = defineAuth({
+		codes: codes === true ? true : undefined,
 		options: {
 			"baseURL": baseUrl,
-			emailAndPassword: { enabled: true, requireEmailVerification: true },
+			emailAndPassword: { enabled: codes !== true, requireEmailVerification: true },
 			logger: { disabled: true },
 			plugins: [testUtils()],
 			user: { changeEmail: { enabled: true } },

@@ -268,6 +268,7 @@
 		font-size: 0.875rem;
 		font-weight: 500;
 		line-height: 1.25rem;
+		overflow-wrap: anywhere;
 	}
 	/* A legend with a box of its own is no flex item. An iPhone also leaves its height free below the field until the first tap, and then moves the page. Without the box Safari takes all that stands in the field as its name, so `Group` says the name itself. */
 	.kit-field > legend:not(.kit-hidden) {
@@ -279,6 +280,7 @@
 		margin: 0;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
+		overflow-wrap: anywhere;
 	}
 	.kit-hint {
 		color: var(--muted-foreground);
@@ -322,6 +324,13 @@
 		}
 		@media (pointer: coarse) {
 			block-size: 2.75rem;
+		}
+		/* People compare these digits with the ones in their mail. */
+		&[autocomplete="one-time-code"] {
+			font-size: 1.5rem;
+			font-variant-numeric: tabular-nums;
+			line-height: 1.75rem;
+			letter-spacing: 0.2em;
 		}
 		/* An iPhone gives its own boxes for a date and a time another size, and puts the value in their middle. */
 		&:is([type="date"], [type="time"]) {

@@ -12,6 +12,7 @@ export function otherAccount<M>(h: Html.H<M>, { email, signIns }: Profile) {
 	const [, left] = pageAddress().hash.split(".");
 	return (
 		left !== undefined
+		&& left !== ""
 		&& !signIns.some(({ id }) => id === left)
 		&& h.p
 			.class("kit-error")

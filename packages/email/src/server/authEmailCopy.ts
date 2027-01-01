@@ -1,3 +1,4 @@
+import { Redacted } from "effect";
 import type { AuthEmailJob } from "#authEmailJobs.ts";
 
 export interface AuthEmailCopy {
@@ -7,10 +8,21 @@ export interface AuthEmailCopy {
 	readonly subject: string;
 }
 
+// The code stands large between the lines and the footer. There is no button, because the code belongs on the page that is open already.
+export type CodeEmailCopy = Omit<AuthEmailCopy, "action">;
+
+export interface MailedApp {
+	readonly name: string;
+	readonly site: string;
+}
+
 export type AuthEmailKind = AuthEmailJob["kind"];
 
 export type AuthEmailCopies = {
-	readonly [TKind in AuthEmailKind]: (message: AuthEmailJob & { readonly kind: TKind }) => AuthEmailCopy;
+	readonly [TKind in AuthEmailKind]: (
+		message: AuthEmailJob & { readonly kind: TKind },
+		app: MailedApp,
+	) => TKind extends "SignInCode" ? CodeEmailCopy : AuthEmailCopy;
 };
 
 export const defaultAuthEmailCopy: AuthEmailCopies = {
@@ -46,5 +58,14 @@ export const defaultAuthEmailCopy: AuthEmailCopies = {
 		footer: "If you did not ask to reset your password, ignore this email and your password stays the same.",
 		lines: ["Use this link to choose a new password."],
 		subject: "Reset your password",
+	}),
+	// A copy of the page can pass the code on to the real one. So the mail names the site, and not only "the page where you asked".
+	SignInCode: ({ code }, { name, site }) => ({
+		footer: "If you did not ask for it, you can ignore this email.",
+		lines: [
+			`Type this code only on ${site}, on the page where you asked for it. It works for 10 minutes.`,
+			"Never tell it to anyone, not even to us.",
+		],
+		subject: `${Redacted.value(code)} is your code for ${name}`,
 	}),
 };

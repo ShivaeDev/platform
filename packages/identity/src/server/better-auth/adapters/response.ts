@@ -57,8 +57,8 @@ export const response = Effect.fnUntraced(function* (auth: MountedAuth, web: Req
 	const reply = yield* options
 		.runRequest((signal) => providerResponse(auth, new Request(web, { signal }), options))
 		.pipe(
-			Effect.catchTag("HookRefusal", ({ code, message }) =>
-				Effect.succeed<Response>(Response.json({ code, message }, { status: HttpStatus.fromLiteral("Forbidden") })),
+			Effect.catchTag("HookRefusal", ({ broken, code, message }) =>
+				Effect.succeed<Response>(Response.json({ code, message }, { status: HttpStatus.fromLiteral(broken ? "ServiceUnavailable" : "Forbidden") })),
 			),
 		);
 	return sessionRequest && reply.ok && options.roles !== undefined ? yield* sessionPermissions(reply, options.roles) : reply;

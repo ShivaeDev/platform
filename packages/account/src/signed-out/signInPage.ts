@@ -8,6 +8,7 @@ import { actions } from "#account.ts";
 import { accountRoutes } from "#accountRoutes.ts";
 import { wantedPage } from "#pageAddress.ts";
 import { CurrentPassword, Email } from "#settings/fields.ts";
+import type { codePage } from "#signed-out/codePage.ts";
 import { Inbox } from "#signed-out/Inbox.ts";
 import { PageLink } from "#signed-out/PageLink.ts";
 import type { SignedOutPart } from "#signed-out/screen.ts";
@@ -50,7 +51,7 @@ export interface Leads {
 	readonly signUp: boolean;
 }
 
-export function signInPage(Screen: SignedOutPart, { resets, signUp }: Leads) {
+export function signInPage(Screen: SignedOutPart, WithCode: ReturnType<typeof codePage>, { resets, signUp }: Leads) {
 	return Html.component({
 		message: Message,
 		model: Schema.Struct({ unconfirmed: Schema.NullOr(Schema.String) }),
@@ -63,6 +64,10 @@ export function signInPage(Screen: SignedOutPart, { resets, signUp }: Leads) {
 		view: (h, { unconfirmed }) => {
 			const { offers } = h.reads;
 			const returnTo = wantedPage(h.props.returnTo);
+			const codes = offers?.codes;
+			if (codes) {
+				return WithCode(h, { returnTo, signUp: codes.signUp });
+			}
 			if (unconfirmed !== null) {
 				return Screen(h, {
 					props: { page: "SignInUnconfirmed", returnTo, title: "Confirm your email first", words: `Open the link that we sent to ${unconfirmed}.` },

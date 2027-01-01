@@ -1,7 +1,6 @@
 import type { BetterAuthOptions } from "better-auth";
 import { bearer } from "better-auth/plugins/bearer";
 import { Effect, Option } from "effect";
-import { SqlClient } from "effect/sql";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
 import { accessEnds } from "#server/better-auth/accessEnds.ts";
 import { accountChanges } from "#server/better-auth/adapters/accountChanges.ts";
@@ -11,9 +10,10 @@ import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddres
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHooks } from "#server/better-auth/adapters/effectHooks.ts";
 import { emailOptions, waitFor } from "#server/better-auth/adapters/emailOptions.ts";
-import { endAccessOnNewPassword } from "#server/better-auth/adapters/endAccessOnNewPassword.ts";
+import { endAccessOnNewPassword, endsAccess } from "#server/better-auth/adapters/endAccessOnNewPassword.ts";
 import { fromStorage } from "#server/better-auth/adapters/fromStorage.ts";
 import { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
+import { mailedCodes } from "#server/better-auth/adapters/mailedCodes.ts";
 import { newAddressLimit } from "#server/better-auth/adapters/newAddressLimit.ts";
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { phoneSignIn } from "#server/better-auth/adapters/phoneSignIn.ts";
@@ -35,6 +35,7 @@ import { servedAddresses } from "#server/better-auth/servedAddresses.ts";
 import { shortNames } from "#server/better-auth/shortNames.ts";
 import { type PolicyStorage, signInGate } from "#server/better-auth/signInGate.ts";
 import { storedRoleOptions } from "#server/better-auth/storedRoleOptions.ts";
+import { tables } from "#server/better-auth/tables.ts";
 import { withoutTokenHeader } from "#server/better-auth/withoutTokenHeader.ts";
 import { declaredNativeOrigins } from "#server/NativeOrigins.ts";
 
@@ -46,6 +47,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 	const options = yield* providerOptions(
 		{ ...declaration.options, database: yield* betterAuthDatabase() },
 		yield* providerKeys(declaration.providers),
+		declaration,
 	);
 	const { authOptions, origin } = yield* mountSettings(options, mount.origin, nativeOrigins);
 	const runtime = yield* hookRuntime<R>();
@@ -55,23 +57,29 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 	const seed = mount.roleSeed && (yield* mount.roleSeed);
 	const preferences = Option.getOrUndefined(yield* Effect.serviceOption(AccountPreferencesStore));
 	const remember = preferences && (yield* rememberVisitor.pipe(Effect.provideService(AccountPreferencesStore, preferences)));
-	const sql = yield* SqlClient.SqlClient;
-	const lostAccess = accessEnds(declaration.options, storage);
-	const endAccess = endAccessOnNewPassword(
-		options.emailAndPassword,
-		(userId, signal): Promise<void> =>
-			runtime.runHook(() => lostAccess(userId).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie), signal),
-	);
+	const endAccess = endsAccess(accessEnds(declaration.options, storage), runtime);
+	const newPassword = endAccessOnNewPassword(options.emailAndPassword, endAccess);
 	const guarded: TOptions = {
 		...options,
 		databaseHooks: {},
-		emailAndPassword: endAccess.emailAndPassword,
+		emailAndPassword: newPassword.emailAndPassword,
 		plugins: [
 			servedAddresses,
 			...(options.plugins ?? []).map(withoutTokenHeader),
 			...(remember === undefined ? [] : [yield* accountPreferencePlugin(remember)]),
-			endAccess.plugin,
+			newPassword.plugin,
 			...(nativeOrigins === undefined ? [] : [bearer({ requireSignature: true }), phoneSignIn(nativeOrigins)]),
+			...(declaration.codes === undefined || mount.emails === undefined
+				? []
+				: [
+						yield* mailedCodes({
+							deliver: mount.emails.deliver,
+							endAccess,
+							names: tables(declaration.options),
+							runHook: runtime.runHook,
+							signUp: declaration.signUp !== false,
+						}),
+					]),
 			accountChanges,
 			confirmNewAddress,
 			refuseOtherPerson,

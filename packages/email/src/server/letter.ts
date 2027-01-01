@@ -12,8 +12,7 @@ export interface LetterLink {
 
 export type LetterLine = string | { readonly bold: string; readonly rest: string };
 
-export interface Letter {
-	readonly action: LetterLink;
+interface Words {
 	readonly footer?: string | LetterLink;
 	readonly heading?: string;
 	readonly lines: readonly LetterLine[];
@@ -22,21 +21,25 @@ export interface Letter {
 	readonly to: string;
 }
 
-export const writeEmail = Effect.fnUntraced(function* ({ action, footer, heading, lines, replyTo, subject, to }: Letter) {
+// Each mail asks for one thing: press the button, or type the code where it was asked for.
+export type Letter = Words & ({ readonly action: LetterLink; readonly code?: never } | { readonly action?: never; readonly code: string });
+
+export const writeEmail = Effect.fnUntraced(function* ({ action, code, footer, heading, lines, replyTo, subject, to }: Letter) {
 	const from = yield* emailSender;
 	const { origin } = yield* publicOrigin;
 	const look = yield* MailLook;
-	const href = new URL(action.path, origin).href;
+	const link = action === undefined ? undefined : { href: new URL(action.path, origin).href, label: action.label };
 	const closing = footer === undefined ? undefined : written(footer, origin);
 	return {
 		from,
 		html: mailFrame(
 			{
-				action: { href: escapeHtml(href), label: escapeHtml(action.label) },
 				icon: escapeHtml(new URL(look.icon, origin).href),
 				lines: lines.map(htmlLine),
 				name: escapeHtml(look.name),
 				subject: escapeHtml(subject),
+				...(link === undefined ? {} : { action: { href: escapeHtml(link.href), label: escapeHtml(link.label) } }),
+				...(code === undefined ? {} : { code: escapeHtml(code) }),
 				...(closing === undefined ? {} : { footer: closing.html }),
 				...(heading === undefined ? {} : { heading: escapeHtml(heading) }),
 			},
@@ -48,7 +51,7 @@ export const writeEmail = Effect.fnUntraced(function* ({ action, footer, heading
 			...(heading === undefined ? [] : [heading]),
 			...lines.map((line) => (typeof line === "string" ? line : `${line.bold}${line.rest}`)),
 			"",
-			`${action.label}: ${href}`,
+			link === undefined ? (code ?? "") : `${link.label}: ${link.href}`,
 			...(closing === undefined ? [] : ["", closing.text]),
 		].join("\n"),
 		to,

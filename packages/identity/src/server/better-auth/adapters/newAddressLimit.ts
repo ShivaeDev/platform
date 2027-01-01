@@ -2,7 +2,6 @@ import type { BetterAuthPlugin } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import type { Duration } from "effect";
 import { Effect, Option, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { countAttempt } from "@shivaedev/rate-limit/rateLimit.ts";
 import type { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { presentSession } from "#server/better-auth/adapters/presentSession.ts";
@@ -25,7 +24,6 @@ export const newAddressLimit = Effect.fnUntraced(function* <R>(
 	window: Duration.Input,
 	{ runHook }: Pick<Effect.Success<ReturnType<typeof hookRuntime<R>>>, "runHook">,
 ) {
-	const sql = yield* SqlClient.SqlClient;
 	return {
 		hooks: {
 			before: [
@@ -33,7 +31,7 @@ export const newAddressLimit = Effect.fnUntraced(function* <R>(
 					handler: createAuthMiddleware(async (ctx) => {
 						const person = asker(await presentSession(ctx));
 						if (Option.isSome(person)) {
-							await runHook(() => Effect.provideService(countAsk(person.value.user.id, window), SqlClient.SqlClient, sql), ctx.request?.signal);
+							await runHook(() => countAsk(person.value.user.id, window), ctx.request?.signal);
 						}
 					}),
 					matcher: ({ path }) => path === "/change-email",

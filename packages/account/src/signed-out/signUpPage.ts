@@ -7,6 +7,7 @@ import { actions } from "#account.ts";
 import { accountRoutes } from "#accountRoutes.ts";
 import { wantedPage } from "#pageAddress.ts";
 import { Email, Name, NewPassword } from "#settings/fields.ts";
+import type { codePage } from "#signed-out/codePage.ts";
 import { Inbox } from "#signed-out/Inbox.ts";
 import { PageLink } from "#signed-out/PageLink.ts";
 import type { SignedOutPart } from "#signed-out/screen.ts";
@@ -35,7 +36,7 @@ const Form = form(signUp, (own, { save }) => [
 
 const Message = UiSchema.TaggedEnum({ Left: {}, SavedForm: { unconfirmed: Schema.NullOr(Schema.String) } });
 
-export function signUpPage(Screen: SignedOutPart) {
+export function signUpPage(Screen: SignedOutPart, WithCode: ReturnType<typeof codePage>) {
 	return Html.component({
 		message: Message,
 		model: Schema.Struct({ unconfirmed: Schema.NullOr(Schema.String) }),
@@ -47,6 +48,10 @@ export function signUpPage(Screen: SignedOutPart) {
 		update: { Left: () => ({ unconfirmed: null }), SavedForm: (_, { unconfirmed }) => ({ unconfirmed }) },
 		view: (h, { unconfirmed }) => {
 			const returnTo = wantedPage(h.props.returnTo);
+			const codes = h.reads.offers?.codes;
+			if (codes) {
+				return WithCode(h, { returnTo, signUp: codes.signUp });
+			}
 			if (unconfirmed !== null) {
 				return Screen(h, {
 					props: {

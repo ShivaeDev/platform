@@ -7,6 +7,7 @@ import { accountDataVerbs } from "#test/app/accountDataVerbs.ts";
 import { callers } from "#test/app/callers.ts";
 import { callVerbs } from "#test/app/callVerbs.ts";
 import { clockVerbs } from "#test/app/clockVerbs.ts";
+import { codeVerbs } from "#test/app/codeVerbs.ts";
 import {
 	type AppOptions,
 	appOptions,
@@ -60,6 +61,7 @@ function appKit(options: AppOptions, database: typeof migratedApp) {
 				...accountDataVerbs(known),
 				...callVerbs(known),
 				...clockVerbs(known),
+				...codeVerbs(known),
 				...directoryVerbs(known),
 				...doorVerbs(known),
 				...emailVerbs(known),

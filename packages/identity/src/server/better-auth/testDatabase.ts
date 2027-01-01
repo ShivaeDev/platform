@@ -67,6 +67,8 @@ export const authTestDatabase = Effect.gen(function* () {
 		unlinkAccounts: (userId: string) => sql`delete from "account" where "userId" = ${userId}`.pipe(Effect.asVoid),
 		userRoles: readSql(UserRole)`select email, role from "user" order by email`.pipe(provideClient),
 		users: readSql(UserAccount)`select id, email, name from "user" order by email`.pipe(provideClient),
-		verifications: readSql(Schema.Struct({ identifier: Schema.String }))`select identifier from verification`.pipe(provideClient),
+		verifications: readSql(Schema.Struct({ identifier: Schema.String, value: Schema.String }))`select identifier, value from verification`.pipe(
+			provideClient,
+		),
 	};
 });

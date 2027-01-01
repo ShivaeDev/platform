@@ -1,23 +1,23 @@
 import { ConfigProvider, Duration, Effect, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
+import { ASK_CODE_PATH } from "@shivaedev/identity/mailedCode.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authEmailJobs } from "#authEmailJobs.ts";
 import type { AuthEmailKind } from "#server/authEmailCopy.ts";
-import type { AuthEmailQueueOptions } from "#server/authEmailQueue.ts";
-import { authEmailHost } from "#test/authEmailHost.ts";
+import { type AuthEmailHostOptions, authEmailHost } from "#test/authEmailHost.ts";
 import { postgres, testDatabase } from "#test/fixture.ts";
 
 interface AuthEmailEngine {
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
-	options: Pick<AuthEmailQueueOptions, "copy" | "windows">;
+	options: AuthEmailHostOptions;
 	process: Layer.Layer<never>;
 }
 
-type Requested = Exclude<AuthEmailKind, "ConfirmNewAddress">;
+type Requested = Exclude<AuthEmailKind, "ConfirmNewAddress" | "SignInCode">;
 
 const Refusal = Schema.Struct({ code: Schema.String });
 
@@ -88,6 +88,25 @@ export const authEmails = storyKit({
 	runIf: testDatabase,
 	stages: ["configured", "account", "queue"],
 	verbs: (engine, story) => ({
+		codeEmail: () =>
+			Effect.gen(function* () {
+				const { baseUrl, jobs, mail } = started(engine);
+				story.tell("alice asks for a code");
+				yield* Effect.promise(() =>
+					fetch(`${baseUrl}/api/auth${ASK_CODE_PATH}`, {
+						body: JSON.stringify({ email: "alice@example.test" }),
+						headers: { "content-type": "application/json", origin: baseUrl },
+						method: "POST",
+					}),
+				);
+				yield* jobs.runUntilIdle();
+				const email = yield* mail.nextEmail;
+				const code = email.subject.slice(0, 6);
+				function withoutCode(text: string) {
+					return text.replaceAll(code, "<code>");
+				}
+				return { html: withoutCode(email.html), subject: withoutCode(email.subject), text: withoutCode(email.text), to: email.to };
+			}),
 		emailsSent: () =>
 			Effect.gen(function* () {
 				const { jobs, mail } = started(engine);
@@ -129,6 +148,10 @@ export const aliceAccount = authEmails.trait("account", "alice has an unverified
 		engine.headers = (await test.login({ userId: user.id })).headers;
 	}),
 );
+
+export const signsInWithCodes = authEmails.trait("configured", "people sign in with a code", (engine) => {
+	engine.options = { codes: true };
+});
 
 export const ownResetCopy = authEmails.trait("configured", "the app writes its own password reset copy, without a footer", (engine) => {
 	engine.options = {

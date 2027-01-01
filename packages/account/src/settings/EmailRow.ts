@@ -1,4 +1,5 @@
 import { Effect, type Redacted, Schema } from "effect";
+import type { Html } from "effect/ui/html";
 import type { PageAt } from "@shivaedev/client/ui/needs.ts";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
@@ -6,8 +7,10 @@ import type { Profile } from "#account.ts";
 import { actions } from "#account.ts";
 import { pagePath } from "#pageAddress.ts";
 import { CurrentPassword, Email } from "#settings/fields.ts";
-import { type ProfileView, profileView } from "#settings/profileView.ts";
-import { settingRow } from "#settings/row.ts";
+import { type Known, type ProfileView, profileView } from "#settings/profileView.ts";
+import { type Content, settingRow } from "#settings/row.ts";
+import { leftDialog } from "#ways/leftDialog.ts";
+import { signInAgain } from "#ways/signInAgain.ts";
 
 interface Words {
 	readonly verified: boolean;
@@ -16,17 +19,18 @@ interface Words {
 interface Change {
 	readonly email: string;
 	readonly newEmail: string;
-	readonly password: Redacted.Redacted;
+	readonly password?: Redacted.Redacted;
 }
+
+const HASH = "change-email";
 
 const changeEmail = {
 	name: "Account.changeEmail",
-	payload: Schema.Struct({ email: Schema.String, newEmail: Email, password: CurrentPassword }),
-	run: Effect.fnUntraced(function* ({ email, newEmail, password }: Change) {
+	run: Effect.fnUntraced(function* ({ email, newEmail, ...proof }: Change) {
 		if (newEmail.toLowerCase() === email.toLowerCase()) {
 			return yield* new BadRequest({ field: "newEmail", message: "That's already your email." });
 		}
-		yield* (yield* actions).changeEmail.run({ "callbackURL": yield* pagePath, newEmail, password });
+		yield* (yield* actions).changeEmail.run({ "callbackURL": yield* pagePath, newEmail, ...proof });
 		return newEmail;
 	}),
 };
@@ -38,27 +42,45 @@ function sentWords({ email, emailVerified }: Profile, newEmail: string) {
 		: `If ${newEmail} has no account here yet, a link is on its way there. Your email changes when you open it.`;
 }
 
-const EmailForm = form(changeEmail, (own, { save }, { verified }: Words) => [
+const Asked = { email: Schema.String, newEmail: Email };
+
+const PasswordForm = form(
+	{ ...changeEmail, payload: Schema.Struct({ ...Asked, password: CurrentPassword }) },
+	(own, { save }, { verified }: Words) => [
+		own.newEmail("New email", { autocomplete: "email" }),
+		own.password("Current password", { autocomplete: "current-password" }),
+		save(verified ? "Send approval link" : "Send confirmation link"),
+	],
+);
+
+const AddressForm = form({ ...changeEmail, payload: Schema.Struct(Asked) }, (own, { save }, { verified }: Words) => [
 	own.newEmail("New email", { autocomplete: "email" }),
-	own.password("Current password", { autocomplete: "current-password" }),
 	save(verified ? "Send approval link" : "Send confirmation link"),
 ]);
 
-const Setting = settingRow<Profile>({
-	content: (h, profile, { done }) => [
-		EmailForm(h, { email: profile.email, onDone: (newEmail) => done(sentWords(profile, newEmail)), verified: profile.emailVerified }),
-	],
-	description: ({ email, emailVerified }) =>
+function asks<M>(h: Html.H<M>, { offers, profile }: Known<unknown>, done: (words: string) => M): Content<M> {
+	const { email, emailVerified: verified, hasPassword, recentSignIn } = profile;
+	if (!(hasPassword || recentSignIn)) {
+		return signInAgain(h, { hash: leftDialog(HASH, profile), offers, profile });
+	}
+	return (hasPassword ? PasswordForm : AddressForm)(h, { email, onDone: (newEmail) => done(sentWords(profile, newEmail)), verified });
+}
+
+const Setting = settingRow<Known<unknown>>({
+	content: (h, known, { done }) => [asks(h, known, done)],
+	description: ({ profile: { email, emailVerified } }) =>
 		emailVerified
 			? `First you approve the change in a mail to ${email}. Then you confirm the new address.`
 			: "We send a link to the new address. Your email changes when you open it.",
+	hash: ({ profile }) => leftDialog(HASH, profile),
 	name: "EmailSetting",
-	row: ({ email, emailVerified }) => ({ hint: email, label: "Email", value: emailVerified ? undefined : "Not confirmed" }),
+	row: ({ profile: { email, emailVerified } }) => ({ hint: email, label: "Email", value: emailVerified ? undefined : "Not confirmed" }),
 	title: () => "Change email",
 });
 
-// Somebody without a password has no address to change here, and a server that sends no mail could never confirm another one.
+// Where people have passwords, somebody without one has no address to change here, and a server that sends no mail could never confirm another one.
 export const EmailRow: ProfileView<unknown, PageAt<"/confirm-email">> = profileView({
 	name: "EmailRow",
-	view: (h, { offers, profile }) => profile.hasPassword && offers.changesEmail && Setting(h, { props: profile }),
+	view: (h, known: Known<unknown>) =>
+		(known.profile.hasPassword || known.offers.codes !== null) && known.offers.changesEmail && Setting(h, { props: known }),
 });

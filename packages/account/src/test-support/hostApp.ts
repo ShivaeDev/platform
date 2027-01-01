@@ -5,6 +5,7 @@ import type { MailLook } from "@shivaedev/email/server/MailLook.ts";
 import { mailerLayer } from "@shivaedev/email/server/mailerLayer.ts";
 import { Account } from "@shivaedev/identity/Account.ts";
 import { accountPreferences } from "@shivaedev/identity/server/accountPreferences.ts";
+import type { BetterAuthDatabaseHooks } from "@shivaedev/identity/server/better-auth/databaseHooks.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -72,6 +73,28 @@ export function startStrictHost(options: StartedHostOptions) {
 		options,
 	);
 }
+
+const coded = defineAuth({ codes: true, options: { logger: { disabled: true } }, providers: ["google"] });
+const closed = defineAuth({ codes: true, options: { logger: { disabled: true } }, providers: ["google"], signUp: false });
+
+function startsWithCodes(own: typeof coded, databaseHooks: BetterAuthDatabaseHooks = {}) {
+	return (options: StartedHostOptions) =>
+		startedHost(
+			{ ...hostApp, auth: own },
+			Effect.gen(function* () {
+				return yield* betterAuthMount(own, { databaseHooks, emails: yield* mails.emails });
+			}),
+			options,
+		);
+}
+
+function refuses() {
+	return Effect.fail({ code: "MEMBERS_ONLY", message: "Your membership has ended. Write to Ada." });
+}
+
+export const startCodesHost = startsWithCodes(coded);
+export const startClosedHost = startsWithCodes(closed);
+export const startRefusingHost = startsWithCodes(coded, { session: { create: { before: refuses } } });
 
 // Tally declares GitHub in the options of Better Auth, because `providers` knows only Google. It has no passwords.
 export function startTallyHost(options: StartedHostOptions) {

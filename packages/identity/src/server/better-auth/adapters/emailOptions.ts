@@ -1,14 +1,13 @@
 import type { BetterAuthOptions } from "better-auth";
 import { Effect, Option, Redacted, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { countAttempt, forgetAttempts } from "@shivaedev/rate-limit/rateLimit.ts";
 import { receivesNoMail } from "#receivesNoMail.ts";
-import type { hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
+import { broken, type hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import { newAddressKey } from "#server/better-auth/adapters/newAddressLimit.ts";
-import type { AuthEmail, BetterAuthEmails } from "#server/better-auth/emails.ts";
+import type { BetterAuthEmails, LinkEmail } from "#server/better-auth/emails.ts";
 import { readEmailToken } from "#server/better-auth/emailToken.ts";
 
-type Outgoing = { [TKind in AuthEmail["_tag"]]: Omit<Extract<AuthEmail, { readonly _tag: TKind }>, "url"> }[AuthEmail["_tag"]];
+type Outgoing = { [TKind in LinkEmail["_tag"]]: Omit<Extract<LinkEmail, { readonly _tag: TKind }>, "url"> }[LinkEmail["_tag"]];
 
 const SignUp = Schema.Struct({ "callbackURL": Schema.optionalKey(Schema.String) });
 
@@ -16,7 +15,7 @@ function continuation(url: string) {
 	return new URL(url).searchParams.get("callbackURL");
 }
 
-export function waitFor(emails: Pick<BetterAuthEmails, "window" | "windows"> | undefined, kind: AuthEmail["_tag"]) {
+export function waitFor(emails: Pick<BetterAuthEmails, "window" | "windows"> | undefined, kind: LinkEmail["_tag"]) {
 	return emails?.windows?.[kind] ?? emails?.window ?? "1 minute";
 }
 
@@ -38,7 +37,6 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 		return options;
 	}
 	const { routes, deliver } = emails;
-	const sql = yield* SqlClient.SqlClient;
 	function send(message: Outgoing, request?: Request, callback?: string | null) {
 		if (receivesNoMail(message.user.email)) {
 			return Promise.resolve();
@@ -63,10 +61,9 @@ export const emailOptions = Effect.fnUntraced(function* <TOptions extends Better
 					Effect.orDie,
 					Effect.flatMap((allowed) =>
 						allowed
-							? deliver({ ...message, url: Redacted.make(url.href) }).pipe(Effect.tapError(() => Effect.orDie(forgetAsk(message))))
+							? broken(deliver({ ...message, url: Redacted.make(url.href) })).pipe(Effect.tapError(() => Effect.orDie(forgetAsk(message))))
 							: Effect.void,
 					),
-					Effect.provideService(SqlClient.SqlClient, sql),
 				),
 			request?.signal,
 		);

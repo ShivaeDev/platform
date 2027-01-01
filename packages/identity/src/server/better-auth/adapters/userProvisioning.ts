@@ -25,9 +25,11 @@ export function betterAuthUserProvisioning(auth: {
 				if (existing !== null) {
 					return { email: existing.user.email, emailVerified: existing.user.emailVerified, id: existing.user.id, name: existing.user.name };
 				}
-				const hash = await context.password.hash(Redacted.value(password));
 				const user = await context.internalAdapter.createUser({ email: normalized, emailVerified: true, name }, { method: "seed" });
-				await context.internalAdapter.createAccount({ accountId: user.id, password: hash, providerId: "credential", userId: user.id });
+				if (password !== undefined) {
+					const hash = await context.password.hash(Redacted.value(password));
+					await context.internalAdapter.createAccount({ accountId: user.id, password: hash, providerId: "credential", userId: user.id });
+				}
 				return { email: user.email, emailVerified: true, id: user.id, name: user.name };
 			});
 		}),

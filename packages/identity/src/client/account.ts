@@ -1,11 +1,11 @@
 import { Effect, Redacted, Schema } from "effect";
-import * as Atom from "effect/reactivity/Atom";
 import { accountCommand } from "#client/accountCommand.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import { continuedSignIn } from "#client/adapters/continuedSignIn.ts";
 import { replacesSession } from "#client/adapters/sessionReplacement.ts";
+import { mailedCode } from "#client/mailedCode.ts";
+import { signInOffers } from "#client/signInOffers.ts";
 import { startGuest } from "#client/startGuest.ts";
-import { SIGN_IN_OFFERS_PATH, SignInOffers } from "#signInOffers.ts";
 
 type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<A, object>>;
 
@@ -20,7 +20,7 @@ export interface AccountRoutes {
 		path: string,
 		options: { readonly body?: object; readonly method: "GET" | "POST"; readonly signal: AbortSignal },
 	) => Promise<AuthActionResult<unknown, object>>;
-	readonly changeEmail: Route<{ readonly "callbackURL"?: string; readonly newEmail: string; readonly password: string }>;
+	readonly changeEmail: Route<{ readonly "callbackURL"?: string; readonly newEmail: string; readonly password?: string }>;
 	readonly changePassword: Route<{ currentPassword: string; newPassword: string }>;
 	readonly linkSocial: Route<ProviderSignIn & { readonly password?: string }>;
 	readonly requestPasswordReset: Route<{ email: string; "redirectTo"?: string }>;
@@ -55,8 +55,8 @@ export function accountClient(client: AccountRoutes) {
 		authCall(({ password, ...input }, signal) => client.signUp.email(continuedSignIn({ ...input, password: Redacted.value(password) }), { signal })),
 		{ email: "email", newPassword: "password" },
 	);
-	const readOffers = authCall((_: Record<never, never>, signal) => client.$fetch(SIGN_IN_OFFERS_PATH, { method: "GET", signal }));
 	return {
+		...mailedCode(client),
 		// The answer of the server is the address of the provider, and Better Auth's client opens it.
 		addSignIn: accountCommand(
 			"addSignIn",
@@ -68,8 +68,10 @@ export function accountClient(client: AccountRoutes) {
 		),
 		changeEmail: accountCommand(
 			"changeEmail",
-			{ ...nextPage, newEmail: Schema.String, password: Password },
-			authCall(({ password, ...input }, signal) => client.changeEmail({ ...input, password: Redacted.value(password) }, { signal })),
+			{ ...nextPage, newEmail: Schema.String, password: Schema.optionalKey(Password) },
+			authCall(({ password, ...input }, signal) =>
+				client.changeEmail({ ...input, ...(password !== undefined && { password: Redacted.value(password) }) }, { signal }),
+			),
 			{ email: "newEmail", password: "password" },
 		),
 		changeName: accountCommand(
@@ -122,7 +124,7 @@ export function accountClient(client: AccountRoutes) {
 			),
 			{ email: "email", password: "password" },
 		),
-		signInOffers: Atom.make(Effect.flatMap(readOffers({}), Schema.decodeUnknownEffect(SignInOffers))),
+		signInOffers: signInOffers(client),
 		signInWith: accountCommand(
 			"signInWith",
 			providerSignIn,

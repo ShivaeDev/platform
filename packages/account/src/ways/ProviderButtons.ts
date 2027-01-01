@@ -14,12 +14,12 @@ export const ProviderButtons = Html.component({
 	init: () => null,
 	update: ($) => $.model,
 	view: (h) => {
-		const { providers = [] } = h.reads.offers ?? {};
+		const { password = false, providers = [] } = h.reads.offers ?? {};
 		const last = providers.length === 0 ? undefined : lastSignIn();
 		return Stack(h)
 			.attr("hidden", providers.length === 0 ? "" : undefined)
 			.children(
-				last === "email" && h.p.class("kit-hint").children("Last time you signed in with your password."),
+				last === "email" && password && h.p.class("kit-hint").children("Last time you signed in with your password."),
 				providers.map(({ id, name }) =>
 					ProviderButton(h, { key: id, label: `Continue with ${name}`, note: last === id ? "Last used" : undefined, provider: id }),
 				),

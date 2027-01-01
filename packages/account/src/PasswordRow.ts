@@ -46,7 +46,6 @@ const requestPasswordReset = {
 	run: (input: { readonly email: string }) => Effect.flatMap(actions, (own) => own.requestPasswordReset.run(input)),
 };
 
-// Somebody who came with a provider gets a password by mail, which shows that the address is theirs.
 const FirstPassword = settingRow<Profile>({
 	content: (h, { email }, { done }) => [
 		Button(h, "Send link", {
@@ -60,10 +59,13 @@ const FirstPassword = settingRow<Profile>({
 	title: () => "Set a password",
 });
 
-export const PasswordRow: ProfileView<unknown, PageAt<"/reset-password">> = profileView({
+// The account section uses this one, because an app with codes has no page for a new password. An app that forgets that page is not told here.
+export const ownPassword = profileView({
 	name: "PasswordRow",
 	view: (h, { offers, profile }) =>
 		profile.hasPassword
 			? PasswordSetting(h, { props: profile })
 			: offers.resetsPassword && !receivesNoMail(profile.email) && FirstPassword(h, { props: profile }),
 });
+
+export const PasswordRow: ProfileView<unknown, PageAt<"/reset-password">> = ownPassword;

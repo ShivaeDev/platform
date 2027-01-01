@@ -1,13 +1,23 @@
 import { Effect } from "effect";
 import { inbox } from "@shivaedev/test-kits/email/adapters/inbox.ts";
+import { emailCode } from "@shivaedev/test-kits/email/code.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
 import { type OpenedApp, openedApp } from "@shivaedev/test-kits/ui/openedApp.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { googleAccounts } from "#test/googleAccounts.ts";
-import { hostApp, startHost, startSilentHost, startStrictHost, type startTallyHost } from "#test/hostApp.ts";
-import { site } from "#test/site.ts";
+import {
+	hostApp,
+	startClosedHost,
+	startCodesHost,
+	startHost,
+	startRefusingHost,
+	startSilentHost,
+	startStrictHost,
+	type startTallyHost,
+} from "#test/hostApp.ts";
+import { codesSite, site } from "#test/site.ts";
 
 const PEOPLE = {
 	alice: { password: "alice-has-a-long-password" },
@@ -21,7 +31,7 @@ export function passwordOf(person: "alice" | "ben") {
 	return PEOPLE[person].password;
 }
 
-type Start = typeof startHost | typeof startTallyHost | typeof startSilentHost | typeof startStrictHost;
+type Start = typeof startCodesHost | typeof startHost | typeof startTallyHost | typeof startSilentHost | typeof startStrictHost;
 
 interface OpenedSite extends OpenedApp {
 	readonly container: HTMLElement;
@@ -95,7 +105,16 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 				dialog: () => Effect.sync(() => textsIn(siteOf(engine), ".kit-sheet :is(h1, p:not(.kit-error))")),
 				everywhere: () => Effect.sync(() => textsIn(siteOf(engine), "nav a, nav button, main h1, main h2, main p, main button, main a, main label")),
 				fills: (label: string, value: string) => siteOf(engine).screen.enter({ label }, value),
-				focused: () => Effect.sync(() => document.activeElement?.getAttribute("aria-label")),
+				focused: () =>
+					Effect.sync(() => {
+						const { activeElement: at } = document;
+						return at instanceof HTMLInputElement ? at.labels?.[0]?.textContent : at?.getAttribute("aria-label");
+					}),
+				focusedHint: () =>
+					Effect.sync(() => {
+						const ids = document.activeElement?.getAttribute("aria-describedby")?.split(" ") ?? [];
+						return ids.map((id) => document.querySelector(`#${CSS.escape(id)}`)?.textContent);
+					}),
 				follows: Effect.fnUntraced(function* (name: string) {
 					yield* siteOf(engine).screen.click({ name, role: "link" });
 					yield* siteOf(engine).screen.settle();
@@ -103,11 +122,20 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 				heading: () => Effect.sync(() => textsIn(siteOf(engine), "h1")[0]),
 				holds: (operation: string) => siteOf(engine).holds(operation),
 				links: () => Effect.sync(() => textsIn(siteOf(engine), "main a")),
+				mailedCode: Effect.fnUntraced(function* () {
+					yield* host.jobs.runUntilIdle();
+					return yield* emailCode(yield* mail.nextEmail);
+				}),
 				mailedLink: Effect.fnUntraced(function* () {
 					yield* host.jobs.runUntilIdle();
 					const { pathname, search } = new URL(yield* emailLink(yield* mail.nextEmail));
 					return `${pathname}${search}`;
 				}),
+				mails: () =>
+					Effect.andThen(
+						host.jobs.runUntilIdle(),
+						Effect.map(mail.emails(), ({ length }) => length),
+					),
 				mailTo: Effect.fnUntraced(function* () {
 					yield* host.jobs.runUntilIdle();
 					const { subject, to } = yield* mail.nextEmail;
@@ -127,8 +155,8 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 				reads: () => Effect.sync(() => textsIn(siteOf(engine), "main :is(h1, p)")),
 				refusals: () => Effect.sync(() => textsIn(siteOf(engine), ".kit-error, [role=alert]")),
 				rows: () => Effect.sync(() => textsIn(siteOf(engine), "section button[aria-label]")),
-				spoken: () => Effect.sync(() => siteOf(engine).container.querySelector(".kit-hidden[role=status]")?.textContent),
-				timePasses: (time: "2 days" | "2 minutes") => host.timePasses(time),
+				spoken: () => Effect.sync(() => [...siteOf(engine).container.querySelectorAll(".kit-hidden[role=status]")].at(-1)?.textContent),
+				timePasses: (time: "2 days" | "2 minutes" | "11 minutes") => host.timePasses(time),
 				told: () => Effect.sync(() => [...textsIn(siteOf(engine), ".kit-error, [role=alert]"), ...textsIn(siteOf(engine), "[aria-label=Notices] p")]),
 				untilUpToDate: () => siteOf(engine).screen.sync(),
 				windowTitle: () => Effect.sync(() => document.title),
@@ -140,3 +168,6 @@ export function kitOf(start: Start, makesApp: () => Site = site) {
 export const account = kitOf(startHost);
 export const withoutMail = kitOf(startSilentHost);
 export const confirmedOnly = kitOf(startStrictHost);
+export const withCodes = kitOf(startCodesHost, codesSite);
+export const membersOnly = kitOf(startClosedHost, codesSite);
+export const refusedByRule = kitOf(startRefusingHost, codesSite);

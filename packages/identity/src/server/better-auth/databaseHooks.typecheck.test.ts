@@ -28,7 +28,7 @@ const emailMount = betterAuthMount(
 	{ options: {} },
 	{
 		emails: {
-			deliver: ({ user }) => Effect.flatMap(Application, (app) => Effect.sync(() => void app.admits(user.id))),
+			deliver: ({ user }) => Effect.flatMap(Application, (app) => Effect.sync(() => void app.admits(user.email))),
 			routes: {
 				AccountAlreadyExists: "https://app.example/sign-in",
 				ApproveEmailChange: "https://app.example/approve",

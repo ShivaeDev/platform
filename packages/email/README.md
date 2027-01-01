@@ -56,13 +56,13 @@ To try it, press **Run now** on the Jobs page of `/admin`.
 | `EMAIL_FROM`     | A sender on your Resend domain, such as `Accounts <accounts@example.com>` |
 | `PUBLIC_URL`     | The address of your app. Every link in a mail starts with it.             |
 
-**You can go online before you have a Resend account.** While neither `RESEND_API_KEY` nor `EMAIL_FROM` is set, the worker does everything except mails, and each mail is a failed job on the Jobs page. People can sign up and sign in, but nobody can reset a password.
+**You can go online before you have a Resend account.** While neither `RESEND_API_KEY` nor `EMAIL_FROM` is set, the worker does everything except mails, and each mail is a failed job on the Jobs page. People can sign up and sign in with a password, but nobody can reset one, and nobody gets in with a code.
 
 `mailLook` is a `MailLook` with your app's name, icon and colours. The account, error and feedback mails show it too. Its `icon` is the path of a square PNG that anybody can open without signing in, because Gmail does not show an SVG.
 
 ## Send Better Auth's emails
 
-`authEmailQueue` writes the five mails of the sign-in: confirm an account, reset a password, approve a new address, confirm it, and tell somebody that they already have an account. Give only what you want different:
+`authEmailQueue` writes the six mails of the sign-in: confirm an account, reset a password, send [a code to sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/sign-in-with-a-code.md), approve a new address, confirm it, and tell somebody that they already have an account. Give only what you want different:
 
 ```ts
 import { authEmailQueue } from "@shivaedev/email/server/authEmailQueue.ts";
@@ -70,10 +70,10 @@ import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
 export const AuthEmails = authEmailQueue({
 	copy: {
-		ResetPassword: () => ({
+		ResetPassword: (_message, app) => ({
 			action: "Choose a new password",
-			lines: ["Use this link to choose a new Example password."],
-			subject: "Reset your Example password",
+			lines: [`Use this link to choose a new password for ${app.name}.`],
+			subject: `Reset your password for ${app.name}`,
 		}),
 	},
 	windows: { AccountAlreadyExists: "1 hour" },
@@ -81,6 +81,8 @@ export const AuthEmails = authEmailQueue({
 
 export const authEmailsRegistration = AuthEmails.registration satisfies AppModule;
 ```
+
+Each one gets the message and then `app`, with the `name` from `mailLook` and the `site`, such as `tools.example.org`. Keep the site in the mail with a code: it shows a reader that a copy of your page is not yours.
 
 `windows` is how long a person waits before the same mail goes out again, one minute without it.
 

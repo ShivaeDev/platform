@@ -13,8 +13,10 @@ export const sweepExpiredSessions = Effect.fn("Identity.sweepExpiredSessions")(f
 	const sql = (yield* SqlClient.SqlClient).withoutTransforms();
 	const { session } = tables(options);
 	const now = DateTime.toDateUtc(yield* DateTime.now);
-	// A connected program gets a new pair of tokens at every refresh, and Better Auth keeps the old ones. An expired one is refused like one that is gone.
-	const tokens = ["oauthAccessToken", "oauthRefreshToken"].map((model) => authTable(options, model)).filter(({ has }) => has("expiresAt"));
+	// Nobody has to use a mailed code or a link, and its row stays. A connected program gets a new pair of tokens at every refresh, and Better Auth keeps the old ones. An expired one is refused like one that is gone.
+	const tokens = ["oauthAccessToken", "oauthRefreshToken", "verification"]
+		.map((model) => authTable(options, model))
+		.filter(({ has }) => has("expiresAt"));
 	return yield* Effect.gen(function* () {
 		for (const { column, table } of tokens) {
 			yield* sql`delete from ${sql(table)} where ${sql(column("expiresAt"))} <= ${now}`;
