@@ -12,8 +12,6 @@ jobs:
       matrix:
         include:
           - { what: iphone, on: macos-latest }
-          - { what: webkit, on: macos-latest, playwright: latest }
-          - { what: webkit-17-4, on: ubuntu-22.04, playwright: 1.42.1 }
     name: ${{ matrix.what }}
     runs-on: ${{ matrix.on }}
     timeout-minutes: 20

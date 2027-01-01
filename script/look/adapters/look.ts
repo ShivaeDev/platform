@@ -27,6 +27,7 @@ async function reserves(at: Driver) {
 	await at.shot("opened");
 	for (const day of ["Tuesday, January 12, 2027", "Friday, January 22, 2027", "Monday, January 25, 2027", "Tuesday, January 19, 2027"]) {
 		await at.press(day);
+		await at.shot(day.slice(0, 3));
 		await at.note(day, await at.read(calendar));
 	}
 	await at.shot("picked");
@@ -62,7 +63,10 @@ if (iphone === "") {
 	pages.close();
 } else {
 	const { at, close } = await simulator(iphone, folder, join(home, "pages"));
-	await reserves(at);
+	await reserves(at).catch(async (error: unknown) => {
+		process.stdout.write(`STOPPED ${String(error)} ${await at.read(calendar)}\n`);
+		await at.shot("stopped");
+	});
 	await close();
 }
 process.exit(0);

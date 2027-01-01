@@ -137,5 +137,8 @@ export async function simulator(phone: string, folder: string, pages: string) {
 	});
 	await hand(["c", 200, 300]);
 	await hand(["c", 380, 690]);
+	await at.open("page.html");
+	await hand(["c", 364, 558]);
+	await at.shot("hint");
 	return { at, close: () => Promise.resolve(server.close()), forget: () => Promise.resolve(), version: `iPhone simulator ${phone}` };
 }
