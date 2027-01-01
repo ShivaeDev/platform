@@ -35,6 +35,24 @@ screenConnections.it(
 );
 
 screenConnections.it(
+	"a connection that drops while the screen syncs, before the app lets go of it, leaves the sync to the next one",
+	[],
+	function* ({ connects, connectsAgain, holdsRepliesTo, otherViewerWrites, shown, sync }) {
+		yield* connects("alice");
+		const reply = yield* holdsRepliesTo("platform.liveSync.request");
+		yield* otherViewerWrites("Second");
+		const synced = yield* Effect.forkScoped(sync(), { startImmediately: true });
+		yield* reply.arrives;
+
+		connectsAgain();
+		yield* reply.delivers;
+		yield* Fiber.join(synced);
+
+		expect(yield* shown()).toBe("Second");
+	},
+);
+
+screenConnections.it(
 	"when the person comes back to the page, the screen settles with a write it had no news of",
 	[],
 	function* ({ comesBack, connects, otherViewerWritesUnannounced, shown }) {
