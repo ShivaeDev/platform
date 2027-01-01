@@ -8,13 +8,17 @@ function reasonOf(error: unknown) {
 	return typeof error === "string" ? error : JSON.stringify(error);
 }
 
+function reasonsIn(parts: readonly unknown[]) {
+	return parts.filter(Cause.isCause).map(Cause.pretty);
+}
+
 // What the operator reads in the logs and traces of the running app.
 export function logVerbs({ account, host, named }: Callers) {
 	const { logs, receiver } = host;
 	type Span = (typeof receiver.spans)[number];
 	function outputs() {
 		return Object.entries({
-			logs: JSON.stringify(logs.map(({ annotations, message }) => ({ annotations, message }))),
+			logs: JSON.stringify(logs.map(({ annotations, cause, message }) => ({ annotations, message, reasons: reasonsIn([cause, message].flat()) }))),
 			spans: JSON.stringify(receiver.spans),
 		});
 	}

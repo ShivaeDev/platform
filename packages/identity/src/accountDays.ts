@@ -14,6 +14,12 @@ export interface AccountZones {
 	readonly timezone: string;
 }
 
+export type TimeZoneNamedOrAccountZones = DateTime.TimeZone.Named | AccountZones;
+
+function personZones(zones: TimeZoneNamedOrAccountZones): AccountZones {
+	return DateTime.isTimeZone(zones) ? { dayStart: "00:00", pastZones: [], timezone: zones.id } : zones;
+}
+
 const UTC = DateTime.zoneMakeOffset(0);
 
 function zoneNamed(zone: string) {
@@ -41,7 +47,8 @@ function zonesWithDays(pastZones: AccountZones["pastZones"], dayStart: TimeOfDay
 	return zones;
 }
 
-export function zoneOfMoment({ pastZones, timezone }: AccountZones, moment: DateTime.Utc) {
+export function zoneOfMoment(zones: TimeZoneNamedOrAccountZones, moment: DateTime.Utc) {
+	const { pastZones, timezone } = personZones(zones);
 	return pastZones.find(({ until }) => DateTime.isLessThan(moment, until))?.zone ?? timezone;
 }
 
@@ -50,17 +57,18 @@ export interface ClockText {
 	readonly time: string;
 }
 
-export function clockOfMoment(account: AccountZones, moment: DateTime.Utc): ClockText {
+export function clockOfMoment(account: TimeZoneNamedOrAccountZones, moment: DateTime.Utc): ClockText {
 	const text = DateTime.formatIsoOffset(DateTime.setZone(moment, zoneNamed(zoneOfMoment(account, moment))));
 	return { date: Day.make(text.slice(0, 10)), time: text.slice(11, 16) };
 }
 
 // An input shows no seconds, so a moment that is left as it was `shown` stays the same moment.
 export function momentOfClock(
-	account: AccountZones,
+	zones: TimeZoneNamedOrAccountZones,
 	{ date, time }: { readonly date: string; readonly time: string },
 	shown?: DateTime.Utc,
 ): Option.Option<DateTime.Utc> {
+	const account = personZones(zones);
 	const before = shown && clockOfMoment(account, shown);
 	if (before?.date === date && before.time === time) {
 		return Option.fromUndefinedOr(shown);
@@ -79,7 +87,8 @@ export function momentOfClock(
 	return Option.orElse(inZoneOfShown, () => read(zone, "reject"));
 }
 
-export function accountDays({ dayStart, pastZones, timezone }: AccountZones) {
+export function accountDays(zones: TimeZoneNamedOrAccountZones) {
+	const { dayStart, pastZones, timezone } = personZones(zones);
 	const past = zonesWithDays(pastZones, dayStart);
 	const starts = new Map<Day, DateTime.Utc>();
 	function startOfDay(day: Day) {

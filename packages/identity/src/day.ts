@@ -37,6 +37,10 @@ export function weekdayOf(day: Day): Weekday {
 	return Weekday.literals[DateTime.getPartUtc(midnightOf(day), "weekDay") - 1] ?? 7;
 }
 
+export function mondayOf(day: Day): Day {
+	return addDays(day, 1 - weekdayOf(day));
+}
+
 export function formatDay(day: Day, options: Intl.DateTimeFormatOptions & { readonly locale: string }) {
 	return DateTime.formatUtc(midnightOf(day), options);
 }
