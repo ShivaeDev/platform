@@ -7,9 +7,8 @@ import type { DraftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { withServices } from "@shivaedev/client/adapters/withServices.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
 import { GoTo } from "@shivaedev/client/ui/GoTo.ts";
-import { noticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
+import { NoticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
 import { noticeServices } from "@shivaedev/client/ui/noticeServices.ts";
-import { noticeView } from "@shivaedev/client/ui/noticeView.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
 import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { SendServices } from "@shivaedev/client/ui/Sending.ts";
@@ -24,7 +23,6 @@ const Moved = UiSchema.TaggedEnum({ Turned: {}, Went: { place: Place } });
 
 const { client } = connect({});
 const calls = Layer.effectContext(AtomRegistry.AtomRegistry.use((registry) => AtomRegistry.getResult(registry, client.runtime)));
-const Corner = noticeCorner(noticeView, undefined);
 
 export const openFormPage = Effect.fnUntraced(function* (content: Content, drafts: DraftSession | undefined) {
 	let asked = 0;
@@ -44,7 +42,7 @@ export const openFormPage = Effect.fnUntraced(function* (content: Content, draft
 			Turned: ($) => $.evolve({ turn: (turn) => turn + 1 }),
 			Went: ($, { place }) => $.evolve({ place }),
 		},
-		view: (h, { place, turn }) => h.div(place._tag === "Form" ? Shown(h, { props: { turn } }) : h.p("Another page"), Corner(h, {})),
+		view: (h, { place, turn }) => h.div(place._tag === "Form" ? Shown(h, { props: { turn } }) : h.p("Another page"), NoticeCorner(h, {})),
 	});
 	const layers = noticeServices(() => "Something went wrong. Try again.", withServices<SendServices>()).pipe(
 		Layer.provideMerge(

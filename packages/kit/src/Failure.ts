@@ -16,12 +16,14 @@ export function Failure<M>(
 	{ heading, retry, retryLabel = "Retry", retrying = false, whole = false }: FailureOptions<M> = {},
 ) {
 	const again = retry !== undefined && Button(h, retryLabel, { disabled: retrying, variant: whole ? "default" : "outline" }).on("click", retry);
-	return (whole ? h.main : h.div)
-		.class("kit-state")
-
-		.children(
-			heading !== undefined && (whole ? h.h1 : h.p).class("kit-state-title").children(heading),
-			h.p.class("kit-state-words").attr("role", "alert").children(words),
-			again && h.div.class("kit-state-actions").children(again),
-		);
+	return (whole ? h.main : h.div).class("kit-state").children(
+		heading !== undefined && (whole ? h.h1 : h.p).class("kit-state-title").children(heading),
+		// A new element each time, so that a screen reader says it again when another try fails with the same words.
+		h.p
+			.key(retrying ? "retrying" : "failed")
+			.class("kit-state-words")
+			.attr("role", retrying ? undefined : "alert")
+			.children(words),
+		again && h.div.class("kit-state-actions").children(again),
+	);
 }

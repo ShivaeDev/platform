@@ -7,7 +7,7 @@ import type { Notice, Sending, SendServices } from "#ui/Sending.ts";
 import { wayOf } from "#ui/sendWays.ts";
 import { forgetSent, onItsWay } from "#ui/sentNow.ts";
 import { type ToldFailure, toldFailure, type UnexpectedWords } from "#ui/toldFailure.ts";
-import { isAboutTheSame, isSame, type Sender, unsentOnes } from "#ui/unsent.ts";
+import { isAboutTheSame, isSame, isSettledBy, type Sender, unsentOnes } from "#ui/unsent.ts";
 
 export type Serve = <A, E>(effect: Effect.Effect<A, E, SendServices>) => Effect.Effect<A, E>;
 
@@ -86,14 +86,19 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 	// Whoever has answered anew meanwhile needs no older answer, and its Retry would take the place of the newer one.
 	const fails = Effect.fnUntraced(function* ({ overtaken, sending }: Flight, by: By, cause: Cause.Cause<unknown>) {
 		yield* forgets((each) => isSame(each, sending));
-		if (Cause.hasInterruptsOnly(cause) || overtaken) {
+		if (Cause.hasInterruptsOnly(cause)) {
 			return;
 		}
 		reportsCrash(cause);
-		const told = toldFailure(cause, sending, by.sender.gone, words);
+		const told = overtaken ? undefined : toldFailure(cause, sending, by.sender.gone, words);
 		if (by.notice !== undefined && notices.isOpen(by.notice)) {
-			yield* told === undefined ? notices.close(by.notice) : notices.answer(by.notice, told.message, "failed");
-		} else if (told !== undefined) {
+			if (told === undefined) {
+				return yield* notices.close(by.notice);
+			}
+			refused.set(by.notice, sending);
+			return yield* notices.failed(by.notice, told.message);
+		}
+		if (told !== undefined) {
 			const tells = cornerTells(sending, by, told);
 			yield* isLeftToTheCorner(sending, by, told)
 				? tells
@@ -104,15 +109,13 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 	});
 	const succeeds = Effect.fnUntraced(function* (sending: Sending, { notice }: By, settled: readonly string[], value: unknown) {
 		yield* forgets((each) => isSame(each, sending));
-		for (const id of settled) {
+		for (const id of notice === undefined ? settled : [...settled, notice]) {
 			refused.delete(id);
 			yield* notices.close(id);
 		}
 		sending.succeeds?.(value);
 		const said = sending.says?.(value, sending.input);
-		if (notice !== undefined) {
-			yield* said === undefined ? notices.close(notice) : notices.answer(notice, said.message, "done");
-		} else if (said !== undefined) {
+		if (said !== undefined) {
 			yield* says(sending, said);
 		}
 	});
@@ -122,10 +125,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 			if (news !== undefined) {
 				return news === null ? notices.close(command) : says(sending, news);
 			}
-			function isAnother(each: Sending) {
-				return isSame(each, sending) || isAboutTheSame(each, sending) || (inputOf !== undefined && each.command === command);
-			}
-			const settled = [...refused].filter(([, each]) => isAnother(each)).map(([id]) => id);
+			const settled = [...refused].filter(([, each]) => isSettledBy(each, sending)).map(([id]) => id);
 			const flight: Flight = { overtaken: false, sending };
 			function isOlder(each: Sending) {
 				return isAboutTheSame(each, sending) && !isSame(each, sending);

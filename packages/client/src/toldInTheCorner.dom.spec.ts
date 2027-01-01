@@ -29,14 +29,37 @@ uses.it("an Undo that is refused says why in its notice", [opens("/water")], fun
 	expect(yield* ada.finds("Steel is gone.", "Undone.")).toStrictEqual(["Steel is gone."]);
 });
 
-uses.it("Undo that the app refuses says why, and is offered again", [opens("/fault/rows")], function* ({ ada, theServer }) {
+uses.it("Undo that the app refuses still says why a minute later, and is offered again", [opens("/fault/rows")], function* ({ ada, theServer }) {
 	yield* ada.presses("Drop b");
 	yield* theServer.breaks("notes.write", new NoteLocked({ by: "Bob" }));
 	yield* ada.presses("Undo");
+	yield* ada.waits("1 minute");
 	expect(yield* ada.sees()).toContain("Dropped b\nBob has locked it.");
 	yield* theServer.works("notes.write");
 	yield* ada.presses("Undo");
-	expect(yield* ada.sees()).toContain("Dropped b\nBack.");
+	yield* ada.waits("1 second");
+	expect(yield* ada.finds("Dropped b", "Back.")).toStrictEqual(["Back."]);
+});
+
+uses.it("Undo that fails once she has rated anew takes its notice along", [opens("/attempts/stars")], function* ({ ada, theServer }) {
+	yield* ada.presses("3 stars");
+	yield* theServer.holds("notes.write");
+	yield* ada.pressesOnly("Undo 3");
+	yield* ada.pressesOnly("1 stars");
+	yield* theServer.breaks(`notes.write {"id":"a","words":"none"}`, down);
+	yield* theServer.letsGo("notes.write");
+	yield* ada.waits("1 second");
+	expect(yield* ada.finds("Rated 3", "Down.", "Rated 1")).toStrictEqual(["Rated 1"]);
+});
+
+uses.it("a refused Undo goes once she has rated anew, which it would take back", [opens("/attempts/stars")], function* ({ ada, theServer }) {
+	yield* ada.presses("3 stars");
+	yield* theServer.breaks("notes.write", down);
+	yield* ada.presses("Undo 3");
+	yield* theServer.works("notes.write");
+	yield* ada.presses("1 stars");
+	yield* ada.waits("1 second");
+	expect(yield* ada.finds("Rated 3", "Down.", "Rated 1")).toStrictEqual(["Rated 1"]);
 });
 
 uses.it("Retry that is refused leaves one notice, with the new reason", [opens("/fault/rows")], function* ({ ada, theServer }) {
@@ -101,14 +124,14 @@ uses.it("Undo puts the bottle back", [opens("/water")], function* ({ ada }) {
 	]);
 });
 
-uses.it("two matches at once are both told", [opens("/shopping")], function* ({ ada, theServer }) {
+uses.it("Undo still works once three matches have come after it", [opens("/fault/rows")], function* ({ ada, theServer }) {
+	yield* ada.presses("Drop b");
 	yield* theServer.changes(() => {
-		db.matches = [
-			{ id: "up", title: "Up" },
-			{ id: "heat", title: "Heat" },
-		];
+		db.matches = ["Up", "Heat", "Alien"].map((title) => ({ id: title, title }));
 	});
-	expect(yield* ada.finds("“Up”", "“Heat”")).toStrictEqual(["“Up”", "“Heat”"]);
+	expect(yield* ada.finds("“Up”", "“Heat”", "“Alien”")).toStrictEqual(["“Up”", "“Heat”", "“Alien”"]);
+	yield* ada.presses("Undo");
+	expect(yield* ada.sees()).toContain("Back.");
 });
 
 uses.it("a match that is taken back takes its notice along, and Show leads there", [opens("/shopping")], function* ({ ada, theServer }) {

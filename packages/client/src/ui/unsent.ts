@@ -20,6 +20,10 @@ export function isAboutTheSame(one: Sending, other: Sending): boolean {
 	return one.command === other.command && one.about !== undefined && one.about === other.about;
 }
 
+export function isSettledBy(refused: Sending, later: Sending): boolean {
+	return isSame(refused, later) || isAboutTheSame(refused, later) || (later.inputOf !== undefined && refused.command === later.command);
+}
+
 // What another try may bring through, by the notice that offers it. A tunnel stops everything that somebody does in it for the same reason, so
 // all of it shares one notice and one Retry.
 export function unsentOnes() {

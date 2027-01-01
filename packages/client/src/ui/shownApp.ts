@@ -12,8 +12,6 @@ import { GoBack } from "#ui/GoBack.ts";
 import { GoTo } from "#ui/GoTo.ts";
 import { headOf } from "#ui/headOf.ts";
 import { defaultLook } from "#ui/look.ts";
-import { noticeCorner } from "#ui/noticeCorner.ts";
-import { noticeView } from "#ui/noticeView.ts";
 import { openedPage } from "#ui/openedPage.ts";
 import { openingWords } from "#ui/openingWords.ts";
 import { arrivedAt, Place, placeOf } from "#ui/Place.ts";
@@ -47,8 +45,8 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 		client,
 		device = Layer.empty,
 		failure = defaultLook.failure,
+		failureWords = defaultLook.words,
 		loading = defaultLook.loading,
-		notices = {},
 		onConnect,
 		opening: ownOpening,
 		pages: named,
@@ -67,13 +65,12 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 	function isFinished(tag: string) {
 		return pages[tag]?.prerendered === true;
 	}
-	const look = { failure: withParts(failure, parts), loading, words: notices.words ?? defaultLook.words };
+	const look = { failure: withParts(failure, parts), loading, words: failureWords };
 	const opening = ownOpening ?? openingWords(look);
 	const ShownPage = openedPage(pages, missing, look);
-	const Corner = noticeCorner(notices.view ?? noticeView, notices.place);
 	const services = { auth, client, onConnect, parts };
-	const Visitors = visitorPages(ShownPage, services, { Corner, look, places });
-	const Person = personPages(ShownPage, services, { ahead: ahead.reads, Corner, isBare: isFinished, look, places, shell });
+	const Visitors = visitorPages(ShownPage, services, { look, places });
+	const Person = personPages(ShownPage, services, { ahead: ahead.reads, isBare: isFinished, look, places, shell });
 	const StandingPage = standingPage(Visitors, Person, { meanwhile: visitorsMeanwhile, takesOver });
 	const home = Option.match(routes.parse("/"), { onNone: () => "/", onSome: routes.print });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);

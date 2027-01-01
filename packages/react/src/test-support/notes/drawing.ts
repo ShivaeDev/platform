@@ -30,4 +30,4 @@ export interface Drawn {
 }
 
 // One that Effect UI is taking away stays in the page until its animation is over.
-export const NOTICE = "[data-notice]:not([data-ending-style])";
+export const NOTICE = ":is([data-notice], .kit-notice):not([data-ending-style])";

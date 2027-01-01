@@ -7,7 +7,7 @@ import { partsOfDevice } from "#ui/deviceParts.ts";
 import { Here, type Places } from "#ui/Here.ts";
 import { landingNotice } from "#ui/landingNotice.ts";
 import type { LookOfReads } from "#ui/look.ts";
-import type { NoticeCorner } from "#ui/noticeCorner.ts";
+import { NoticeCorner } from "#ui/noticeCorner.ts";
 import { noticeServices } from "#ui/noticeServices.ts";
 import type { openedPage } from "#ui/openedPage.ts";
 import type { PersonServices } from "#ui/personLayer.ts";
@@ -31,7 +31,7 @@ class Ready extends Command.Service<Ready>()("VisitorReady", { success: Message 
 export function visitorPages(
 	ShownPage: ReturnType<typeof openedPage>,
 	services: PersonServices,
-	{ Corner, look, places: { isAt, opens } }: { readonly Corner: NoticeCorner; readonly look: LookOfReads; readonly places: Places },
+	{ look, places: { isAt, opens } }: { readonly look: LookOfReads; readonly places: Places },
 ) {
 	const Visitor = Html.component({ message: Schema.Never, model: Schema.Null, name: "Visitor", props: Shown }).make({
 		init: () => null,
@@ -42,7 +42,7 @@ export function visitorPages(
 				.children(
 					SkipLink(h, {}),
 					ShownPage(h, { props: { as: h.props.as, href: h.props.href, page: h.props.page, path: h.props.path, route: h.props.route } }),
-					Corner(h, {}),
+					NoticeCorner(h, {}),
 				),
 	});
 	const Placed = Component.provide(Visitor, [

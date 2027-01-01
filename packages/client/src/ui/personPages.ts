@@ -10,7 +10,7 @@ import { guarded } from "#ui/guarded.ts";
 import { Here, type Places } from "#ui/Here.ts";
 import type { LookOfReads } from "#ui/look.ts";
 import { newerPageNotice } from "#ui/newerPageNotice.ts";
-import type { NoticeCorner } from "#ui/noticeCorner.ts";
+import { NoticeCorner } from "#ui/noticeCorner.ts";
 import { noticeServices } from "#ui/noticeServices.ts";
 import type { openedPage } from "#ui/openedPage.ts";
 import type { Drawn } from "#ui/pages.ts";
@@ -33,7 +33,6 @@ class Ready extends Command.Service<Ready>()("Ready", { success: Known }) {
 
 interface Looks {
 	readonly ahead: Layer.Layer<never, never, AtomRegistry.AtomRegistry | PageRegistry>;
-	readonly Corner: NoticeCorner;
 	readonly isBare: (page: string) => boolean;
 	readonly look: LookOfReads;
 	readonly places: Places;
@@ -43,7 +42,7 @@ interface Looks {
 export function personPages(
 	ShownPage: ReturnType<typeof openedPage>,
 	services: PersonServices,
-	{ ahead, Corner, isBare, look, places: { isAt, opens }, shell }: Looks,
+	{ ahead, isBare, look, places: { isAt, opens }, shell }: Looks,
 ) {
 	const besides = services.parts.flatMap(({ beside }) => beside ?? []);
 	const Frame = Html.component({ message: Schema.Never, model: Schema.Null, name: "Frame", props: Schema.Struct(Shown) }).make({
@@ -78,7 +77,7 @@ export function personPages(
 			return isReady
 				? h.div
 						.attr("style", "display:contents")
-						.children(SkipLink(h, {}), GuardedFrame(h, { props: { as, href, page, path, route } }), Corner(h, {}))
+						.children(SkipLink(h, {}), GuardedFrame(h, { props: { as, href, page, path, route } }), NoticeCorner(h, {}))
 				: h.div.attr("style", "display:contents");
 		},
 	});

@@ -989,6 +989,9 @@ importers:
       '@shivaedev/identity':
         specifier: workspace:*
         version: link:../identity
+      '@shivaedev/kit':
+        specifier: workspace:*
+        version: link:../kit
     devDependencies:
       '@shivaedev/form':
         specifier: workspace:*
@@ -996,9 +999,6 @@ importers:
       '@shivaedev/icon':
         specifier: workspace:*
         version: link:../icon
-      '@shivaedev/kit':
-        specifier: workspace:*
-        version: link:../kit
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

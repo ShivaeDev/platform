@@ -205,8 +205,29 @@ Such a page may share its address with one for people who are signed in, such as
 
 ## Change how the app looks around the pages
 
-- **`failure`** and **`loading`** of `sessionApp` draw what could not be read or crashed, and what is on its way, for a page or a part of one. `Failure` and `Loading` of `kit` fit them. Without them it is plain text.
-- **`notices: { place, view }`** is the class of the corner and the look of one notice. Each of its `parts` takes the element that you draw. Copy [`noticeCard.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/noticeCard.ts) of the starter.
+Failures, loading and notices look like the rest of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme), so an app that imports `@shivaedev/kit/kit.css` says nothing about them. What is different in yours you add:
+
+- **Notices are yours in CSS.** `.kit-notices` is the corner, above a `TabBar` where there is one. One notice is `.kit-notices > .kit-notice`, because `.kit-notice` alone is also every `Notice` on a page. Its `data-type` is `"success"`, `"failure"` or `"newVersion"`, which is the one with Reload. `--kit-notice-stays` is the time until it goes. It is missing on a notice that stays, and while a mouse, a finger or the keyboard is in the corner, because the time starts again afterwards. So a bar that runs down from it is `scale: 0 1` by itself and `1 1` where its animation begins.
+
+  ```css
+  /* At the top of a phone, below its header. */
+  @media (width < 40rem) {
+  	.kit-notices {
+  		inset-block: calc(var(--safe-top, 0px) + 4rem) auto;
+  	}
+  }
+  /* Filled. Its buttons take their colors from these too. */
+  .kit-notices > .kit-notice[data-type="newVersion"] {
+  	--card: var(--primary);
+  	--card-foreground: var(--primary-foreground);
+  	--foreground: var(--primary-foreground);
+  	--muted: transparent;
+  	--muted-foreground: var(--primary-foreground);
+  }
+  ```
+
+- **`failure`** and **`loading`** of `sessionApp` draw what could not be read or crashed, and what is on its way. They are the same for every page and part: `loading: (h) => Loading(h, "One moment…")`.
+- **`failureWords`** of `sessionApp` puts other words in place of platform's for a failure that is no refusal. Its `kind` is `"unexpected"` when the server failed, `"unavailable"` when it cannot do its work now, `"connection"` when nobody reached it, and `"unanswered"` when the connection broke and it may have worked; the type `UnexpectedWords` has all of them. `failureWords: ({ kind, message }) => (kind === "unexpected" ? "That is our fault. We are on it." : message)` changes one.
 - **`shell`** stands around every page. It reads `Opening` from `@shivaedev/client/ui/Opening.ts` to show a bar while the next page is on its way, and has `subscriptions: () => [atComputer((wide) => Message.Resized({ wide }))]` from `@shivaedev/client/ui/atComputer.ts` to put its menu beside the page in a wide window with a mouse.
 - **`Theme`** from `@shivaedev/client/ui/Theme.ts` is what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`. It needs [a line in `index.html`](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark).
 
