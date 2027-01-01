@@ -1,29 +1,16 @@
 import { Console, Effect } from "effect";
 import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
 import { CreateAppError } from "#CreateAppError.ts";
+import { catalogPins } from "#frameworkCatalog.ts";
+import { type Framework, installedFramework } from "#installedFramework.ts";
 import { installedMature } from "#installedMature.ts";
+import { moveImports } from "#moveImports.ts";
+import { typeErrors } from "#typeErrors.ts";
+import { appWorkspace } from "#updatePins.ts";
 
-const SHOWN_ERRORS = 30;
-
-const OVERLOAD = "No overload matches this call.";
-
-// While generate refuses a module its types are missing, and hundreds of places that use them fail as well. A broken kit fails in all its tests.
-const FOLLOWS = /^\S+\.(?:spec|test)\.tsx?\(|#generated\/|\bunknown\b|\bnever\b|possibly '|implicitly has an 'any'/u;
-
-function shortened(output: string) {
-	const errors = output.split(/^(?=\S.*: error TS\d+: )/mu).filter((error) => /^\S.*: error TS\d+: /u.test(error));
-	if (errors.length <= SHOWN_ERRORS) {
-		return output;
-	}
-	const causes = errors.filter((error) => !FOLLOWS.test(error.slice(0, error.indexOf("\n"))));
-	const shown = (causes.length === 0 ? errors : causes)
-		.slice(0, SHOWN_ERRORS)
-		.map((error) => error.split("\n").filter((line, index) => index === 0 || line.startsWith("  ")))
-		.map(([first = "", ...detail]) => first.replace(OVERLOAD, detail.at(-1)?.trim() ?? OVERLOAD));
-	return [...shown, `and ${errors.length - shown.length} more errors, most of which follow from these. Fix these, then run pnpm typecheck.`].join(
-		"\n",
-	);
-}
+const PLATFORM = "@shivaedev/platform";
+const TRUST_DOWNGRADE =
+	"Then run pnpm update --depth Infinity, which replaces what the old lockfile pinned, and change a pin of your own to a trusted version";
 
 const conflictMarkers = Effect.fn("CreateApp.conflictMarkers")(function* (target: string) {
 	const result = yield* runCommand(
@@ -48,26 +35,53 @@ const newPlaceholders = Effect.fn("CreateApp.newPlaceholders")(function* (target
 	)).trim();
 });
 
-export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (target: string) {
-	const failures: string[] = [];
-	for (const args of [
-		["install", "--no-frozen-lockfile"],
-		["run", "--if-present", "skills:sync"],
-		["run", "typecheck"],
-	]) {
-		yield* Console.log(`Running pnpm ${args.join(" ")}...`);
-		const result = yield* args[0] === "install" ? installedMature(target, args) : runCommand("pnpm", args, { cwd: target });
-		if (result.exitCode === 0) {
-			continue;
-		}
-		failures.push(`pnpm ${args.join(" ")} failed (exit ${result.exitCode}):\n${shortened(`${result.stdout}${result.stderr}`)}`.trim());
-		if (`${result.stdout}${result.stderr}`.includes("ERR_PNPM_TRUST_DOWNGRADE")) {
-			failures.push(
-				"To re-resolve transitive packages pinned by the old lockfile while keeping trustPolicy enabled, run pnpm update --depth Infinity, then pnpm run typecheck. If a flagged version is pinned exactly in the manifest or catalog, change that pin to a trusted version first.",
-			);
-		}
+const installedPlatform = Effect.fn("CreateApp.installedPlatform")(function* (target: string, { versions }: Framework) {
+	return versions.get(PLATFORM) === catalogPins(yield* appWorkspace(target)).get(PLATFORM);
+});
+
+const install = Effect.fn("CreateApp.install")(function* (target: string, before: Framework) {
+	const args = ["install", "--no-frozen-lockfile"];
+	yield* Console.log(`Running pnpm ${args.join(" ")}...`);
+	const first = yield* installedMature(target, args);
+	const after = yield* installedFramework(target);
+	// An install also generates, which fails while the app still speaks to the old packages. Then the new ones are there nevertheless.
+	if (first.exitCode !== 0 && !(yield* installedPlatform(target, after))) {
+		const output = `${first.stdout}${first.stderr}`.trim();
+		const advice = output.includes("ERR_PNPM_TRUST_DOWNGRADE") ? TRUST_DOWNGRADE : "Repair the cause";
+		return yield* new CreateAppError({
+			message: `pnpm could not install the new packages, so nothing else was tried:\n${output}\n\nUndo the update with git reset --hard. ${advice}, commit, and run the update again.`,
+		});
 	}
+	const { changed, gone } = yield* moveImports(target, before, after);
+	const last = first.exitCode !== 0 && changed > 0 ? yield* runCommand("pnpm", args, { cwd: target }) : first;
+	return { after, gone, output: last.exitCode === 0 ? "" : `${last.stdout}${last.stderr}` };
+});
+
+const appScript = Effect.fn("CreateApp.appScript")(function* (target: string, script: string) {
+	yield* Console.log(`Running pnpm ${script}...`);
+	const { exitCode, stderr, stdout } = yield* runCommand("pnpm", ["run", "--if-present", script], { cwd: target });
+	return exitCode === 0 ? "" : `${stdout}${stderr}`.trim();
+});
+
+const appChecks = Effect.fn("CreateApp.appChecks")(function* (target: string, installOutput: string) {
+	const skills = yield* appScript(target, "skills:sync");
+	const failures = skills === "" ? [] : [`pnpm skills:sync failed:\n${skills}`];
+	const types = `${installOutput}\n${yield* appScript(target, "typecheck")}`.trim();
+	if (types !== "") {
+		return [
+			...failures,
+			`pnpm typecheck failed:\n${typeErrors(types)}\n\nOnce it passes, run pnpm format and pnpm lint before any test, because new rules often find something after an update, and pnpm ready last.`,
+		];
+	}
+	yield* appScript(target, "format");
+	const lint = yield* appScript(target, "lint");
+	return lint === "" ? failures : [...failures, `pnpm lint failed:\n${lint}`];
+});
+
+export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (target: string, before: Framework) {
+	const { after, gone, output } = yield* install(target, before);
 	const markers = yield* conflictMarkers(target);
+	const failures = yield* appChecks(target, output);
 	if (markers.length > 0) {
 		failures.unshift(`Files with conflict markers:\n${markers.join("\n")}`);
 	}
@@ -79,5 +93,5 @@ export const updateChecks = Effect.fn("CreateApp.updateChecks")(function* (targe
 	if (unresolved !== "") {
 		failures.push(`Unresolved Git conflicts:\n${unresolved}`);
 	}
-	return failures;
+	return { after, failures, gone };
 });

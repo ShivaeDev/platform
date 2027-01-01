@@ -1,12 +1,13 @@
 import { join, relative, resolve } from "node:path";
 import { Console, Effect, FileSystem, Schema } from "effect";
 import { commandOutput, runCommand } from "@shivaedev/command/runCommand.ts";
+import { newer } from "#breakingChanges.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#generation.ts";
 import { historicalTemplate } from "#historicalTemplate.ts";
-import { packageWords } from "#packageWords.ts";
+import { installedFramework } from "#installedFramework.ts";
 import { raiseSharedWorkflow } from "#raiseSharedWorkflow.ts";
-import { besideScreens, isReactApp } from "#reactApp.ts";
+import { besideScreens, isReactApp, LAST_REACT } from "#reactApp.ts";
 import { reportBreaking } from "#reportBreaking.ts";
 import { starterPatch } from "#starterPatch.ts";
 import { appTemplate, type Template } from "#template.ts";
@@ -68,7 +69,11 @@ const mergeStarter = Effect.fn("CreateApp.mergeStarter")(function* (target: stri
 	const was = yield* appTemplate(previous, minimal, workspace);
 	const now = yield* appTemplate(current, minimal, workspace);
 	const onReact = yield* isReactApp(target, current);
-	const { after: next, before } = onReact ? yield* besideScreens(was, now) : { after: now, before: was };
+	const lastReact =
+		onReact && newer(LAST_REACT, generation.version)
+			? yield* appTemplate(yield* historicalTemplate(directory, LAST_REACT), minimal, workspace)
+			: undefined;
+	const { after: next, before } = onReact ? yield* besideScreens(was, now, lastReact) : { after: now, before: was };
 	const after = yield* withKeptVolume(before, yield* withKeptFiles(target, before, next));
 	const patch = yield* starterPatch(target, directory, generation.name, withoutManifest(before), withoutManifest(after));
 	yield* updateManifest(target, before, after);
@@ -76,7 +81,7 @@ const mergeStarter = Effect.fn("CreateApp.mergeStarter")(function* (target: stri
 	yield* writeGeneration(target, { ...generation, version });
 	if (onReact) {
 		yield* Console.log(
-			"This app draws with React and the starter with Effect UI now, so your screens, their stories and their settings stay as they are.",
+			"This app draws with React and the starter with Effect UI now. Its screens, stories and their settings got what changed in the last starter with React, and get nothing newer.",
 		);
 	}
 	return patch.conflicts.map((conflict) => conflict.path);
@@ -91,7 +96,7 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 	}
 	const current = yield* readTemplate(templatePath);
 	const workspace = yield* appWorkspace(target);
-	const installed = yield* packageWords(target);
+	const before = yield* installedFramework(target);
 	const generated = yield* fs.exists(join(target, GENERATION_FILE));
 	const deletions = generated ? yield* mergeStarter(target, repository, current, version) : [];
 	if (!generated) {
@@ -104,8 +109,8 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 	if (!RELEASE_AGE.test(workspace) && RELEASE_AGE.test(yield* appWorkspace(target))) {
 		yield* Console.log("pnpm now takes no version of a package before it is 7 days old: minimumReleaseAge in pnpm-workspace.yaml.");
 	}
-	const failures = yield* updateChecks(target);
-	yield* reportBreaking(target, workspace, installed);
+	const { after, failures, gone } = yield* updateChecks(target, before);
+	yield* reportBreaking(target, { after, before, workspaceBefore: workspace }, gone);
 	if (deletions.length > 0) {
 		failures.push(
 			`Starter deletions conflict with app changes:\n${deletions.join("\n")}\nKeep a file with git add -- <path>, or accept its deletion with git rm -- <path>.`,
@@ -116,5 +121,5 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 			message: `${generated ? "Recorded" : "Raised the packages to those of"} create-app ${version}. Finish the update before committing:\n${failures.join("\n\n")}`,
 		});
 	}
-	yield* Console.log(`Applied create-app ${version}. Install and typecheck passed. Review the changes and commit when ready.`);
+	yield* Console.log(`Applied create-app ${version}. Install, typecheck and lint passed. Run pnpm ready, review the changes and commit them.`);
 }, Effect.scoped);

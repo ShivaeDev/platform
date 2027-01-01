@@ -1,10 +1,11 @@
 import { join } from "node:path";
 import { Console, Effect } from "effect";
-import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { breakingChanges } from "#breakingChanges.ts";
 import { catalogPins } from "#frameworkCatalog.ts";
-import { packageWords } from "#packageWords.ts";
+import { type Framework, words } from "#installedFramework.ts";
+import type { GoneImport } from "#moveImports.ts";
 import { readIfThere } from "#readIfThere.ts";
+import { docFiles, sourceFiles } from "#sourceFiles.ts";
 import { appWorkspace } from "#updatePins.ts";
 
 const SHOWN_FILES = 3;
@@ -18,25 +19,43 @@ function listed(changes: ReadonlyArray<{ readonly entry: string; readonly files:
 		.join("\n");
 }
 
-export const reportBreaking = Effect.fn("CreateApp.reportBreaking")(function* (
-	target: string,
-	workspaceBefore: string,
-	wordsBefore: Effect.Success<ReturnType<typeof packageWords>>,
-) {
-	const before = catalogPins(workspaceBefore);
-	const raised = [...catalogPins(yield* appWorkspace(target))].filter(
-		([name, version]) => name.startsWith("@shivaedev/") && (before.get(name) ?? version) !== version,
+interface Releases {
+	readonly after: Framework;
+	readonly before: Framework;
+	readonly workspaceBefore: string;
+}
+
+// The catalog names the packages that the app asks for, and those bring others with changelogs of their own.
+function raisedPackages(workspace: string, { after, before, workspaceBefore }: Releases) {
+	const pinsBefore = catalogPins(workspaceBefore);
+	const pinned = [...catalogPins(workspace)].filter(
+		([name, version]) => name.startsWith("@shivaedev/") && (pinsBefore.get(name) ?? version) !== version,
 	);
-	const updates = yield* Effect.forEach(raised, ([name]) =>
-		Effect.map(readIfThere(join(target, "node_modules", name, "CHANGELOG.md")), (changelog) => ({ changelog, from: before.get(name) ?? "", name })),
+	const brought = before.versions.size === 0 ? [] : [...after.versions].filter(([name, version]) => before.versions.get(name) !== version);
+	return new Map([...pinned, ...brought].map(([name]) => [name, before.versions.get(name) ?? pinsBefore.get(name) ?? "0"]));
+}
+
+export const reportBreaking = Effect.fn("CreateApp.reportBreaking")(function* (target: string, releases: Releases, gone: readonly GoneImport[]) {
+	const { after, before } = releases;
+	const updates = yield* Effect.forEach(raisedPackages(yield* appWorkspace(target), releases), ([name, from]) =>
+		Effect.map(readIfThere(join(target, "node_modules", name, "CHANGELOG.md")), (changelog) => ({ changelog, from, name })),
 	);
-	const paths = (yield* commandOutput("git", ["ls-files", "-z", "--", "*.ts", "*.tsx"], { cwd: target })).split("\0").filter(Boolean);
-	const sources = yield* Effect.forEach(paths, (path) => Effect.map(readIfThere(join(target, path)), (source) => [path, source] as const));
-	const { toChange, toRead, total } = breakingChanges(updates, new Map(sources), wordsBefore, yield* packageWords(target));
+	const { entries, toChange, toRead, total } = breakingChanges(
+		updates,
+		yield* sourceFiles(target),
+		before.modules,
+		after.modules,
+		yield* docFiles(target),
+	);
+	const unexplained = gone.filter(({ name }) => !entries.some((entry) => words(entry).includes(name)));
 	if (toChange.length > 0) {
 		yield* Console.log(
 			`${toChange.length} of ${total} breaking changes took away a name that this app still has. Start with these:\n${listed(toChange, "Used")}\n`,
 		);
+	}
+	if (unexplained.length > 0) {
+		const imports = unexplained.map(({ file, module, name }) => `${name} from ${module}\n  Imported in ${file}`).join("\n");
+		yield* Console.log(`These are gone, and no breaking change names them. Look for what took their place in the package:\n${imports}\n`);
 	}
 	if (toRead.length > 0) {
 		yield* Console.log(
