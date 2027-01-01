@@ -30,9 +30,9 @@ jobs:
           const sheets = await Promise.all([...html.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map(async ([, href]) => (await fetch(new URL(href, address))).text()));
           const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${sheets.join("\n").replaceAll("url(/", `url(${new URL(address).origin}/`)}</style></head><body><h1 style="padding:80px 20px">A notice</h1><div style="height:3000px"></div>
           <div class="notices" aria-label="Notices" role="region" tabindex="-1" popover="manual"><div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div><div class="notice failure" role="dialog" tabindex="0"><p>Could not reach the server. Check your connection and try again.</p><div class="notice-actions"><button class="kit-button" type="button">Retry</button><button class="kit-button" type="button" data-variant="ghost">Dismiss</button></div></div></div>
-          <script>(async () => { const box = document.querySelector(".notices"), card = document.querySelector(".notice"), told = []; box.showPopover(); const own = document.createElement("style"); document.head.append(own);
+          <script>(async () => { const box = document.querySelector(".notices"), card = document.querySelector(".notice"), told = []; card.remove(); box.showPopover(); await new Promise((r) => setTimeout(r, 1500)); const own = document.createElement("style"); document.head.append(own);
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-          for (const css of ["", ".notices{align-content:end}", ".notices{block-size:max-content}", ".notices{block-size:auto}", ".notices{display:flex;flex-direction:column}", ".notices{inset-block-start:auto}", ".notices{display:block}", ".notices{align-items:end}", ""]) { own.textContent = css; await wait(700); const b = box.getBoundingClientRect(), c = card.getBoundingClientRect(), y = getComputedStyle(box); told.push([css || "as it is", "list", b.top, b.height, "card", c.top, c.height, y.height, y.top, y.bottom, y.alignContent].join(" | ")) }
+          for (const css of ["", ".notices{align-content:end}", ".notices{block-size:max-content}", ".notices{block-size:auto}", ".notices{display:flex;flex-direction:column}", ".notices{inset-block-start:auto}", ".notices{display:block}", ".notices{align-items:end}", ""]) { card.remove(); own.textContent = css; await wait(500); box.append(card); { const old = card.style.height; card.style.height = "auto"; card.offsetHeight; card.style.height = old } await wait(700); const b = box.getBoundingClientRect(), c = card.getBoundingClientRect(), y = getComputedStyle(box); told.push([css || "as it is", "list", b.top, b.height, "card", c.top, c.height, y.height, y.top, y.bottom, y.alignContent].join(" | ")) }
           await fetch("/told", { method: "POST", body: JSON.stringify({ agent: navigator.userAgent, screen: [innerWidth, innerHeight, document.documentElement.clientHeight], told }) }) })()</script></body></html>`;
           let answer;
           const server = createServer((request, response) => {
@@ -49,10 +49,29 @@ jobs:
           }
           server.close(); process.exit(0);
           SCRIPT
+          cat > real.cjs <<'SCRIPT'
+          // a save that fails on a phone: how big is the notice?
+          const { createRequire } = require("node:module"); const pw = createRequire(process.env.PW ?? __filename)("playwright"); const { devices } = pw, name_ = process.argv[3] ?? "chromium";
+          (async () => { const b = await pw[name_].launch(); const d = devices["iPhone 15"];
+          for (const [name, o] of [["ph", { ...d, deviceScaleFactor: 1 }], ["pc", { viewport: { width: 1440, height: 900 } }]]) {
+          	const c = await b.newContext(o); const p = await c.newPage(); let cut = false; const open = []; await p.routeWebSocket(/.*/, (w) => { if (cut) { w.close(); return } w.connectToServer(); open.push(w) });
+          	await p.goto(process.argv[2]); await p.waitForSelector(".flower", { state: "attached" }); await p.waitForTimeout(1500);
+          	await p.locator(".flower-touch-area").scrollIntoViewIfNeeded();
+          	const r = await p.locator(".flower-touch-area").boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, R = r.width / 2.5;
+          	await p.mouse.move(cx, cy); await p.mouse.down(); for (let i = 0; i <= 30; i++) { const k = i / 30 * 6.28; await p.mouse.move(cx + Math.sin(k) * R * .25, cy - R * (.55 - .42 * Math.cos(k))) } await p.mouse.up();
+          	await p.waitForSelector(".is-planted", { state: "attached", timeout: 12000 }); await p.waitForTimeout(3500); await p.locator("text=/psst/i").first().click(); await p.waitForTimeout(3500); await p.locator(".take-chalk-button").click(); await p.waitForTimeout(900);
+          	cut = true; await c.route(/.*/, (r) => r.abort()); for (const w of open) await w.close().catch(() => {});
+          	const v = p.viewportSize(); await p.mouse.move(40, v.height * .8); await p.mouse.down(); for (let i = 0; i < 20; i++) { await p.mouse.move(40 + i * 9, v.height * .8 + Math.sin(i / 3) * 20); await p.waitForTimeout(30) } await p.mouse.up();
+          	await p.waitForSelector(".notice", { timeout: 20000 }).catch(() => console.log(name, "no notice")); await p.waitForTimeout(900);
+          	console.log(name, JSON.stringify(await p.evaluate(() => [".notices", ".notice"].map((s) => { const e = document.querySelector(s); if (!e) return s + " none"; const r = e.getBoundingClientRect(), y = getComputedStyle(e); return [s, e.tagName, r.x, r.y, r.width, r.height, y.position, y.inset, y.height, y.display, e.getAttribute("style"), e.outerHTML.slice(0, 600)] }))));
+          	await p.screenshot({ path: __dirname + `/notice-${name_}-${name}.png` }); await c.close() }
+          await b.close() })().catch((e) => { console.log("FAILED", e.message.slice(0, 300)); process.exit(1) });
+          SCRIPT
       - name: Measure
         run: |
           npm init -y > /dev/null && npm install playwright@${{ matrix.version }} > /dev/null && npx playwright install --with-deps webkit > /dev/null
           node notice.mjs https://platform.shivae.dev/ webkit
+          node real.cjs https://platform.shivae.dev/ webkit | cut -c1-280; mv notice-*.png out/ || true
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -78,9 +97,9 @@ jobs:
           const sheets = await Promise.all([...html.matchAll(/<link[^>]+href="([^"]+\.css)"/g)].map(async ([, href]) => (await fetch(new URL(href, address))).text()));
           const PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>${sheets.join("\n").replaceAll("url(/", `url(${new URL(address).origin}/`)}</style></head><body><h1 style="padding:80px 20px">A notice</h1><div style="height:3000px"></div>
           <div class="notices" aria-label="Notices" role="region" tabindex="-1" popover="manual"><div style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div><div class="notice failure" role="dialog" tabindex="0"><p>Could not reach the server. Check your connection and try again.</p><div class="notice-actions"><button class="kit-button" type="button">Retry</button><button class="kit-button" type="button" data-variant="ghost">Dismiss</button></div></div></div>
-          <script>(async () => { const box = document.querySelector(".notices"), card = document.querySelector(".notice"), told = []; box.showPopover(); const own = document.createElement("style"); document.head.append(own);
+          <script>(async () => { const box = document.querySelector(".notices"), card = document.querySelector(".notice"), told = []; card.remove(); box.showPopover(); await new Promise((r) => setTimeout(r, 1500)); const own = document.createElement("style"); document.head.append(own);
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-          for (const css of ["", ".notices{align-content:end}", ".notices{block-size:max-content}", ".notices{block-size:auto}", ".notices{display:flex;flex-direction:column}", ".notices{inset-block-start:auto}", ".notices{display:block}", ".notices{align-items:end}", ""]) { own.textContent = css; await wait(700); const b = box.getBoundingClientRect(), c = card.getBoundingClientRect(), y = getComputedStyle(box); told.push([css || "as it is", "list", b.top, b.height, "card", c.top, c.height, y.height, y.top, y.bottom, y.alignContent].join(" | ")) }
+          for (const css of ["", ".notices{align-content:end}", ".notices{block-size:max-content}", ".notices{block-size:auto}", ".notices{display:flex;flex-direction:column}", ".notices{inset-block-start:auto}", ".notices{display:block}", ".notices{align-items:end}", ""]) { card.remove(); own.textContent = css; await wait(500); box.append(card); { const old = card.style.height; card.style.height = "auto"; card.offsetHeight; card.style.height = old } await wait(700); const b = box.getBoundingClientRect(), c = card.getBoundingClientRect(), y = getComputedStyle(box); told.push([css || "as it is", "list", b.top, b.height, "card", c.top, c.height, y.height, y.top, y.bottom, y.alignContent].join(" | ")) }
           await fetch("/told", { method: "POST", body: JSON.stringify({ agent: navigator.userAgent, screen: [innerWidth, innerHeight, document.documentElement.clientHeight], told }) }) })()</script></body></html>`;
           let answer;
           const server = createServer((request, response) => {
