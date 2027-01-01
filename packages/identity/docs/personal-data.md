@@ -35,6 +35,7 @@ import { SecureRandom } from "effect/crypto";
 import { Reactivity } from "effect/reactivity";
 import { SqlClient } from "effect/sql";
 import { defineService } from "@shivaedev/service/defineService.ts";
+import { handOver } from "#server/household-hand-over/handOver.ts";
 
 export const HouseholdHandOver = defineService({
 	id: "app/HouseholdHandOver",
@@ -43,7 +44,7 @@ export const HouseholdHandOver = defineService({
 });
 ```
 
-`handOver(userId)` is its only method. It runs in the same transaction as the deletion. When it fails, everything is as it was, the person can still sign in, and the log has the reason. It runs too when somebody with `DeleteUsers` deletes the person in the admin area.
+`handOver(userId)` is its only method, in `handOver.ts` beside `service.ts`: `export const handOver = Effect.fn("HouseholdHandOver.handOver")(…)`. It runs in the same transaction as the deletion. When it fails, everything is as it was, the person can still sign in, and the log has the reason. It runs too when somebody with `DeleteUsers` deletes the person in the admin area.
 
 ## Know that no column is forgotten
 

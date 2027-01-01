@@ -1,7 +1,7 @@
 import { moduleWith } from "#test/moduleWith.ts";
 
 // What the refused operations import, and the types their author keeps in their own file.
-const PREAMBLE = `import { Effect, Option, Schema } from "effect";
+const PREAMBLE = `import { Config, Effect, Option, Schema } from "effect";
 import { stock } from "@acme/stock";
 import { type Shelf, type Sku, Worn as WornDraft } from "#modules/refused/brands.ts";
 import { RefusedDraft } from "./brands.ts";
