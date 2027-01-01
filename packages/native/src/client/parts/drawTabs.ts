@@ -4,10 +4,11 @@ import { phoneTabs } from "#client/parts/adapters/phoneTabs.ts";
 import { onSelectedTabTap } from "#client/parts/adapters/selectedTab.ts";
 import { barHeight } from "#client/parts/barHeight.ts";
 import { type BarColors, barState } from "#client/parts/barState.ts";
+import { openBars } from "#client/parts/openBars.ts";
 import { signal } from "#client/parts/signal.ts";
 import { watchKeyboard } from "#client/parts/watchKeyboard.ts";
 import { watchPage } from "#client/parts/watchPage.ts";
-import { drawBars, openBar } from "#client/phoneBar.ts";
+import { drawBars } from "#client/phoneBar.ts";
 
 // How long the app may take to follow a tap before the selection goes back to where the app stayed.
 const FOLLOW_LIMIT = "500 millis";
@@ -20,7 +21,8 @@ export const drawTabs = Effect.fn("Native.drawTabs")(function* (colors: BarColor
 	const taps = yield* signal;
 	const phone = yield* phoneTabs;
 	const height = yield* barHeight;
-	const state = barState(colors);
+	const openBar = yield* openBars;
+	const state = barState(colors, openBar);
 
 	yield* Effect.addFinalizer(() => phone.leave);
 	yield* phone.hide;
@@ -55,6 +57,7 @@ export const drawTabs = Effect.fn("Native.drawTabs")(function* (colors: BarColor
 	const keyboardOpen = yield* watchKeyboard(changes.give);
 	yield* watchPage(changes.give);
 	yield* drawBars(changes.give);
+	changes.give();
 
 	const draw = Effect.suspend(() => {
 		const covered = keyboardOpen();

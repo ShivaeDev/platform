@@ -2,14 +2,14 @@ import { Equal } from "effect";
 import { openDialog } from "@shivaedev/contract/openDialog.ts";
 import { pageTheme } from "#client/pageTheme.ts";
 import type { DrawnBar } from "#client/parts/barOptions.ts";
-import { openBar, type PhoneBar } from "#client/phoneBar.ts";
+import type { PhoneBar } from "#client/phoneBar.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
 export type BarColors = NonNullable<NonNullable<NativeApp["parts"]>["tabBar"]>;
 
 // What the phone shows is known from what was sent and what was tapped, so only a difference is sent: Android builds every tab anew on each
 // call, under the person's finger. It is unknown when a bar was on its way to the phone during a tap, because that bar undoes the tap.
-export function barState(colors: BarColors) {
+export function barState(colors: BarColors, openBar: () => PhoneBar | undefined) {
 	let asked: { readonly from: string; readonly to: string } | undefined;
 	let sending = false;
 	let shown: DrawnBar | "hidden" | "unknown" = "hidden";

@@ -159,6 +159,37 @@ The `as const` keeps a value and its words a pair where a list is spread into an
 
 The `as const` is for choices that you make with `map` and put behind another one. Somebody who types a name to its end and leaves the field has picked it, and who empties the field has picked `null` where that is a choice. Where `value` is a list, somebody picks several, and `onPick` or `runs` gets the whole list. A chosen one that is no longer among the choices is shown by its value until somebody takes it away.
 
+## The bottom bar
+
+`TabBar` is the bar of a phone. It holds links and buttons, each with its icon, its words and perhaps a `Badge`:
+
+```ts
+TabBar(h, "Sections").children(
+	pageLink(h, AppRoute.TodayPage).children(CalendarIcon(h), "Today"),
+	Dialog(h, "Log", { button: IconButton(h, "Log or ask", { icon: PlusIcon }) }, (close) => LogForm(h, { onEmit: { Saved: () => close } })),
+	pageLink(h, AppRoute.ChatsPage, { current: AppRoute.isAnyOf(["MessagesPage"]) }).children(
+		ChatIcon(h),
+		"Chats",
+		unread > 0 && Badge(h, `${unread}`),
+	),
+);
+```
+
+A link adds a step to go back to. A tab that only changes what the page shows is a button, and you say which one is open:
+
+```ts
+Button(h, "Matches", { icon: HeartIcon })
+	.attr("aria-current", search.tab === "matches" ? "page" : undefined)
+	.on("click", goTo(AppRoute.ListPage.href({ params, search: { tab: "matches" } })))
+	.children(isNew && Badge(h, "New matches", { variant: "dot" })),
+```
+
+- It lies over the bottom of the screen wherever you put it. The page leaves room with `padding-bottom: var(--safe-bar-bottom)`, which the `body` of an app from `create-app` has.
+- A `dot` shows no words, but a screen reader says them. Use numbers or dots in one bar, not both.
+- While a query loads, the component that reads it is not on the page. Read the number for a badge with [`asResult`](https://github.com/ShivaeDev/platform/blob/main/packages/client/README.md), so that the bar always stands.
+- At a computer hide it with a class of yours and draw another menu.
+- In an installed app the phone draws it, once the app has [the `tabBar` part of `native`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/tab-bar.md). Nothing changes in the page.
+
 ## Listen to somebody
 
 `Recording` listens for as long as it is on the page, two minutes at most, so it belongs into a dialog. You draw the buttons:
