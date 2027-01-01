@@ -12,6 +12,7 @@ import { Waiting } from "#ui/Waiting.ts";
 const Message = UiSchema.TaggedEnum({ Dismissed: { id: Schema.String }, Pressed: { id: Schema.String } });
 const UNSTYLED =
 	"inset:auto 1rem calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px))) auto;max-width:calc(100vw - 2rem);margin:0;border:0;padding:0;background:none;overflow:visible";
+const NOT_STRETCHED_BY_SAFARI = "height:auto";
 
 export class PressNotice extends Command.Service<PressNotice>()("PressNotice", { args: { id: Schema.String } }) {
 	static readonly layer = this.toLayer(
@@ -76,7 +77,7 @@ export function noticeCorner(view: NoticeView, place: string | undefined) {
 				onEmit: { Dismissed: ({ id }) => Message.Dismissed({ id }) },
 				props: { swipeDirections: ["left", "right"] },
 				view: (toasts) => {
-					const corner = place === undefined ? h.div.attr("style", UNSTYLED) : h.div.class(place);
+					const corner = place === undefined ? h.div.attr("style", UNSTYLED) : h.div.class(place).attr("style", NOT_STRETCHED_BY_SAFARI);
 					const notices = toasts.toasts.toReversed().map((toast) => {
 						const button = buttonOf(toast.id);
 						return notice(toast, partsOf(toasts, toast, button !== undefined && "pending" in button && button.pending));
