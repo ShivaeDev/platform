@@ -24,7 +24,7 @@ function successValues<A, E>(results: readonly AsyncResult.AsyncResult<A, E>[]) 
 	return results.flatMap((result) => (AsyncResult.isSuccess(result) ? [result.value] : []));
 }
 
-// For a moment a block can be in two answerStats, when it moves from a query of its own into one that reads four older blocks together.
+// For a moment a block can be in two answers, when it moves from a query of its own into one that reads four older blocks together.
 function uniqueBy<T>(rows: readonly T[], keyOf: (row: T) => number | string): readonly T[] {
 	return [...new Map(rows.map((row) => [keyOf(row), row])).values()];
 }

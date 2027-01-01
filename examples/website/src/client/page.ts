@@ -42,7 +42,7 @@ function readClock(toMessage: (time: { readonly browserTime: number }) => typeof
 
 // The home page as one Effect UI component: `update` says how each message changes the state, and `pageView` draws the state. Around it,
 // `withBoardData` keeps everybody's notes, their texts and lines in chalk, up to date. A visitor is a stranger until they draw the flower, in this
-// window or another. That makes them a guest with a session, whom the server lets draw. A few seconds later, when the flower scene has frame that the
+// window or another. That makes them a guest with a session, whom the server lets draw. A few seconds later, when the flower scene has shown that the
 // flower is saved, the secret opens, the live part below it. Each save costs a guest one slice of their rate limit, a bucket of tokens with eight
 // slices each. What they wipe is saved as often as a line is, every half second, and other browsers take that long to animate each new part of it.
 export function page({ board, visitor }: Api, session: AuthSession<RememberedSession | null, unknown>, guestConnection: GuestConnection) {

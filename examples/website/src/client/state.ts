@@ -13,7 +13,7 @@ import { COLOURS } from "#modules/chalk/shapes.ts";
 // What this window knows besides the board data, which is what it has read of the shared chalkboard. Drawing a flower turns a stranger into a guest
 // and opens the secret, the live part of the page below the flower: it is hidden, opening after a few seconds, open, and found once the visitor has
 // seen it. `bucket` is their rate limit: it holds tokens of eight slices, and each save costs one slice. `order` is the app that they put together on
-// the page to ask for: the features it `features` and the `wish` they type. `lastSaveDelayMs` is how long after the newest save the server answered
+// the page to ask for: its `features` and the `wish` they type. `lastSaveDelayMs` is how long after the newest save the server answered
 // with it, and a note with an id above `newestNoteIdAtOpen` was made while the page was open. `openedAtMs` is the server's time when the page opened,
 // 0 until it is known; the keys of this window's wiper paths, its strokes of an eraser, start with it. `serverClockOffsetMs` is how far the server's
 // clock is ahead.
