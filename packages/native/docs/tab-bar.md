@@ -17,7 +17,13 @@ parts: {
 },
 ```
 
-Badges are red with white numbers, unless a theme also names `badge` and `badgeText`. Hand `tabBar` from `@shivaedev/native/client/parts/tabBar.ts` to `startNative` [like every part](../README.md#choose-optional-parts), and put `TabBar` around the tabs your page already has:
+Badges are red with white numbers, unless a theme also names `badge` and `badgeText`. Hand `tabBar` from `@shivaedev/native/client/parts/tabBar.ts` to `startNative` [like every part](../README.md#choose-optional-parts).
+
+On pages of Effect UI that is all: the phone draws the `TabBar` of [`kit`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/README.md#the-bottom-bar) that stands on the page, and the page's own is hidden meanwhile. A tap on the phone's tab presses the link or the button in the page.
+
+### On pages of React
+
+Put `TabBar` around the tabs your page already has:
 
 ```tsx
 import { Link, useRouter } from "@tanstack/react-router";
@@ -50,9 +56,9 @@ Render it on each screen that belongs to a tab, or in their layout. A screen wit
 
 ## Which tab is selected
 
-`selected` comes from the open route, so links and back move the bar too. When a tap does not change the route within half a second, because the app keeps the person on unsaved text for example, the bar goes back to the open route's tab. If your screens load longer than that, read `selected` from the router's location, which changes before the screen does.
+With kit's `TabBar`, the tab with `aria-current` is selected, and a page that belongs to no tab keeps the one that the person came from. In React `selected` comes from the open route, so links and back move the bar too. When a tap does not change the route within half a second, because the app keeps the person on unsaved text for example, the bar goes back to the open route's tab. If your screens load longer than that, read `selected` from the router's location, which changes before the screen does.
 
-A tap on the selected tab calls `onSelect` too, so it leads from one note back to all notes. Use this `navigate` there: `history.push` would add the same page again.
+A tap on the selected tab presses its link or calls `onSelect` too, so it leads from one note back to all notes. In React use this `navigate` there: `history.push` would add the same page again.
 
 When a menu leads to another screen, close it when the open route has changed, not on the tap. Closed earlier, the old screen's bar comes back until the new screen has loaded.
 
@@ -64,7 +70,7 @@ A screen with `height: 100dvh` runs under the bar when its content is too tall, 
 
 ## Icons and badges
 
-- **An icon is an `<svg>`** of `path`, `line`, `polyline`, `polygon`, `circle` and `rect`, with its fill and stroke as attributes. Everything else is skipped, transforms and CSS included. The phone colors it.
+- **An icon is an `<svg>`** of `path`, `line`, `polyline`, `polygon`, `circle`, `ellipse` and `rect`, with its fill and stroke as attributes. Everything else is skipped, transforms and CSS included. The phone colors it.
 - **A badge is a number, or `true` for a dot.** Use one kind in a bar: beside a number, a dot becomes an empty badge that covers a corner of the icon.
 - **A badge may not be read aloud.** Say on the screen as well what it stands for.
 
