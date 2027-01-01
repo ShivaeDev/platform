@@ -20,9 +20,9 @@ A change crosses five packages: `sql` writes and announces it, `changes` holds t
 
 ## From the query to the screen
 
-- **Each update looks up the session and asks the policy again.** Nothing about the session is kept between two updates, so a sign-out counts at the next change. Two people with the same query have two runs, and no answer is shared between them.
+- **Each update looks up the session and asks the policy again.** Nothing about the session is kept between two updates, so a sign-out counts at the next change. The sessions of all queries that a change wakes are read with one statement. It starts after the last of them has asked, so none gets an answer from before the change. Two people with the same query have two runs, and no answer is shared between them.
 - **One run at a time for each open query, and at most one waiting.** What arrives during a run joins the waiting one.
-- The server keeps a hash of the last answer, not the answer, and sends `Unchanged` when it is the same. A refusal clears the hash, so that the same answer is sent again when the person may read again.
+- The server turns each answer into JSON once: that JSON is compared and sent (`encodedAnswers`). It keeps a hash of the last answer, not the answer, and sends `Unchanged` when it is the same. A refusal clears the hash, so that the same answer is sent again when the person may read again.
 
 ## When something may have been missed
 

@@ -1,4 +1,6 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import { Effect, Layer, type Schema, Stream } from "effect";
+import { Digest } from "effect/crypto";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import { changesHandlerLayer } from "@shivaedev/contract/changesHandlerLayer.ts";
@@ -22,7 +24,7 @@ export function hostChanges<R extends Rpc.Any>(
 	| typeof LiveServer.Identifier
 >;
 export function hostChanges(group: RpcGroup.RpcGroup<ServedRpc>) {
-	return Layer.unwrap(initializeHostChanges(group));
+	return Layer.unwrap(initializeHostChanges(group)).pipe(Layer.provide(NodeCrypto.layerDigest));
 }
 
 function rerunQuery(group: RpcGroup.RpcGroup<ServedRpc>, options: HandlerOptions) {
@@ -48,12 +50,13 @@ function rerunQuery(group: RpcGroup.RpcGroup<ServedRpc>, options: HandlerOptions
 
 const initializeHostChanges = Effect.fnUntraced(function* (group: RpcGroup.RpcGroup<ServedRpc>) {
 	const changes = yield* LiveServer;
+	const digest = yield* Digest.Digest;
 	function open(rpc: Rpc.AnyWithProps, query: QueryReference, options: HandlerOptions) {
 		return Stream.unwrap(
 			Effect.map(resolveChanges(rpc, query), (subscription) =>
 				subscribe({ ...subscription, syncClient: syncClient(options.headers) }, rerunQuery(group, options)),
 			),
-		).pipe(Stream.provideService(LiveServer, changes));
+		).pipe(Stream.provideService(LiveServer, changes), Stream.provideService(Digest.Digest, digest));
 	}
 
 	return changesHandlerLayer(

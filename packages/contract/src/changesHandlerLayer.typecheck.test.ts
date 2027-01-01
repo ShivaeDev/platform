@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Option, Schema, Stream } from "effect";
+import { Digest } from "effect/crypto";
 import { type Rpc, RpcMiddleware } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import { changesHandlerLayer } from "#changesHandlerLayer.ts";
@@ -25,6 +26,7 @@ const Api = contract("custom", {
 		}),
 	],
 });
+declare const digest: Context.Service.Shape<typeof Digest.Digest>;
 declare const live: Context.Service.Shape<typeof LiveServer>;
 const handlers = changesHandlerLayer(Api, (rpc) => ({ queries }) => {
 	expectTypeOf(queries).toEqualTypeOf<readonly [{ readonly query: "read"; readonly payload: { readonly id: number } }]>();
@@ -32,7 +34,10 @@ const handlers = changesHandlerLayer(Api, (rpc) => ({ queries }) => {
 		Effect.gen(function* () {
 			const subscription = yield* querySubscription(rpc, queries[0], Option.none());
 			const value = yield* Reader;
-			return subscribe(subscription, () => Effect.succeed(value)).pipe(Stream.provideService(LiveServer, live));
+			return subscribe(subscription, () => Effect.succeed(value)).pipe(
+				Stream.provideService(LiveServer, live),
+				Stream.provideService(Digest.Digest, digest),
+			);
 		}),
 	);
 });

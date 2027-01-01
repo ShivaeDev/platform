@@ -1,4 +1,5 @@
 import { Effect, Stream } from "effect";
+import type { Digest } from "effect/crypto";
 import type { LiveHint } from "#adapters/openLiveHints.ts";
 import { openQuery } from "#live-server/openQuery.ts";
 import { LiveServer } from "#live-server/service.ts";
@@ -37,7 +38,7 @@ const open = Effect.fnUntraced(function* <R>(subscription: QuerySubscription<unk
 export function subscribe<E, R>(
 	subscription: QuerySubscription<E, R>,
 	read: QueryRerun<E, R>,
-): Stream.Stream<QueryUpdate, E, R | typeof LiveServer.Identifier>;
+): Stream.Stream<QueryUpdate, E, R | Digest.Digest | typeof LiveServer.Identifier>;
 export function subscribe<R>(subscription: QuerySubscription<unknown, R>, read: QueryRerun<unknown, R>) {
 	return Stream.unwrap(open(subscription, read));
 }
