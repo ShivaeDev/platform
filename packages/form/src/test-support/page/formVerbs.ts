@@ -53,6 +53,7 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		},
 		history: () => openPage(engine).history(),
 		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
+		isSectionOpen: () => openPage(engine).root.querySelector("details")?.open,
 		leaves: (label: string) => then(screen.blur({ label })),
 		notice: () => openPage(engine).root.querySelector("[aria-label=Notices]")?.textContent ?? "",
 		opensAnotherPage: () => act("open another page of the app", openPage(engine).opensAnother),

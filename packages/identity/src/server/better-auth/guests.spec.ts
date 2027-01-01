@@ -5,7 +5,7 @@ import { sendsEmails } from "#test/app/emailTraits.ts";
 import { guestsCannotBePrepared, guestsMayTry } from "#test/app/guestTraits.ts";
 import { notesAndProjects } from "#test/app/ownedDataTraits.ts";
 import { emailOf } from "#test/app/people.ts";
-import { capturesPreferences, deviceIn, guestApp, passwordMemberAs, signedInAs } from "#test/app/story.ts";
+import { deviceIn, guestApp, passwordMemberAs, signedInAs } from "#test/app/story.ts";
 
 const LIMITED = "TooManyRequests RATE_LIMITED";
 const SIGNED_OUT = "failed with unauthorized";
@@ -31,7 +31,7 @@ guestApp.it(
 
 guestApp.it(
 	"a visitor from Berlin finds an example that was made in Berlin's time, and the app keeps that time for them",
-	[capturesPreferences, deviceIn("Europe/Berlin"), guestsMayTry, notesAndProjects],
+	[deviceIn("Europe/Berlin"), guestsMayTry, notesAndProjects],
 	function* ({ notesOf, preferencesOf, triesTheApp }) {
 		yield* triesTheApp("robin");
 

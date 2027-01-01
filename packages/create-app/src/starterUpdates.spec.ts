@@ -121,7 +121,7 @@ updates.it(
 			[
 				"answer",
 				() => answer(),
-				"Running pnpm install --no-frozen-lockfile...\nRunning pnpm run --if-present skills:sync...\nRunning pnpm run typecheck...\nApplied create-app 0.2.0. Install and typecheck passed. Review the changes and commit when ready.",
+				"Running pnpm install --no-frozen-lockfile...\nRunning pnpm skills:sync...\nRunning pnpm typecheck...\nRunning pnpm format...\nRunning pnpm lint...\nApplied create-app 0.2.0. Install, typecheck and lint passed. Run pnpm ready, review the changes and commit them.",
 			],
 			["changed files", () => changedFiles(), { "foundation.txt": "added: starter file\n", "rewritten.txt": "changed: starter text\n" }],
 			["notes example", () => exists("src/modules/notes"), false],
@@ -132,28 +132,43 @@ updates.it(
 );
 
 updates.it(
-	"when a clean merge no longer compiles and pnpm refuses a package, the update reports both with the way to keep the trust policy, and records the release",
+	"when a clean merge no longer compiles, the update says where, and records the release",
 	[
 		createdWith010(),
 		published010,
 		appCommits("uses the starter's address in its own URL", { "update-check.ts": (source) => `${source}\nexport const appUrl = address;\n` }),
 		starterAt020("renames its address", { "update-check.ts": (source) => source.replace("address", "serverAddress") }),
-		trustDowngrade,
 	],
 	function* ({ answer, generationRecord, update }) {
 		yield* update();
 
 		yield* outcomes([
-			[
-				"refused package",
-				() => answer(),
-				expect.stringContaining('ERR_PNPM_TRUST_DOWNGRADE High-risk trust downgrade for "transitive-package@1.2.3"'),
-			],
-			["trust-policy fix", () => answer(), expect.stringContaining("run pnpm update --depth Infinity, then pnpm run typecheck")],
-			["failed typecheck", () => answer(), expect.stringContaining("pnpm run typecheck failed (exit ")],
-			["compiler error", () => answer(), expect.stringContaining("Cannot find name 'address'.")],
+			["type error", () => answer(), expect.stringContaining("TS2304: Cannot find name 'address'.\n  at update-check.ts:13\n")],
 			["generation record", () => generationRecord(), { name: "my-app", version: "0.2.0" }],
 		]);
+	},
+);
+
+updates.it(
+	"when pnpm refuses a package the update stops, says how to undo it and how to keep the trust policy, and git reset --hard leaves nothing of it",
+	[createdWith010(), published010, starterAt020("adds one file", { "added.txt": "starter file\n" }), trustDowngrade],
+	function* ({ answer, changedFiles, discard, update }) {
+		yield* update();
+
+		yield* outcomes([
+			[
+				"answer",
+				() => answer(),
+				`create-app: pnpm could not install the new packages, so nothing else was tried:
+ERR_PNPM_TRUST_DOWNGRADE High-risk trust downgrade for "transitive-package@1.2.3"
+
+Undo the update with git reset --hard. Then run pnpm update --depth Infinity, which replaces what the old lockfile pinned, and change a pin of your own to a trusted version, commit, and run the update again.`,
+			],
+		]);
+
+		yield* discard();
+
+		yield* outcomes([["what is left of it", () => changedFiles(), {}]]);
 	},
 );
 

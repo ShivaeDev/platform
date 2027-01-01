@@ -30,7 +30,7 @@ One press, no address and no password: a visitor becomes a guest, looks around i
    const { routes, sessions } = yield* betterAuthMount(AppAuth, { prepareGuest: exampleNotes });
    ```
 
-   With [`accountPreferences`](account-day.md) on the mount and `preferencesPlugin()` in the client of step 4, `AccountPreferencesStore` already answers with the visitor's time zone here, so make the example's times in it.
+   In an app that [keeps time zones](account-day.md), `AccountPreferencesStore` already answers with the visitor's time zone here, so make the example's times in it.
 
    The guest waits for it. If it fails, they are not let in and can press again.
 

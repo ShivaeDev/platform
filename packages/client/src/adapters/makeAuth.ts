@@ -4,6 +4,7 @@ import * as Atom from "effect/reactivity/Atom";
 import { accountClient } from "@shivaedev/identity/client/account.ts";
 import { authSession as readSession } from "@shivaedev/identity/client/adapters/authSession.ts";
 import { sessionCredentialPlugin } from "@shivaedev/identity/client/adapters/sessionCredentialPlugin.ts";
+import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
 import type { SessionCredential } from "@shivaedev/identity/client/SessionCredential.ts";
 import type { AuthActions } from "#Auth.ts";
 import { authSession } from "#authSession.ts";
@@ -16,25 +17,21 @@ function wantedPage() {
 	return returnPath(new URLSearchParams(search).get("returnTo") ?? "/", href);
 }
 
-// A plugin that only changes requests, such as the one for account preferences.
-interface RequestPlugin {
-	readonly fetchPlugins: NonNullable<BetterAuthClientPlugin["fetchPlugins"]>;
-	readonly id: string;
-}
-
 export interface AuthOptions {
 	readonly credential?: Layer.Layer<SessionCredential> | undefined;
 	readonly fetch?: typeof globalThis.fetch | undefined;
-	readonly plugins?: readonly RequestPlugin[] | undefined;
 }
 
-export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch(input, init), plugins = [] }: AuthOptions = {}) {
-	const requestPlugins = credential === undefined ? plugins : [...plugins, sessionCredentialPlugin(credential)];
+export function makeAuth({ credential, fetch = (input, init) => globalThis.fetch(input, init) }: AuthOptions = {}) {
+	const plugins: NonNullable<BetterAuthClientPlugin["fetchPlugins"]> = [
+		...preferencesPlugin().fetchPlugins,
+		...(credential === undefined ? [] : sessionCredentialPlugin(credential).fetchPlugins),
+	];
 	const client = createAuthClient({
 		"baseURL": hostOrigin(),
 		fetchOptions: {
 			customFetchImpl: fetch,
-			plugins: requestPlugins.flatMap(({ fetchPlugins }) => fetchPlugins),
+			plugins,
 		},
 	});
 	const session = authSession(readSession((signal) => client.getSession({ fetchOptions: { signal } })));

@@ -20,15 +20,20 @@ export function Choices<M, const V extends number | string | null, A = never, R 
 ) {
 	const group = idOf(h, "choices", words);
 	return Group(h, words, { error, hint, joined: true, label: "hidden", one: true }).forward((bar) =>
-		picked<M, V, A, R, never>(h, words, pick, ({ busy, chosen, onPick }) =>
-			bar.attr("aria-busy", busy).children(
-				choices.map(([value, word]) =>
-					Choice(h, word, { group })
-						.key(`${value}`)
-						.checked(value === chosen)
-						.on("change", () => onPick(value)),
+		picked<M, V, A, R, never>(
+			h,
+			words,
+			pick,
+			choices.map(([each]) => each),
+			({ busy, chosen, onPick }) =>
+				bar.attr("aria-busy", busy).children(
+					choices.map(([value, word]) =>
+						Choice(h, word, { group })
+							.key(`${value}`)
+							.checked(value === chosen)
+							.on("change", () => onPick(value)),
+					),
 				),
-			),
 		),
 	);
 }

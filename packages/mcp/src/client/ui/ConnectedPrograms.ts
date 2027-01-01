@@ -33,8 +33,5 @@ const Programs = part("ConnectedPrograms", {
 // The address that a person gives their assistant, with a button that copies it, and the programs that use the app as them, each with a button
 // that ends it.
 export function ConnectedPrograms<M>(h: Html.H<M>) {
-	return Stack(h).children(
-		copied(h, `${hostOrigin()}/mcp`, "the address"),
-		h.section(h.h2.style(SECTION_HEADING).children("Connected now"), Programs(h)),
-	);
+	return Stack(h).children(copied(h, `${hostOrigin()}/mcp`), h.section(h.h2.style(SECTION_HEADING).children("Connected now"), Programs(h)));
 }

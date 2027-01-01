@@ -6,6 +6,6 @@ export class DayWindowLimit extends Schema.TaggedError<DayWindowLimit>()("DayWin
 	to: Schema.String,
 }) {
 	override get message() {
-		return `A logical-day window runs forward from its first day and spans at most ${this.limit} days; ${this.from} to ${this.to} does not`;
+		return `A window of days runs forward from its first day and spans at most ${this.limit} days; ${this.from} to ${this.to} does not`;
 	}
 }

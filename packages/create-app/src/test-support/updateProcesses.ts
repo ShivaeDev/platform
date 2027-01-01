@@ -12,7 +12,7 @@ export function updateTypecheck(starter: string) {
 	return Result.getOrThrow(CommandLine.join(["node", compiler, "--project", "tsconfig.update.json"]));
 }
 
-// Installation and the skills it brings are external; the app's typecheck script runs with the real compiler.
+// Installation, the skills it brings and Quality's checks are external; the app's typecheck script runs with the real compiler.
 export const updateProcesses = Effect.fn("CreateAppStory.updateProcesses")(function* (
 	root: string,
 	{
@@ -46,7 +46,7 @@ if (args[0] === "install") {
   console.error(${JSON.stringify(installationError)});
   process.exit(${installationError === "" ? 0 : 1});
 }
-if (args.at(-1) === "skills:sync") process.exit(0);
+if (["format", "lint", "skills:sync"].includes(args.at(-1))) process.exit(0);
 const result = spawnSync(${JSON.stringify(pnpm)}, args, { stdio: "inherit" });
 if (result.error) throw result.error;
 process.exit(result.status ?? 1);

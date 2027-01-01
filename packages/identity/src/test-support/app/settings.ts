@@ -1,5 +1,6 @@
 import { type Effect, Layer } from "effect";
 import type { SqlClient } from "effect/sql";
+import type { TimeOfDay } from "#accountDays.ts";
 import type { accountRoleSeed } from "#server/better-auth/adapters/accountRoleSeed.ts";
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import type { Guests } from "#server/better-auth/guestOptions.ts";
@@ -17,7 +18,7 @@ type SeedFailure = Effect.Error<ReturnType<typeof accountRoleSeed>>;
 
 export interface AppSettings {
 	readonly base: AppOptions;
-	dayStart: number | undefined;
+	dayStart: TimeOfDay | undefined;
 	// The mount and the host read this one environment at request time too, so a story changes it while the app runs.
 	readonly env: Record<string, string | undefined>;
 	guests: Guests<typeof Roles.Role.Type> | undefined;

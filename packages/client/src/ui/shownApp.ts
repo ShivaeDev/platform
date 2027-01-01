@@ -25,6 +25,7 @@ import { RecordPage } from "#ui/RecordPage.ts";
 import type { Routes } from "#ui/resolvable.ts";
 import type { SessionAppOptions } from "#ui/SessionAppOptions.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
+import { standingPage } from "#ui/standingPage.ts";
 import { leaving, pageRegistry, refusedSession, visitorOf } from "#ui/visitor.ts";
 import { visitorPages } from "#ui/visitorPages.ts";
 import { withParts } from "#ui/withParts.ts";
@@ -73,6 +74,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 		{ auth, client, onConnect, parts },
 		{ ahead: ahead.reads, Corner, isBare: (tag) => pages[tag]?.prerendered === true, look, places, shell },
 	);
+	const StandingPage = standingPage(VisitorPage, Person, { meanwhile: visitorsMeanwhile, takesOver });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function records(moved: boolean, { route }: typeof Place.Type) {
@@ -129,12 +131,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 			const path = routes.printPath(route);
 			const page = `${as} ${path}`;
 			const href = routes.print(route);
-			if (now._tag === "SignedIn") {
-				const visitors = visitorsMeanwhile(as);
-				const meanwhile = visitors !== undefined && VisitorPage(h, { props: { as: visitors, href, page: visitors, path, route, visit } });
-				return Person(h, { key: now.session.user.id, props: { as, href, page, path, route, session: now.session, visit }, slots: { meanwhile } });
-			}
-			return VisitorPage(h, { props: { as, href, page, path, route, visit } });
+			return StandingPage(h, { props: { as, href, page, path, route, session: now._tag === "SignedIn" ? now.session : null, visit } });
 		},
 	});
 	return {

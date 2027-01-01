@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import type { TimeOfDay } from "#accountDays.ts";
 import { started } from "#test/app/state.ts";
 import { app, configured } from "#test/app/story.ts";
 
@@ -21,7 +22,6 @@ export function movedTo(people: Readonly<Record<string, string>>) {
 	return savedZones("today these people changed their saved timezones to", people);
 }
 
-export function dayStartsAt(time: `${number}:${number}`) {
-	const [hours = 0, minutes = 0] = time.split(":").map(Number);
-	return configured(`the app starts each day at ${time}`, { dayStart: hours * 60 + minutes });
+export function dayStartsAt(time: TimeOfDay) {
+	return configured(`the app starts each day at ${time}`, { dayStart: time });
 }

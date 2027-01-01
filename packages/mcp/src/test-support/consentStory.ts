@@ -94,8 +94,12 @@ export const consentStory = storyKit({
 		browserRefusesToCopy: () => {
 			story.tell("Ada's browser refuses to copy");
 			return Effect.acquireRelease(
-				Effect.sync(() => vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new DOMException("Denied", "NotAllowedError"))),
-				(clipboard) => Effect.sync(() => clipboard.mockRestore()),
+				Effect.sync(() =>
+					(["write", "writeText"] as const).map((way) =>
+						vi.spyOn(navigator.clipboard, way).mockRejectedValue(new DOMException("Denied", "NotAllowedError")),
+					),
+				),
+				(ways) => Effect.sync(() => ways.map((way) => way.mockRestore())),
 			);
 		},
 		connectsAnAssistant: () => {

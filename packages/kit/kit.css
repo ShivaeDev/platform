@@ -416,6 +416,17 @@
 		.kit-row > & {
 			align-self: center;
 		}
+		& > span:has(> svg) {
+			display: flex;
+			gap: 0.5rem;
+			align-items: center;
+		}
+		& > :where(span) > svg {
+			flex-shrink: 0;
+			inline-size: 1rem;
+			block-size: 1rem;
+			color: var(--muted-foreground);
+		}
 		&:has(:disabled, [aria-disabled="true"]) {
 			cursor: not-allowed;
 			opacity: 0.5;
@@ -726,6 +737,10 @@
 		display: grid;
 		gap: 1rem;
 		padding-inline: 1.5rem;
+
+		& > :where(.kit-button) {
+			justify-self: start;
+		}
 	}
 	/* Without a heading it is only a box. */
 	.kit-card:not(:has(> .kit-card-header)) {
@@ -856,6 +871,8 @@
 	/* The lines between the rows are what shines through, so a row does not have to know what stands above it. */
 	.kit-list-rows {
 		display: grid;
+		/* Otherwise a long line in one row makes all of them wider than the list. */
+		grid-template-columns: minmax(0, 1fr);
 		gap: 1px;
 		overflow: hidden;
 		color: var(--card-foreground);
@@ -870,6 +887,15 @@
 			line-height: 1.25rem;
 			overflow-wrap: anywhere;
 			background: var(--card);
+		}
+		/* A row like the others, with its words in the middle. */
+		& > .kit-button:not(.kit-icon-button) {
+			block-size: 3.5rem;
+			outline-offset: -2px;
+			border-radius: 0;
+		}
+		& > .kit-button[data-variant="default"] {
+			--kit-ink: var(--card-foreground);
 		}
 	}
 	.kit-list-row {
@@ -941,7 +967,7 @@
 		flex-wrap: nowrap;
 		align-items: center;
 		min-block-size: 3.5rem;
-		padding-block: 0;
+		padding-block: 0.375rem;
 		padding-inline: 1rem;
 		font-size: inherit;
 		line-height: inherit;
@@ -954,11 +980,17 @@
 		& > :first-child:not(.kit-list-row, .kit-check, .kit-contents) {
 			margin-block: 0.5rem;
 		}
+		/* A page without a reset would put the browser's space around the words. */
+		& > p,
+		& > div:not([role]) > p {
+			margin: 0;
+		}
 		/* What takes the tap reaches the edge itself. */
 		&:has(.kit-list-row),
 		&:has(.kit-check) {
 			--kit-error-from: 1rem;
 			gap: 0;
+			padding-block: 0;
 			padding-inline: 0 0.5rem;
 		}
 		& .kit-list-row,
@@ -1089,6 +1121,11 @@
 			flex-direction: row;
 			justify-content: start;
 		}
+	}
+	/* What somebody finds by typing needs the width of the row. */
+	.kit-list-rows .kit-field:has([role="combobox"]):not(.kit-list-rows [role$="dialog"] *) {
+		padding: 1rem;
+		background: var(--card);
 	}
 	.kit-list-words {
 		display: flex;
@@ -1486,6 +1523,9 @@
 		opacity: var(--kit-faded, 1);
 		transform: var(--kit-away);
 	}
+	.kit-row:has(> .kit-contents .kit-details) {
+		flex-wrap: wrap;
+	}
 
 	.kit-popup-content > .kit-row:last-child {
 		flex-direction: column-reverse;
@@ -1702,6 +1742,348 @@
 		}
 	}
 
+	/* A list in an order of somebody's own */
+
+	.kit-sorted {
+		padding: 0;
+		margin: 0;
+		list-style: none;
+
+		& > li {
+			position: relative;
+			touch-action: manipulation;
+
+			&[data-moving] {
+				z-index: 1;
+				outline: 2px solid var(--ring);
+				outline-offset: -2px;
+			}
+			&[data-dragging] {
+				cursor: grabbing;
+				outline: 1px solid var(--border);
+				box-shadow: 0 4px 12px 0 rgb(0 0 0 / 0.2);
+				translate: 0 var(--sortable-drag-y);
+			}
+			/* Where it lands. */
+			&[data-drop-position]::after {
+				position: absolute;
+				inset-block-start: -2px;
+				inset-inline: 0;
+				z-index: 2;
+				block-size: 3px;
+				content: "";
+				background: var(--primary);
+			}
+			&[data-drop-position="after"]::after {
+				inset-block: auto -2px;
+			}
+			/* A browser that knows no margin for the clip would cut it off at the ends. */
+			&:first-child[data-drop-position="before"]::after {
+				inset-block-start: 0;
+			}
+			&:last-child[data-drop-position="after"]::after {
+				inset-block-end: 0;
+			}
+		}
+		&[data-dragging] {
+			/* A row that is held below the last one would make the page longer, and the page would scroll on for ever. */
+			overflow: clip;
+			overflow-clip-margin: 4rem;
+
+			/* Only a row over its list lands, so the list is everywhere: a thumb goes past the last row, or over a bar at the bottom. */
+			&::before {
+				position: fixed;
+				inset: 0;
+				z-index: 9999;
+				content: "";
+			}
+			/* The corners clip no more, so the outer ones are round themselves. */
+			& > li:first-child,
+			& > li:first-child .kit-list-row {
+				border-start-start-radius: 0.6875rem;
+				border-start-end-radius: 0.6875rem;
+			}
+			& > li:last-child,
+			& > li:last-child .kit-list-row {
+				border-end-start-radius: 0.6875rem;
+				border-end-end-radius: 0.6875rem;
+			}
+		}
+	}
+	.kit-grip {
+		display: grid;
+		flex-shrink: 0;
+		place-items: center;
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
+		padding: 0;
+		margin-inline-start: auto;
+		color: var(--muted-foreground);
+		cursor: grab;
+		/* An iPhone selects the words beside a grip that is held. */
+		-webkit-user-select: none;
+		user-select: none;
+		background: none;
+		border: 0;
+		border-radius: var(--kit-radius, 0.5rem);
+
+		& > svg {
+			inline-size: 1rem;
+			block-size: 1rem;
+		}
+		&:focus-visible {
+			outline: 2px solid var(--ring);
+			outline-offset: -4px;
+		}
+		&:disabled {
+			cursor: default;
+			opacity: 0.4;
+		}
+	}
+
+	/* What somebody finds by typing */
+
+	.kit-search {
+		inline-size: 100%;
+
+		& > .kit-input {
+			padding-inline-end: 2.25rem;
+			text-overflow: ellipsis;
+		}
+	}
+	.kit-search-place {
+		padding: 0;
+		overflow: visible;
+		color: inherit;
+		background: none;
+		border: 0;
+	}
+	.kit-search-list {
+		display: flex;
+		flex-direction: column;
+		inline-size: max(var(--anchor-width), 14rem);
+		max-inline-size: var(--available-width);
+		max-block-size: min(var(--available-height), 20rem);
+		padding: 0.25rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--popover-foreground);
+		background: var(--popover);
+		border: 1px solid var(--border);
+		border-radius: 0.625rem;
+		box-shadow: 0 4px 12px 0 rgb(0 0 0 / 0.15);
+
+		& > .kit-hint {
+			padding: 0.5rem;
+
+			/* Stays there to be heard when it fills. */
+			&:empty {
+				padding: 0;
+			}
+		}
+	}
+	/* The chips and what somebody types share one box. */
+	.kit-search-several {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		align-content: center;
+		align-items: center;
+		block-size: auto;
+		min-block-size: 2.25rem;
+		padding-block: 0.25rem;
+
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+		}
+		&:focus-within {
+			outline: 2px solid var(--ring);
+			outline-offset: 2px;
+		}
+		& > .kit-badge {
+			flex-shrink: 1;
+			block-size: auto;
+			min-block-size: 1.5rem;
+			padding-block: 0;
+			font-size: 0.8125rem;
+			overflow-wrap: anywhere;
+			white-space: normal;
+			border-radius: 0.75rem;
+
+			@media (pointer: coarse) {
+				min-block-size: 2.25rem;
+				border-radius: 1.125rem;
+			}
+		}
+		/* A line of its own, so it keeps its place while chips come and go. */
+		& > .kit-input {
+			flex: 1 0 100%;
+			block-size: 1.75rem;
+			min-block-size: 0;
+			padding: 0;
+			padding-inline-end: 1.5rem;
+			outline: none;
+			background: none;
+			border: 0;
+			box-shadow: none;
+		}
+	}
+	.kit-search-remove {
+		display: grid;
+		place-items: center;
+		inline-size: 1.5rem;
+		block-size: 1.5rem;
+		padding: 0;
+		margin-inline-end: -0.375rem;
+		color: inherit;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-radius: 0.25rem;
+
+		@media (pointer: coarse) {
+			inline-size: 2.5rem;
+			block-size: 2.25rem;
+			margin-inline: -0.375rem -0.5rem;
+		}
+		& > svg {
+			inline-size: 0.875rem;
+			block-size: 0.875rem;
+		}
+		&:focus-visible {
+			outline: 2px solid var(--ring);
+		}
+	}
+	.kit-search-item {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		min-block-size: 2.25rem;
+		padding-block: 0.25rem;
+		padding-inline: 0.5rem;
+		cursor: default;
+		border-radius: 0.375rem;
+
+		& > :first-child {
+			flex: 1;
+			overflow-wrap: anywhere;
+		}
+		& svg {
+			display: block;
+			inline-size: 1rem;
+			block-size: 1rem;
+		}
+		&[data-highlighted] {
+			color: var(--accent-foreground);
+			background: var(--accent);
+		}
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+		}
+	}
+	/* It belongs to the line that somebody types in, which is the last one. */
+	.kit-search:has(> .kit-search-several) > svg {
+		inset-block: auto 0.625rem;
+		translate: none;
+
+		@media (pointer: coarse) {
+			inset-block-end: 0.875rem;
+		}
+	}
+
+	/* The grips of all lists stand in one line, whatever else is in a row. */
+	:not(:has(.kit-list-row, .kit-check)) > .kit-grip {
+		margin-inline-end: -0.5rem;
+	}
+
+	/* Beside bare text the grip is the first element of its row, and that one grows. */
+	.kit-list-rows > .kit-row > .kit-grip:first-child {
+		flex: none;
+	}
+
+	/* What opens below its words */
+
+	.kit-details {
+		& > summary {
+			--kit-row: transparent;
+			padding-inline: 0;
+			list-style: none;
+
+			&::-webkit-details-marker {
+				display: none;
+			}
+			& > svg:last-child {
+				transition: rotate 0.15s;
+			}
+			&:focus-visible {
+				outline: 2px solid var(--ring);
+				outline-offset: -2px;
+			}
+		}
+		&[open] > summary > svg:last-child {
+			rotate: 90deg;
+		}
+		&[open]::details-content {
+			display: flex;
+			flex-direction: column;
+			gap: 0.75rem;
+			align-items: start;
+			min-inline-size: 0;
+			padding-block: 0 1rem;
+		}
+		& > :not(summary) {
+			max-inline-size: 100%;
+			margin: 0;
+		}
+		& > :is(.kit-stack, .kit-field, :not(summary) > .kit-field) {
+			inline-size: 100%;
+		}
+		& > pre {
+			inline-size: 100%;
+			overflow: auto;
+		}
+		/* In a list its words stand as in the other rows, and rows inside of it reach the edges. */
+		.kit-list-rows & {
+			overflow-wrap: anywhere;
+			background: var(--card);
+
+			& > summary {
+				--kit-row: var(--card);
+				padding-inline: 1rem;
+			}
+			& > :not(summary) {
+				font-size: 0.875rem;
+				line-height: 1.25rem;
+			}
+			&[open]::details-content {
+				padding-inline: 1rem;
+			}
+			&[open] > :is(.kit-list-row:not(summary), .kit-check, .kit-field:has(> label > input)),
+			&[open] > :not(summary) > :is(.kit-list-row, .kit-check, .kit-field:has(> label > input)) {
+				inline-size: calc(100% + 2rem);
+				max-inline-size: none;
+				margin-inline: -1rem;
+			}
+		}
+	}
+
+	/* In a row with a button beside it, what opens takes the whole width below both. */
+	.kit-row > .kit-contents:has(> .kit-details),
+	.kit-row > .kit-contents > .kit-details {
+		display: contents;
+
+		& > summary {
+			flex: 1 1 8rem;
+		}
+		&[open]::details-content {
+			box-sizing: border-box;
+			flex: 1 0 100%;
+			order: 1;
+		}
+	}
+
 	/* Windows takes every background and shadow away, so what only they said is said with a color or a line of its own. */
 	@media (forced-colors: active) {
 		.kit-popup,
@@ -1710,8 +2092,16 @@
 		}
 		.kit-choice:has(:checked),
 		.kit-choices[data-joined] > .kit-choice:has(:checked),
-		.kit-menu-item[data-highlighted] {
+		.kit-menu-item[data-highlighted],
+		.kit-search-item[data-highlighted] {
 			color: HighlightText;
+			forced-color-adjust: none;
+			background: Highlight;
+		}
+		.kit-search-item[data-highlighted] > * {
+			color: inherit;
+		}
+		.kit-sorted > li[data-drop-position]::after {
 			forced-color-adjust: none;
 			background: Highlight;
 		}
@@ -1731,6 +2121,7 @@
 		.kit-switch:checked::after {
 			background: HighlightText;
 		}
+		.kit-grip:disabled,
 		:is(.kit-button, .kit-list-row, .kit-menu-item):is([aria-disabled="true"], :disabled, [data-disabled]) {
 			color: GrayText;
 			opacity: 1;

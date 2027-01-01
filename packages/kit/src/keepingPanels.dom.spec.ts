@@ -1,8 +1,13 @@
 import { expect } from "vitest";
 import { send } from "@shivaedev/client/ui/send.ts";
+import { CircleQuestionMarkIcon } from "@shivaedev/icon/CircleQuestionMarkIcon.ts";
 import { Button } from "#Button.ts";
+import { Details } from "#Details.ts";
 import { Dialog } from "#Dialog.ts";
+import { IconButton } from "#IconButton.ts";
 import { ListRow } from "#ListRow.ts";
+import { Popover } from "#Popover.ts";
+import { Row } from "#Row.ts";
 import { drawnStory } from "#test/drawnStory.ts";
 import { editNote, Rename, renameInMenu } from "#test/noteRows.ts";
 import { says } from "#test/saidPage.ts";
@@ -161,5 +166,22 @@ it(
 		expect([page.text("[role=dialog] h1"), page.text("[role=dialog] .kit-popup-content")]).toStrictEqual(["Dentist", "On MondayDone"]);
 		yield* sliding.ends;
 		expect(page.exists("[role=dialog]")).toBe(false);
+	},
+);
+
+it(
+	"a button, a section and the help beside them have the same words, and each opens its own",
+	[
+		draws((h) =>
+			Row(h).children(
+				Button(h, "Abilities", { runs: send(api.queue.clear, {}) }),
+				Details(h, "Abilities").children(h.p("Climbing")),
+				Popover(h, "Abilities", { button: IconButton(h, "What they do", { icon: CircleQuestionMarkIcon }) }, () => [h.p("They grow with use")]),
+			),
+		),
+	],
+	function* (page) {
+		yield* page.presses("What they do");
+		expect(page.open()).toStrictEqual(["Abilities"]);
 	},
 );

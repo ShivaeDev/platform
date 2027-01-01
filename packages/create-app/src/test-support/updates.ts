@@ -80,6 +80,10 @@ export const updates = storyKit({
 			story.tell("my-app commits its edits");
 			return commitAll(engine.target, "Edit the app");
 		},
+		discard: () => {
+			story.tell("my-app runs git reset --hard");
+			return isolatedGit(engine.target, ["reset", "--hard"]);
+		},
 		siblings: () =>
 			Effect.map(isolatedGit(engine.root, ["show", ":upgrade.txt"]), (staged) => ({
 				"added.txt": readFileSync(join(engine.root, "added.txt"), "utf8"),

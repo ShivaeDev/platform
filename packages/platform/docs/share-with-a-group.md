@@ -187,7 +187,7 @@ Here everybody may remove everybody, which suits a flat. A club wants somebody w
 
 - **Somebody without a group** comes to the first page and has nothing to see. Show the form that starts one, and say that an invitation gets them into one that exists.
 - **Somebody alone in the group** cannot share anything yet. Put the invitation where they look anyway, not only on a page about the flat.
-- **A phone** sends a link best through its own share sheet: [`canShare` and `share`](../../native/README.md#share-a-link) open it, and `copyText` from `@shivaedev/client/adapters/copyText.ts` is for everything else.
+- **A phone** sends a link best through its own share sheet: [`canShare` and `share`](../../native/README.md#share-a-link) open it, and `CopyButton` from `@shivaedev/kit/CopyButton.ts` is for everything else.
 
 ## 7. Prove it
 

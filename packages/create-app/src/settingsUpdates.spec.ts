@@ -111,7 +111,7 @@ export const weather = makeApiClient({ schema: Forecast });
 		starterPins("current", "1.9.0"),
 		starterAt020("is unchanged", {}),
 		installedChangelog("@shivaedev/platform", CHANGELOG),
-		installedSource("@shivaedev/http", { after: "makeApiClient()", before: "makeApiClient({ retries, schema })" }),
+		installedSource("@shivaedev/http", "index.ts", { after: "makeApiClient()", before: "makeApiClient({ retries, schema })" }),
 	],
 	function* ({ answer, update }) {
 		yield* update();
@@ -129,6 +129,46 @@ export const weather = makeApiClient({ schema: Forecast });
   Imported in src/server/weather.ts
 `),
 			],
+		]);
+	},
+);
+
+updates.it(
+	"an update rewrites my-app's imports of what a release moved to another module, and names an import that is gone without a word in the changelogs",
+	[
+		starterPins("previous", "1.0.0"),
+		createdWith010("--minimal"),
+		published010,
+		appCommits("calls an outside API", {
+			"src/server/weather.ts":
+				'import { type ApiClient, makeApiClient } from "@shivaedev/http/apiClient.ts";\nimport { retried, retryAfter } from "@shivaedev/http/retries.ts";\n',
+		}),
+		starterPins("current", "1.9.0"),
+		starterAt020("is unchanged", {}),
+		installedSource("@shivaedev/http", "apiClient.ts", {
+			after: "export const makeApiClient = 2;\n",
+			before: "export interface ApiClient {}\nexport const makeApiClient = 1;\n",
+		}),
+		installedSource("@shivaedev/http", "ApiClient.ts", { after: "export interface ApiClient {}\n", before: "" }),
+		installedSource("@shivaedev/http", "retries.ts", {
+			after: "export const retryAfter = 2;\n",
+			before: "export const retried = 1;\nexport const retryAfter = 1;\n",
+		}),
+	],
+	function* ({ answer, file, update }) {
+		yield* update();
+
+		yield* outcomes([
+			[
+				"imports",
+				() => file("src/server/weather.ts"),
+				`import { type ApiClient } from "@shivaedev/http/ApiClient.ts";
+import { makeApiClient } from "@shivaedev/http/apiClient.ts";
+import { retried, retryAfter } from "@shivaedev/http/retries.ts";
+`,
+			],
+			["moved", () => answer(), expect.stringContaining("ApiClient from @shivaedev/http/apiClient.ts is in @shivaedev/http/ApiClient.ts now\n")],
+			["gone", () => answer(), expect.stringContaining("retried from @shivaedev/http/retries.ts\n  Imported in src/server/weather.ts\n")],
 		]);
 	},
 );

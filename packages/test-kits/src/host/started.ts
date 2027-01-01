@@ -1,6 +1,7 @@
 import { Context, Effect, type Layer, Option, Scope } from "effect";
 import { HttpServer } from "effect/http";
 import * as NetAddress from "effect/net/NetAddress";
+import { AccountPreferencesStore } from "@shivaedev/identity/server/account-preferences/service.ts";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import type { Part } from "@shivaedev/server/ModuleLayer.ts";
 import type { WebOptions } from "@shivaedev/server/WebOptions.ts";
@@ -16,6 +17,10 @@ const PROXIED = { "HOST": "0.0.0.0", "PUBLIC_URL": PUBLIC_URL, "TRUSTED_PROXY": 
 // A deployment's proxy keeps the public address in these headers and calls the app by an internal name.
 const FORWARDED = { "host": "internal.test", "x-forwarded-host": new URL(PUBLIC_URL).host, "x-forwarded-proto": "https" };
 
+interface PersonOptions<TAuth> extends MintOptions<TAuth> {
+	readonly timezone?: string | undefined;
+}
+
 export interface StartedHostOptions extends StoryProcessOptions {
 	readonly behindProxy?: boolean;
 }
@@ -26,7 +31,7 @@ const signedInVisitor = Effect.fnUntraced(function* <TAuth extends AuthDeclarati
 	visitor: () => ReturnType<typeof httpVisitor>,
 	origin: string,
 	name: string,
-	options?: MintOptions<TAuth>,
+	options?: PersonOptions<TAuth>,
 ) {
 	if (auth === undefined) {
 		return yield* Effect.die("Nobody can sign in to an app whose description has no `auth`");
@@ -40,7 +45,7 @@ const signedInVisitor = Effect.fnUntraced(function* <TAuth extends AuthDeclarati
 export interface StartedHost<TServices, TAuth extends AuthDeclaration> extends StoryProcess<TServices> {
 	readonly baseUrl: string;
 	readonly origin: string;
-	readonly signedIn: (name: string, options?: MintOptions<TAuth>) => ReturnType<typeof signedInVisitor<TAuth>>;
+	readonly signedIn: (name: string, options?: PersonOptions<TAuth>) => ReturnType<typeof signedInVisitor<TAuth>>;
 	readonly visitor: () => ReturnType<typeof httpVisitor>;
 }
 
@@ -81,6 +86,10 @@ export function startedHost(
 			const known = people.get(name);
 			if (known === undefined) {
 				const person = yield* signedInVisitor(app.auth, visitor, origin, name, options).pipe(Scope.provide(scope));
+				const preferences = Context.getOption(started.context, AccountPreferencesStore);
+				if (Option.isSome(preferences)) {
+					yield* preferences.value.set(person.user.id, { locale: "en", timezone: options?.timezone ?? "UTC", units: "metric" }).pipe(Effect.orDie);
+				}
 				people.set(name, person);
 				return person;
 			}

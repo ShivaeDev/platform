@@ -71,6 +71,7 @@ export const mountAuth = Effect.fnUntraced(function* (settings: AppSettings, plu
 			? {}
 			: { origin: { allow: siblingOrigins ?? [], missing: missingOrigin, sameOrigin: true as const } };
 	const mounted = yield* betterAuthMount(auth, { ...mount, ...origin }).pipe(
+		Effect.provide(accountPreferences().ports),
 		Effect.provideService(Membership, outsideRequests),
 		Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnvRecord(env))),
 	);
