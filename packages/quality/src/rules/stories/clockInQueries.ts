@@ -10,7 +10,7 @@ import { type Declared, reachedCode } from "#rules/stories/reachedCode.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const REPAIR =
-	"An open page keeps this answer when its time is over, because the clock tells nobody. Ask isAhead(moment) from @shivaedev/changes/isAhead.ts for each row, as in Effect.filter(rows, ({ expiresAt }) => isAhead(expiresAt)), or AccountClock.today for the person's day, and the query runs again at that moment. Code that asks isAhead may also read the clock, to keep old rows out of its SQL. Count a window back from the clock itself, as in DateTime.subtract(yield* DateTime.now, { days: 7 }).";
+	"An open page keeps this answer when its time is over, because the clock tells nobody. Ask isAhead(moment) from @shivaedev/changes/isAhead.ts for each row, as in Effect.filter(rows, ({ expiresAt }) => isAhead(expiresAt)), or AccountClock.today for the person's day, and the query runs again at that moment. A function that calls isAhead itself, and not through a helper, may also read the clock, to keep old rows out of its SQL. Count a window back from the clock itself, as in DateTime.subtract(yield* DateTime.now, { days: 7 }).";
 
 function isQuery({ node, tree }: Declared): boolean {
 	const call = isVariableDeclaration(node) ? node.initializer : undefined;
