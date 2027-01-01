@@ -172,7 +172,7 @@ const COMPILE_ERRORS = [
 	`${OPERATIONS}:7: error TS2305: Module '"#modules/refused/model.ts"' has no exported member 'soldOut'.`,
 	`${OPERATIONS}:81: error TS2769: No overload matches this call.
   The last overload gave the following error.
-    Argument of type '{ run(): Generator<Effect.Effect<void, never, never>, any, any>; }' is not assignable to parameter of type 'RunQueryDeclaration<"returnsAny", Void, Effect<void, never, never>, any, never, never>'.`,
+    Argument of type '{ run(): Generator<Effect.Effect<void, never, never>, any, any>; }' is not assignable to parameter of type 'RunQueryDeclaration<"returnsAny", Void, Effect<void, never, never>, any, NoPolicy, never>'.`,
 	"src/modules/refused/model.ts:3: error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.",
 ];
 
