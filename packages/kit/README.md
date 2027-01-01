@@ -159,6 +159,30 @@ The `as const` keeps a value and its words a pair where a list is spread into an
 
 The `as const` is for choices that you make with `map` and put behind another one. Somebody who types a name to its end and leaves the field has picked it, and who empties the field has picked `null` where that is a choice. Where `value` is a list, somebody picks several, and `onPick` or `runs` gets the whole list. A chosen one that is no longer among the choices is shown by its value until somebody takes it away.
 
+## Listen to somebody
+
+`Recording` listens for as long as it is on the page, two minutes at most, so it belongs into a dialog. You draw the buttons:
+
+```ts
+Dialog(h, "Say it", { button: IconButton(h, "Speak", { icon: MicIcon }) }, (close, closeAnd) =>
+	Recording(h, (recorded) => [
+		Button(h, "Delete", { variant: "ghost" }).on("click", close),
+		Button(h, "Send", {
+			onDone: ({ text }) => closeAnd(Message.Said({ text })),
+			runs: send(() => Effect.map(recorded, (said) => send(api.assistant.transcribe, said))),
+		}),
+	]),
+);
+```
+
+`recorded` is an Effect that stops the microphone and gives what was said, and the same again for another try. The command takes `Recorded` from `@shivaedev/kit/Recorded.ts` as its payload.
+
+- A tap beside the dialog, a swipe or the back of the phone does not close it, because nobody can say it all again. Its cross and your own buttons do.
+- The phone does not lock itself while it listens.
+- When a headset is unplugged it says so, and what it heard until then can still be sent.
+
+A story has no microphone: `yield* fakeMicrophone` from `@shivaedev/test-kits/ui/adapters/fakeMicrophone.ts` in its `create` gives it one that hears "two eggs". `allows(false)` is the person who says no, `isUnplugged()` the headset that goes, and `microphones()` counts those that listen.
+
 ## Set it up
 
 ```sh
@@ -215,6 +239,7 @@ You don't need Tailwind. With it, a class that you chain onto a control wins ove
 | `Card(h, title, { description, action })`                                                                                                                  | The box below its heading.                                                                                                                             |
 | `Badge(h, words, { variant })`, `Notice(h, words, { tone })` with `"info"`, `"success"` or `"danger"`, `Loading(h, words)`, `Failure(h, words, { retry })` | What they say.                                                                                                                                         |
 | `Meter(h, words, { value: 7, max: 12, says: "7 of 12" })`                                                                                                  | The bar. It has the color of its text. `label: "hidden"` hides what it `says` too.                                                                     |
+| `Ago(h, at)`, `Timestamp(h, at)`                                                                                                                           | "5 minutes ago", which counts on, and after a week the date. The day and the time.                                                                     |
 | `EmptyState(h, title, { description })`                                                                                                                    | The row for what somebody can do about it.                                                                                                             |
 
 For what a person fills in and saves, use `form(command, view)` of `@shivaedev/form`. It draws these fields and keeps what was typed. For rows of data, use `table` of `@shivaedev/table`.

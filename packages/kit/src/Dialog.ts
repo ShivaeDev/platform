@@ -36,7 +36,12 @@ export function Dialog<M, B extends Opener<M>, const C extends Contents<M>>(
 	const panel: Panel<M> = {
 		behaves: ({ onClose, onSettled, open, view }) =>
 			Drawer(h, {
-				onEmit: { RequestedClose: onClose, RequestedOpen: () => undefined, Settled: () => onSettled, Snapped: () => undefined },
+				onEmit: {
+					RequestedClose: ({ reason }) => onClose(reason),
+					RequestedOpen: () => undefined,
+					Settled: () => onSettled,
+					Snapped: () => undefined,
+				},
 				props: { forceRenderBackdrop: true, open, openMethod: openMethod(), swipeDirection: from ?? "down", virtualKeyboard: true },
 				view,
 			}),

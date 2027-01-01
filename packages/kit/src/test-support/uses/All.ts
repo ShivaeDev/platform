@@ -8,6 +8,7 @@ import { BlockSheet } from "#test/uses/BlockSheet.ts";
 import { ChangesetRow } from "#test/uses/ChangesetRow.ts";
 import { ChangesetSwitcher } from "#test/uses/ChangesetSwitcher.ts";
 import { ClearQueue } from "#test/uses/ClearQueue.ts";
+import { ConnectedApps } from "#test/uses/ConnectedApps.ts";
 import { DescriptorOrder } from "#test/uses/DescriptorOrder.ts";
 import { EatingOrder } from "#test/uses/EatingOrder.ts";
 import { ErrorReport } from "#test/uses/ErrorReport.ts";
@@ -25,6 +26,7 @@ import { QueueOrder } from "#test/uses/QueueOrder.ts";
 import { RateItem } from "#test/uses/RateItem.ts";
 import { Roster } from "#test/uses/Roster.ts";
 import { Sources } from "#test/uses/Sources.ts";
+import { SpeakToAssistant } from "#test/uses/SpeakToAssistant.ts";
 import { StepRows } from "#test/uses/StepRows.ts";
 import { StopAction } from "#test/uses/StopAction.ts";
 import { Corner } from "#test/uses/services.ts";
@@ -42,6 +44,10 @@ const Message = UiSchema.TaggedEnum({
 	Told: { what: Schema.String },
 });
 const BLOCK = { id: "b1", title: "Dentist", when: "Monday, 9:00 to 10:00" };
+const APPS = [
+	{ freshAt: new Date(-12 * 60_000), headline: "81.2 kg", name: "Withings" },
+	{ freshAt: null, headline: "", name: "Whoop" },
+];
 const HOUSEHOLDS = [
 	{ id: "h1", members: ["Ada", "Ben"], name: "Home" },
 	{ id: "h2", members: ["Ada"], name: "Cabin" },
@@ -114,6 +120,7 @@ export const AllUses = Html.component({
 			ChangesetRow(h, { edits: 3, id: "c1", open: true, title: "Winter items" }),
 			ChangesetSwitcher(h, { active, creating: false, onCreate: tells("created"), onPick: (id) => Message.Picked({ id }), targets: TARGETS }),
 			Households(h, { households: HOUSEHOLDS }),
+			ConnectedApps(h, APPS),
 			AssistantSetting(h, { allowed: false }),
 			List(h, "Notifications").children(
 				NewsRow(h, { android: false, news: { detail: "When somebody writes to you", kind: "messages", label: "Messages", sound: "sound" } }),
@@ -145,6 +152,7 @@ export const AllUses = Html.component({
 			}),
 			EatingOrder(h, { eaten, onSort: Message.Ate, saved }),
 			ErrorReport(h, { stack: "Error: gone\n  at save (plan.ts:12)", steps: ["Opened the plan", "Pressed Save"], title: "The plan was not saved" }),
+			SpeakToAssistant(h, { onDraft: (text) => tells(`drafted ${text}`), onSend: (text) => tells(`sent ${text}`) }),
 			h.output.children(told.join(", ")),
 			Corner(h, {}),
 		);

@@ -1,5 +1,6 @@
 import { Deferred, Effect, Schema } from "effect";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
+import { Recorded } from "#Recorded.ts";
 
 // Stand-ins for the commands of the apps' contracts. A command is `{ name, payload, run }`, and `run(input)` is an Effect.
 export class Refused extends Schema.TaggedError<Refused>()("Refused", { message: Schema.String }) {}
@@ -30,7 +31,11 @@ const PlanCode = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(20_
 const plansImport = command("plans.import", { code: PlanCode }, () => ({ encounters: 0, plans: 2 }));
 
 export const api = {
-	assistant: { allow: command("assistant.allow", {}, () => null), disallow: command("assistant.disallow", {}, () => null) },
+	assistant: {
+		allow: command("assistant.allow", {}, () => null),
+		disallow: command("assistant.disallow", {}, () => null),
+		transcribe: command("assistant.transcribe", Recorded.fields, () => ({ text: "Two eggs" })),
+	},
 	calendar: { unblock: command("calendar.unblock", Id, () => null) },
 	changesets: {
 		create: command("changesets.create", {}, () => ({ id: "new", title: "New changeset" })),
