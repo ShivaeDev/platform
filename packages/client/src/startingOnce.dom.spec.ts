@@ -39,3 +39,7 @@ uses.it("a number that a page makes of an answer is there, and typing beside it 
 		["what she typed", () => ada.valueOf("Words"), "hello"],
 	]);
 });
+
+uses.it("what a part is told while it is still being drawn arrives", [opens("/attempts/early")], function* ({ ada }) {
+	expect(yield* ada.finds("Heard what came early")).toStrictEqual(["Heard what came early"]);
+});

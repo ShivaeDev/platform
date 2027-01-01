@@ -5,7 +5,7 @@ import { Button } from "@shivaedev/kit/Button.ts";
 import { Input } from "@shivaedev/kit/Input.ts";
 import { Count, Last, More, Outcome, Week } from "#test/uses/attempts/aboutPeople.ts";
 import { Fresh, RowOf, Stars, Throws } from "#test/uses/attempts/pressing.ts";
-import { Counted, LeavesStarts, NewsStarts, SeenStarts, ToldStarts } from "#test/uses/attempts/starting.ts";
+import { Counted, HearsEarly, LeavesStarts, NewsStarts, SeenStarts, ToldStarts } from "#test/uses/attempts/starting.ts";
 
 export const AttemptsPage = page("/attempts/:which", {
 	params: { which: Schema.String },
@@ -18,6 +18,7 @@ export const AttemptsPage = page("/attempts/:which", {
 			which === "leaves" && LeavesStarts(h),
 			which === "told" && ToldStarts(h),
 			which === "news" && NewsStarts(h),
+			which === "early" && HearsEarly(h),
 			which === "counted" && Counted(h),
 			which === "week" && Week(h, { more, person }),
 			which === "outcome" && Outcome(h, { more, person }),

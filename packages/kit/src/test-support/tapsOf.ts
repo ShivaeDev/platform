@@ -12,11 +12,14 @@ function tap(on: HTMLElement | undefined, count: number, at: number) {
 	}
 }
 
-// Two taps of a finger on the same spot. The browser decides what lies below it, so the story names both.
+// Two taps of a finger on the same spot. The browser decides what lies below it, so the story names both, and says
+// whether the first still stands where it was tapped.
 export function tapsOf({ acts, controls }: Pick<ReturnType<typeof personVerbs>, "acts" | "controls">) {
-	return function* (first: string, second: string, millisBetween: number) {
+	return function* (first: string, second: string, millisBetween: number, stands = false) {
 		start += LONG;
-		yield* acts(`the person taps ${first}`, () => tap(controls(first)[0], 1, start));
+		const [tapped] = controls(first);
+		document.elementFromPoint = () => (stands && tapped !== undefined ? tapped : null);
+		yield* acts(`the person taps ${first}`, () => tap(tapped, 1, start));
 		yield* acts(`the person taps ${second} ${millisBetween} ms later`, () => tap(controls(second)[0], 2, start + millisBetween));
 	};
 }

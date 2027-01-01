@@ -67,6 +67,8 @@ export const ListPage = page("/", {
 });
 ```
 
+`set` and `goTo` do nothing by themselves: a press gives back what should happen. `() => set({ open: true })` works, and `() => { set({ open: true }); }` compiles and does nothing.
+
 `identity` gives a field that starts as `null` or `[]` its type. A field that a slow answer changes takes a function, because somebody may have changed it meanwhile: `set({ added: (before) => [...before, id] })`.
 
 When the state changes what `queries` asks, the last answer stays on the screen until the next one is there, and `refreshing` is true. A part that gets other props shows nothing until it has their answer, so keep what somebody types into a search in the `state` of whatever asks for it. `rested` asks once somebody has stopped typing:
@@ -100,7 +102,7 @@ export const Finder = part("Finder", {
 Finder(h, { onEmit: { Picked: ({ id }) => set({ id }) } });
 ```
 
-`starts` runs a command, or changes the state, when the answers are there and again with every new one. Compare with `before`, which is `undefined` at first, or it runs each time:
+`starts` runs a command, or changes the state, when the answers are there and again with every new one. A change of the part's own `state` does not run it: what a press starts goes into `set` or `runs`. Compare with `before`, which is `undefined` at first, or it runs each time:
 
 ```ts
 starts: ({ note }, before) => note.id !== before?.note.id && send(api.notes.markSeen, { id: note.id }, { silent: true }),

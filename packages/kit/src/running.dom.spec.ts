@@ -141,9 +141,10 @@ it(
 	},
 );
 
-for (const [when, millis, told] of [
-	["at once is not for the row that moved below the finger", 100, "a"],
-	["later is for the row that stands there now", 400, "a,b"],
+for (const [when, millis, stands, told] of [
+	["at once is not for the row that moved below the finger", 100, false, "a"],
+	["at once is for the neighbour when nothing moved", 100, true, "a,b"],
+	["later is for the row that stands there now", 400, false, "a,b"],
 ] as const) {
 	it(
 		`a second tap ${when}`,
@@ -153,7 +154,7 @@ for (const [when, millis, told] of [
 			),
 		],
 		function* (page) {
-			yield* page.tapsTwice("Drop a", "Drop b", millis);
+			yield* page.tapsTwice("Drop a", "Drop b", millis, stands);
 			expect(page.told()).toBe(told);
 		},
 	);

@@ -1,6 +1,7 @@
 import { identity } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { inboxOf } from "@shivaedev/client/adapters/inbox.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { tell } from "@shivaedev/client/ui/tell.ts";
@@ -35,6 +36,16 @@ export const NewsStarts = part("NewsStarts", {
 	queries: notes,
 	starts: ({ notes: all }) => all.length > 2 && all.map(({ id, words }) => tell(id, { message: words })),
 	view: (h, { notes: all }) => h.p(`${all.length} notes`),
+});
+
+export const HearsEarly = part("HearsEarly", {
+	state: { heard: "nothing" },
+	view: (h, { heard, set }) => {
+		if (heard === "nothing") {
+			inboxOf(h)?.(set({ heard: "what came early" }));
+		}
+		return h.p(`Heard ${heard}`);
+	},
 });
 
 export const Counted = part("Counted", {
