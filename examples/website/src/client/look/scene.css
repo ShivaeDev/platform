@@ -1,0 +1,243 @@
+@font-face {
+	font-family: Besley;
+	font-weight: 400 900;
+	src: url("/besley.woff2") format("woff2");
+}
+@font-face {
+	font-family: Besley;
+	font-style: italic;
+	font-weight: 400 700;
+	src: url("/besley-italic.woff2") format("woff2");
+}
+@font-face {
+	font-family: Courier Prime;
+	font-weight: 700;
+	src: url("/courier.woff2") format("woff2");
+}
+
+/* A scene is as high as the window between the two bars, so it is seen whole. */
+.page {
+	--room: calc(100dvh - var(--bar) - var(--dock) - 74px);
+	--column: min(50vw, var(--room) * 1.01);
+	--telling: min(39vw, var(--column) * 0.86);
+	--gap: min(5vw, 64px);
+	--aside: calc(var(--telling) + var(--gap));
+	--side: max(18px, calc((100vw - var(--column) - var(--aside)) / 2));
+}
+/* The whole width takes chalk, the margins too. */
+.wall {
+	position: relative;
+	font-family: Besley, Georgia, serif;
+	color: #f3ead2;
+}
+/* The creature is the mouse pointer here. */
+.busy .wall {
+	touch-action: none;
+	cursor: none;
+}
+/* A drag draws, and must not select the words that it passes. Safari only knows the prefixed name, and the others take it too. */
+.busy .wall,
+.touch {
+	-webkit-user-select: none;
+}
+.wall :is(input, [contenteditable]) {
+	-webkit-user-select: text;
+}
+.scene {
+	--stage: var(--column);
+	--below: 16px;
+	--deep: 52;
+
+	position: relative;
+	display: grid;
+	grid-template-rows: auto;
+	grid-template-columns: var(--telling) var(--column);
+	column-gap: var(--gap);
+	align-content: end;
+	justify-content: center;
+	padding-block: 58px var(--below);
+}
+.scene + .scene {
+	padding-block-start: 104px;
+}
+/* The drawing and the chalk over it lie in the same cells. */
+.content {
+	display: grid;
+	grid-area: 1 / 1 / -1 / -1;
+	grid-template: subgrid / subgrid;
+}
+/* Everything on a sheet is a share of its width, so the lines of text break at the same words on every screen. */
+.sheet {
+	--unit: calc(100cqw / 376);
+
+	position: relative;
+	min-block-size: 0;
+	aspect-ratio: 376 / var(--tall);
+	container-type: inline-size;
+}
+/* What a finger needs is higher than its share of a small sheet, and lies over the picture below. */
+.content > .sheet:has(.kit-button) {
+	z-index: 2;
+}
+.sheet > svg {
+	display: block;
+	inline-size: 100%;
+	block-size: 100%;
+	overflow: visible;
+}
+.part {
+	z-index: 5;
+	pointer-events: none;
+}
+.scene :is(h1, h2) {
+	margin: 0;
+	font-size: calc(var(--unit) * 52);
+	font-weight: 820;
+	line-height: 1.05;
+	letter-spacing: -0.03em;
+	white-space: nowrap;
+}
+.scene :is(h1, h2) small {
+	display: block;
+	margin-block-start: 0.22em;
+	font-size: 0.6em;
+	font-weight: 480;
+	line-height: 1.15;
+	letter-spacing: -0.02em;
+}
+.scene em {
+	color: #f0a267;
+}
+.thumps {
+	transform-origin: 0 60%;
+	animation: thumps 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes thumps {
+	from {
+		transform: scale(1.12);
+	}
+}
+.scene text {
+	fill: #2b2a24;
+}
+.scene .bold {
+	font-weight: 750;
+}
+.scene .labels text {
+	font-size: 14px;
+	font-style: italic;
+	fill: #f3ead2;
+}
+
+/* The ground that a scene stands on, and the soil of the scene above it. */
+.ground {
+	position: absolute;
+	inset-block-end: 0;
+	inset-inline: 0;
+	inline-size: 100%;
+	block-size: calc(var(--below) + var(--deep) * var(--stage) / 376 + 4px);
+}
+.edge {
+	position: absolute;
+	inset-block-start: -1px;
+	inset-inline: 0;
+	inline-size: 100%;
+	block-size: clamp(84px, 9vw, 128px);
+}
+/* The root of a flower goes on in the next scene, right below where the flower stands. */
+:is(.root-down, .root-up) {
+	--from: 0px;
+	--share: 0.82;
+
+	position: absolute;
+	inset-inline-start: calc((100% - var(--column) - var(--aside)) / 2 + var(--from) + var(--column) * (var(--share) - 0.1));
+	inline-size: calc(var(--column) * 0.2);
+	overflow: visible;
+}
+.root-down {
+	inset-block-end: 0;
+	block-size: calc(var(--below) + var(--deep) * var(--stage) / 376);
+}
+.root-up {
+	inset-block-start: 0;
+}
+.ask > .root-down,
+.bugs > .root-up {
+	--from: var(--aside);
+	--share: 0.495;
+}
+
+/* The prompt that somebody takes to their agent. */
+.slip {
+	display: flex;
+	flex-direction: column;
+	gap: calc(var(--unit) * 8);
+	justify-content: space-between;
+	min-block-size: calc(var(--unit) * 152);
+	padding-block: calc(var(--unit) * 11);
+	padding-inline: calc(var(--unit) * 13);
+	margin-block-start: calc(var(--unit) * 16);
+	font:
+		700 calc(var(--unit) * 14.6) / 1.5 "Courier Prime",
+		monospace;
+	color: #2b2a24;
+	background: #efe5cb;
+	box-shadow: 2px 4px 10px #0005;
+	transform: rotate(-0.5deg);
+}
+/* A long wish scrolls, so that the slip never grows into what lies below it. */
+.slip p {
+	max-block-size: calc(var(--unit) * 102);
+	padding: 3px;
+	margin: -3px;
+	overflow-y: auto;
+	scrollbar-width: thin;
+}
+.slip .kit-button {
+	flex: none;
+	block-size: max(38px, calc(var(--unit) * 32));
+	padding-inline: 1em;
+	font:
+		780 calc(var(--unit) * 14.5) / 1 Besley,
+		serif;
+}
+.slip :focus-visible {
+	outline-color: #2b2a24;
+}
+.wish-box {
+	padding-inline: 3px;
+	overflow-wrap: anywhere;
+	cursor: text;
+	caret-color: #a5321f;
+	background: #f7dc6f;
+}
+.slip mark {
+	color: inherit;
+	background: none;
+	animation: lights 0.7s;
+}
+@keyframes lights {
+	from {
+		background: #f7dc6f;
+		box-shadow: 0 0 0 3px #f7dc6f;
+	}
+}
+
+@media (width < 900px) {
+	.page {
+		--column: min(100vw - 36px, 560px);
+		--telling: var(--column);
+		--aside: 0px;
+	}
+	.scene {
+		--below: 30px;
+
+		grid-template-rows: auto auto;
+		grid-template-columns: var(--column);
+		row-gap: 14px;
+		padding-block-start: 30px;
+	}
+	.scene + .scene {
+		padding-block-start: 116px;
+	}
+}

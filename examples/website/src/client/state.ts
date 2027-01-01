@@ -1,25 +1,27 @@
 import { DateTime, Schema } from "effect";
 import { Bucket, FULL, tookToken } from "#client/bucket.ts";
 import { isTheirs } from "#client/isTheirs.ts";
+import { Replayed } from "#client/replay.ts";
 import { type RubsOn, rubsOn, withRub } from "#client/rubsOn.ts";
+import { Order, WISH } from "#client/scenes/order.ts";
 import { Hand, isWiper, widthOf } from "#client/tools/toolbox.ts";
 import { type Heard, newestSave, wallNow } from "#client/wallNow.ts";
 import type { Swipe } from "#client/wiperPointer.ts";
 import { lifted, Passes, saved, swiped } from "#client/wiping.ts";
-import { COLOURS, TOLD } from "#modules/chalk/shapes.ts";
+import { COLOURS } from "#modules/chalk/shapes.ts";
 
-export const Part = Schema.Literals(TOLD);
 export const State = Schema.Struct({
 	ahead: Schema.Number,
 	bucket: Bucket,
-	flipped: Schema.NullOr(Part),
 	hand: Hand,
-	joining: Schema.Boolean,
+	joined: Schema.Literals(["unknown", "no", "asks", "yes"]),
 	lastSave: Schema.NullOr(Schema.Number),
 	made: Schema.Array(Schema.Number),
 	newest: Schema.NullOr(Schema.Int),
 	openedAt: Schema.Number,
+	order: Order,
 	passes: Passes,
+	replayed: Schema.NullOr(Replayed),
 	replaying: Schema.Boolean,
 	rubs: Schema.declare((value): value is RubsOn => value instanceof Map),
 	tookMs: Schema.NullOr(Schema.Number),
@@ -28,14 +30,15 @@ export const State = Schema.Struct({
 export const START: typeof State.Type = {
 	ahead: 0,
 	bucket: FULL,
-	flipped: null,
-	hand: { colour: "yellow", strength: 2, tool: "chalk" },
-	joining: false,
+	hand: { colour: "yellow", strength: 2, tool: "none" },
+	joined: "unknown",
 	lastSave: null,
 	made: [],
 	newest: null,
 	openedAt: 0,
+	order: { adds: [], wish: WISH },
 	passes: [],
+	replayed: null,
 	replaying: false,
 	rubs: new Map(),
 	tookMs: null,
@@ -80,6 +83,9 @@ export function spent(state: typeof State.Type, now: Heard, left: number): typeo
 
 export function arrived(state: typeof State.Type, now: Heard): typeof State.Type {
 	const { lastSave, newest, tookMs } = state;
+	if (newest === null && !now.isWhole) {
+		return state;
+	}
 	const { at, sent } = newestSave(now);
 	return {
 		...withRubs(state, now),

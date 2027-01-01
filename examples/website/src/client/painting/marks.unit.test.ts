@@ -8,7 +8,7 @@ it("paints a rub between the line that was there before it and the line that cam
 	const rub: Rub = {
 		beganAt: DateTime.makeUnsafe(200),
 		key: "rub",
-		part: "forms",
+		part: "ask-words",
 		points: [
 			[0, 0],
 			[50, 0],

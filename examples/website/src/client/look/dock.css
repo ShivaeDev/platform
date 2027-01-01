@@ -7,9 +7,9 @@
 	grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
 	gap: 0 32px;
 	padding-block: 10px 12px;
-	padding-inline: max(40px, calc(50vw - 620px));
-	background: #182023;
-	border-block-start: 1px solid #3a4d51;
+	padding-inline: min(var(--side), max(24px, 50vw - 620px));
+	background: var(--background);
+	border-block-start: 1px solid #35413d;
 }
 /* The last seconds, the newest one on the right. */
 .rate {
@@ -135,38 +135,50 @@
 	}
 }
 
-@media (width < 820px) {
-	.dock {
-		grid-template-columns: minmax(0, 1fr);
-		padding-block: 6px 8px;
-		padding-inline: 18px;
-	}
-	.numbers {
-		grid-template-columns: 124px;
-		margin-block-start: 6px;
-	}
-	.numbers dt {
-		font-size: 11px;
-	}
+/* The bucket takes the place of what is only nice to know. */
+.mine .numbers {
+	grid-template-columns: 124px;
 }
-/* A phone needs the room for the toolbar, so the bar below keeps only the bucket and the queries. */
-@media (width < 820px) {
+@media (width < 1240px) {
 	.mine .count {
 		display: none;
 	}
-	.mine .numbers {
-		grid-template: auto / 1.45fr 1fr;
-		column-gap: 16px;
+}
+@media (width < 900px) {
+	.dock {
+		grid-template-columns: minmax(0, 1fr);
+		padding-block: 6px 8px;
 	}
-	.mine :is(.saves, .queries) {
+	/* A phone needs the room for the page and the toolbar, so the bar keeps only the bucket and the queries. */
+	.numbers {
+		grid-template: auto / 1fr;
+		margin-block-start: 6px;
+	}
+	.mine .numbers {
+		grid-template: auto / auto 1fr;
+		column-gap: 28px;
+	}
+	.numbers dt {
+		flex: 1;
+		font-size: 11px;
+	}
+	.numbers .count,
+	.saves:not(.empty) dt {
+		display: none;
+	}
+	.numbers :is(.saves, .queries) {
 		flex-direction: row-reverse;
 		gap: 8px;
 		align-items: center;
 	}
-	.mine .numbers dt {
-		flex: 1;
-	}
-	.mine .numbers .saves dd {
+	.numbers .saves dd {
+		flex: none;
 		inline-size: 122px;
+	}
+}
+/* A phone on its side has no room for more than the page and the tools. */
+@media (height < 480px) {
+	.dock {
+		display: none;
 	}
 }

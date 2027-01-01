@@ -22,7 +22,7 @@ export function note(some: Partial<typeof Chalk.Type> = {}): typeof Chalk.Type {
 		endedAt: null,
 		id: 5,
 		liveAt: DateTime.makeUnsafe(900),
-		part: "forms",
+		part: "ask-words",
 		stage: "live",
 		strength: 2,
 		strokes: [

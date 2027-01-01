@@ -24,6 +24,7 @@
 
 ### Breaking
 
+- `@shivaedev/photos`: `jpegSize` moved. Import it from `@shivaedev/photos/jpegSize.ts` in place of `@shivaedev/photos/server/jpegSize.ts`.
 - `@shivaedev/admin`: On Effect UI, `besideError` is gone. Write a page at `/admin/errors` that draws `ErrorList(h, { beside: AboutError })`.
 
 ### Changed

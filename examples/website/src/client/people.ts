@@ -4,9 +4,13 @@ import type { Face } from "#modules/chalk/shapes.ts";
 
 const FIT = 7;
 
-interface People {
+export interface People {
 	readonly creatures: readonly (typeof Face.Type)[];
 	readonly watching: number;
+}
+
+export function countOf(here: People | undefined) {
+	return (here?.creatures.length ?? 0) + (here?.watching ?? 0);
 }
 
 // Everybody who has the page open, like the round pictures at the top of a shared document. Who has no chalk yet is only counted.

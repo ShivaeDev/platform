@@ -40,15 +40,17 @@ const web = webService("web", {
 });
 ```
 
-|                                    | Web server                                        | Worker        |
-| ---------------------------------- | ------------------------------------------------- | ------------- |
-| Builds with                        | `pnpm build`                                      | `pnpm build`  |
-| Before it starts                   | `pnpm migrate`                                    | Nothing       |
-| Starts with                        | `pnpm start`                                      | `pnpm worker` |
-| Counts as started when             | `/health` answers within 120 seconds              | It runs       |
-| Time to finish at the next release | 90 seconds, for open requests and jobs            | 75 seconds    |
-| Variables                          | `HOST` and the two that trust Railway's own proxy | None          |
-| Traces                             | The app's own, without Railway's instrumentation  | The same      |
+|                                    | Web server                                        | Worker                           |
+| ---------------------------------- | ------------------------------------------------- | -------------------------------- |
+| Builds with                        | `pnpm build`                                      | `pnpm build`                     |
+| Before it starts                   | `pnpm migrate`                                    | Nothing                          |
+| Starts with                        | `node src/server/main.ts start`                   | `node src/server/main.ts worker` |
+| Counts as started when             | `/health` answers within 120 seconds              | It runs                          |
+| Time to finish at the next release | 90 seconds, for open requests and jobs            | 75 seconds                       |
+| Variables                          | `HOST` and the two that trust Railway's own proxy | None                             |
+| Traces                             | The app's own, without Railway's instrumentation  | The same                         |
+
+Node starts without pnpm, because pnpm stays beside the app and takes about 50 MB. An app that needs flags for Node writes its own `startCommand`.
 
 **If you set `drainingSeconds` yourself, do not go below these numbers.** Otherwise Railway kills jobs in the middle. It waits no longer than the process needs.
 

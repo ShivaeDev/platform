@@ -11,7 +11,8 @@ export function webService(name: string, config: Omit<ServiceConfigInput, "varia
 			healthcheckPath: "/health",
 			healthcheckTimeout: 120,
 			preDeployCommand: ["pnpm migrate"],
-			startCommand: "pnpm start",
+			// Started by pnpm, the app would share its memory with pnpm, which needs about 50 MB.
+			startCommand: "node src/server/main.ts start",
 			...config.deploy,
 		},
 		env: {

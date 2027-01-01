@@ -4,6 +4,7 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { jsonb } from "@shivaedev/sql/jsonb.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
+import { Petals } from "#modules/chalk/Flower.ts";
 import { Look, Rub, Spot, Stage, Stroke, Strokes } from "#modules/chalk/shapes.ts";
 
 const Id = Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int });
@@ -57,7 +58,16 @@ export class RubRow extends Model.Class<RubRow>("RubRow")({
 	rubbedAt: Schema.DateTimeUtcFromDate,
 }) {}
 
+export class FlowerRow extends Model.Class<FlowerRow>("FlowerRow")({
+	creatureId: Schema.Int,
+	id: Id,
+	petals: json(Petals),
+	plantedAt: Schema.DateTimeUtcFromDate,
+	userId: owner(Schema.String),
+}) {}
+
 export const creatures = collection("creatures", Schema.Int);
 export const notes = collection("notes", Schema.Int, { block: Schema.Int });
 export const lines = collection("lines", Schema.Int);
 export const rubs = collection("rubs", Schema.Int, { block: Schema.Int });
+export const flowers = collection("flowers", Schema.Int);

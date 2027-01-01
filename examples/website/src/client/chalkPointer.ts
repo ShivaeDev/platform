@@ -1,6 +1,5 @@
 import { DateTime, Effect, Queue, Stream } from "effect";
 import { Mount } from "effect/ui";
-import { keepsText } from "#client/keepsText.ts";
 import { nearestSheet } from "#client/nearestSheet.ts";
 
 export interface Touch {
@@ -13,7 +12,7 @@ export interface Touch {
 
 const APART = 5;
 
-export const ON_A_CONTROL = "a, button, form, input, pre, .back, .slate";
+export const ON_A_CONTROL = 'a, button, form, input, [contenteditable], [role="checkbox"], .slate, .touch';
 
 function touchOf(phase: Touch["phase"], { clientX, clientY }: PointerEvent, part: Element): Omit<Touch, "at"> {
 	const { height, left, top, width } = part.getBoundingClientRect();
@@ -90,7 +89,6 @@ function listens(part: Element, wall: HTMLElement, report: (touch: Omit<Touch, "
 			before = each;
 		}
 	}
-	keepsText(wall, signal);
 	wall.addEventListener("pointerdown", presses, { signal });
 	wall.addEventListener("pointermove", moves, { signal });
 	wall.addEventListener("pointerup", ends("up"), { signal });

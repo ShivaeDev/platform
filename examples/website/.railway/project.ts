@@ -17,7 +17,7 @@ export const railwayProject = Effect.fnUntraced(function* (ctx: RailwayContext) 
 		deploy: {
 			limitOverride: { containers: { cpu: 1, memoryBytes: 402_653_184 } },
 			preDeployCommand: [`${WEBSITE} migrate`],
-			startCommand: `${WEBSITE} start`,
+			startCommand: "cd examples/website && exec node --conditions=@shivaedev/source src/server/main.ts start",
 		},
 		env: {
 			"BETTER_AUTH_SECRET": ctx.shared.BETTER_AUTH_SECRET,
