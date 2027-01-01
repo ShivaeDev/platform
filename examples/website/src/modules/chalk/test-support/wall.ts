@@ -118,6 +118,7 @@ export const wall = storyKit({
 				),
 			strangerWatches: () =>
 				Effect.map(stranger["board.growing"](), ({ lines }) => lines.map(({ strokes }) => strokes.map((piece) => piece.map(([x]) => x)))),
+			swept: () => Effect.map(stranger["board.growing"](), ({ lines }) => lines.map((line) => line.swept)),
 			wipes: Effect.fn("WallStory.wipes")(function* (name: string, words: string) {
 				story.tell(`${name} wipes ${JSON.stringify(words)} away`);
 				const { id } = yield* noteWith(words);

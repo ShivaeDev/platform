@@ -86,9 +86,9 @@ const PAINTS: Record<Tool, (on: Brush, mark: Mark, way: Way) => void> = {
 
 export function strokeMark(on: Brush, one: Seen, { dust, now, scale }: { readonly dust: Dust; readonly now: number; readonly scale: number }) {
 	const { from, mark } = one;
-	const { how, tool, way } = mark;
+	const { gone, how, tool, way } = mark;
 	const done = progress(one, now);
-	if ((done === 1 && (how === "goes" || how === "fades")) || (how === "plays" && done === 0)) {
+	if ((done === 1 && (how === "fades" || (how === "goes" && gone >= way))) || (how === "plays" && done === 0)) {
 		return;
 	}
 	const isGrowing = how === "grows" || how === "plays";
@@ -98,7 +98,7 @@ export function strokeMark(on: Brush, one: Seen, { dust, now, scale }: { readonl
 	PAINTS[tool](on, mark, {
 		alpha: how === "fades" ? 1 - done : 1,
 		dust,
-		from: how === "goes" ? way * done : 0,
+		from: how === "goes" ? from + (gone - from) * done : 0,
 		scale,
 		to: isGrowing ? from + (way - from) * done : way,
 	});

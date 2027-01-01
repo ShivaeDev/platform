@@ -11,6 +11,11 @@ import { LineRows, NoteRows } from "#modules/chalk/server/repositories.ts";
 import { takesToken } from "#modules/chalk/server/takesToken.ts";
 import { type Drawn, DrawnLines, MOST_PIECES } from "#modules/chalk/shapes.ts";
 
+// Each piece of a line has a job of its own, so a line goes as it came: one piece after the other.
+function sweepLater(id: number, pieces: number) {
+	return Sweep.enqueue({ id, pieces }, { startAfter: JANITOR_COMES_AFTER_SECONDS });
+}
+
 const begin = Effect.fn("Chalk.begin")(function* ({ beganAt, done, id: _id, piece, ...spot }: typeof Drawn.Type, now: DateTime.Utc) {
 	const strokes = [piece];
 	const { id } = yield* putUp(spot, {
@@ -20,8 +25,8 @@ const begin = Effect.fn("Chalk.begin")(function* ({ beganAt, done, id: _id, piec
 		strokes: done ? strokes : null,
 		text: null,
 	});
-	yield* (yield* LineRows).insert({ done, noteId: id, strokes, updatedAt: now });
-	yield* Sweep.enqueue({ id }, { startAfter: JANITOR_COMES_AFTER_SECONDS });
+	yield* (yield* LineRows).insert({ done, noteId: id, strokes, swept: 0, updatedAt: now });
+	yield* sweepLater(id, 1);
 	return { id };
 });
 
@@ -33,8 +38,12 @@ const goOn = Effect.fn("Chalk.goOn")(function* (id: number, { done, piece }: Pic
 	if (Option.isNone(note) || Option.isNone(line)) {
 		return yield* new NotFound({ message: "This line is gone. Start a new one." });
 	}
-	const strokes = piece.length === 0 ? line.value.strokes : [...line.value.strokes, piece].slice(0, MOST_PIECES);
-	yield* lines.update({ done, noteId: id, strokes, updatedAt: now });
+	const isLonger = piece.length > 0 && line.value.strokes.length < MOST_PIECES;
+	const strokes = isLonger ? [...line.value.strokes, piece] : line.value.strokes;
+	yield* lines.update({ done, noteId: id, strokes, swept: line.value.swept, updatedAt: now });
+	if (isLonger) {
+		yield* sweepLater(id, strokes.length);
+	}
 	if (done) {
 		yield* notes.update({ id, liveAt: now, stage: "live", strokes, userId }, { columns: ["liveAt", "stage", "strokes"] });
 	}

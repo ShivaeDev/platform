@@ -10,6 +10,10 @@ export const HEIGHTS: Record<(typeof PARTS)[number], number> = {
 	"flower-end": 96,
 	"flower-stage": 414,
 	"flower-words": 178,
+	"secret-stage": 236,
+	"secret-words": 372,
+	"tunnel-stage": 190,
+	"tunnel-words": 190,
 };
 
 // The scene draws a part on one of these, and the chalk of that part lies on another one right over it.

@@ -1,6 +1,5 @@
-/* Above the dock and the toolbar, which has two rows on a phone. */
 .notices {
-	inset-block: auto calc(var(--dock) + 94px);
+	inset-block: auto 100px;
 	inset-inline: auto max(16px, calc(50vw - 620px));
 	display: grid;
 	gap: 10px;
@@ -47,11 +46,5 @@
 	from {
 		opacity: 0;
 		transform: translateY(12px);
-	}
-}
-
-@media (width < 900px) {
-	.notices {
-		inset-block-end: calc(var(--dock) + 126px);
 	}
 }

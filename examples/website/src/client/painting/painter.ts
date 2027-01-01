@@ -2,7 +2,7 @@ import type { HtmlSubscription } from "effect/ui/html";
 import { boundsOf } from "#client/painting/boundsOf.ts";
 import { grain } from "#client/painting/grain.ts";
 import type { Mark } from "#client/painting/marks.ts";
-import { isCalm, isSame, progress, type Seen } from "#client/painting/seen.ts";
+import { isCalm, isSame, progress, type Seen, startOf } from "#client/painting/seen.ts";
 import { strokeMark } from "#client/painting/strokeMark.ts";
 
 // Paints the lines and rubs of one sheet in the order in which they began. What no longer changes stays on a second canvas, so a frame
@@ -61,7 +61,7 @@ export function painter(canvas: HTMLCanvasElement, frames: HtmlSubscription.Anim
 		if (last !== undefined && isSame(mark, last.mark)) {
 			return last;
 		}
-		const one = { from: last?.mark.how === mark.how ? last.mark.way : 0, isLonger: last !== undefined, mark, since: now };
+		const one = { from: startOf(mark, last?.mark), isLonger: last !== undefined, mark, since: now };
 		seen.set(mark.key, one);
 		return one;
 	}
