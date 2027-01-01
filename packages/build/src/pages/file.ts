@@ -1,8 +1,9 @@
 import { Codegen } from "effect";
 import { generatedFile } from "#generatedFile.ts";
 import { importOf } from "#importOf.ts";
+import { headerFor } from "#listHeader.ts";
 import { WITH_ADMIN } from "#pages/adminArea.ts";
-import { copiedCode, headerFor, importsIn } from "#pages/copied.ts";
+import { copiedCode, importsIn } from "#pages/copied.ts";
 import type { WrittenPage } from "#pages/written.ts";
 
 const ON_DEMAND = importOf("@shivaedev/client/ui/onDemand.ts", "onDemand");

@@ -2,8 +2,9 @@ import { Codegen } from "effect";
 import type { Copied } from "#emit.ts";
 import { generatedFile } from "#generatedFile.ts";
 import { importOf } from "#importOf.ts";
+import { headerFor } from "#listHeader.ts";
 import { ADMIN_ROUTES, namesOf } from "#pages/adminArea.ts";
-import { copiedCode, headerFor, importsIn } from "#pages/copied.ts";
+import { copiedCode, importsIn } from "#pages/copied.ts";
 import { addressShape } from "#pages/sharedAddress.ts";
 import type { WrittenPage } from "#pages/written.ts";
 

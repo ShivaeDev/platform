@@ -2,6 +2,8 @@
 
 Gives an app an admin area: pages under `/admin` that only people with the right permission can open. Pages that show who uses the app, the people, errors, sessions and background jobs are ready to use, and you add your own. You name a page's permission once; the server checks it on every request of the page, and each person's menu shows only the pages they may open.
 
+**On [Effect UI](https://effect.website),** which a new app draws with, the area [needs no setup](#use-the-area-on-effect-ui) and a page of your own is [a `page`](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages). The screens below are React; the permissions and the server's side are the same for both.
+
 ```tsx
 import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { clientApp } from "@shivaedev/react/client/app.ts";
@@ -19,7 +21,7 @@ An app made with [`pnpm create @shivaedev/app`](https://github.com/ShivaeDev/pla
 ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' pnpm admin:create
 ```
 
-An older app [adds the area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) first.
+An older React app [adds the area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) first.
 
 ## Add a page of your own
 

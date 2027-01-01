@@ -31,6 +31,7 @@ JsCallExpression(callee=$callee) as $match where {
 		`$_.toLayer($...)` where {
 			! $filename <: r".*(?:[/\\]test-support[/\\].*|\.(?:test|spec)\.tsx?)",
 			! $program <: contains or {
+				`AgUiServer.agent($...)`,
 				`LanguageModel.$_($...)`,
 				`Command.Service`
 			},
