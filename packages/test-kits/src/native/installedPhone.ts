@@ -1,9 +1,8 @@
 import { Effect, type Scope } from "effect";
 import { TestClock } from "effect/testing";
 import type { NativeApp } from "@shivaedev/native/NativeApp.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { type ScreenDriverOptions, screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
+import { act, pageAct } from "#adapters/pageAct.ts";
 import { type FakePhoneOptions, fakePhone } from "#native/adapters/fakePhone.ts";
 import type { FakePart } from "#native/FakePart.ts";
 import { type ConnectedStart, phonePage, type UnconnectedStart } from "#native/phonePage.ts";
@@ -27,13 +26,14 @@ const makeInstalledPhone = Effect.fnUntraced(function* <TClient>(options: Instal
 	const fake = yield* fakePhone({ ...options, app: updates?.app ?? app, parts: updates === undefined ? parts : [...parts, updates] });
 	const { closesAndReopens, pending, reinstalls, reloadsPage, ...phone } = fake;
 	const page = yield* phonePage(options, phone.layer);
+	const acts = yield* pageAct;
 	let loaded = 0;
 	function restarted() {
 		return (updates?.restarts().length ?? 0) > loaded;
 	}
 	function driver(tell: (line: string) => void) {
 		return screenDriver({
-			act: reactAct,
+			act: acts,
 			activity: page.activity,
 			...(updates === undefined ? {} : { pending: updates.pending }),
 			root: document.body,

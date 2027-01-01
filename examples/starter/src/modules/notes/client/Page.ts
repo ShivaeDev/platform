@@ -7,9 +7,8 @@ import { Table } from "@shivaedev/table/Table.ts";
 import { AppRoute } from "#client/AppRoute.ts";
 import { api } from "#client/api.ts";
 
-const NewNote = form(api.notes.create, (note, { hint, row, save, saved }) => [
-	row(note.title("New note", { placeholder: "Something to remember" }), save("Add note", "Adding…")),
-	hint(saved === null ? "Notes are saved to PostgreSQL." : `Added ${saved.title}`),
+const NewNote = form(api.notes.create, (note, { row, save }) => [
+	row(note.title("New note", { placeholder: "Something to remember" }), save("Add note")),
 ]);
 
 export const NotesPage = page("/notes", {
@@ -24,7 +23,10 @@ export const NotesPage = page("/notes", {
 					h.h1.class("text-3xl font-semibold tracking-tight").children(heading),
 					h.p.class("text-muted-foreground").children("A small place for things worth keeping."),
 				),
-			Card(h, "Add a note").children(NewNote(h, {})),
+			Card(h, "Add a note").children(
+				NewNote(h, { says: ({ title }) => `Added ${title}` }),
+				h.p.class("text-muted-foreground text-sm").children("Notes are saved to PostgreSQL."),
+			),
 			Card(h, "Saved notes", {
 				action: Button(h, "Refresh", { disabled: refreshing, variant: "outline" }).on("click", refresh),
 			}).children(

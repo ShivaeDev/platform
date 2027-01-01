@@ -116,7 +116,7 @@ The release stops when the signed app asks for a permission that neither the dec
 
 A removal reaches only the manifests merged after its own, and plugins merge in the order of their names. So `@app/notes-phone` can remove a permission that `@capacitor/haptics` names, and `notes-phone` cannot.
 
-On iOS a question to the person, such as `NSCameraUsageDescription`, stops the release in the same way. Name it under [`ios.purposes`](own-plugins.md#what-ios-asks-the-person).
+On iOS a question to the person, such as `NSCameraUsageDescription`, stops the release in the same way. Name the camera and the microphone under [`asks`](../README.md#use-the-camera-and-the-microphone), and any other under [`ios.purposes`](own-plugins.md#what-ios-asks-the-person).
 
 ## Try a signed bundle on a phone
 

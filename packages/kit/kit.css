@@ -565,8 +565,22 @@
 		animation: kit-gone 0.15s 0.3s both;
 	}
 
+	/* The app draws what stands in it. */
+	.kit-look {
+		position: relative;
+		display: inline-grid;
+		align-content: center;
+		text-align: center;
+		cursor: pointer;
+
+		@media (pointer: coarse) {
+			min-inline-size: 2.75rem;
+			min-block-size: 2.75rem;
+		}
+	}
+
 	:is(.kit-checkbox, .kit-switch):focus-visible,
-	.kit-choice:has(:focus-visible) {
+	:is(.kit-choice, .kit-look):has(:focus-visible) {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
@@ -692,6 +706,19 @@
 			animation:
 				kit-appear 0.15s 0.3s backwards,
 				kit-turn 0.8s linear infinite;
+		}
+	}
+	/* A button with only an icon is as tall as the field beside it. */
+	.kit-row > .kit-field ~ span > .kit-icon-button:not([data-size="sm"]),
+	.kit-row > .kit-field ~ span > span > .kit-icon-button:not([data-size="sm"]) {
+		--kit-icon: 1rem;
+		inline-size: 2.25rem;
+		block-size: 2.25rem;
+
+		@media (pointer: coarse) {
+			--kit-icon: 1.125rem;
+			inline-size: 2.75rem;
+			block-size: 2.75rem;
 		}
 	}
 
@@ -852,6 +879,32 @@
 		transition: inline-size 0.3s;
 	}
 
+	.kit-scanner {
+		display: grid;
+		gap: 0.75rem;
+	}
+	/* The whole picture is there, because the code is looked for in all of it. */
+	.kit-scanner-view {
+		position: relative;
+		justify-self: center;
+		overflow: hidden;
+		background: #000;
+		border-radius: 1rem;
+
+		& > video {
+			display: block;
+			max-inline-size: 100%;
+			max-block-size: 55dvh;
+		}
+		&::after {
+			position: absolute;
+			inset-block: calc(50% - min(3rem, 25%));
+			inset-inline: min(2rem, 10%);
+			content: "";
+			border: 2px solid rgb(255 255 255 / 0.8);
+			border-radius: 0.75rem;
+		}
+	}
 	.kit-recording {
 		display: grid;
 		gap: 0.75rem;
@@ -1424,7 +1477,7 @@
 		inset-block-start: 0.875rem;
 		inset-inline-end: 0.75rem;
 
-		.kit-sheet-left & {
+		.kit-sheet-left > .kit-popup > & {
 			inset-block-start: calc(0.875rem + var(--kit-safe-top));
 		}
 	}

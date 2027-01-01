@@ -224,7 +224,7 @@ The stories in `server/lifecycle.spec.ts` came with the module. They prove that 
 | to let others read a list, or only some people        | [Decide who may read](../../contract/README.md#decide-who-may-read)                            |
 | a code that nobody can guess, for an invitation       | [server](../../server/README.md#make-a-code-that-nobody-can-guess)                             |
 | several writes that belong together                   | [Write a command](../../contract/README.md#write-a-command)                                    |
-| to edit a book, with two people at it                 | [Edit a record](../../form/docs/effect-ui.md#edit-a-record)                                    |
+| to edit a book, with two people at it                 | [Edit a record](../../form/README.md#edit-a-record)                                            |
 | a page for one book, a search, or a link back         | [Pages](./pages.md)                                                                            |
 | a dialog, a menu or a switch                          | [kit](../../kit/README.md)                                                                     |
 | a table that people sort and search                   | [table](../../table/README.md)                                                                 |

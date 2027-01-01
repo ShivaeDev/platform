@@ -84,12 +84,13 @@ export const weather = makeApiClient({ schema: Forecast });
 );
 
 updates.it(
-	"an update rewrites my-app's imports of what a release moved to another module, and names an import that is gone without a word in the changelogs",
+	"an update rewrites my-app's imports of what a release moved to another module and its links to Platform's guides, and names an import that is gone without a word in the changelogs",
 	[
 		starterPins("previous", "1.0.0"),
 		createdWith010("--minimal"),
 		published010,
-		appCommits("calls an outside API", {
+		appCommits("calls an outside API and links to a guide of Platform", {
+			"docs/weather.md": "Read [the guide](https://github.com/ShivaeDev/platform/blob/main/docs/framework/add-a-feature.md).\n",
 			"src/server/weather.ts":
 				'import { type ApiClient, makeApiClient } from "@shivaedev/http/apiClient.ts";\nimport { retried, retryAfter } from "@shivaedev/http/retries.ts";\n',
 		}),
@@ -116,6 +117,11 @@ updates.it(
 import { makeApiClient } from "@shivaedev/http/apiClient.ts";
 import { retried, retryAfter } from "@shivaedev/http/retries.ts";
 `,
+			],
+			[
+				"link",
+				() => file("docs/weather.md"),
+				"Read [the guide](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/add-a-feature.md).\n",
 			],
 			["moved", () => answer(), expect.stringContaining("ApiClient from @shivaedev/http/apiClient.ts is in @shivaedev/http/ApiClient.ts now\n")],
 			["gone", () => answer(), expect.stringContaining("retried from @shivaedev/http/retries.ts\n  Imported in src/server/weather.ts\n")],

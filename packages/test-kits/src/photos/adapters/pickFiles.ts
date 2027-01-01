@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
 import { screenDialogs } from "@shivaedev/test-story/server/screenDialogs.ts";
+import { act } from "#adapters/pageAct.ts";
 
 function photoField(label: string | undefined) {
 	const shown = screenDialogs(document.body).at(-1) ?? document.body;
@@ -18,13 +18,11 @@ function photoField(label: string | undefined) {
 
 export function pickFiles(photos: readonly Uint8Array<ArrayBuffer>[], label?: string) {
 	const files = photos.map((photo, at) => new File([photo], `photo-${at + 1}.jpg`, { type: "image/jpeg" }));
-	return Effect.promise(() =>
-		reactAct(() =>
-			Promise.try(() => {
-				const field = photoField(label);
-				Object.defineProperty(field, "files", { configurable: true, value: files });
-				field.dispatchEvent(new Event("change", { bubbles: true }));
-			}),
-		),
+	return act(
+		Effect.sync(() => {
+			const field = photoField(label);
+			Object.defineProperty(field, "files", { configurable: true, value: files });
+			field.dispatchEvent(new Event("change", { bubbles: true }));
+		}),
 	);
 }

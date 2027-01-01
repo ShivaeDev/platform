@@ -86,7 +86,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = form(server.saves(Item), (item, { save }) => [item.title("Title"), item.note("Note"), item.price("Price"), save("Save")]);
-			return (h) => Form(h, { props: { id: 1, price: 12, title: "One" } });
+			return (h) => Form(h, { id: 1, price: 12, title: "One" });
 		}),
 	],
 	function* ({ got, presses, types }) {
@@ -110,7 +110,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = form(server.saves(Pictured), (item, { save }) => [item.title("Title"), save("Save")]);
-			return (h, turn) => Form(h, { props: { itemId: "1", photoId: turn === 0 ? null : "theirs", title: "One" } });
+			return (h, turn) => Form(h, { itemId: "1", photoId: turn === 0 ? null : "theirs", title: "One" });
 		}),
 	],
 	function* ({ turns, types, value }) {
@@ -131,7 +131,7 @@ forms.it(
 			const Ask = form(server.saves(Question), (question, { save }) => [question.body("Question"), save("Ask")]);
 			return (h, turn) => {
 				const place = turn === 0 ? "morning" : "evening";
-				return h.div(Journal(h, { props: { day: turn === 0 ? "2026-12-30" : "2026-12-31" } }), Ask(h, { key: place, props: { place } }));
+				return h.div(Journal(h, { day: turn === 0 ? "2026-12-30" : "2026-12-31" }), Ask(h, { key: place, place }));
 			};
 		}),
 	],
@@ -169,7 +169,7 @@ forms.it(
 				save("Save"),
 			]);
 			const row = { brand: "", owner: "ada", rest: 90, title: "A" };
-			return (h) => Form(h, { props: row });
+			return (h) => Form(h, row);
 		}),
 	],
 	function* ({ got, presses, types }) {

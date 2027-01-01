@@ -20,7 +20,7 @@ const LinkForm = form(
 		run: ({ email, wanted }: typeof Asked.Type) =>
 			Effect.flatMap(actions, (own) => Effect.as(own.requestPasswordReset.run({ email, "redirectTo": wanted }), email)),
 	},
-	(own, { save }) => [own.email("Email", { autocomplete: "email" }), save("Send reset link", "Sending…")],
+	(own, { save }) => [own.email("Email", { autocomplete: "email" }), save("Send reset link")],
 );
 
 function isSpent(error: unknown) {
@@ -90,8 +90,8 @@ export function resetPasswordPage(Screen: SignedOutPart) {
 					props: { page: "ResetPassword", returnTo, title: "Choose a new password", words: "This signs you out on all your devices." },
 					slots: {
 						content: PasswordForm(h, {
-							onEmit: { Saved: ({ value }) => (value === "spent" ? set({ sentTo: null, spent: true }) : goTo(changedPage(returnTo))) },
-							props: { token },
+							onDone: (value) => (value === "spent" ? set({ sentTo: null, spent: true }) : goTo(changedPage(returnTo))),
+							token,
 						}),
 					},
 				});
@@ -111,7 +111,7 @@ export function resetPasswordPage(Screen: SignedOutPart) {
 				props: { page: "ForgotPassword", returnTo, title: "Reset your password", words: "We send you a link to choose a new one." },
 				slots: {
 					content: Stack(h).children(
-						LinkForm(h, { onEmit: { Saved: ({ value }) => set({ sentTo: value, spent: false }) }, props: { wanted: returnTo } }),
+						LinkForm(h, { onDone: (email) => set({ sentTo: email, spent: false }), wanted: returnTo }),
 						PageLink(h, { key: "back", props: back }),
 					),
 				},

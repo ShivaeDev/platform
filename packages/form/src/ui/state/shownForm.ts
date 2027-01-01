@@ -1,7 +1,6 @@
 import { Equal } from "effect";
 import type { Values } from "#ui/schema/Plan.ts";
 import type { Wrong } from "#ui/schema/readPlan.ts";
-import { typedAs } from "#ui/schema/typedAs.ts";
 import { itemsIn, valuesIn } from "#ui/schema/valuesIn.ts";
 import { isInside } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
@@ -32,10 +31,7 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 		failed: state.refused !== null,
 		hasLines: (path: string) => String(untouched.drafts[path] ?? "").includes("\n"),
 		place: rules.draftKey(props),
-		plan: rules.plan,
-		saved: state.saved,
 		saving: state.sent !== null,
-		shows: (values: Values) => Object.entries(typedAs(rules.plan, values)).every(([path, value]) => Equal.equals(drafts[path] ?? "", value ?? "")),
 		told: state.told,
 		valueAt: (path: string) =>
 			Object.keys(wrong).some((at) => isInside(at, path))

@@ -11,7 +11,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = newExercise(server.command(NewExercise, (input): Exercise => ({ ...input, version: 1 })));
-			return (h) => Form(h, {});
+			return (h) => Form(h);
 		}),
 	],
 	function* ({ focused, leaves, presses, said, types }) {
@@ -61,7 +61,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = form(server.saves(Amounts), (goal, { save }) => [goal.quickAmountsMl("Quick amounts"), save("Save")]);
-			return (h) => Form(h, { props: { quickAmountsMl: [250, 500] } });
+			return (h) => Form(h, { quickAmountsMl: [250, 500] });
 		}),
 	],
 	function* ({ focused, got, presses, said, types }) {
@@ -87,7 +87,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = ratingForm(server.saves(Rating));
-			return (h) => Form(h, { props: { itemId: "1" }, slots: { end: h.button.children("Not now") } });
+			return (h) => h.div(Form(h, { itemId: "1" }), h.button.children("Not now"));
 		}),
 	],
 	function* ({ got, group, picks, presses, said }) {
@@ -123,7 +123,7 @@ forms.it(
 				save("Save bottle"),
 			]);
 			const Broken = form(server.saves(Hidden, "people.save"), (row, { save }) => [row.name("Who"), save("Save who")]);
-			return (h) => h.div(NewBottle(h, {}), Broken(h, { props: { id: "1" } }));
+			return (h) => h.div(NewBottle(h), Broken(h, { id: "1" }));
 		}),
 	],
 	function* ({ got, presses, text, types }) {
@@ -144,12 +144,12 @@ forms.it(
 		holdsSaves,
 		shows((server) => {
 			const Form = ratingForm(server.saves(Rating));
-			return (h) => Form(h, { props: { itemId: "1", stars: 3 } });
+			return (h) => Form(h, { itemId: "1", stars: 3 });
 		}),
 	],
 	function* ({ answers, focused, presses, said }) {
 		yield* presses("Save rating");
-		expect(focused()).toBe("Saving…");
+		expect(focused()).toBe("Save rating");
 		expect(said()).toBe("Saving…");
 
 		yield* answers();

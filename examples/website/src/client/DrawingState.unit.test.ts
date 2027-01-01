@@ -74,7 +74,7 @@ it("sends only the new points of a line while the chalk moves, and says when the
 
 	expect(secondSave.firstLine).toMatchObject({
 		done: true,
-		id: 7,
+		noteId: 7,
 		piece: [
 			[20, 20],
 			[30, 20],

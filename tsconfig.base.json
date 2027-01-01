@@ -2,6 +2,9 @@
 	"compilerOptions": {
 		"customConditions": ["@shivaedev/source"],
 		"lib": ["ESNext", "DOM", "DOM.Iterable"],
+		"paths": {
+			"zxing-wasm/reader/zxing_reader.wasm?url": ["./packages/kit/node_modules/zxing-wasm/dist/es/types/wasm.d.ts"]
+		},
 		"types": ["node"]
 	},
 	"extends": "@shivaedev/quality/tsconfig/base.json"

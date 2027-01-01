@@ -59,7 +59,7 @@ export const UsesRoute = Router.navigable(
 		EveningPage: Route.make("/evening"),
 		FaultPage: Route.make("/fault/:which", { params: { which: Schema.String } }),
 		FeedPage: Route.make("/feed"),
-		FrontPage: Route.make("/front"),
+		FrontPage: Route.make("/front", { search: { match: Schema.optional(Schema.String) } }),
 		HelloPage: Route.make("/hello"),
 		HomePage: Route.make("/"),
 		MessagesPage: Route.make("/messages"),

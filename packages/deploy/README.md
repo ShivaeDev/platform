@@ -46,7 +46,7 @@ const web = webService("web", {
 | Before it starts                   | `pnpm migrate`                                    | Nothing                          |
 | Starts with                        | `node src/server/main.ts start`                   | `node src/server/main.ts worker` |
 | Counts as started when             | `/health` answers within 120 seconds              | It runs                          |
-| Time to finish at the next release | 90 seconds, for open requests and jobs            | 75 seconds                       |
+| Time to finish at the next release | 90 seconds, for requests, commands and jobs       | 75 seconds                       |
 | Variables                          | `HOST` and the two that trust Railway's own proxy | None                             |
 | Traces                             | The app's own, without Railway's instrumentation  | The same                         |
 

@@ -18,7 +18,7 @@ const changeName = {
 const NameForm = form(changeName, (own, { save }) => [own.name("Name", { autocomplete: "name" }), save("Save name")]);
 
 const Setting = settingRow<Profile>({
-	content: (h, { name }, { done }) => [NameForm(h, { onEmit: { Saved: () => done() }, props: { name } })],
+	content: (h, { name }, { done }) => [NameForm(h, { name, onDone: done() })],
 	name: "NameSetting",
 	row: ({ name }) => ({ hint: name, label: "Name" }),
 	title: () => "Change name",

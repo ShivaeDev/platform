@@ -219,7 +219,7 @@ export const prerender = prerenderApp(app);
 
 A finished page may have live parts. The build writes each of them as it looks before anything is known: a query in `asResult` and the session of `auth` are an `Initial` then, and both are asked once the page is open in a browser.
 
-The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The `title` and the `description` of a page are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. A page that crashes, or a finished page with a parameter in its address, stops the build and is named.
+The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The `title` and the `description` of a page are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. `linkPreview: { title, description }` gives the link other words, also on a page that is not finished, such as [an invitation](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-preview-of-an-invitation). A page that crashes, or a finished page with a parameter in its address, stops the build and is named.
 
 ### Light and dark
 
@@ -242,7 +242,7 @@ Entries(h, { person: session.user.id });
 Entries(h, { person: params.clientId });
 ```
 
-A part that reads another person's data than before starts anew, so nothing of one client stands under the name of the next. A form that writes for somebody is made with `formFor((person) => api.diary.of(person).write, …)` from `@shivaedev/form/ui/formFor.ts` and drawn with `EntryForm(person)(h, { props })`.
+A part that reads another person's data than before starts anew, so nothing of one client stands under the name of the next. A form that writes for somebody is made with `formFor((person) => api.diary.of(person).write, …)` from `@shivaedev/form/ui/formFor.ts` and drawn with `EntryForm(h, { ...entry, person })`.
 
 ### Send a command
 
@@ -294,6 +294,10 @@ send(api.films.answer, { id, value }, { about: id });
 ```ts
 view: (h, { notes, sending }) => h.ul.children(...notes.filter(({ id }) => !sending(api.notes.remove, { id })).map(row)),
 ```
+
+A `Switch` turns at once and stays so until the query says it. Words beside it that repeat what it says, such as "On", lag behind unless they follow `sending` too.
+
+A list of children holds no other list, so spread what comes from a `map`: `(close) => [h.h2("Notes"), ...notes.map(row)]`. The compiler only says so at the end of a long message.
 
 `coming` has the inputs of a command that is on its way, the oldest first, for just as long. Use it for what is to show before the server has it, such as a name that is being added or an order that is being saved. Nothing has to be taken back when the server refuses:
 

@@ -9,11 +9,10 @@ import { own } from "#ui/own.ts";
 import { failuresOf, type Rejections } from "#ui/rejections.ts";
 import { idOf, runOf, type Sendable } from "#ui/Sendable.ts";
 import { SendCommand } from "#ui/SendCommand.ts";
-import type { Heard, Notice, SendWay } from "#ui/Sending.ts";
+import type { Heard, SendWay } from "#ui/Sending.ts";
+import { noticeOf, type Says } from "#ui/says.ts";
 import { keepWay } from "#ui/sendWays.ts";
 import { WaitBeforeShown } from "#ui/WaitBeforeShown.ts";
-
-type Says<A> = string | ((value: A) => Notice | string | undefined);
 
 interface Options<TInput, A, E, TSilent = true> {
 	// What it answers or sets, such as the id of a row, where the next answer about the same takes the place of this one. Then the Retry of one that
@@ -64,11 +63,6 @@ interface AnyOptions<A> {
 	readonly rejections?: object;
 	readonly says?: Says<A>;
 	readonly silent?: boolean;
-}
-
-function noticeOf<A>(says: Says<A>, value: A): Notice | undefined {
-	const said = typeof says === "string" ? says : own(() => says(value));
-	return typeof said === "string" ? { message: said } : said;
 }
 
 // A command with its input: a contract's, or a function of your own that returns an Effect. Where that asks for something first, such as a photo,

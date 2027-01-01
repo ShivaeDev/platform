@@ -14,7 +14,7 @@ function editor({ notes }: NotesApi) {
 	return form(notes.save, (note, { dirty, h, save }) => [
 		note.title("Title"),
 		note.text("Text"),
-		save("Save", "Save"),
+		save("Save"),
 		h.p.attr("aria-live", "polite").children(dirty ? "Unsaved changes" : "All changes saved"),
 	]);
 }
@@ -51,7 +51,7 @@ export function editPage(api: NotesApi) {
 			h.main(
 				h.h1(note.title),
 				h.button.attr("type", "button").disabled(refreshing).on("click", refresh).children("Refresh"),
-				Editor(h, { key: "editor", props: note }),
+				Editor(h, note),
 				ClearText(h, { props: { note } }),
 				DeleteNote(h, { props: { note } }),
 				chart(h, note.text),

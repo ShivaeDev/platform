@@ -4,6 +4,7 @@ import type { Html } from "effect/ui/html";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { Doing, Reading, StartedNeeds } from "#ui/AnswersShown.ts";
 import type { SetOrGoTo } from "#ui/Asks.ts";
+import type { LinkPreview } from "#ui/linkPreview.ts";
 import type { Finished, ForVisitors, RejectionsOf, WhoFor } from "#ui/pageChecks.ts";
 import type { Around, Drawn, Missing } from "#ui/pages.ts";
 import type { SendCommand } from "#ui/SendCommand.ts";
@@ -52,6 +53,7 @@ export interface PageDefinition<
 > {
 	readonly description?: Words<TQueries, NoInfer<At<TPath, P, S>>>;
 	readonly frame?: (h: Html.H<never>, page: Drawn, at: NoInfer<At<TPath, P, S>> & Titled) => F;
+	readonly linkPreview?: LinkPreview;
 	readonly missing?: Missing | ((at: NoInfer<At<TPath, P, S>>) => Missing);
 	readonly params?: ParamsFor<TPath, P>;
 	readonly prerendered?: Finished<TPath, TWho, TQueries, TFinished>;

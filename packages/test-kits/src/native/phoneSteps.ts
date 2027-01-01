@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { TestClock } from "effect/testing";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
+import { act } from "#adapters/pageAct.ts";
 import type { fakeTabBar } from "#native/adapters/fakeTabBar.ts";
 import type { fakeUpdates, Publication } from "#native/adapters/fakeUpdates.ts";
 import { phoneOf } from "#native/adapters/phoneOf.ts";

@@ -23,7 +23,7 @@ export function momentField(drawing: Drawing, drawable: Drawable) {
 export function listField(drawing: Drawing, drawable: Drawable, plan: Common & ListPlan) {
 	const { drawn, form, h } = drawing;
 	const { label, path } = drawable;
-	const filled = itemsIn(form.drafts[path]).findLastIndex((box) => String(box).trim() !== "") + 1;
+	const filled = itemsIn(form.draftAt(path)).findLastIndex((box) => String(box).trim() !== "") + 1;
 	const boxes = Array.from({ length: Math.min(filled + 1, plan.most) }, (_, at) => ({ id: `${path}.${at}`, words: `${label} ${at + 1}` }));
 	const wrong = new Set(form.wrong.map(([at]) => at));
 	const error = errorAt(drawing, path, ...boxes.map(({ id }) => id));

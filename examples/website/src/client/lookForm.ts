@@ -11,6 +11,18 @@ type LookWithoutName = Omit<typeof CreatureLook.Type, "name">;
 
 const OPTION_NAMES = {
 	coat: { belly: "Belly", dipped: "Dipped", plain: "Plain", spots: "Spots", stripes: "Stripes" },
+	colour: {
+		blue: "Blue",
+		green: "Green",
+		lilac: "Lilac",
+		mint: "Mint",
+		orange: "Orange",
+		pink: "Pink",
+		red: "Red",
+		sea: "Sea",
+		white: "White",
+		yellow: "Yellow",
+	},
 	face: { cyclops: "One eye", glasses: "Glasses", grumpy: "Grumpy", laugh: "Laughs", shy: "Shy", smile: "Smiles", wink: "Winks" },
 	hat: {
 		beanie: "Beanie",
@@ -70,47 +82,21 @@ export function lookForm({ changeLook }: ContractClient<typeof Visitor>) {
 					Button(h, "Surprise me", { variant: "secondary" }).on("click", set(randomLookAfter(currentLook))),
 				),
 			look.name("Name"),
-			look.colour.draw("Colour", (colour) =>
-				h.div
-					.class("colour-options")
-					.children(COLOURS.map((swatch) => colour.pick(h.label.style({ background: CHALK_COLOURS[swatch] }), swatch, swatch))),
-			),
-			look.coat.draw("Coat", (coat) =>
-				h.div
-					.class("look-options")
-					.children(
-						COATS.map((option) =>
-							coat.pick(h.label, option, OPTION_NAMES.coat[option]).children(previewWith({ coat: option }), OPTION_NAMES.coat[option]),
-						),
-					),
-			),
-			look.hat.draw("Hat", (hat) =>
-				h.div
-					.class("look-options")
-					.children(
-						HATS.map((option) =>
-							hat.pick(h.label, option, OPTION_NAMES.hat[option]).children(previewWith({ hat: option }), OPTION_NAMES.hat[option]),
-						),
-					),
-			),
-			look.wings.draw("Wings", (wings) =>
-				h.div
-					.class("look-options")
-					.children(
-						WINGS.map((option) =>
-							wings.pick(h.label, option, OPTION_NAMES.wings[option]).children(previewWith({ wings: option }), OPTION_NAMES.wings[option]),
-						),
-					),
-			),
-			look.face.draw("Face", (face) =>
-				h.div
-					.class("look-options")
-					.children(
-						FACES.map((option) =>
-							face.pick(h.label, option, OPTION_NAMES.face[option]).children(previewWith({ face: option }), OPTION_NAMES.face[option]),
-						),
-					),
-			),
+			h.div
+				.class("colour-options")
+				.children(look.colour("Colour", OPTION_NAMES.colour, { looks: (option) => h.span.style({ background: CHALK_COLOURS[option] }) })),
+			h.div
+				.class("look-options")
+				.children(look.coat("Coat", OPTION_NAMES.coat, { looks: (option) => [previewWith({ coat: option }), OPTION_NAMES.coat[option]] })),
+			h.div
+				.class("look-options")
+				.children(look.hat("Hat", OPTION_NAMES.hat, { looks: (option) => [previewWith({ hat: option }), OPTION_NAMES.hat[option]] })),
+			h.div
+				.class("look-options")
+				.children(look.wings("Wings", OPTION_NAMES.wings, { looks: (option) => [previewWith({ wings: option }), OPTION_NAMES.wings[option]] })),
+			h.div
+				.class("look-options")
+				.children(look.face("Face", OPTION_NAMES.face, { looks: (option) => [previewWith({ face: option }), OPTION_NAMES.face[option]] })),
 			look.temperament("How it flies", OPTION_NAMES.temperament),
 			save("That’s me"),
 		];

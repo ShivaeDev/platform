@@ -61,6 +61,7 @@ catalog:
   typescript: 7.1.2
   vitest: 5.1.2
   "@vitest/coverage-v8": 5.1.2
+  zxing-wasm: 3.1.9
 
 # `shivaedev-skills` brings the agent skills, so pnpm does not ask at every install to approve those that packages ship.
 skills:

@@ -1,5 +1,8 @@
 import { WebSocket } from "@effect/platform-node/NodeWS";
 import { Predicate } from "effect";
+import { lineOf } from "#SocketLine.ts";
+
+const GOING_AWAY = 1001;
 
 interface Packing {
 	_deflate: { readonly close: () => void } | null;
@@ -26,6 +29,16 @@ export class LeanWebSocket extends WebSocket {
 				callback(cause);
 			}
 		});
+	}
+
+	override close(...goodbye: Parameters<WebSocket["close"]>): void {
+		const socket: unknown = Reflect.get(this, "_socket");
+		const line = goodbye[0] === GOING_AWAY && Predicate.isObject(socket) ? lineOf(socket) : undefined;
+		if (line === undefined || line.commands === 0) {
+			super.close(...goodbye);
+		} else {
+			line.goodbye = () => super.close(...goodbye);
+		}
 	}
 
 	#letCompressorGo() {

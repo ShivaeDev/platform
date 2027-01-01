@@ -73,7 +73,7 @@ export function lived(moves: readonly Move[]) {
 			}
 			happens(move);
 		}
-		if (unsaved !== undefined && shown().drafts.title !== unsaved) {
+		if (unsaved !== undefined && shown().draftAt("title") !== unsaved) {
 			lost.push(unsaved);
 		}
 	}
@@ -81,8 +81,8 @@ export function lived(moves: readonly Move[]) {
 		story.keepPending(SendCommand);
 	}
 	story.props(propsOf(server));
-	const { dirty, drafts, saving } = shown();
+	const { dirty, draftAt, saving } = shown();
 	const title = unsaved ?? server.title;
-	const ends = { dirty, lost, saving, title: drafts.title };
+	const ends = { dirty, lost, saving, title: draftAt("title") };
 	return { ends, expected: { dirty: title.trim() !== server.title, lost: [], saving: sentNow() !== undefined, title } };
 }

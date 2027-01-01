@@ -198,12 +198,18 @@ nav > b {
 .look-preview .creature {
 	block-size: 110px;
 }
-.colour-options {
+.colour-options .kit-choices {
 	display: grid;
 	grid-template-columns: repeat(10, 26px);
 	gap: 7px;
 }
-.colour-options label {
+@media (pointer: coarse) {
+	.colour-options .kit-choices {
+		grid-template-columns: repeat(5, 44px);
+	}
+}
+.colour-options span {
+	display: block;
 	aspect-ratio: 1;
 	cursor: pointer;
 	border-radius: 50%;
@@ -218,11 +224,11 @@ nav > b {
 	cursor: pointer;
 	border-radius: 9px;
 }
-.colour-options label:has(:checked) {
+.colour-options :checked + span {
 	outline: 3px solid var(--foreground);
 	outline-offset: 2px;
 }
-.look-options {
+.look-options .kit-choices {
 	display: grid;
 	grid-template-columns: repeat(5, 62px);
 	gap: 2px 4px;
@@ -241,7 +247,7 @@ nav > b {
 .look-options label:has(:focus-visible) {
 	outline: 2px solid var(--ring);
 }
-.colour-options label:has(:focus-visible) {
+.colour-options :focus-visible + span {
 	outline-color: var(--ring);
 }
 @media (width < 900px) {

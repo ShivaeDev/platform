@@ -8,8 +8,11 @@ export type Whose<TClient> = {
 	readonly [K in Exclude<keyof TClient, "mine" | "of">]: `whose? write .mine.${K & string} or .of(person).${K & string}`;
 } & {
 	readonly mine: TClient;
-	readonly of: (person: string) => TClient;
+	readonly of: (person: string) => For<TClient>;
 };
+
+// What `of` gives carries the person, so a form knows that it has to be made with `formFor`.
+type For<TClient> = { readonly [K in keyof TClient]: TClient[K] & { readonly subject: string } };
 
 type DelegatedIn<TMiddleware> = TMiddleware extends { readonly "~@shivaedev/contract/delegated"?: infer TDelegated } ? TDelegated : never;
 type IsDelegated<TContract> = TContract extends RpcGroup.RpcGroup<infer TRpcs> ? Extract<DelegatedIn<Rpc.Middleware<TRpcs>>, true> : never;

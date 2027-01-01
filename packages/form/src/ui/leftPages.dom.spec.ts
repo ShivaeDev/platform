@@ -1,18 +1,19 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { forms, holdsSaves, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
 
 const Rating = Schema.Struct({ itemId: Schema.String, note: Schema.String, password: Schema.Redacted(Schema.String) });
 
 const rating = shows((server) => {
-	const Form = form(server.saves(Rating), (film, { button, save }) => [
+	const Form = form(server.saves(Rating), (film, { h, save, set }) => [
 		film.note("Your note"),
 		film.password("Password", { autocomplete: "off" }),
-		button("Scary", { sets: { note: "Too scary" } }),
+		Button(h, "Scary").on("click", set({ note: "Too scary" })),
 		save("Save"),
 	]);
-	return (h) => Form(h, { props: { itemId: "alien" } });
+	return (h) => Form(h, { itemId: "alien" });
 });
 
 forms.it(

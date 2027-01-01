@@ -31,12 +31,16 @@ export function formDrafts(plan: Group, starting: () => Values) {
 	function isShown(path: string) {
 		return [...shown].some((name) => isInside(path, name));
 	}
-	function draftOf({ byHand, start, typed }: FormState): Draft {
+	function draftOf({ byHand, start, submitted, typed }: FormState): Draft {
 		const kept = toKept(plan, typed);
 		if (Object.keys(kept).length === 0) {
 			return NO_DRAFT;
 		}
-		// Only a made up default, such as an id, must stay the same; any other one is the schema's to say again.
+		// A made up default, such as an id, must stay the same once a save has gone out with it, or trying again would add a second record. Before
+		// that a second tab makes its own, or the texts of both would be saved under one id.
+		if (!submitted) {
+			return { byHand: byHand.filter((path) => path in kept), start: {}, typed: kept };
+		}
 		const fresh = starting();
 		const made = Object.fromEntries(Object.entries(start).filter(([path, value]) => !Equal.equals(value, fresh[path])));
 		return { byHand: byHand.filter((path) => path in kept), start: toKept(plan, made), typed: kept };

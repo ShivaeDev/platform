@@ -37,7 +37,7 @@ export function visitorTools(visitor: ContractClient<typeof Visitor>) {
 							h,
 							"Your creature",
 							{ button: Button(h, look.name, { icon: (icon) => creature(icon, look), variant: "outline" }).class("own-creature-button") },
-							(close) => LookForm(h, { onEmit: { Saved: () => close }, props: look }),
+							(close) => LookForm(h, { ...look, onDone: close }),
 						),
 					toolbar(h, hand, bucket, (changedHand) => Events.ToolChanged({ hand: changedHand })),
 				);

@@ -3,6 +3,7 @@ import type { RpcClientError } from "effect/rpc/RpcClientError";
 import type { Reflection } from "#reflection.ts";
 
 export interface ClientConnection {
+	readonly opened: Effect.Effect<void>;
 	// Whether a command's number travels with it, because the host that takes the command also holds the client's streams.
 	readonly piggyback: boolean;
 	readonly reflection: Reflection;

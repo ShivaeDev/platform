@@ -16,7 +16,7 @@ const Message = UiSchema.TaggedEnum({ FormSaved: { id: Schema.Int, slicesLeft: S
 export function noteEditor(visitor: ContractClient<typeof Visitor>) {
 	const TextForm = form(visitor.writeText, (fields, { save }) => [
 		fields.text("What you write", { label: "hidden", placeholder: "Write something" }),
-		save("Put it up", "Putting it up…"),
+		save("Put it up"),
 	]);
 	return Html.component({ events: Events, message: Message, model: Schema.Struct({}), name: "NoteEditor", props: Placement }).make({
 		init: () => ({}),
@@ -31,10 +31,7 @@ export function noteEditor(visitor: ContractClient<typeof Visitor>) {
 				.style({ "--x": `${x / 10}%`, "--y": `${y / 10}%` })
 				.onMount(focusOnMount())
 				.children(
-					TextForm(h, {
-						onEmit: { Saved: ({ value }) => Message.FormSaved({ id: value.id, slicesLeft: value.slicesLeft }) },
-						props: { colour, sheet, x, y },
-					}),
+					TextForm(h, { colour, onDone: ({ id, slicesLeft }) => Message.FormSaved({ id, slicesLeft }), sheet, x, y }),
 					Button(h, "Never mind", { variant: "ghost" }).on("click", Message.PressedNeverMind()),
 				);
 		},

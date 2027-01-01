@@ -1,6 +1,6 @@
 # Native plugins of your own
 
-Native code of your own, such as reading health data or scanning a barcode, goes into a local Capacitor plugin: a package with its own Android manifest and Swift package, which your application lists in its `package.json`. `sync` links it like every other plugin.
+Native code of your own, such as reading health data, goes into a local Capacitor plugin: a package with its own Android manifest and Swift package, which your application lists in its `package.json`. `sync` links it like every other plugin.
 
 **The Swift package is called after the npm name**, without the `@` and with each part capitalized: `@notes/health` and `notes-health` both become `NotesHealth`. Give the package and its library product that name in `Package.swift`.
 
@@ -24,14 +24,14 @@ export const nativeApp = defineNativeApp({
 			"com.apple.developer.healthkit.background-delivery": true,
 		},
 		purposes: {
-			"NSCameraUsageDescription": "Notes scans a barcode into a note.",
 			"NSHealthShareUsageDescription": "Notes shows your steps beside your notes of the day.",
 			"NSHealthUpdateUsageDescription": "Notes saves the walks you note down.",
-			"NSMicrophoneUsageDescription": "Notes records a voice note.",
 		},
 	},
 });
 ```
+
+The camera and the microphone are [`asks`](../README.md#use-the-camera-and-the-microphone), for both phones.
 
 Give each entitlement the value that the App Store's signature holds, because `release` compares the two. Apple signs an entitlement only for an App ID that has its capability, such as HealthKit, in your developer account.
 

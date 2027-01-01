@@ -28,7 +28,7 @@ export const boundedRpcSocket = Effect.fnUntraced(function* (limit: number, rout
 			}),
 		}),
 	);
-	return yield* replacedRequest({ upgrade });
+	return { line, request: yield* replacedRequest({ upgrade }) };
 });
 
 function payloadRefused(error: Socket.SocketError) {
