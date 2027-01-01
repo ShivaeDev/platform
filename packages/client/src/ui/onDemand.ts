@@ -1,10 +1,18 @@
-import { Effect } from "effect";
+import { type Cause, Effect } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
+import { reportBrowserError } from "#adapters/browserErrors.ts";
 import { backOnline, isOffline } from "#backOnline.ts";
 import { audienceOf, type Who } from "#ui/audienceOf.ts";
 import { loadCode } from "#ui/loadCode.ts";
 import type { Page } from "#ui/pages.ts";
+
+// How Chrome, Firefox, Safari and Vite say that a file did not come, as after a deploy or on a bad connection. Anything else is a fault in the code.
+const NOT_FETCHED = /dynamically imported module|module script|unable to preload/iu;
+
+function reportsFault({ cause }: Cause.UnknownError) {
+	return Effect.sync(() => NOT_FETCHED.test(String(cause)) || reportBrowserError("error", cause));
+}
 
 interface PageFile<TFile, TPage> {
 	readonly load: () => Promise<TFile>;
@@ -29,8 +37,10 @@ export function onDemand({ load, page: pageIn, who, ...known }: PageFile<unknown
 				})
 			: Effect.succeed(page),
 	);
-	const asked: Effect.Effect<Page<unknown>, unknown> = Effect.catch(loaded, (failure) =>
-		Effect.flatMap(isOffline, (offline) => (offline ? Effect.andThen(backOnline, asked) : Effect.fail(failure))),
+	const asked: Effect.Effect<Page<unknown>, Cause.UnknownError> = Effect.catch(loaded, (failure) =>
+		Effect.flatMap(isOffline, (offline) =>
+			offline ? Effect.andThen(backOnline, asked) : Effect.andThen(reportsFault(failure), Effect.fail(failure)),
+		),
 	);
 	const loading = Atom.keepAlive(Atom.make(asked));
 	return {
