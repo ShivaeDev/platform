@@ -21,13 +21,13 @@ function wrongWords({ wrong }: FormParts, names: Drawn["names"], { id, what }: N
 			.join("");
 	}
 	const [first, ...more] = wrong.toSorted(([one], [other]) => place(order, one) - place(order, other));
-	return first === undefined ? "" : `Not saved. ${named(first).replace(/\.$/u, "")}.${more.length > 0 ? ` ${more.length} more to fix.` : ""}`;
+	return first === undefined ? "" : `${named(first).replace(/\.$/u, "")}.${more.length > 0 ? ` ${more.length} more to fix.` : ""}`;
 }
 
 function wordsNow(form: FormParts, drawn: Drawn): string {
 	const { saving, told } = form;
 	if (saving) {
-		return "Saving…";
+		return "One moment…";
 	}
 	if (told !== null && told.what !== "saved") {
 		return wrongWords(form, drawn.names, told);
@@ -36,10 +36,10 @@ function wordsNow(form: FormParts, drawn: Drawn): string {
 		return overtakenWords({ drawn, form });
 	}
 	const cornerTells = drawn.says !== undefined;
-	return told === null || cornerTells ? "" : "Saved";
+	return told === null || cornerTells ? "" : "Done";
 }
 
-// The one place a form speaks from, there before it has anything to say. The key makes a screen reader say the same words again.
+// The one place a form speaks from, there before it has anything to say. A form also signs in, sends and deletes, so its words name no save. The key makes a screen reader say the same words again.
 export function spoken({ drawn, form, h }: Drawing) {
 	const said = wordsNow(form, drawn);
 	return h.div

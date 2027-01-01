@@ -81,6 +81,11 @@ export const rateLimits = storyKit({
 					given: Effect.andThen(forgetAttempts(TWICE_A_MINUTE.key), attempt()),
 				}).pipe(Effect.map((outcomes) => outcomes.map(({ answers }) => answers)));
 			},
+			secondAttemptWithin: Effect.fnUntraced(function* (window: Duration.Input) {
+				const policy = { key: `notes:alice:${Duration.toMillis(window)}`, per: 1, window };
+				yield* rateLimit(policy);
+				return (yield* Effect.flip(rateLimit(policy))).message;
+			}),
 			secondsPass: (seconds: number) => {
 				story.tell(`${seconds} seconds pass`);
 				return TestClock.adjust(Duration.seconds(seconds));
