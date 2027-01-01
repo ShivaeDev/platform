@@ -15,7 +15,7 @@ An app on Effect UI, such as a new one, [has the area by itself](https://github.
    } satisfies AppDescription;
    ```
 
-   The Jobs page shows every queue and schedule that a registration lists under `queues`. The People page can delete people. To let them [delete their own account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) as well, register `Account`.
+   The Jobs page shows every queue and schedule of your app. The People page can delete people. To let them [delete their own account](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) as well, register `Account`.
 
 2. Add the area to the app in `client/modules.ts`:
 

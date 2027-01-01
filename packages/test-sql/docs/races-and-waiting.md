@@ -34,11 +34,10 @@ This order of their statements led there:
   call 1: update places set name = $1 where id = 1
 ```
 
-- The calls may go to your app's server in the same story, such as `client["notes.edit"](...)`. Statements of anything else, such as a worker, pass as usual.
+- The calls may go to your app's server in the same story, such as `client["notes.edit"](...)`.
 - `given` runs before every order, often 5 to 20 times for two calls, so let it prepare only what the calls need. What it returns goes to the calls and to `ending`.
 - Answers and endings are compared as they are. Leave out ids and times that differ each time. When it does not matter which refusal somebody gets, let the call answer with one word for all of them.
 - A failed call answers with the `_tag` of its error.
-- The story's clock may stand still. A call that waits for it, or for anything but PostgreSQL, ends the story with `CallStuck`.
 
 ## Hold a lock while the story goes on
 
@@ -69,4 +68,4 @@ const sessions = sql<{ count: number }>`select count(*)::int as count from pg_st
 yield* observeUntil(sessions, (count) => count === 0, "the app's sessions to close");
 ```
 
-It reads every 25 milliseconds, wants the condition to hold twice in a row (`stableReads`), and fails with `NeverSettled` after five seconds (`within`), naming the last value it read. With `clock: "test"` it moves the story's clock between reads.
+It fails after five seconds and names the last value it read.

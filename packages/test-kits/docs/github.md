@@ -16,20 +16,11 @@ const github = yield* fakeGitHubApp({
 });
 ```
 
-Give the real `@shivaedev/github` client `credentials.appId`, `Redacted.make(credentials.privateKey)`, an installation's ID, and `github.server.url` as its `apiUrl`.
+Give the real `@shivaedev/github` client `credentials.appId`, `Redacted.make(credentials.privateKey)`, an installation's ID, and `github.server.url` as its `apiUrl`. Every installation exists.
 
-Routes are those of [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service), for REST and for GraphQL's POST alike, and `github.server` has its controls for rate limits, delays and failures. The guard `installationToken` lets a living token in, and `appRequest` the app's own JWT. Inside a reply, `installationOf(request)` and `scopeOf(request)` say whose token it is and what it may do.
+Routes are those of [`fakeHttpService`](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#play-an-outside-service), for REST and for GraphQL's POST alike, and `github.server` has its controls for rate limits, delays and failures. **A route without a `guard` answers anybody,** so its story does not show that the app sent its token. The guard `installationToken` lets a living token in, and `appRequest` the app's own JWT. Inside a reply, `installationOf(request)` and `scopeOf(request)` say whose token it is and what it may do.
 
-## Installations and tokens
-
-- Every installation exists.
-- `suspend(installationId)` refuses its exchanges with 403.
-- A token lives an hour of the story's clock, and `setTokenLifetime(duration)` changes that for later ones. The client renews it five minutes before the end.
-- `revoke(installationId)` ends the tokens that the installation has. The next request gets 401, and the client exchanges a new one.
-
-`state.tokenRequests` lists every exchange with its outcome and with the permissions and repositories that the application asked for. `server.requests` lists all requests.
-
-When several fixtures share one App key, make it once with `githubAppCredentials()` from `@shivaedev/test-kits/github/adapters/credentials.ts` and pass it as `credentials`.
+A token lives an hour of the story's clock. `revoke(installationId)` ends the tokens that the installation has, and `suspend(installationId)` refuses it new ones. `state.tokenRequests` lists every exchange with the permissions and repositories that the application asked for.
 
 ## GitHub sends a webhook
 

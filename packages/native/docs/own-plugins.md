@@ -4,11 +4,9 @@ Native code of your own, such as reading health data, goes into a local Capacito
 
 **The Swift package is called after the npm name**, without the `@` and with each part capitalized: `@notes/health` and `notes-health` both become `NotesHealth`. Give the package and its library product that name in `Package.swift`.
 
-`sync` points the Capacitor dependency in the plugin's `Package.swift` at the Capacitor of your app and raises its iOS version to 16. Commit that change; later syncs leave the file as it is.
+`sync` changes the plugin's `Package.swift` once, to fit the Capacitor of your app. Commit that change.
 
-On Android everything stands in the plugin's own manifest: permissions, activities, services, receivers and providers. The declaration has nothing to add.
-
-For widgets on the home screen, see [Widgets](widgets.md).
+On Android everything stands in the plugin's own manifest: permissions, activities, services, receivers and providers.
 
 ## What iOS asks the person
 
@@ -31,7 +29,7 @@ export const nativeApp = defineNativeApp({
 });
 ```
 
-The camera and the microphone are [`asks`](../README.md#use-the-camera-and-the-microphone), for both phones.
+The camera and the microphone are [`asks`](https://github.com/ShivaeDev/platform/tree/main/packages/native#use-the-camera-and-the-microphone), for both phones.
 
 Give each entitlement the value that the App Store's signature holds, because `release` compares the two. Apple signs an entitlement only for an App ID that has its capability, such as HealthKit, in your developer account.
 

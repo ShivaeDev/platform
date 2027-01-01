@@ -16,9 +16,9 @@ export const Owner = role("owner", [PublishNotes.any, ReadStatistics]);
 export const AppAccess = roleSet(Member, Owner);
 ```
 
-A member may publish their own notes. The owner may publish anybody's, because `.any` reaches what belongs to other people too. Each role has exactly what its list names: there are no wildcards, and no role takes over what another one has.
+A member may publish their own notes. The owner may publish anybody's, because `.any` reaches what belongs to other people too. No role takes over what another one has.
 
-Give `AppAccess` to [your sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something). It stores one role for each person and refuses a request that their role does not allow. In React, [`useCan`](https://github.com/ShivaeDev/platform/tree/main/packages/react#who-may-open-it) hides what they may not use.
+Give `AppAccess` to [your sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/identity#let-only-some-people-do-something). It stores one role for each person and refuses a request that their role does not allow. On a page, the button to something they may not do [stays away by the same rule](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#reading-in-a-part-of-a-page-or-a-menu).
 
 ## Ask what a role may do
 
@@ -41,14 +41,8 @@ Ask for a permission and not for the name of a role. Then a new role needs no ch
 const Invitation = Schema.Struct({ email: Schema.String, role: AppAccess.Role });
 ```
 
-A name that is not in the set does not decode. `yield* AppAccess.resolve(stored)` reads a name and gives the role with its permissions.
+`yield* AppAccess.resolve(stored)` reads a name and gives the role with its permissions.
 
 ## Refuse without `@shivaedev/identity`
 
-A server with a sign-in of its own fails with `unauthorized()` or `forbidden(PublishNotes)` from `@shivaedev/access/refusal.ts`. The person reads "Sign in to continue" or "You do not have permission to do this.", and your log names the permission that was missing.
-
-## Install
-
-```sh
-pnpm add @shivaedev/access effect
-```
+A server with a sign-in of its own fails with `unauthorized()` or `forbidden(PublishNotes)` from `@shivaedev/access/refusal.ts`.

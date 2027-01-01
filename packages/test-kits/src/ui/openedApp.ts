@@ -65,7 +65,7 @@ export const openedApp = Effect.fn("TestKits.openedApp")(function* ({ app, clock
 				act: work.act,
 				activity: tracked.activity,
 				...(clock === undefined ? {} : { clock }),
-				pending: work.busyOr(isBusy),
+				pending: work.busyOr(isBusy, gates.answers),
 				root: container,
 				sync: tracked.sync,
 				tell,

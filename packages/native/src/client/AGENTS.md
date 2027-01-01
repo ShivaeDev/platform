@@ -12,4 +12,4 @@
 
 **Every call to a plugin goes through a reference** such as `PhonePlugins`, so a story replaces the phone and nothing else.
 
-**The area around the page** has the declaration's color for the launch alone, and follows the page afterwards: on an iPhone by itself, on Android through the small plugin in the generated `MainActivity`. That plugin also watches the tab bar for a tap on the selected tab, which the bar's own plugin reports only on an iPhone. The one in the generated `CapacitorView.swift` says the phone's own safe area, because from iOS 26 on the page reads it with the tab bar in it, and gives the bar's glass the page's theme while the page's media query keeps the phone's.
+**The area around the page** has the declaration's color for the launch alone, and follows the page afterwards: on an iPhone by itself, on Android through the small plugin in the generated `MainActivity`.
