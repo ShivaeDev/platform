@@ -26,7 +26,7 @@ Install the libraries that your packages work with, such as `effect`, `react`, `
 
 ## Upgrade
 
-A release with something to do for you raises the minor version and has a `### Breaking` section in the changelog, with the steps for every package. Without that section there is nothing to do. `pnpm dlx @shivaedev/create-app@latest update` takes the new versions in any app, and lists only the breaking changes that are about something the app uses, with its files. So start with the command and not with the changelogs. An app made by `create-app` also gets what changed in new apps.
+A release with something to do for you raises the minor version and has a `### Breaking` section in the changelog, with the steps for every package. Without that section there is nothing to do. `pnpm dlx @shivaedev/create-app@latest update` takes the new versions in any app, and lists only the breaking changes that are about something the app uses, with its files. So start with the command, and not with the changelogs or a full test run: CI has tested your last commit. An app made by `create-app` also gets what changed in new apps.
 
 ## In a library or a published tool
 

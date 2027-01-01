@@ -20,7 +20,7 @@ vitest-rerun [--reruns <whole number>] [--output-dir <directory>] [--] [vitest r
 
 Everything else goes to `vitest run`, such as `--project`, `--shard`, `--coverage` or `checkout.test.ts:12`. Only `--reporter` does not count, because a reporter would describe one attempt and not the run.
 
-In CI there is one rerun, and on your own machine none, so that a red test answers at once. `--reruns` changes that. The exit code is 0 when every test passed in the end, 1 when one still fails, and 2 for a wrong option.
+In CI there is one rerun, and on your own machine none, so that a red test answers at once. There, a failed run ends with the command that repeats only the files that failed. `--reruns` changes that. The exit code is 0 when every test passed in the end, 1 when one still fails, and 2 for a wrong option.
 
 **Remove every `retry` from your tests.** It still repeats a test in the same process, and nothing records it. **Leave out `coverage.thresholds` as well:** Vitest checks them after each attempt, and a rerun alone covers little. The coverage of all attempts is put together in the report.
 

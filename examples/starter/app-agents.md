@@ -8,7 +8,7 @@ The packages come through `@shivaedev/platform`, `@shivaedev/test-story` and `@s
 
 `node_modules/@shivaedev/platform/docs/README.md` names the package for each job, and each package has its `README.md` and `docs/` in `node_modules/@shivaedev/<package>/`. Those fit the versions that this app has. A link to `github.com/ShivaeDev/platform/blob/main/packages/<package>/…` leads to the same file in its newest version, so open the one in `node_modules`.
 
-- **Asked to update:** commit, run `pnpm dlx @shivaedev/create-app@latest update`, do what it lists, and finish with `pnpm ready`. `pnpm update` raises the packages without the rest.
+- **Asked to update:** commit, run `pnpm dlx @shivaedev/create-app@latest update`, do what it lists, and finish with `pnpm ready`. CI has tested your last commit, so run no tests before the update. `pnpm update` raises the packages without the rest.
 - **Asked to put it online:** follow `node_modules/@shivaedev/deploy/docs/first-deploy.md`.
 - **Something fails in the running app:** "Find out what went wrong" in the README of `server` says where to look.
 

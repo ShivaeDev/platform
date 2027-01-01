@@ -1,9 +1,11 @@
-import { Config, Effect, FileSystem, Path, Record } from "effect";
+import { Config, Console, Effect, FileSystem, Path, Record } from "effect";
 import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { nodeInvocation } from "#adapters/nodeInvocation.ts";
 import type { RerunOptions } from "#adapters/options.ts";
+import { readSnapshot } from "#adapters/snapshotFile.ts";
 import { reportPaths } from "#reportPaths.ts";
 import { snapshotPath } from "#snapshot.ts";
+import { whatToRepeat } from "#whatToRepeat.ts";
 
 // The Vitest CLI sets these before it loads the config; createVitest does not, and Vite would choose development for NODE_ENV.
 const CLI_ENVIRONMENT = { "NODE_ENV": "test", "TEST": "true", "VITEST": "true" };
@@ -23,15 +25,16 @@ const spawnAttempt = Effect.fn("VitestRerun.spawnAttempt")(function* (options: R
 	}).pipe(Effect.map((result) => result.exitCode));
 });
 
-const rerunsByDefault = Config.String("CI").pipe(
+const inCi = Config.String("CI").pipe(
 	Config.withDefault(""),
-	Effect.map((ci) => (ci === "" ? 0 : 1)),
+	Effect.map((ci) => ci !== ""),
 	Effect.orDie,
 );
 
 export const rerun = Effect.fn("VitestRerun.rerun")(function* (options: RerunOptions) {
 	const fs = yield* FileSystem.FileSystem;
-	const reruns = options.reruns ?? (yield* rerunsByDefault);
+	const ci = yield* inCi;
+	const reruns = options.reruns ?? (ci ? 1 : 0);
 	yield* fs.makeDirectory(options.outputDir, { recursive: true });
 	yield* Effect.forEach(Object.values(reportPaths(options.outputDir)), (path) => fs.remove(path, { force: true }));
 	const scratch = yield* fs.makeTempDirectoryScoped({ prefix: "vitest-rerun-" });
@@ -40,6 +43,10 @@ export const rerun = Effect.fn("VitestRerun.rerun")(function* (options: RerunOpt
 	while (attempt <= reruns && (yield* fs.exists(snapshotPath(scratch, attempt)))) {
 		attempt += 1;
 		code = yield* spawnAttempt(options, scratch, attempt);
+	}
+	const failed = snapshotPath(scratch, attempt);
+	if (!ci && (yield* fs.exists(failed))) {
+		yield* Console.error(whatToRepeat((yield* readSnapshot(failed)).files, options.cwd));
 	}
 	return code;
 }, Effect.scoped);

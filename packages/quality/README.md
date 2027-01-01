@@ -86,7 +86,7 @@ Then the scripts in `package.json`:
 }
 ```
 
-`quality ci` runs the `generate` script if there is one, then checks the peer dependencies and runs `lint`, `typecheck` and `build` at the same time, and `test` after them. It runs all of them even when one fails, so one run shows everything. No script may need what another one writes. With `--coverage` it also writes `coverage/lcov.info` and `coverage/junit.xml`; keep `coverage/` out of Git.
+`quality ci` runs the `generate` script if there is one, then checks the peer dependencies and runs `lint`, `typecheck` and `build` at the same time, and `test` once all of them pass. The tests are the slowest part, and repairing another step means running them again. No script may need what another one writes. With `--coverage` it also writes `coverage/lcov.info` and `coverage/junit.xml`; keep `coverage/` out of Git.
 
 `quality setup` installs a pre-commit hook and the [merge driver](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/debt-and-hooks.md#merge-two-branches) for old debt. The hook checks only the staged files, with Biome and the comment rules, so a commit takes about a second. It does not replace `quality ci`.
 
