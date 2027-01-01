@@ -1,6 +1,6 @@
 # @shivaedev/create-app
 
-Makes a new app on Platform with one command: sign-in, PostgreSQL, a worker, an admin area and a page of notes that you can change. It also adds modules to that app and brings it up to date later.
+Makes a new app on Platform with one command: sign-in, PostgreSQL, background jobs, an admin area and a page of notes that you can change. It also adds modules to that app and brings it up to date later.
 
 ```sh
 pnpm create @shivaedev/app my-app

@@ -7,19 +7,18 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { AppAuth } from "#server/AppAuth.ts";
 import { ALICE_PASSWORD } from "#test-support/alicePassword.ts";
 import { openApp } from "#test-support/appScreen.ts";
-import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
+import { startHost } from "#test-support/startHost.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const emailedLinks = storyKit({
 	...postgres,
 	*create() {
 		const mail = yield* inbox();
-		const host = yield* startHost();
+		const host = yield* startHost({ replacements: mail.mailerLayer });
 		yield* mintUser(AppAuth, host, "alice", { password: ALICE_PASSWORD });
-		const worker = yield* startWorker({ replacements: mail.mailerLayer });
 		const visitor = yield* host.visitor();
-		return { ...(yield* openApp({ host, route: "/account", visitor })), mail, visitor, worker };
+		return { ...(yield* openApp({ host, route: "/account", visitor })), host, mail, visitor };
 	},
 	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),
 	name: "links in the emails",
@@ -34,7 +33,7 @@ export const emailedLinks = storyKit({
 			...screen,
 			opensEmailedLink: Effect.fn("EmailedLinks.opensEmailedLink")(function* () {
 				story.tell("the link in the email is opened");
-				yield* engine.worker.jobs.runUntilIdle();
+				yield* engine.host.jobs.runUntilIdle();
 				const { pathname, search } = new URL(yield* emailLink(yield* engine.mail.nextEmail));
 				yield* visits(`${pathname}${search}`);
 				return pathname;

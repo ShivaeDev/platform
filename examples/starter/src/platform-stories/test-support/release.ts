@@ -1,5 +1,6 @@
 import { Effect, Option, Stream } from "effect";
 import { SqlClient } from "effect/sql";
+import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import { storyMigration } from "@shivaedev/test-kits/host/storyMigration.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { heldLock } from "@shivaedev/test-sql/server/heldLock.ts";
@@ -9,8 +10,8 @@ import type { Note } from "#modules/notes/model.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { liveNotes } from "#platform-stories/test-support/liveNotes.ts";
 import { startWorkerProcess } from "#platform-stories/test-support/startWorkerProcess.ts";
-import { app } from "#server/app.ts";
-import { startHost } from "#test-support/host.ts";
+import { app } from "#platform-stories/test-support/with-worker/app.ts";
+import { web } from "#server/web.ts";
 import { postgres } from "#test-support/postgres.ts";
 
 const migrates = Effect.fn("ReleaseStory.migrates")(function* (version: string) {
@@ -26,7 +27,7 @@ const lockNote = Effect.fn("ReleaseStory.lockNote")(function* (id: number) {
 export const release = storyKit({
 	...postgres,
 	*create() {
-		const host = yield* startHost();
+		const host = yield* startedHost(app, web);
 		const alice = yield* host.signedIn("alice");
 		const engine: {
 			readonly live: Effect.Success<ReturnType<typeof liveNotes>>;

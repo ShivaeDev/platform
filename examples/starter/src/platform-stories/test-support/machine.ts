@@ -8,7 +8,9 @@ import { LOCAL_SERVER, sql } from "@shivaedev/local-postgres/server/localPostgre
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 
-const MAIN = ["--conditions=@shivaedev/source", fileURLToPath(import.meta.resolve("#server/main.ts"))];
+const SOURCE = "--conditions=@shivaedev/source";
+const MAIN = [SOURCE, fileURLToPath(import.meta.resolve("#server/main.ts"))];
+const WITH_WORKER = [SOURCE, fileURLToPath(import.meta.resolve("#platform-stories/test-support/with-worker/main.ts"))];
 const LISTENING = "Listening on ";
 const ORIGIN = "http://127.0.0.1:5173";
 const SignedIn = Schema.Struct({ user: Schema.Struct({ role: Schema.String }) });
@@ -49,8 +51,8 @@ export const machine = storyKit({
 			const { exitCode, stderr, stdout } = yield* runCommand(process.execPath, [...MAIN, command], shell(env));
 			return exitCode === 0 ? stdout.replaceAll(unique, "<unique>") : `exit code ${exitCode}: ${stdout}${stderr}`;
 		});
-		const hostRuns = Effect.fnUntraced(function* (command: "start" | "worker", ready: string, then: (line: string) => Effect.Effect<void>) {
-			const host = yield* startCommand(process.execPath, [...MAIN, command], shell({ "NODE_ENV": "development" }));
+		const hostRuns = Effect.fnUntraced(function* (command: readonly string[], ready: string, then: (line: string) => Effect.Effect<void>) {
+			const host = yield* startCommand(process.execPath, command, shell({ "NODE_ENV": "development" }));
 			const said: string[] = [];
 			yield* Stream.merge(host.stdout, host.stderr).pipe(
 				Stream.runForEach((line) => {
@@ -76,7 +78,7 @@ export const machine = storyKit({
 			signsIn: Effect.fn("MachineStory.signsIn")(function* (email: string, password: string) {
 				story.tell(`the web server runs, ${email} signs in, and the server receives SIGTERM`);
 				let answer: unknown;
-				const { exitCode, said } = yield* hostRuns("start", LISTENING, (line) =>
+				const { exitCode, said } = yield* hostRuns([...MAIN, "start"], LISTENING, (line) =>
 					Effect.promise(async () => {
 						const url = line.slice(line.indexOf("http://"));
 						const response = await fetch(`${url}/api/auth/sign-in/email`, {
@@ -90,8 +92,8 @@ export const machine = storyKit({
 				return answer === undefined ? said : { exitCode, role: answer };
 			}),
 			workerRuns: Effect.fn("MachineStory.workerRuns")(function* () {
-				story.tell("the worker runs until it takes jobs, and receives SIGTERM");
-				const { exitCode, said } = yield* hostRuns("worker", TAKES_JOBS, () => Effect.void);
+				story.tell("the app moves its jobs to a worker, which runs until it takes jobs and receives SIGTERM");
+				const { exitCode, said } = yield* hostRuns([...WITH_WORKER, "worker"], TAKES_JOBS, () => Effect.void);
 				return said.some((line) => line.includes(TAKES_JOBS)) ? { exitCode } : said;
 			}),
 		};

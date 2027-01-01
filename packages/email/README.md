@@ -48,7 +48,7 @@ To try it, press **Run now** on the Jobs page of `/admin`.
 
 ## Choose the mailer by environment
 
-`mailerLayer(mailLook)` from `@shivaedev/email/server/mailerLayer.ts` prints each mail in the terminal under `pnpm dev` and in tests, with its link. Everywhere else it sends through Resend, and the worker needs three settings:
+`mailerLayer(mailLook)` from `@shivaedev/email/server/mailerLayer.ts` prints each mail in the terminal under `pnpm dev` and in tests, with its link. Everywhere else it sends through Resend, and the process that runs the jobs needs three settings:
 
 | Setting          | What to put there                                                         |
 | ---------------- | ------------------------------------------------------------------------- |
@@ -56,7 +56,7 @@ To try it, press **Run now** on the Jobs page of `/admin`.
 | `EMAIL_FROM`     | A sender on your Resend domain, such as `Accounts <accounts@example.com>` |
 | `PUBLIC_URL`     | The address of your app. Every link in a mail starts with it.             |
 
-**You can go online before you have a Resend account.** While neither `RESEND_API_KEY` nor `EMAIL_FROM` is set, the worker does everything except mails, and each mail is a failed job on the Jobs page. People can sign up and sign in, but nobody can reset a password.
+**You can go online before you have a Resend account.** While neither `RESEND_API_KEY` nor `EMAIL_FROM` is set, the app does everything except mails, and each mail is a failed job on the Jobs page. People can sign up and sign in, but nobody can reset a password.
 
 `mailLook` is a `MailLook` with your app's name, icon and colours. The account, error and feedback mails show it too. Its `icon` is the path of a square PNG that anybody can open without signing in, because Gmail does not show an SVG.
 

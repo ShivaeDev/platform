@@ -6,8 +6,8 @@ import type { AppAccess } from "#AppAccess.ts";
 import { Statistics } from "#generated/modules/notes/admin/Statistics.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
 import { openApp } from "#test-support/appScreen.ts";
-import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
+import { startHost } from "#test-support/startHost.ts";
 import { uiScreenVerbs } from "#test-support/uiScreenVerbs.ts";
 
 export const noteStatistics = storyKit({
@@ -42,7 +42,7 @@ export const noteStatistics = storyKit({
 
 export function noteOf(name: string, title: string) {
 	return noteStatistics.trait("notes", `${name} has the note ${JSON.stringify(title)}`, function* ({ host }) {
-		const notes = yield* notesRequests(yield* host.signedIn(name));
+		const notes = yield* notesRequests(yield* host.signedIn(name), host.jobs);
 		yield* notes(name, () => undefined).create(title);
 	});
 }
