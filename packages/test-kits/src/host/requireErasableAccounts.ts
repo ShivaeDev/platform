@@ -2,6 +2,7 @@ import { type Context, Deferred, Effect, Layer } from "effect";
 import { accountData } from "@shivaedev/identity/server/better-auth/accountData.ts";
 import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
 import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+import { requireOwners } from "#host/requireOwners.ts";
 import { requireUniqueKeys } from "#host/requireUniqueKeys.ts";
 
 // Fits an id column of text and one of uuid, and belongs to nobody.
@@ -17,6 +18,7 @@ export function requireErasableAccounts<A, E, R>(auth: AuthDeclaration, hostWith
 			const erased = Effect.gen(function* () {
 				const models = yield* Deferred.await(collected);
 				yield* requireUniqueKeys().pipe(Effect.provideService(RepositoryModels, models));
+				yield* requireOwners().pipe(Effect.provideService(RepositoryModels, models));
 				yield* accountData(auth).eraseOwnedRows(NOBODY).pipe(Effect.provideService(RepositoryModels, models));
 			}).pipe(Effect.orDie, Effect.withSpan("TestKits.requireErasableAccounts"));
 			return Layer.effectDiscard(erased).pipe(Layer.provideMerge(hostWith(collector)));
