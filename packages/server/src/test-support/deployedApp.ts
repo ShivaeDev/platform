@@ -1,4 +1,4 @@
-import { type Duration, Effect, Fiber, Layer } from "effect";
+import { ConfigProvider, Context, type Duration, Effect, Fiber, Layer } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import { storyMigration } from "@shivaedev/test-kits/host/storyMigration.ts";
@@ -8,6 +8,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 import type { AppDescription } from "#AppDescription.ts";
 import { appModules } from "#appModules.ts";
+import { migratedSeed } from "#migratedSeed.ts";
 import { readouts } from "#test/app-host/readouts.ts";
 import { attempt, newHost, start, stop } from "#test/app-host/state.ts";
 import { nobodySignedIn } from "#test/nobody.ts";
@@ -28,10 +29,19 @@ const COPY = {
 	"003_rate_limits": runs("create table rate_limit_windows (key text primary key, count bigint not null, expires_at double precision not null)"),
 };
 
+class Shelf extends Context.Service<Shelf, { readonly keep: (title: string) => Effect.Effect<unknown> }>()("@shivaedev/server/test/Shelf") {}
+
 type Migrations = Parameters<typeof Migrator.fromRecord>[0];
 
 function described(migrations: Migrations, opened: string[] = []) {
-	const services = Layer.effectDiscard(Effect.sync(() => opened.push("the app opened")));
+	const services = Layer.effect(
+		Shelf,
+		Effect.gen(function* () {
+			const sql = yield* SqlClient.SqlClient;
+			opened.push("the app opened");
+			return { keep: (title: string) => Effect.orDie(sql`insert into notes (id, title) values (1, ${title})`) };
+		}),
+	);
 	return {
 		...plainApp,
 		modules: appModules([{ migrations: { loader: Migrator.fromRecord(migrations) }, name: "notes", services }]),
@@ -51,6 +61,8 @@ export const deployedDatabase = storyKit({
 		const opened: string[] = [];
 		const app = described({ ...FIRST, ...SECOND }, opened);
 		return {
+			app,
+			env,
 			opened,
 			web: yield* newHost(() => webHost(app, Effect.succeed({ sessions: nobodySignedIn })), env),
 			worker: yield* newHost(() => workerHost(app), env),
@@ -61,7 +73,7 @@ export const deployedDatabase = storyKit({
 	name: "deployed database",
 	runIf: testDatabase,
 	stages: ["schema"],
-	verbs: ({ opened, web, worker }, { tell }) => {
+	verbs: ({ app, env, opened, web, worker }, { tell }) => {
 		let starting: Fiber.Fiber<string> | undefined;
 		return {
 			...readouts(worker),
@@ -75,6 +87,14 @@ export const deployedDatabase = storyKit({
 				tell(`${time} pass`);
 				return TestClock.adjust(time);
 			},
+			seeds: () => {
+				tell("the demo data is made with what the app's modules bring");
+				return migratedSeed(
+					app,
+					Shelf.use(({ keep }) => keep("Buy milk")),
+				).pipe(Effect.provideService(ConfigProvider.ConfigProvider, ConfigProvider.fromEnv({ env })));
+			},
+			titles: () => SqlClient.SqlClient.use((sql) => sql`select title from notes`),
 			webStarts: () => {
 				tell("the web server starts");
 				return attempt(web);

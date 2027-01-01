@@ -724,6 +724,9 @@ importers:
       '@shivaedev/command':
         specifier: workspace:*
         version: link:../command
+      '@shivaedev/environment':
+        specifier: workspace:*
+        version: link:../environment
       '@shivaedev/script':
         specifier: workspace:*
         version: link:../script

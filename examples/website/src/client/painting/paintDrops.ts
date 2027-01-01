@@ -1,4 +1,4 @@
-import { roundUpToSpriteSize, scratchContext } from "#client/painting/canvases.ts";
+import { roundUpToSpriteSize, scratchCanvas } from "#client/painting/canvases.ts";
 import type { Mark } from "#client/painting/marks.ts";
 import { DROP_PICTURE_SIZE_IN_RADII, paintedWaterDrop } from "#client/painting/paintedWaterDrop.ts";
 import type { VisibleRange } from "#client/painting/paintMark.ts";
@@ -31,59 +31,43 @@ function dropAtStep({ index, x, y }: Step, seed: number, width: number): Drop {
 	return { radius: (width / 2) * sizeFraction, x: x + Math.cos(angle) * distance, y: y + Math.sin(angle) * distance };
 }
 
-function copyChalk(context: CanvasRenderingContext2D, box: Mark["box"]) {
-	const { a: scaleX, d: scaleY, e: originX, f: originY } = context.getTransform();
-	const left = Math.floor(scaleX * box.left + originX);
-	const top = Math.floor(scaleY * box.top + originY);
-	const width = Math.ceil(scaleX * box.width) + 1;
-	const height = Math.ceil(scaleY * box.height) + 1;
-	const copy = scratchContext("chalk under drops", width, height);
-	copy?.drawImage(context.canvas, left, top, width, height, 0, 0, width, height);
-	return copy && { canvas: copy.canvas, originX: originX - left, originY: originY - top, scaleX, scaleY };
+function copyChalk(context: CanvasRenderingContext2D, box: Mark["box"], scale: number) {
+	const { e: originX, f: originY } = context.getTransform();
+	const left = Math.floor(scale * box.left + originX);
+	const top = Math.floor(scale * box.top + originY);
+	const width = Math.ceil(scale * box.width) + 1;
+	const height = Math.ceil(scale * box.height) + 1;
+	const canvas = scratchCanvas("chalk under drops", width, height, (copy) => {
+		copy.drawImage(context.canvas, left, top, width, height, 0, 0, width, height);
+	});
+	return { canvas, left: (left - originX) / scale, top: (top - originY) / scale };
 }
 
-function magnifyChalk(
-	context: CanvasRenderingContext2D,
-	{ radius, x, y }: Drop,
-	lineWidth: number,
-	chalk: NonNullable<ReturnType<typeof copyChalk>>,
-) {
-	const lenses = radius > lineWidth * 0.22 ? LARGE_DROP_LENSES : SMALL_DROP_LENSES;
+function magnifyChalk(context: CanvasRenderingContext2D, { radius, x, y }: Drop, zoom: number, chalk: ReturnType<typeof copyChalk>, scale: number) {
 	context.save();
-	for (const { radiusFraction, zoom } of lenses) {
-		const lensRadius = radius * radiusFraction;
-		const sourceRadius = lensRadius / zoom;
-		context.beginPath();
-		context.arc(x, y, lensRadius, 0, FULL_CIRCLE);
-		context.clip();
-		context.clearRect(x - radius - 1, y - radius - 1, 2 * radius + 2, 2 * radius + 2);
-		context.drawImage(
-			chalk.canvas,
-			chalk.scaleX * (x - sourceRadius) + chalk.originX,
-			chalk.scaleY * (y - sourceRadius) + chalk.originY,
-			2 * sourceRadius * chalk.scaleX,
-			2 * sourceRadius * chalk.scaleY,
-			x - lensRadius,
-			y - lensRadius,
-			2 * lensRadius,
-			2 * lensRadius,
-		);
-	}
+	context.beginPath();
+	context.arc(x, y, radius, 0, FULL_CIRCLE);
+	context.clip();
+	context.clearRect(x - radius - 1, y - radius - 1, 2 * radius + 2, 2 * radius + 2);
+	context.translate(x, y);
+	context.scale(zoom, zoom);
+	context.translate(-x, -y);
+	context.drawImage(chalk.canvas, chalk.left, chalk.top, chalk.canvas.width / scale, chalk.canvas.height / scale);
 	context.restore();
 }
 
 // Water drops that lie on the chalkboard and magnify the chalk under them like a lens, a large drop most of all in its middle.
 export function paintDrops(context: CanvasRenderingContext2D, { box, points, width }: Mark, { scale, to }: VisibleRange) {
-	const chalk = copyChalk(context, box);
-	if (chalk === null) {
-		return;
-	}
+	const chalk = copyChalk(context, box, scale);
 	const largestPictureSize = (width / 2) * DROP_PICTURE_SIZE_IN_RADII;
 	const picture = paintedWaterDrop(roundUpToSpriteSize(largestPictureSize * scale));
 	const seed = seedFromFirstPoint(points);
 	for (const step of stepsAlong(points, width * 0.75, { from: 0, to })) {
 		const drop = dropAtStep(step, seed, width);
-		magnifyChalk(context, drop, width, chalk);
+		const lenses = drop.radius > width * 0.22 ? LARGE_DROP_LENSES : SMALL_DROP_LENSES;
+		for (const { radiusFraction, zoom } of lenses) {
+			magnifyChalk(context, { ...drop, radius: drop.radius * radiusFraction }, zoom, chalk, scale);
+		}
 		const pictureSize = drop.radius * DROP_PICTURE_SIZE_IN_RADII;
 		context.drawImage(picture, drop.x - pictureSize / 2, drop.y - pictureSize / 2, pictureSize, pictureSize);
 	}

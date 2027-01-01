@@ -97,13 +97,15 @@ export function createTunnelPainter(canvas: HTMLCanvasElement, frames: HtmlSubsc
 	}
 
 	function paintFrame(timeMs: number) {
-		if (context === null || layout.width === 0) {
+		if (context === null) {
 			return;
+		}
+		if (canvas.clientWidth !== layout.width) {
+			layout = layOutTunnel(canvas);
 		}
 		context.setTransform(layout.pixelRatio, 0, 0, layout.pixelRatio, 0, 0);
 		context.clearRect(0, 0, canvas.width, canvas.height);
 		context.lineCap = "round";
-		context.lineJoin = "round";
 		context.drawImage(layout.emptyTunnel, 0, 0, layout.width, layout.height);
 		paintCrawlers(context, timeMs);
 		dustClouds = dustClouds.filter(({ startedAtMs }) => timeMs - startedAtMs <= REMOVAL_DUST_MS);
@@ -112,14 +114,6 @@ export function createTunnelPainter(canvas: HTMLCanvasElement, frames: HtmlSubsc
 		}
 	}
 
-	const resizeObserver = new ResizeObserver(() => {
-		if (canvas.parentElement?.clientWidth !== layout.width) {
-			layout = layOutTunnel(canvas);
-		}
-	});
-	if (canvas.parentElement !== null) {
-		resizeObserver.observe(canvas.parentElement);
-	}
 	const screenObserver = new IntersectionObserver((entries) => {
 		stopFrames?.();
 		stopFrames = entries.at(-1)?.isIntersecting === true ? frames.listen(paintFrame) : undefined;
@@ -128,7 +122,6 @@ export function createTunnelPainter(canvas: HTMLCanvasElement, frames: HtmlSubsc
 
 	return {
 		stop() {
-			resizeObserver.disconnect();
 			screenObserver.disconnect();
 			stopFrames?.();
 		},

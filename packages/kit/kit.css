@@ -1253,11 +1253,14 @@
 	.kit-list-words {
 		display: flex;
 		flex: 1;
-		flex-wrap: wrap;
-		gap: 0 0.75rem;
+		gap: 0.75rem;
 		align-items: center;
-		justify-content: space-between;
 		min-inline-size: 0;
+
+		& > :first-child {
+			flex: 1;
+			min-inline-size: 0;
+		}
 	}
 	.kit-list-item > .kit-row:empty {
 		display: none;
@@ -1287,8 +1290,13 @@
 		font-size: 0.875rem;
 		line-height: 1.25rem;
 	}
+	/* The words beside it wrap first, so the values of a list stand in one column. */
 	.kit-list-value {
+		flex: none;
+		max-inline-size: 60%;
 		font-size: 0.75rem;
+		text-align: end;
+		overflow-wrap: anywhere;
 	}
 	/* What belongs to the row above stands in from it, with no line between the two. */
 	.kit-list-rows .kit-list-below {

@@ -1,7 +1,7 @@
-import { Schema } from "effect";
+import { Number as Num, Schema } from "effect";
 import { isDotOfLine } from "#client/isDotOfLine.ts";
 import type { ChalkTouch } from "#client/trackChalkPointer.ts";
-import { Brush, MAX_PIECES_PER_LINE, Placement } from "#modules/chalk/shapes.ts";
+import { Brush, Placement } from "#modules/chalk/shapes.ts";
 
 const Line = Schema.Struct({
 	...Placement.fields,
@@ -11,8 +11,8 @@ const Line = Schema.Struct({
 	isLastPieceSaved: Schema.Boolean,
 	key: Schema.Int,
 	noteId: Schema.NullOr(Schema.Int),
+	pieceBeingSaved: Schema.NullOr(Schema.Struct({ isLastPiece: Schema.Boolean, pointCountAfterSave: Schema.Int })),
 	points: Schema.Array(Schema.Tuple([Schema.Int, Schema.Int])),
-	savedPieceCount: Schema.Int,
 	savedPointCount: Schema.Int,
 	yInWidthUnits: Schema.Int,
 });
@@ -27,28 +27,21 @@ export const DrawingState = Schema.Struct({
 	lineCount: Schema.Int,
 	lines: Schema.Array(Line),
 	noteEditorPlacement: Schema.NullOr(Placement),
-	piecesBeingSaved: Schema.NullOr(Schema.Array(Schema.Struct({ isLastPiece: Schema.Boolean, lineKey: Schema.Int, pointCountAfterSave: Schema.Int }))),
 });
 
 type Line = typeof Line.Type;
 type DrawingState = typeof DrawingState.Type;
 type LineStyle = Pick<Line, "colour" | "sheet" | "strength" | "tool">;
 
-export const NOTHING_DRAWN: DrawingState = { canDotLastLine: false, lineCount: 0, lines: [], noteEditorPlacement: null, piecesBeingSaved: null };
+export const NOTHING_DRAWN: DrawingState = { canDotLastLine: false, lineCount: 0, lines: [], noteEditorPlacement: null };
 
 export const MIN_LINE_POINTS = 3;
 const MAX_LINE_POINTS = 1500;
-const PIECES_KEPT_FREE_TO_END_LINE = 2;
-const MIN_START_POSITION = -4000;
-const MAX_START_POSITION = 5000;
+const START_POSITION_RANGE = { maximum: 5000, minimum: -4000 };
 const DOT_POINTS = [
 	[2, 1],
 	[0, 0],
 ] as const;
-
-function clampStartPosition(value: number) {
-	return Math.max(MIN_START_POSITION, Math.min(MAX_START_POSITION, value));
-}
 
 function startLine(
 	drawing: DrawingState,
@@ -62,14 +55,14 @@ function startLine(
 		isLastPieceSaved: false,
 		key: drawing.lineCount,
 		noteId: null,
+		pieceBeingSaved: null,
 		points: [[0, 0]],
-		savedPieceCount: 0,
 		savedPointCount: 0,
 		sheet,
 		strength,
 		tool,
-		x: clampStartPosition(x),
-		y: clampStartPosition(yInHeightUnits),
+		x: Num.clamp(x, START_POSITION_RANGE),
+		y: Num.clamp(yInHeightUnits, START_POSITION_RANGE),
 		yInWidthUnits,
 	};
 	return { ...drawing, lineCount: drawing.lineCount + 1, lines: [...drawing.lines, line], noteEditorPlacement: null };
@@ -83,24 +76,20 @@ function removeLine(drawing: DrawingState, key: number): DrawingState {
 	return { ...drawing, lines: drawing.lines.filter((line) => line.key !== key) };
 }
 
-export function findPieceBeingSaved({ piecesBeingSaved }: DrawingState, key: number) {
-	return piecesBeingSaved?.find(({ lineKey }) => lineKey === key);
-}
-
-function isFull({ points, savedPieceCount }: Line) {
-	return points.length >= MAX_LINE_POINTS || savedPieceCount >= MAX_PIECES_PER_LINE - PIECES_KEPT_FREE_TO_END_LINE;
+export function isBeingSaved({ pieceBeingSaved }: Line) {
+	return pieceBeingSaved !== null;
 }
 
 function extendLine(drawing: DrawingState, line: Line, touch: ChalkTouch): DrawingState {
 	const points = [...line.points, [touch.x - line.x, touch.yInWidthUnits - line.yInWidthUnits] as const];
-	return isFull(line)
+	return line.points.length >= MAX_LINE_POINTS
 		? startLine(changeLine(drawing, line.key, { isBeingDrawn: false, points }), line, touch)
 		: changeLine(drawing, line.key, { points });
 }
 
 function endLine(drawing: DrawingState, line: Line, phase: ChalkTouch["phase"]): DrawingState {
 	const { colour, key, noteId, points, sheet, tool, x, y } = line;
-	const isSent = noteId !== null || findPieceBeingSaved(drawing, key) !== undefined;
+	const isSent = noteId !== null || isBeingSaved(line);
 	if (points.length >= MIN_LINE_POINTS && (phase !== "cancelled" || isSent)) {
 		return { ...changeLine(drawing, key, { isBeingDrawn: false }), canDotLastLine: phase !== "leftSheet" };
 	}
@@ -113,15 +102,14 @@ function endLine(drawing: DrawingState, line: Line, phase: ChalkTouch["phase"]):
 	return { ...removeLine(drawing, key), canDotLastLine: false, noteEditorPlacement: isTap ? { colour, sheet, x, y } : null };
 }
 
-// Three points or more make a line. One that grows too long goes on as a new line, early enough that the server, which limits the pieces of a line,
-// still takes the piece being saved and the last one. A tap with chalk or pencil opens the note editor, except close to the line just drawn
-// (`canDotLastLine`), where it is the dot of an i. A tap with another tool leaves a dot too. When the browser takes a touch to scroll the page
-// ("cancelled"), a line that is not sent yet disappears. An empty bucket means that the visitor's rate limit is used up, which stops all drawing.
-export function applyTouch(drawing: DrawingState, style: LineStyle & { readonly isBucketEmpty: boolean }, touch: ChalkTouch): DrawingState {
+// Three points or more make a line. One that grows too long goes on as a new line. A tap with chalk or pencil opens the note editor, except close to
+// the line just drawn (`canDotLastLine`), where it is the dot of an i. The tap is then already the last of `lines`, and the line before it gets the dot. A tap with another tool leaves a dot too. When the browser takes a touch to
+// scroll the page ("cancelled"), a line that is not sent yet disappears. A used up rate limit stops all drawing.
+export function applyTouch(drawing: DrawingState, style: LineStyle & { readonly isRateLimitUsedUp: boolean }, touch: ChalkTouch): DrawingState {
 	if (touch.phase === "downElsewhere") {
 		return { ...drawing, canDotLastLine: false, noteEditorPlacement: null };
 	}
-	if (style.isBucketEmpty) {
+	if (style.isRateLimitUsedUp) {
 		return drawing;
 	}
 	if (touch.phase === "down") {

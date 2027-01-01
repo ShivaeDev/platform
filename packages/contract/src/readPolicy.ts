@@ -13,7 +13,7 @@ export type QueryReadPolicy<TPayload, E = never, R = never> = (payload: TPayload
 export const CurrentViewer = Context.Reference<Option.Option<Viewer>>("@shivaedev/contract/CurrentViewer", { defaultValue: Option.none });
 export const signedIn: QueryReadPolicy<unknown> = (_payload, viewer) => Effect.succeed(Option.isSome(viewer));
 
-export const checkPolicy = Effect.fnUntraced(function* <E, R>(query: QueryShape<E, R>, payload: unknown) {
+export const checkPolicy = Effect.fnUntraced(function* <E, R>(query: Pick<QueryShape<E, R>, "name" | "readPolicy">, payload: unknown) {
 	const policy = query.readPolicy;
 	if (policy === undefined) {
 		return yield* new MissingReadPolicy({ message: `Declare a readPolicy on query ${query.name} before reading it or subscribing` });

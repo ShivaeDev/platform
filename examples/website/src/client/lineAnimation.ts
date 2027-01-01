@@ -15,11 +15,6 @@ export function lineWritingMs(pointCount: number) {
 	return Math.min(MAX_WRITING_MS, MIN_WRITING_MS + pointCount * WRITING_MS_PER_POINT);
 }
 
-export interface WritingTiming {
-	readonly startDelayMs: number;
-	readonly writingMs: number;
-}
-
 const LINE_MARGIN = 8;
 const SHEET_UNITS_PER_CQW = 10;
 
@@ -28,7 +23,7 @@ function boxWithMargin(pieces: typeof Pieces.Type): Box {
 	return { height: height + 2 * LINE_MARGIN, left: left - LINE_MARGIN, top: top - LINE_MARGIN, width: width + 2 * LINE_MARGIN };
 }
 
-function toCqw(sheetUnits: number) {
+export function toCqw(sheetUnits: number) {
 	return `${sheetUnits / SHEET_UNITS_PER_CQW}cqw`;
 }
 

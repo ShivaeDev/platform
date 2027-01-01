@@ -20,6 +20,6 @@ A trait uses `Effect.flip(worker.jobs.runUntilIdle())`, which also fails when th
 
 ## Time passed
 
-`host.timePasses("1 day")` moves the time of the app and its queues together, and returns once everything that came due has run: delayed jobs, retries and `RetryAt` deferrals. It first waits for running work, so release a held handler before it. **It runs only the jobs of its own process.** For those of a worker, such as every schedule in a new app, call `worker.timePasses("1 day")`.
+`host.timePasses("1 day")` moves the time of the app and its queues together, and returns once everything that came due has run, in the web server and in the worker: schedules, delayed jobs, retries and `RetryAt` deferrals. It first waits for running work, so release a held handler before it.
 
 To show a job that hangs past its `expireInSeconds`, move the story's `TestClock` past that time instead and then call `runUntilIdle()`, which runs its next attempt.

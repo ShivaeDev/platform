@@ -6,6 +6,7 @@ import { FLOWER_X, flowerHeadPosition, type Garden, GROUND_Y, isOnFlower, STEM_H
 const PETALS_PER_RING = 13;
 const PETAL_COUNT = 2 * PETALS_PER_RING;
 const BUG_IS_CLOSE_X = FLOWER_X - 110;
+const LEAF_GROWS_AFTER_NOTE_SHOWN = "0.9s";
 const LEAVES = [
 	{ angle: -64, scale: "1.24 .99", stemFraction: 0.2 },
 	{ angle: 60, scale: "1.08 .86", stemFraction: 0.26 },
@@ -40,7 +41,12 @@ function leaves<M>(h: Html.H<M>, grownLeafCount: number) {
 			h.g
 				.key(`${index}`)
 				.attr("transform", `translate(${FLOWER_X} ${GROUND_Y - STEM_HEIGHT * stemFraction}) rotate(${angle})`)
-				.children(h.g.class("daisy-leaf", index < grownLeafCount && "is-grown").children(art(h, "leaf").attr("transform", `scale(${scale})`))),
+				.children(
+					h.g
+						.class("daisy-leaf", index < grownLeafCount && "is-grown")
+						.style({ transitionDelay: LEAF_GROWS_AFTER_NOTE_SHOWN })
+						.children(art(h, "leaf").attr("transform", `scale(${scale})`)),
+				),
 		),
 	);
 }
@@ -59,10 +65,10 @@ function stemPath(health: number) {
 	return `M${FLOWER_X} ${GROUND_Y + 6}C${lowerBend} ${upperBend} ${head.x} ${head.y}`;
 }
 
-// The flower that stands for the visitor's app. It droops and loses petals while bugs eat it, and grows one leaf for each fix that the agent has
-// learnt.
+// The flower that stands for the visitor's app. It droops and loses petals while bugs eat it, and grows one leaf for each note with a fix
+// that the agent has been shown.
 export function daisy<M>(h: Html.H<M>, garden: Garden) {
-	const { health, learntFixCount, time } = garden;
+	const { fixNoteCount, health, time } = garden;
 	const { angle, x, y } = flowerHeadPosition(health);
 	const swayAngle = Math.sin(time * 1.3) * 1.6;
 	const remainingPetals = Math.round(PETAL_COUNT * Num.clamp(health * 1.08 - 0.04, { maximum: 1, minimum: 0 }));
@@ -72,7 +78,7 @@ export function daisy<M>(h: Html.H<M>, garden: Garden) {
 		.children(
 			h.path.class("daisy-stem").attr("d", stem),
 			h.path.class("daisy-stem-highlight").attr("d", stem),
-			h.lazy(leaves, learntFixCount),
+			h.lazy(leaves, fixNoteCount),
 			h.g
 				.attr("transform", `translate(${x} ${y}) rotate(${angle + swayAngle})`)
 				.children(h.lazy(petals, remainingPetals), art(h, "daisy"), art(h, faceName(garden))),

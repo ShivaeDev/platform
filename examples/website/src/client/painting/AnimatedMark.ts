@@ -21,16 +21,14 @@ export function resumeLength({ animation, sweptLength }: Mark, previous: Mark | 
 	return previous?.animation === animation ? previous.totalLength : 0;
 }
 
-function animationDurationMs({ animation, points }: Mark) {
-	return { fade: FADE_MS, grow: PIECE_DURATION_MS, none: 0, sweep: SWEEP_ANIMATION_MS, write: lineWritingMs(points.length) }[animation];
-}
-
 export function animationProgress({ mark, startedAtMs }: AnimatedMark, timeMs: number) {
-	const durationMs = animationDurationMs(mark);
+	const { animation, points } = mark;
+	const durationsMs = { fade: FADE_MS, grow: PIECE_DURATION_MS, none: 0, sweep: SWEEP_ANIMATION_MS, write: lineWritingMs(points.length) };
+	const durationMs = durationsMs[animation];
 	if (durationMs === 0) {
 		return 1;
 	}
-	const delayMs = mark.animation === "write" ? CREATURE_FLIGHT_MS : 0;
+	const delayMs = animation === "write" ? CREATURE_FLIGHT_MS : 0;
 	return Math.min(1, Math.max(0, (timeMs - startedAtMs - delayMs) / durationMs));
 }
 

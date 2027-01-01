@@ -5,7 +5,7 @@ import type { Declared } from "#contract.ts";
 import type { ModuleServices } from "#moduleProof.ts";
 import type { CommandShape, QueryShape, StreamShape } from "#operation.ts";
 import type { RpcsOf } from "#RpcsOf.ts";
-import { checkPolicy } from "#readPolicy.ts";
+import { checkPolicy, signedIn } from "#readPolicy.ts";
 import { ServedReadPolicy } from "#servedReadPolicy.ts";
 
 export interface AnyModule {
@@ -34,7 +34,7 @@ function spanOwner(name: string) {
 function served(operation: QueryShape | CommandShape, run: Runnable, span: string) {
 	return (payload: unknown) =>
 		Effect.gen(function* () {
-			if (operation.kind === "query") {
+			if (operation.kind === "query" && operation.readPolicy === signedIn) {
 				yield* checkPolicy(operation, payload).pipe(Effect.provideService(ReadRecorder, ReadRecorder.defaultValue()));
 			}
 			return yield* run(payload);

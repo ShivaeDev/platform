@@ -1,98 +1,50 @@
 import type { Html } from "effect/ui/html";
+import type { LiveNote } from "#client/BoardData.ts";
 import { CHALK_COLOURS } from "#client/chalkColours.ts";
 import { creature, JANITOR, type VisitorOrJanitor } from "#client/creature/creature.ts";
-import { TOOL_TIPS } from "#client/creature/toolShapes.ts";
+import { TOOL_TIPS } from "#client/creature/ToolShapes.ts";
 import { pathLength } from "#client/pathMath.ts";
 import type { Tool } from "#client/tools/toolbox.ts";
-import type { COLOURS, PublicCreature, PublicNote, SavedWiperPath, SHEETS } from "#modules/chalk/shapes.ts";
-
-type Note = typeof PublicNote.Type & { readonly sweptPieces?: number };
-type WiperPath = typeof SavedWiperPath.Type;
+import type { COLOURS, SavedWiperPath, SHEETS } from "#modules/chalk/shapes.ts";
 
 interface MovingCreature {
 	readonly colour?: (typeof COLOURS)[number];
-	readonly creature: typeof PublicCreature.Type & { readonly isJanitor?: boolean };
+	readonly creature: VisitorOrJanitor & { readonly id: number };
+	readonly id: number | string;
 	readonly isResting: boolean;
 	readonly isSweeping?: boolean;
-	readonly left?: number;
-	readonly pathKey: number | string;
 	readonly points: readonly (readonly [number, number])[];
 	readonly sheet: (typeof SHEETS)[number];
 	readonly tool: Tool;
-	readonly top?: number;
-}
-
-interface BusyCreature extends MovingCreature {
-	readonly beganAtMs: number;
+	readonly x?: number;
+	readonly y?: number;
 }
 
 // A note is a text or a drawn line. Only a line has pieces, and it gets a creature while it is drawn and when it is finished ("live"), not once it is
 // wiped or removed.
-function drawingCreatures(note: Note): BusyCreature[] {
-	const { colour, createdAt, id, pieces, sheet, stage, tool, x, y } = note;
-	const isText = pieces === null;
-	const isFinished = stage === "live";
-	if (isText || !(isFinished || stage === "drawing")) {
-		return [];
-	}
-	return [
-		{
-			beganAtMs: createdAt.epochMilliseconds,
-			colour,
-			creature: note.creature,
-			isResting: isFinished,
-			left: x,
-			pathKey: id,
-			points: pieces.flat(),
-			sheet,
-			tool,
-			top: y,
-		},
-	];
+function creatureOfLine(note: LiveNote) {
+	const isFinished = note.stage === "live";
+	const isVisible = isFinished || note.stage === "drawing";
+	return note.pieces === null || !isVisible ? [] : [{ ...note, beganAt: note.createdAt, isResting: isFinished, points: note.pieces.flat() }];
 }
 
-function wipingCreature(path: WiperPath): BusyCreature {
-	const { beganAt, key, points, sheet, tool } = path;
-	return { beganAtMs: beganAt.epochMilliseconds, creature: path.creature, isResting: true, pathKey: key, points, sheet, tool };
+export function latestCreatures(notes: readonly LiveNote[], wiperPaths: readonly (typeof SavedWiperPath.Type)[]): readonly MovingCreature[] {
+	const wiping = wiperPaths.map((path) => ({ ...path, id: path.key, isResting: true }));
+	const oldestFirst = [...notes.flatMap(creatureOfLine), ...wiping].toSorted(
+		(first, second) => first.beganAt.epochMilliseconds - second.beganAt.epochMilliseconds,
+	);
+	return [...new Map(oldestFirst.map((moving) => [moving.creature.id, moving])).values()];
 }
 
-interface RecentChalk {
-	readonly isFresh: (note: Note) => boolean;
-	readonly notes: readonly Note[];
-	readonly wiperPaths: readonly WiperPath[];
-}
-
-export function latestCreatures({ isFresh, notes, wiperPaths }: RecentChalk): readonly BusyCreature[] {
-	const latestById = new Map<number, BusyCreature>();
-	for (const busy of [...notes.filter(isFresh).flatMap(drawingCreatures), ...wiperPaths.map(wipingCreature)]) {
-		const latest = latestById.get(busy.creature.id);
-		if (latest === undefined || busy.beganAtMs > latest.beganAtMs) {
-			latestById.set(busy.creature.id, busy);
-		}
-	}
-	return [...latestById.values()];
-}
-
-export function sweepingJanitors(notes: readonly Note[]): readonly MovingCreature[] {
-	return notes.flatMap(({ id, pieces, sheet, stage, sweptPieces = 0, x, y }) => {
+export function sweepingJanitors(notes: readonly LiveNote[]): readonly MovingCreature[] {
+	return notes.flatMap((note) => {
+		const { id, pieces, stage, sweptPieces = 0 } = note;
 		const isSwept = stage === "swept";
 		if (pieces === null || (sweptPieces === 0 && !isSwept)) {
 			return [];
 		}
-		const janitorId = -id;
-		return [
-			{
-				creature: { ...JANITOR, id: janitorId },
-				isResting: isSwept,
-				isSweeping: true,
-				left: x,
-				pathKey: id,
-				points: (isSwept ? pieces : pieces.slice(0, sweptPieces)).flat(),
-				sheet,
-				tool: "wiper",
-				top: y,
-			},
-		];
+		const points = (isSwept ? pieces : pieces.slice(0, sweptPieces)).flat();
+		return [{ ...note, creature: { ...JANITOR, id: -id }, isResting: isSwept, isSweeping: true, points, tool: "wiper" }];
 	});
 }
 
@@ -118,19 +70,19 @@ function creatureOnPath<M>(h: Html.H<M>, moving: MovingCreature) {
 // points, which are in thousandths of the sheet's width. New points only make its path longer, and creature.css then moves it on to the new end at
 // the pace at which the chalk appears.
 export function movingCreature<M>(h: Html.H<M>, moving: MovingCreature) {
-	const { colour, isResting, isSweeping, left = 0, pathKey, top = 0 } = moving;
+	const { colour, isResting, id, isSweeping, x = 0, y = 0 } = moving;
 	return h.div
 		.key(`creature-${moving.creature.id}`)
 		.class("moving-creature", isSweeping && "is-sweeping")
 		.attr("aria-hidden", "true")
 		.style({
 			...(colour === undefined ? {} : { "--chalk-colour": CHALK_COLOURS[colour] }),
-			insetBlockStart: `${top / 10}%`,
-			insetInlineStart: `${left / 10}%`,
+			insetBlockStart: `${y / 10}%`,
+			insetInlineStart: `${x / 10}%`,
 		})
 		.children(
 			h.div
-				.key(`${pathKey}`)
+				.key(`${id}`)
 				.class(isResting && "is-resting")
 				.children(h.svg.class("path-area").attrs({ overflow: "visible", viewBox: "0 0 1000 1" }).children(creatureOnPath(h, moving))),
 		);

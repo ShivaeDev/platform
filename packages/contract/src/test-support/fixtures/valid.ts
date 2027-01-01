@@ -7,6 +7,7 @@ import { defineModule } from "#defineModule.ts";
 import { makeClient } from "#makeClient.ts";
 import type { moduleHandlers } from "#moduleHandlers.ts";
 import { command, query } from "#operation.ts";
+import type { QueryReadDenied } from "#readPolicyErrors.ts";
 import { fieldRejection } from "#rejection.ts";
 import { InvalidDraft, Note, NoteMissing, Notes, notes } from "#test/notes.ts";
 
@@ -107,7 +108,7 @@ export const createRun: Effect.Effect<{ readonly id: number }, SqlError | TitleT
 export const importRun: Effect.Effect<{ readonly id: number }, SqlError | TitleTaken, NoteSource | NotesRepository | SessionUser> = Import.run({
 	id: 1,
 });
-export const getRun: Effect.Effect<string, never, SessionUser> = Get.run({ id: 1 });
+export const getRun: Effect.Effect<string, NotFound | QueryReadDenied | SqlError, NotesRepository | SessionUser> = Get.run({ id: 1 });
 export const getPolicy: Effect.Effect<boolean, NotFound | SqlError, NotesRepository> = Get.readPolicy({ id: 1 }, Option.none());
 export const automaticTags: Same<keyof typeof Create.rejections, "InternalServerError" | "ServiceUnavailable"> = true;
 export const RunContract = contract("runNotes", { commands: [Create, Import], queries: [Get] });

@@ -11,7 +11,8 @@ import { plainApp } from "#test/plainApp.ts";
 class Outside extends Context.Service<Outside, string>()("@shivaedev/server/commands-test/Outside") {}
 const group = RpcGroup.make(Rpc.make("read", { success: Schema.String })).middleware(MaybeAuthenticated);
 const modules = appModules([{ group, handlers: rpcHandlers(group, { read: () => Effect.succeed("ready") }), name: "read" }]);
-const working = appModules([{ jobs: [defineQueue({ name: "send", schema: Schema.Struct({}) }).handle(() => Outside)], name: "working" }]);
+const Send = defineQueue({ name: "send", schema: Schema.Struct({}) });
+const working = appModules([{ jobs: [Send.handle(() => Outside)], name: "working" }]);
 
 // Each of these is what one import() of a main.ts gives.
 function file<T>(exported: T) {
@@ -26,11 +27,12 @@ const worksWithoutJobs = file({ app: { auth: plainApp.auth, database: {}, module
 const worksWithoutOutside = file({ app: { ...plainApp, modules: working } });
 const checksOutside = file({ app: { ...plainApp, preflight: Layer.effectDiscard(Outside) } });
 const seed = file({ seed: Effect.void });
+const seedQueues = file({ seed: Send.enqueue({}) });
 const seedNeedsOutside = file({ seed: Outside });
 
 export function mainFiles() {
 	appCommands({ app: reads, seed, web: withSessions });
-	appCommands({ app: works, web: withSessions });
+	appCommands({ app: works, seed: seedQueues, web: withSessions });
 	// @ts-expect-error The web server needs a service that nothing provides.
 	appCommands({ app: reads, web: needsOutside });
 	// @ts-expect-error An app says where its jobs run.

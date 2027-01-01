@@ -10,7 +10,7 @@ export const describedServices = Effect.fnUntraced(function* (
 	app: AppDescription,
 	modules: DescribedModules,
 	jobs: readonly JobRegistration[],
-	process: "web" | "worker",
+	process: "seed" | "web" | "worker",
 ) {
 	const replacements = Layer.mergeAll(Layer.empty, app.replacements ?? Layer.empty);
 	const queues = queueLayer(jobs).pipe(Layer.provideMerge(pgBossLayer({ ...app.jobs, max: app.jobs.maxConnections })));

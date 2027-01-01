@@ -30,6 +30,12 @@ function isEdit(to: unknown): to is Edit {
 	return Predicate.isFunction(to);
 }
 
+// What is no text stays with the control that made it while the schema refuses it, or nobody could repair it.
+function heldIn({ form }: Drawing, { path, plan }: Drawable): unknown {
+	const value = form.valueAt(path);
+	return value === undefined && (plan.kind === "many" || plan.kind === "own") ? (form.draftAt(path) ?? undefined) : value;
+}
+
 export function ownField(drawing: Drawing, drawable: Drawable, control: OwnControl) {
 	const { form, h } = drawing;
 	const { path, plan } = drawable;
@@ -49,6 +55,6 @@ export function ownField(drawing: Drawing, drawable: Drawable, control: OwnContr
 		});
 	}
 	return Group(h, titled(drawable), words, (attributes) =>
-		control({ attributes, h, many, place: `${form.place}/${path}`, set, texts: textsIn(form.draftAt(path)), value: form.valueAt(path) }),
+		control({ attributes, h, many, place: `${form.place}/${path}`, set, texts: textsIn(form.draftAt(path)), value: heldIn(drawing, drawable) }),
 	);
 }

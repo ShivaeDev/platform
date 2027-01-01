@@ -22,7 +22,7 @@ export const everyNote = reading(
 	}),
 );
 
-const Of = query("of", {
+export const Of = query("of", {
 	payload: { owner: Schema.String },
 	readPolicy: ({ owner }, viewer) => mayRead(owner, viewer),
 	*run({ owner }) {

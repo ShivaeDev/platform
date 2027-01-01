@@ -17,23 +17,19 @@
 	animation: pop-in 0.5s cubic-bezier(0.3, 1.7, 0.5, 1);
 }
 .kit-button.draw-button {
-	position: relative;
-	display: grid;
+	flex-direction: column;
 	gap: 0;
-	align-content: center;
-	justify-items: center;
 	inline-size: 72px;
 	block-size: 72px;
 	padding: 0;
 	font-size: 11px;
 	font-weight: 650;
 	line-height: 1.1;
-	color: var(--foreground);
 	background: #232a28;
 	border-radius: 50%;
 	box-shadow: 0 5px 18px #000a;
 }
-.draw-button svg {
+:is(.draw-button, .open-toolbox-button, .tool-choices) svg {
 	inline-size: 30px;
 	block-size: 30px;
 	overflow: visible;
@@ -47,10 +43,9 @@
 /* The visitor's rate limit as the rim of the round button: yellow for the saves that are left. It grows back to a full ring over time. */
 .token-ring {
 	position: absolute;
-	inset-block-end: 0;
-	inset-inline-start: 0;
-	inline-size: 72px;
-	block-size: 72px;
+	inset-block: auto 0;
+	inset-inline: 0;
+	aspect-ratio: 1;
 	pointer-events: none;
 	background: conic-gradient(var(--primary) calc(var(--filled-fraction) * 1turn), #5c5330 0);
 	border-radius: 50%;
@@ -70,10 +65,6 @@
 	border-radius: 50%;
 	box-shadow: 0 5px 18px #0008;
 }
-.open-toolbox-button svg {
-	inline-size: 30px;
-	block-size: 30px;
-}
 main:has(.note-editor) .toolbar {
 	visibility: hidden;
 }
@@ -87,20 +78,13 @@ main:has(.note-editor) .toolbar {
 	gap: 4px;
 }
 .tool-choices button {
-	display: grid;
+	flex-direction: column;
 	gap: 2px;
-	justify-items: center;
-	inline-size: auto;
 	block-size: auto;
 	padding-block: 7px 5px;
 	padding-inline: 0;
 	font-size: 12px;
 	border-radius: 10px;
-}
-.tool-choices svg {
-	inline-size: 30px;
-	block-size: 30px;
-	overflow: visible;
 }
 .colour-choices {
 	display: grid;
@@ -127,11 +111,8 @@ main:has(.note-editor) .toolbar {
 	gap: 4px;
 }
 .strength-choices button {
-	display: grid;
 	flex: 1;
-	place-items: center;
 	block-size: 44px;
-	padding: 0;
 	border-radius: 10px;
 }
 .strength-choices i {

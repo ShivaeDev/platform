@@ -10,16 +10,13 @@ import type { Tool } from "#client/tools/toolbox.ts";
 
 type Context = CanvasRenderingContext2D;
 
-interface PaintOptions {
-	readonly grain: ReturnType<typeof createGrain>;
-	readonly scale: number;
-}
-
 // The part of a mark that is visible at this moment of its animation: `from` and `to` are lengths along its path, in thousandths of the
 // sheet's width like everything in a mark, and `scale` is the number of canvas pixels in one of them.
-export interface VisibleRange extends PaintOptions {
+export interface VisibleRange {
 	readonly alpha: number;
 	readonly from: number;
+	readonly grain: ReturnType<typeof createGrain>;
+	readonly scale: number;
 	readonly to: number;
 }
 
@@ -30,38 +27,32 @@ const CHALK_SIDE_ALPHA = 0.74;
 const WIPER_STROKE_WIDTHS = [1.2, 0.95, 0.7];
 const WIPER_ALPHA_BY_STRENGTH = { 1: 0.112, 2: 0.212, 3: 0.61 };
 
-function strokeChalk(context: Context, { colour, points, width }: Mark, { alpha, from, grain, scale, to }: VisibleRange) {
-	context.globalAlpha = alpha;
-	context.lineWidth = width;
+function strokeChalk(context: Context, { colour, points }: Mark, { from, grain, scale, to }: VisibleRange) {
 	context.strokeStyle = grain(context, colour, scale, "chalk");
 	context.stroke(tracePath(points, { from, to }));
 }
 
-function strokePencil(context: Context, { colour, points, width }: Mark, { alpha, from, grain, scale, to }: VisibleRange) {
+function strokePencil(context: Context, { colour, points, width }: Mark, { from, grain, scale, to }: VisibleRange) {
 	const path = tracePath(points, { from, to });
-	context.globalAlpha = alpha;
-	context.lineWidth = width;
 	context.strokeStyle = grain(context, colour, scale, "pencil");
 	context.stroke(path);
 	context.translate(width * PENCIL_SECOND_STROKE.right, -width * PENCIL_SECOND_STROKE.up);
-	context.globalAlpha = alpha * PENCIL_SECOND_STROKE.alpha;
-	context.lineWidth = width * PENCIL_SECOND_STROKE.width;
+	context.globalAlpha *= PENCIL_SECOND_STROKE.alpha;
+	context.lineWidth *= PENCIL_SECOND_STROKE.width;
 	context.stroke(path);
 }
 
-function shortDab([x, y]: Mark["points"][number], width: number) {
-	const end = [x + width * 0.4, y] as const;
-	return tracePath([[x, y], end], { from: 0, to: width });
-}
-
-function strokeChalkSide(context: Context, { colour, points, totalLength, width }: Mark, { alpha, from, grain, scale, to }: VisibleRange) {
-	const [start = [0, 0]] = points;
+function strokeChalkSide(context: Context, { colour, points, totalLength, width }: Mark, { from, grain, scale, to }: VisibleRange) {
+	const [[x, y] = [0, 0]] = points;
 	const isTap = totalLength < width / 4;
-	context.globalAlpha = alpha * CHALK_SIDE_ALPHA;
+	const shortDab = [
+		[x, y],
+		[x + width * 0.4, y],
+	] as const;
+	context.globalAlpha *= CHALK_SIDE_ALPHA;
 	context.lineCap = "butt";
-	context.lineWidth = width;
 	context.strokeStyle = grain(context, colour, scale, "side");
-	context.stroke(isTap ? shortDab(start, width) : tracePath(points, { from, to }));
+	context.stroke(isTap ? tracePath(shortDab, { from: 0, to: width }) : tracePath(points, { from, to }));
 }
 
 function wipeChalk(context: Context, { points, strength, width }: Mark, { from, to }: VisibleRange) {
@@ -92,8 +83,7 @@ function isInvisible({ animation, sweptLength, totalLength }: Mark, progress: nu
 	return isFadedOut || isSweptAway || isNotYetWritten;
 }
 
-function visibleLengths({ lengthAtStart, mark }: AnimatedMark, progress: number) {
-	const { animation, sweptLength, totalLength } = mark;
+function visibleLengths({ lengthAtStart, mark: { animation, sweptLength, totalLength } }: AnimatedMark, progress: number) {
 	if (animation === "sweep") {
 		return { from: lengthAtStart + (sweptLength - lengthAtStart) * progress, to: totalLength };
 	}
@@ -103,7 +93,7 @@ function visibleLengths({ lengthAtStart, mark }: AnimatedMark, progress: number)
 	return { from: 0, to: totalLength };
 }
 
-export function paintMark(context: Context, animatedMark: AnimatedMark, { grain, scale, timeMs }: PaintOptions & { readonly timeMs: number }) {
+export function paintMark(context: Context, animatedMark: AnimatedMark, { grain, scale }: Pick<VisibleRange, "grain" | "scale">, timeMs: number) {
 	const { mark } = animatedMark;
 	const progress = animationProgress(animatedMark, timeMs);
 	if (isInvisible(mark, progress)) {
@@ -111,8 +101,10 @@ export function paintMark(context: Context, animatedMark: AnimatedMark, { grain,
 	}
 	const alpha = mark.animation === "fade" ? 1 - progress : 1;
 	context.save();
+	context.globalAlpha = alpha;
 	context.lineCap = "round";
 	context.lineJoin = "round";
+	context.lineWidth = mark.width;
 	PAINTERS_BY_TOOL[mark.tool](context, mark, { ...visibleLengths(animatedMark, progress), alpha, grain, scale });
 	context.restore();
 }
