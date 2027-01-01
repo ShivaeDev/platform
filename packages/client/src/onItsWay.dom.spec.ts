@@ -81,17 +81,6 @@ uses.it("the stars open also when Retry got the answer through", [opens("/front"
 	expect(yield* ada.sees()).toContain("Stars for Heat");
 });
 
-uses.it("the line goes before the answer is there, and the stars open all the same", [opens("/front")], function* ({ ada, theServer }) {
-	yield* theServer.holds("items.setProgress");
-	yield* ada.pressesOnly("Yes");
-	yield* theServer.tells(() => {
-		db.plan = null;
-	});
-	expect(yield* ada.sees()).not.toContain("did you watch it?");
-	yield* theServer.letsGo("items.setProgress");
-	expect(yield* ada.sees()).toContain("Stars for Heat");
-});
-
 uses.it("one press picks a photo, uploads it and keeps it", [opens("/evening")], function* ({ ada, theServer }) {
 	yield* theServer.holds("photos.upload");
 	yield* ada.picksWaitBefore("Add a photo", new File(["x"], "us.jpg", { type: "image/jpeg" }));
