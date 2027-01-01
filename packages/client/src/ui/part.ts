@@ -10,7 +10,7 @@ import type { SetOrGoTo } from "#ui/Asks.ts";
 import { peopleIn, type Queries } from "#ui/answers.ts";
 import { answersView } from "#ui/answersView.ts";
 import type { GoTo } from "#ui/GoTo.ts";
-import type { ChecksOf, ForHolder, Granted, HolderOf, NameOf, NeedsContract, PermissionsOf, SignInFor } from "#ui/needs.ts";
+import type { ChecksOf, ContractFor, ForHolder, Granted, HolderOf, PermissionsOf, SignInFor } from "#ui/needs.ts";
 import type { Drawing } from "#ui/oneElement.ts";
 import { own } from "#ui/own.ts";
 import { Permitted } from "#ui/Permitted.ts";
@@ -89,7 +89,7 @@ export function part<
 ): Part<
 	P,
 	| Exclude<HolderOf<PermissionsOf<TQueries>> | View.Requirements<C>, ForHolder<Granted<TWho>>>
-	| NeedsContract<NameOf<TContract>>
+	| ContractFor<TContract>
 	| SignInFor<ChecksOf<TQueries[keyof TQueries]>>
 	| StartedNeeds<TStarts>,
 	TEvent
