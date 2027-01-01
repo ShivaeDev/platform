@@ -48,13 +48,7 @@ const createdAt = Model.Field({ select: Schema.Date, json: Schema.DateFromString
 | `jsonb`               | `jsonb(Details)`                                          | The value, checked by `Details`. Object keys may change their order              |
 | `json`                | `json(Details)`                                           | The same, with the keys in the order they were written. It cannot be filtered by |
 
-The JSON sent to a client needs no `jsonb`, so a field has both:
-
-```ts
-details: Model.Field({ select: jsonb(Details), insert: jsonb(Details), update: jsonb(Details), json: Details }),
-```
-
-For a column that may be empty write `jsonb(Schema.NullOr(Details))`. A value that no longer fits `Details` makes the read fail with a `SchemaError`, so give new keys a default, or change the stored rows in the same migration.
+The field is complete with that, and a client gets the value as plain JSON. For a column that may be empty write `jsonb(Schema.NullOr(Details))`. A value that no longer fits `Details` makes the read fail with a `SchemaError`, so give new keys a default, or change the stored rows in the same migration.
 
 Take `json` only when somebody else depends on the order of the keys. It does not keep the exact text either: spaces go, and keys such as `"1"` move to the front. For that, store text.
 

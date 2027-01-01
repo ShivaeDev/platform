@@ -18,10 +18,6 @@ export class Creature extends Model.Class<Creature>("Creature")({
 // Notes and rubs are read in blocks of their ids, which PostgreSQL counts.
 const Block = Model.Field({ json: Schema.Int, select: bucket(Schema.Int) });
 
-function json<T extends Schema.Codec<unknown, unknown>>(schema: T) {
-	return Model.Field({ insert: jsonb(schema), json: schema, select: jsonb(schema), update: jsonb(schema) });
-}
-
 const Moment = Schema.NullOr(Schema.DateTimeUtcFromDate);
 
 export class Note extends Model.Class<Note>("Note")({
@@ -35,7 +31,7 @@ export class Note extends Model.Class<Note>("Note")({
 	id: Id,
 	liveAt: Moment,
 	stage: Stage,
-	strokes: json(Schema.NullOr(Strokes)),
+	strokes: jsonb(Schema.NullOr(Strokes)),
 	text: Schema.NullOr(Schema.String),
 	userId: owner(Schema.String),
 }) {}
@@ -44,7 +40,7 @@ export class Note extends Model.Class<Note>("Note")({
 export class Line extends Model.Class<Line>("Line")({
 	done: Schema.Boolean,
 	noteId: Schema.Int,
-	strokes: json(Strokes),
+	strokes: jsonb(Strokes),
 	swept: Schema.Int,
 	updatedAt: Schema.DateTimeUtcFromDate,
 }) {}
@@ -55,14 +51,14 @@ export class RubRow extends Model.Class<RubRow>("RubRow")({
 	block: Block,
 	creatureId: Schema.Int,
 	id: Id,
-	points: json(Rub.fields.points),
+	points: jsonb(Rub.fields.points),
 	rubbedAt: Schema.DateTimeUtcFromDate,
 }) {}
 
 export class FlowerRow extends Model.Class<FlowerRow>("FlowerRow")({
 	creatureId: Schema.Int,
 	id: Id,
-	petals: json(Petals),
+	petals: jsonb(Petals),
 	plantedAt: Schema.DateTimeUtcFromDate,
 	userId: owner(Schema.String),
 }) {}
