@@ -39,10 +39,9 @@ type Policy = Effect.Success<ReturnType<typeof compilePolicy>>;
 // A test worker builds a host for every story from the same operations, so each host after the first would scan the same schemas again.
 const compiled = new WeakMap<Rpc.AnyWithProps, Map<string, Policy>>();
 
-const rpcSensitiveKeys = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra: readonly string[]) {
+const rpcSensitiveKeys = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, extra: readonly string[], names: string) {
 	const known = compiled.get(rpc) ?? new Map<string, Policy>();
 	compiled.set(rpc, known);
-	const names = JSON.stringify(extra);
 	const policy = known.get(names) ?? (yield* compilePolicy(rpc, extra));
 	known.set(names, policy);
 	return policy;
@@ -51,11 +50,12 @@ const rpcSensitiveKeys = Effect.fnUntraced(function* (rpc: Rpc.AnyWithProps, ext
 export const schemaSensitiveKeys = Effect.fnUntraced(function* <R extends Rpc.Any>(group: RpcGroup.RpcGroup<R>, extra: readonly string[] = []) {
 	const policies = new Map<string, Policy>();
 	const conflicts: SensitiveFieldConflict["conflicts"][number][] = [];
+	const names = JSON.stringify(extra);
 	for (const rpc of group.requests.values()) {
 		if (!Rpc.isRpc(rpc)) {
 			continue;
 		}
-		const policy = yield* rpcSensitiveKeys(rpc, extra).pipe(
+		const policy = yield* rpcSensitiveKeys(rpc, extra, names).pipe(
 			Effect.catchTag("SensitiveFieldConflict", (error) => {
 				conflicts.push(...error.conflicts);
 				return Effect.void;
