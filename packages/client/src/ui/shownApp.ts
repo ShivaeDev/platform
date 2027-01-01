@@ -75,6 +75,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 		{ ahead: ahead.reads, Corner, isBare: (tag) => pages[tag]?.prerendered === true, look, places, shell },
 	);
 	const StandingPage = standingPage(VisitorPage, Person, { meanwhile: visitorsMeanwhile, takesOver });
+	const home = Option.match(routes.parse("/"), { onNone: () => "/", onSome: routes.print });
 	const signUp = Option.exists(routes.parse(SIGN_UP), ({ _tag }) => _tag !== missing);
 
 	function records(moved: boolean, { route }: typeof Place.Type) {
@@ -108,7 +109,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 			if (message._tag === "Moved" && refused !== undefined && audience !== "signedOut" && audience !== "anybody") {
 				return next.run(Refused.set(undefined));
 			}
-			const decision = decide(audience, now, place.url, signUp);
+			const decision = decide(audience, now, place.url, signUp, home);
 			if (decision._tag === "Go") {
 				// What stands there stays until the address it leads to is there, or the shell and what somebody typed would be gone for a moment.
 				return (message._tag === "Moved" ? $ : next).run(GoTo.make({ href: decision.href, instead: true }));
@@ -120,7 +121,7 @@ export function shownApp(routes: Routes, missing: string, options: AnyOptions) {
 			const { url, visit } = place;
 			const shown = pageAt(place.route._tag, now);
 			const route = { ...place.route, _tag: pages[shown.as]?.tag ?? place.route._tag };
-			const decision = decide(shown.audience, now, url, signUp);
+			const decision = decide(shown.audience, now, url, signUp, home);
 			if (decision._tag === "Go") {
 				return h.div;
 			}

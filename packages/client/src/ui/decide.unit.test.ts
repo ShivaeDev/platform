@@ -33,6 +33,11 @@ it.each<[string, Audience, Visitor, string, unknown]>([
 	expect(decide(audience, who, url, true)).toStrictEqual(decision);
 });
 
+it("somebody who signs out of an app whose start leads to a list goes to the list, and from there to sign in", () => {
+	expect(decide("signedIn", left, "/notes/1", false, "/notes")).toStrictEqual({ _tag: "Go", href: "/notes" });
+	expect(decide("signedIn", left, "/notes", false, "/notes")).toStrictEqual({ _tag: "Go", href: "/sign-in" });
+});
+
 it("an app without a page to sign up sends an invited visitor to sign in", () => {
 	expect(decide("invited", visitor, "/join", false)).toStrictEqual({ _tag: "Go", href: "/sign-in?returnTo=%2Fjoin" });
 });

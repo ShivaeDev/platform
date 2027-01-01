@@ -1500,6 +1500,10 @@
 		}
 	}
 
+	/* A menu that is longer than the screen scrolls inside. */
+	.kit-sheet-left {
+		grid-template-rows: minmax(0, 1fr);
+	}
 	.kit-sheet-left > .kit-popup {
 		--kit-away: translateX(-100%);
 		inline-size: 100%;
