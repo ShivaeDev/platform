@@ -5,47 +5,6 @@ on:
     branches: [ shivae/project-thread-m62d48 ]
 permissions: {}
 jobs:
-  webkit:
-    name: webkit ${{ matrix.version }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { version: latest, os: macos-latest }
-          - { version: 1.42.1, os: ubuntu-22.04 }
-    steps:
-      - name: Write the script
-        run: |
-          cat > real.cjs <<'SCRIPT'
-          // a save that fails on a phone: how big is the notice?
-          const { createRequire } = require("node:module"); const pw = createRequire(process.env.PW ?? __filename)("playwright"); const { devices } = pw, name_ = process.argv[3] ?? "chromium";
-          (async () => { const b = await pw[name_].launch(); const d = devices["iPhone 15"] ?? devices["iPhone 14"];
-          for (const [name, o] of [["ph", { ...d, deviceScaleFactor: 1 }], ["pc", { viewport: { width: 1440, height: 900 } }]]) {
-          	const c = await b.newContext(o); const p = await c.newPage(); await p.addInitScript(() => { const Real = WebSocket, open = []; window.WebSocket = class extends Real { constructor(...a) { super(window.isCut ? "ws://127.0.0.1:9/" : a[0], a[1]); open.push(this) } }; window.cutNow = () => { window.isCut = true; window.fetch = () => Promise.reject(new TypeError("Load failed")); for (const w of open) w.close() } });
-          	await p.goto(process.argv[2]); await p.waitForSelector(".flower", { state: "attached" }); await p.waitForTimeout(1500);
-          	await p.locator(".flower-touch-area").scrollIntoViewIfNeeded();
-          	const r = await p.locator(".flower-touch-area").boundingBox(), cx = r.x + r.width / 2, cy = r.y + r.height / 2, R = r.width / 2.5;
-          	await p.mouse.move(cx, cy); await p.mouse.down(); for (let i = 0; i <= 30; i++) { const k = i / 30 * 6.28; await p.mouse.move(cx + Math.sin(k) * R * .25, cy - R * (.55 - .42 * Math.cos(k))) } await p.mouse.up();
-          	await p.waitForSelector(".is-planted", { state: "attached", timeout: 12000 }); await p.waitForTimeout(3500); await p.locator("text=/psst/i").first().click(); await p.waitForTimeout(3500); await p.locator(".take-chalk-button").click(); await p.waitForTimeout(900);
-          	await p.evaluate(() => cutNow()); await c.route(/.*/, (r) => r.abort());
-          	const v = p.viewportSize(); await p.mouse.move(40, v.height * .8); await p.mouse.down(); for (let i = 0; i < 20; i++) { await p.mouse.move(40 + i * 9, v.height * .8 + Math.sin(i / 3) * 20); await p.waitForTimeout(30) } await p.mouse.up();
-          	await p.waitForSelector(".kit-notices > *:not([aria-live=assertive])", { timeout: 20000 }).catch(() => console.log(name, "no notice")); await p.waitForTimeout(900);
-          	console.log(name, JSON.stringify(await p.evaluate(() => ["[aria-label=Notices]", "[aria-label=Notices] [data-toast-root]"].map((s) => { const e = document.querySelector(s); if (!e) return s + " none"; const r = e.getBoundingClientRect(), y = getComputedStyle(e); return [s, e.tagName, r.x, r.y, r.width, r.height, y.position, y.inset, y.height, y.display, e.getAttribute("style"), e.outerHTML.slice(0, 600)] }))));
-          	await p.screenshot({ path: __dirname + `/notice-${name_}-${name}.png` }); await c.close() }
-          await b.close() })().catch((e) => { console.log("FAILED", e.message.slice(0, 300)); process.exit(1) });
-          SCRIPT
-      - name: Measure
-        run: |
-          mkdir -p out; npm init -y > /dev/null && npm install playwright@${{ matrix.version }} > /dev/null && npx playwright install --with-deps webkit > /dev/null
-          node real.cjs https://platform.shivae.dev/ webkit | cut -c1-280; mv notice-*.png out/ || true
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: notice-${{ matrix.version }}
-          path: out
-          retention-days: 3
   iphone:
     name: iphone
     runs-on: macos-latest
@@ -103,6 +62,7 @@ jobs:
           let frame;
           const mouse = (...steps) => { if (!frame) { execFileSync("osascript", ["-e", 'tell application "Simulator" to activate']); frame = execFileSync("osascript", ["-e", 'tell application "System Events" to tell process "Simulator" to get {position, size} of window 1'], { encoding: "utf8" }).split(",").map(Number) } const [l, t, w, h] = frame, k = w / 402, bar = h - 874 * k; execFileSync("cliclick", ["-w", "40", ...steps.map(([what, x, y]) => `${what}:${Math.round(l + x * k)},${Math.round(t + bar + (62 + y) * k)}`)]) };
           if (phone) {
+          	while (!(await fetch("http://localhost:4299/state").catch(() => false))) await pause(200);
           	for (let i = 0; i < 8; i++) { try { execFileSync("xcrun", ["simctl", "openurl", phone, "http://localhost:4299/"]); break } catch { await pause(10000) } }
           	for (let i = 0; i < 90 && !(told?.scrolled > 0); i++) await pause(1000);
           	const say = (what) => console.log(what, JSON.stringify(told));
