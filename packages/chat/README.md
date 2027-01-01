@@ -42,7 +42,7 @@ AgentChat(h, Guide, { empty: "Where do you want to go?", forwardedProps: { model
 - `tools` is the server's `Toolkit`, for its types. A drawing gets `{ params, result }` once the tool has answered, and `running` gets `{ params }` before. A call without a drawing, and one that failed or was stopped, is one line with the tool's `Tool.Title`, and opens to what it was asked and what came of it.
 - `browser: inBrowser(toolkit, handlers)` holds tools that run on the page. The agent hears what they answer, or the `message` they fail with, and goes on. They may `yield*` services, which the page then needs. `Tells<…>`, from the same file, types how far they are, and `running` gets the last of it as `progress`. The person can stop each one.
 - `forwardedProps` goes along with each question, and the server reads it under that name.
-- `reads: { guide: Guide }` gives a page `{ failure, isEmpty, usage, working }`. `usage` has one entry for each request. `Guide.clear()` is the command that begins a new conversation: `Button(h, "New conversation", { disabled: working || isEmpty, runs: Guide.clear() })`.
+- `queries: () => ({ guide: Guide.atom })` gives a page `guide` with `{ failure, isEmpty, usage, working }`, and `reads: { guide: Guide }` gives the same to a component. `usage` has one entry for each request. `Guide.clear()` is the command that begins a new conversation: `Button(h, "New conversation", { disabled: guide.working || guide.isEmpty, runs: Guide.clear() })`.
 
 ### The server's side
 
@@ -54,7 +54,7 @@ const agent = AgUiServer.agent({ maxSteps: 8, system: "You help people with thei
 export const help = httpRoute("POST", "/api/help", "signedIn", agentRoute(agent));
 ```
 
-[`httpRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/server#add-a-route-of-your-own) of `@shivaedev/identity` says who may ask, and `agentRoute` of `@shivaedev/http` answers with the agent. A tool that names `SessionUser` in its `dependencies` can ask who that is. The model and the tools are services: those of your modules are there, and another Layer comes with `.pipe(HttpRouter.provideRequest(HelpToolsLive))`. Without platform, `AgUiServer.layerHttp({ agent, path })` serves the agent. Close that address yourself, or everybody on the internet can use your model.
+[`httpRoute`](https://github.com/ShivaeDev/platform/tree/main/packages/server#add-a-route-of-your-own) of `@shivaedev/identity` says who may ask, and `agentRoute` of `@shivaedev/http` answers with the agent. A tool that names `SessionUser` in its `dependencies` can ask who that is. The model and the tools are services: those of your modules are there, and the tools come with `.pipe(HttpRouter.provideRequest(HelpTools.toLayer({ … })))`, in the file of the agent. Without platform, `AgUiServer.layerHttp({ agent, path })` serves the agent. Close that address yourself, or everybody on the internet can use your model.
 
 - **Everything in a question comes from the browser, and somebody can make it up:** what they said, what the agent said, what a tool answered, and `forwardedProps`, which you read with a Schema. Only `system` is yours. So each tool checks what the person who is signed in may see and do, never what the conversation says about them.
 - **The person can read all that a tool answers**, also when no drawing shows it. What they may not know, a tool leaves out.
