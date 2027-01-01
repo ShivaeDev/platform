@@ -61,12 +61,19 @@ rerunStory.it(
 );
 
 rerunStory.it(
-	"an agent that runs the tests reads about the files that failed alone",
+	"an agent that runs the tests reads about the files that failed alone, and the command that repeats only those",
 	[agentReads(), broken(), passing()],
 	function* ({ printed, runs }) {
 		yield* runs();
 
-		yield* outcomes([["files listed", () => printed(/(?<= )\w+\.spec\.ts(?= \()/gu), ["broken.spec.ts"]]]);
+		yield* outcomes([
+			["files listed", () => printed(/(?<= )\w+\.spec\.ts(?= \()/gu), ["broken.spec.ts"]],
+			[
+				"advice",
+				() => printed(/^vitest-rerun: .*\n.*$/gmu),
+				["vitest-rerun: 1 of 2 test files failed. Until they pass, run only them:\n  pnpm test broken.spec.ts"],
+			],
+		]);
 	},
 );
 
