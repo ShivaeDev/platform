@@ -7,7 +7,7 @@ const CONFIRMED = [
 	"Emailben@app.test",
 	"Password",
 	"Add Google",
-	"Download my dataEverything that is yours, as one file",
+	"Download my dataEverything that goes with your account, as one file",
 	"Delete account",
 ];
 

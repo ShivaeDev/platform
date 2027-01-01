@@ -35,3 +35,17 @@ app.it(
 		]);
 	},
 );
+
+app.it(
+	"a screen that shows alice's name hears that she deleted her account, though nothing of the flat itself was announced",
+	[signedIn("alice", "bob"), sharedFlat],
+	function* ({ gainsRepository, removes, watchesNames }) {
+		yield* gainsRepository("flatItems");
+		const shown = yield* watchesNames("alice", "bob");
+		yield* outcomes([
+			["the names", () => shown, ["alice", "bob"]],
+			["alice's deletion", () => removes("alice"), "deleted"],
+			["the names on the open screen", () => shown, ["nobody by that id", "bob"]],
+		]);
+	},
+);

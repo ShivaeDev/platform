@@ -6,7 +6,7 @@ letters.it(
 	[table(`create table drafts (id serial primary key, author text references "user" (id) on delete cascade)`)],
 	function* ({ refusal }) {
 		expect(yield* refusal()).toContain(
-			"Columns refer to a person, but no owned model covers them: public.drafts.author. Mark the column's field with owner from @shivaedev/sql/owner.ts",
+			"Columns refer to a person, but no owned model covers them: public.drafts.author. If others still need the row",
 		);
 	},
 );
