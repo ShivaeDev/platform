@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.4 - 2027-01-01
+
+### Changed
+
+- Whoever has to wait for more than a minute reads for how long, such as "Too many attempts. Try again in 12 minutes."
+
 ## 0.12.3 - 2027-01-01
 
 ### Changed

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.128.0 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/account` from 0.6.6 to 0.7.0.
+- Update `@shivaedev/admin` from 0.58.7 to 0.58.8.
+- Update `@shivaedev/calendar` from 0.3.2 to 0.3.3.
+- Update `@shivaedev/client` from 0.12.0 to 0.13.0.
+- Update `@shivaedev/contract` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/email` from 0.22.8 to 0.22.9.
+- Update `@shivaedev/feedback` from 0.4.7 to 0.4.8.
+- Update `@shivaedev/form` from 0.36.3 to 0.36.4.
+- Update `@shivaedev/identity` from 0.90.0 to 0.91.0.
+- Update `@shivaedev/jobs` from 0.69.8 to 0.69.9.
+- Update `@shivaedev/local-postgres` from 0.21.1 to 0.21.2.
+- Update `@shivaedev/mcp` from 0.28.7 to 0.28.8.
+- Update `@shivaedev/native` from 0.29.5 to 0.29.6.
+- Update `@shivaedev/photos` from 0.4.7 to 0.4.8.
+- Update `@shivaedev/push` from 0.10.2 to 0.10.3.
+- Update `@shivaedev/rate-limit` from 0.12.3 to 0.12.4.
+- Update `@shivaedev/react` from 0.109.7 to 0.110.0.
+- Update `@shivaedev/server` from 0.88.0 to 0.88.1.
+- Update `@shivaedev/sql` from 0.81.2 to 0.81.3.
+- Update `@shivaedev/webhooks` from 0.19.11 to 0.19.12.
+
+### Breaking
+
+- `@shivaedev/identity`: Confirming an address is stricter. The link in the mail works where the person is signed in and in the browser that signed up. Anywhere else, such as on a phone after a sign-up on a computer, the person signs in first. The pages of `account` and `react` lead there by themselves. A page of your own for the link handles the new refusal `SIGN_IN_TO_CONFIRM` and leads to `/sign-in?returnTo=` and its own address. A sign-in page of your own keeps `returnTo` in its address and uses `signIn` of `makeAuth().actions`, which takes the link along. A test that opens such a link signed out signs in first.
+- `@shivaedev/identity`: `user.changeEmail.updateEmailWithoutVerification` is a type error and has no effect. An address changes once the link that was sent to it is used. Delete the option.
+- `@shivaedev/account`: `SignedOutPage` has one more page, `ConfirmEmailSignIn`. A frame that words or draws each page by its name adds it.
+
 ## 0.127.0 - 2027-01-01
 
 ### Changed
