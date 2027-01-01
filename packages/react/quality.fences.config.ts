@@ -30,7 +30,7 @@ export default [
 				),
 				browserCode,
 				folders("packages/identity/src/generated"),
-				packages("access", "client", "contract", "errors", "form"),
+				packages("access", "client", "contract", "errors", "form", "kit"),
 				modules("effect", "@effect/atom-react", "@tanstack/react-router", "react", "react-dom"),
 			),
 		)
@@ -66,7 +66,7 @@ export default [
 					"packages/identity/src/signInOffers.ts",
 				),
 				folders("packages/identity/src/generated"),
-				packages("access", "client", "contract", "errors", "form"),
+				packages("access", "client", "contract", "errors", "form", "kit"),
 				modules("effect", "@effect/atom-react", "@tanstack/react-router", "react", "react-dom"),
 			),
 		)

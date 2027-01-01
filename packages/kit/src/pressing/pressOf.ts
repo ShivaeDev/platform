@@ -1,10 +1,10 @@
-import { Predicate } from "effect";
 import { Command } from "effect/ui";
 import type { Me } from "#holding/Held.ts";
 import { Press } from "#holding/Press.ts";
 import { type Outcome, Told } from "#holding/teller.ts";
 import { messageOf } from "#pressing/messageOf.ts";
 import type { Question, SendWithItsInput } from "#pressing/Pressing.ts";
+import { wordsOf } from "#pressing/wordsOf.ts";
 
 interface Pressed<M, A, R> {
 	readonly asks?: Question | false | undefined;
@@ -15,10 +15,6 @@ interface Pressed<M, A, R> {
 	readonly sends?: M | undefined;
 	readonly wants?: unknown;
 	readonly words: string;
-}
-
-function wordsIn(error: unknown) {
-	return Predicate.hasProperty(error, "message") && Predicate.isString(error.message) ? error.message : "";
 }
 
 // One press, as it was when somebody pressed: what a person says yes to is what they read, also when the page changes below it. `tell` brings
@@ -45,7 +41,7 @@ export function pressOf<M, A, R>({ asks, by, of, onDone, runs, sends, wants, wor
 			return command.asked({ asks: Boolean(asks), by, of, onDone: hears, onFailure, onSuccess });
 		}
 		return Command.isUnmatched(command)
-			? command.pipe(Command.match({ onFailure: (error: unknown) => onFailure(wordsIn(error)), onSuccess: (value: A) => onSuccess(value) }))
+			? command.pipe(Command.match({ onFailure: (error: unknown) => onFailure(wordsOf(error)), onSuccess: (value: A) => onSuccess(value) }))
 			: Command.map(command, (value: A) => onSuccess(value));
 	}
 	return new Press<R>({

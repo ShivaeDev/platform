@@ -1,8 +1,8 @@
 import type { AtomRegistry } from "effect/reactivity";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import type { SendWithItsInput } from "@shivaedev/kit/pressing/Pressing.ts";
-import { trusted } from "#adapters/trusted.ts";
 import type { ComposerOptions } from "#Composer.ts";
 import { ComposerBox } from "#composer/Box.ts";
 import { drawn } from "#Drawn.ts";

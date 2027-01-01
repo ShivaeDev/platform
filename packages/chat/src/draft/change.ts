@@ -2,7 +2,7 @@ import { Effect, Option, Schema } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { AtomRegistry } from "effect/reactivity";
 import { Command, Component, type UiAtom } from "effect/ui";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { type DraftText, kept, written } from "#Draft.ts";
 
 type Sent = Pick<DraftText, "id" | "text">;

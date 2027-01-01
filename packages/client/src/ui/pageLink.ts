@@ -24,7 +24,7 @@ const Way = Html.component({
 	},
 });
 
-interface Linked<TArgs extends readonly unknown[]> {
+export interface Linked<TArgs extends readonly unknown[]> {
 	readonly href: (...to: TArgs) => string;
 }
 

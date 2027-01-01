@@ -1,7 +1,7 @@
 import { Predicate } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { UiAtom } from "effect/ui";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { covers } from "#ui/covers.ts";
 import { type AnySendable, idOf } from "#ui/Sendable.ts";
 import type { OnItsWay } from "#ui/Sending.ts";

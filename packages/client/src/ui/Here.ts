@@ -36,3 +36,12 @@ export const Here = Component.define({
 	reads: { arrived: Arrived },
 	shares: { schema: Place, value: ({ props, reads }) => ({ ...props, ...reads.arrived }) },
 }).make({ init: () => null, update: ($) => $.model });
+
+type Going = Pick<Place, "href" | "path" | "route" | "session" | "visit">;
+
+export function hereAt({ isAt, opens }: Places) {
+	return {
+		props: ({ href, path, route, session, visit }: Going) => ({ href, isAt, next: { href, path, route }, opens, path, route, session, visit }),
+		provider: Here,
+	};
+}

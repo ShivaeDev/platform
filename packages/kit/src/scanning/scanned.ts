@@ -1,24 +1,15 @@
 import { Effect, Schedule, Stream } from "effect";
-import { backCamera, stopCamera } from "#adapters/backCamera.ts";
+import { backCamera } from "#adapters/backCamera.ts";
 import { barcodeReader } from "#adapters/barcodeReader.ts";
 import { CameraFailed } from "#scanning/CameraFailed.ts";
 import { retailCode } from "#scanning/retailCode.ts";
-
-function reasonOf(cause: unknown) {
-	if (navigator.mediaDevices === undefined) {
-		return "The browser opens a camera only on a page with https, or on localhost.";
-	}
-	const name = cause instanceof DOMException ? cause.name : "";
-	if (name === "NotAllowedError") {
-		return "The camera is not allowed here. Allow it in the settings of your browser or phone.";
-	}
-	return name === "NotReadableError" ? "Something else uses the camera, such as a call." : "There is no camera here.";
-}
+import { stopTracks } from "#stopTracks.ts";
+import { whyRefused } from "#whyRefused.ts";
 
 const shows = Effect.fnUntraced(function* (video: HTMLVideoElement) {
 	const stream = yield* Effect.acquireRelease(
-		Effect.tryPromise({ catch: (cause) => new CameraFailed({ message: reasonOf(cause) }), try: backCamera }),
-		(opened) => Effect.sync(() => stopCamera(opened)),
+		Effect.tryPromise({ catch: (cause) => new CameraFailed({ message: whyRefused(cause, "camera", "There is no camera here.") }), try: backCamera }),
+		(opened) => Effect.sync(() => stopTracks(opened)),
 	);
 	video.srcObject = stream;
 	yield* Effect.ignore(Effect.tryPromise(() => video.play()));
