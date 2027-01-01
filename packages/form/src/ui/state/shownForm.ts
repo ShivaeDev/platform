@@ -6,6 +6,7 @@ import { isInside } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import { type FormRules, sameReading } from "#ui/state/formRules.ts";
+import { overtaken, theirsAt } from "#ui/state/overtaken.ts";
 
 function wrongNow({ asked, refused, submitted }: FormState, wrong: Wrong) {
 	const own = Object.entries(wrong).filter(([path]) => submitted || asked.includes(path));
@@ -23,6 +24,7 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 	const now = rules.reading(state, props);
 	const untouched = rules.reading({ ...state, typed: {} }, props);
 	const { drafts, input, wrong } = now;
+	const fields = overtaken(rules, state, props);
 	const dirty = !sameReading(now, untouched);
 	return {
 		before: state.before && dirty,
@@ -30,8 +32,10 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 		drafts,
 		failed: state.refused !== null,
 		hasLines: (path: string) => String(untouched.drafts[path] ?? "").includes("\n"),
+		overtaken: fields,
 		place: rules.draftKey(props),
 		saving: state.sent !== null,
+		theirsAt: (path: string) => theirsAt(state, props, fields, path),
 		told: state.told,
 		valueAt: (path: string) =>
 			Object.keys(wrong).some((at) => isInside(at, path))

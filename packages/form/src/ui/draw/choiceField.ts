@@ -25,6 +25,10 @@ export function choiceField(drawing: Drawing, drawable: Drawable, offered: Offer
 	const many = plan.kind === "list" || plan.kind === "many";
 	const drafts = offered.map(([value]) => draftOf(plan, value));
 	drawn.offers.set(path, { among: drafts, must: !(plan.nullable || plan.optional) });
+	function wordOf(value: unknown) {
+		return offered.find(([each]) => Equal.equals(each, value))?.[1] ?? String(value);
+	}
+	drawn.reads.set(path, (value) => (Array.isArray(value) ? value.map(wordOf).join(", ") : wordOf(value)));
 	const fills = sets && ((draft: unknown) => sets(offered.find(([value]) => Equal.equals(draftOf(plan, value), draft))?.[0]));
 	const words = wordsOf(drawing, drawable);
 	if (offered.length > MOST_BUTTONS && !many && looks === undefined) {

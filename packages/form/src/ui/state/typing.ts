@@ -6,6 +6,7 @@ import type { Fill } from "#ui/state/Fill.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import type { FormRules } from "#ui/state/formRules.ts";
+import { typedOver } from "#ui/state/overtaken.ts";
 
 interface Change {
 	readonly also: Values;
@@ -26,12 +27,14 @@ function withBox(boxes: readonly unknown[], at: number, value: unknown) {
 export function typed(rules: FormRules, state: FormState, props: FormProps, { also, at, path, value }: Change): FormState {
 	const { drafts } = rules.reading(state, props);
 	const now = { ...also, [path]: at === null ? value : withBox(itemsIn(drafts[path]), at, value) };
+	const next = { ...state.typed, ...casesAround(rules.plan, path, drafts), ...now };
 	return {
 		...state,
 		byHand: [...new Set([...state.byHand.filter((hand) => !(hand in also)), path])].sort(Order.String),
 		refused: answered(state.refused, now),
 		told: null,
-		typed: { ...state.typed, ...casesAround(rules.plan, path, drafts), ...now },
+		typed: next,
+		typedOver: typedOver(rules, { ...state, typed: next }, props),
 	};
 }
 
@@ -39,11 +42,13 @@ function filledBy(rules: FormRules, state: FormState, props: FormProps, fill: Fi
 	const { drafts } = rules.reading(state, props);
 	const filling = fill(drafts, rules.reading({ ...state, typed: {} }, props).drafts);
 	const given: Values = Object.assign({}, ...Object.keys(filling).map((path) => casesAround(rules.plan, path, drafts)), filling);
+	const next = { ...state.typed, ...given };
 	return {
 		...state,
 		byHand: state.byHand.filter((hand) => !(hand in given)),
 		refused: answered(state.refused, given),
-		typed: { ...state.typed, ...given },
+		typed: next,
+		typedOver: typedOver(rules, { ...state, typed: next }, props),
 	};
 }
 

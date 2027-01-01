@@ -45,3 +45,13 @@ it(
 		expect(page.rowsWith("Remove")).toStrictEqual(["Ada", "Bob"]);
 	},
 );
+
+it(
+	"a row that is only read says when it was, and its button is still named by the row alone",
+	[draws((h) => ListItem(h, "Milk", { hint: "Bought yesterday", value: "2 bottles" }).children(Button(h, "Bring back")))],
+	function* (page) {
+		yield* page.settle();
+		expect(page.text()).toContain("Bought yesterday");
+		expect(page.rowsWith("Bring back")).toStrictEqual(["Milk"]);
+	},
+);

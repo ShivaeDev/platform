@@ -2,10 +2,12 @@ import { Equal } from "effect";
 import { toKept } from "#ui/drafts/kept.ts";
 import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
+import { valuesIn } from "#ui/schema/valuesIn.ts";
 import { onScreen } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, type FormState, refusedAgain } from "#ui/state/form.ts";
 import { type FormRules, sameReading } from "#ui/state/formRules.ts";
+import { keptMine, overtaken, tookTheirs, typedOver, withSent } from "#ui/state/overtaken.ts";
 
 export interface Save {
 	readonly asked: Values;
@@ -15,7 +17,7 @@ export interface Save {
 }
 
 export interface Step {
-	readonly focus?: "first" | "wrong" | undefined;
+	readonly focus?: "first" | "save" | "whose" | "wrong" | undefined;
 	readonly save?: Save;
 	readonly state: FormState;
 }
@@ -31,6 +33,9 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		// A new entry has been sent whole, so what she changes in it during its save is no entry of its own. A second message is.
 		const more = props.drawn.sendsMore || rules.isWhole(props);
 		return { state: Equal.equals(sent.typed, typed) || !more ? state : { ...state, savesNext: true } };
+	}
+	if (overtaken(rules, state, props).length > 0) {
+		return { focus: "whose", state };
 	}
 	const now = rules.reading({ ...state, typed: onScreen(props.drawn, state.byHand, typed) }, props);
 	const untouched = rules.reading({ ...state, typed: {} }, props);
@@ -51,8 +56,22 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 			input: rules.changedOnly(now.input, untouched.input),
 			typed: toKept(rules.plan, typed),
 		},
-		state: { ...tried, sent: { before: { ...rules.rowOf(props), ...state.lastSaved }, input: now.input, newer: false, typed } },
+		state: {
+			...tried,
+			sent: { before: { ...rules.rowOf(props), ...state.lastSaved }, input: now.input, newer: false, typed },
+			typedOver: withSent(rules, state.typedOver, now.input),
+		},
 	};
+}
+
+export interface Choice {
+	readonly field: string;
+	readonly whose: "mine" | "theirs";
+}
+
+export function chose(rules: FormRules, state: FormState, props: FormProps, { field, whose }: Choice): Step {
+	const next = (whose === "mine" ? keptMine : tookTheirs)(rules, state, props, field);
+	return { focus: overtaken(rules, next, props).length > 0 ? "whose" : "save", state: next };
 }
 
 export function refused(state: FormState, field: string | null, message: string): Step {
@@ -64,7 +83,7 @@ export function saved(rules: FormRules, state: FormState, props: FormProps, answ
 	const { savesNext, sent, typed } = state;
 	const sentText = sent?.typed ?? {};
 	const left = Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sentText[path])));
-	const next: FormState = {
+	const kept: FormState = {
 		...emptyState(rules.starting()),
 		byHand: state.byHand,
 		lastSaved:
@@ -75,6 +94,9 @@ export function saved(rules: FormRules, state: FormState, props: FormProps, answ
 		told: { again: false, id: "", what: "saved" },
 		typed: Object.assign({}, ...Object.keys(left).map((path) => casesAround(rules.plan, path, typed)), left),
 	};
+	const input = sent?.input ?? {};
+	const known = withSent(rules, state.typedOver, input, { ...input, ...valuesIn(answer) });
+	const next = { ...kept, typedOver: typedOver(rules, { ...kept, typedOver: known }, props) };
 	if (savesNext) {
 		return save(rules, next, props, true);
 	}
