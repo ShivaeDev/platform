@@ -37,7 +37,11 @@ export type HolderOf<TPermission extends string> = TPermission extends string ? 
 type ProvidedBy<TCheck> = TCheck extends { readonly [RpcMiddleware.TypeId]: { readonly provides: infer TProvides } } ? TProvides : never;
 export type SignInFor<TChecks> = [Extract<ProvidedBy<TChecks>, SessionUser>] extends [never] ? never : ForSignedIn;
 
-export type SignInOf<E> = [0] extends [1 & E] ? never : [Extract<E, Unauthorized>] extends [never] ? never : ForSignedIn;
+interface RefusalOfAnyAuthAction {
+	readonly code: unknown;
+}
+type SignedOutError<E> = Exclude<Extract<E, Unauthorized>, RefusalOfAnyAuthAction>;
+export type SignInOf<E> = [0] extends [1 & E] ? never : [SignedOutError<E>] extends [never] ? never : ForSignedIn;
 
 export type ChecksOf<TQuery> = [0] extends [1 & TQuery]
 	? never

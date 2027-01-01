@@ -1,7 +1,6 @@
 import { Schema } from "effect";
 
-export const TOLD = ["hero", "live", "forms", "jobs", "accounts"] as const;
-export const PARTS = [...TOLD, "diagram"] as const;
+export const PARTS = ["ask-words", "ask-stage", "bugs-words", "bugs-stage", "flower-words", "flower-stage", "flower-end"] as const;
 export const COLOURS = ["yellow", "pink", "blue", "green", "orange", "white", "red", "lilac", "mint", "sea"] as const;
 
 export const COATS = ["plain", "belly", "spots", "stripes", "dipped"] as const;

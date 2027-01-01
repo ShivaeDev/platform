@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/calendar",
-	"version": "0.2.16",
+	"version": "0.2.17",
 	"description": "A person's Google Calendar for an Effect app: their busy times, and the app's events in it",
 	"keywords": [
 		"effect"

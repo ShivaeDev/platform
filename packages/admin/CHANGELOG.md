@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.58.0 - 2027-01-01
+
+### Added
+
+- On Effect UI the admin area needs no setup. An app whose accounts have roles has the ready pages, and a page at `/admin/…` joins them. A page at the address of a ready one takes its place and draws the ready list with `PeopleList(h)` or `ErrorList(h, { beside })`.
+
+### Fixed
+
+- Read the calls of an admin page without comparing it with all of Effect's `RpcGroup`, so that the type check of a large app has room.
+
+### Breaking
+
+- On Effect UI, take `withAdmin`, `adminContracts` and `adminRoutes` out of `src/client`. `pnpm generate` brings them. `roleNames` is gone: a role is shown by its name as words, so `super_admin` is "Super admin".
+- On Effect UI, `besideError` is gone. Write a page at `/admin/errors` that draws `ErrorList(h, { beside: AboutError })`.
+
 ## 0.57.0 - 2026-12-31
 
 ### Added

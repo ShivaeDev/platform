@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 - 2027-01-01
+
+### Added
+
+- Conversations for apps on Effect UI. `agent(name, path)` and `AgentChat(h, agent)` are a whole chat with an agent that speaks AG-UI: its answer streams in, somebody can stop it and try again, and it goes on while they are on another page. `inBrowser` holds tools that run on the page, and each tool's answer is drawn like a column of a table. `Chat` shows messages that your server keeps, and `Composer` is the field alone. What somebody has written stays until it has arrived, also after a reload.
+
 ## 0.1.0 - 2026-12-31
 
 ### Added

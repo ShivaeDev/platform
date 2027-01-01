@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 - 2027-01-01
+
+### Changed
+
+- A table with a long name and two short figures, such as "Folder, Uncovered, Coverage", keeps its columns on a phone of ordinary width. Until now each row became a list although the columns had room, which made the page longer and the figures harder to compare.
+
 ## 0.3.1 - 2026-12-31
 
 ### Fixed

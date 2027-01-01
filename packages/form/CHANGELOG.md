@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.34.0 - 2027-01-01
+
+### Added
+
+- `formFor((person) => api.diary.of(person).write, …)` is a form that writes for somebody else.
+- `{ enter: "saves" }` lets Enter send a text, and `given` hands a field to a component of your own.
+
+### Changed
+
+- A record may hold `null` or `undefined` in a field that the command requires and the form asks for. The field starts empty.
+- On Effect UI, a form that starts from a record with an `id` and asks for a photo does not compile until it is handed the photo, and a list that is too long says "Choose at most 6".
+
+### Fixed
+
+- On Effect UI, a field that somebody changed and put back as it was follows a newer version of the record again. It kept the old text, and the next save wrote that over what somebody else had saved.
+
 ## 0.33.2 - 2026-12-31
 
 ### Changed

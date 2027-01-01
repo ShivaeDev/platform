@@ -9,30 +9,32 @@
 }
 
 :root {
-	--background: #1f282c;
+	--background: #171b1a;
 	--foreground: #eef0ec;
-	--card: #26343a;
+	--card: #232a28;
 	--card-foreground: #eef0ec;
-	--popover: #26343a;
+	--popover: #232a28;
 	--popover-foreground: #eef0ec;
-	--accent: #33474a;
+	--accent: #35413d;
 	--accent-foreground: #eef0ec;
-	--primary: #e6a653;
-	--primary-foreground: #22180b;
-	--secondary: #2f4045;
+	--primary: #f7dc6f;
+	--primary-foreground: #2b2413;
+	--secondary: #2e3835;
 	--secondary-foreground: #eef0ec;
-	--muted: #26343a;
-	--muted-foreground: #b9c4c2;
+	--muted: #232a28;
+	--muted-foreground: #bcc6c1;
 	--destructive: #f0a596;
-	--border: #4a5e61;
-	--input: #4a5e61;
-	--ring: #e6a653;
+	--border: #4b5853;
+	--input: #4b5853;
+	--ring: #f7dc6f;
 	/* Grains of a board that chalk does not reach. */
 	--grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.75'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
 	--grain-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' stitchTiles='stitch' baseFrequency='1.1' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.5'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
 	--grain-side: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' stitchTiles='stitch' baseFrequency='.32 .95' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.4 2.75'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+	--bar: 60px;
 	--dock: 128px;
 	color-scheme: dark;
+	scroll-padding-block: calc(var(--bar) + 12px) calc(var(--dock) + 84px);
 	background: var(--background);
 }
 * {
@@ -62,7 +64,7 @@ body {
 	min-block-size: 100vh;
 	padding-block-end: 150px;
 	overflow: clip;
-	background: radial-gradient(1100px 700px at 78% 180px, #35494c, transparent), radial-gradient(900px 900px at 12% 1100px, #2b3d43, transparent);
+	background: #4a3627;
 }
 .page > nav {
 	position: sticky;
@@ -71,33 +73,44 @@ body {
 	display: flex;
 	gap: 10px 22px;
 	align-items: center;
-	min-block-size: 84px;
-	padding-block: 12px 20px;
-	padding-inline: max(40px, calc(50vw - 620px));
-	background: linear-gradient(#1f282c 55%, transparent);
+	min-block-size: var(--bar);
+	padding-block: 6px;
+	padding-inline: var(--side);
+	background: var(--background);
 }
 nav > b {
 	margin-inline-end: auto;
-	font-size: 21px;
-	font-weight: 750;
+	font:
+		780 23px / 1 Besley,
+		serif;
+	letter-spacing: -0.02em;
 }
+/* Who no longer fits into the row falls into a second one, which is cut off. */
 .people {
 	display: flex;
+	flex: 1;
+	flex-wrap: wrap;
 	align-items: center;
-	padding: 0;
+	justify-content: end;
+	min-inline-size: 38px;
+	block-size: 38px;
+	padding-block: 0;
+	padding-inline: 9px 0;
 	margin: 0;
+	overflow: hidden;
 	list-style: none;
 }
 /* Round pictures that lie on each other, the first one on top. */
 .people li {
 	display: grid;
+	flex: none;
 	place-items: center;
 	inline-size: 38px;
 	block-size: 38px;
 	margin-inline-start: -9px;
 	font-size: 13px;
 	font-weight: 650;
-	background: #33474a;
+	background: #35413d;
 	border: 2px solid var(--background);
 	border-radius: 50%;
 	animation: hatches 0.4s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
@@ -109,6 +122,7 @@ nav > b {
 	inline-size: auto;
 	margin-inline-start: 8px;
 	color: var(--muted-foreground);
+	white-space: nowrap;
 	background: none;
 }
 @keyframes hatches {
@@ -129,7 +143,7 @@ nav > b {
 	min-block-size: 100vh;
 	padding: 24px;
 	text-align: center;
-	background: radial-gradient(1100px 700px at 50% 40%, #35494c, transparent);
+	background: linear-gradient(#25604d, #1f5444);
 }
 .lost h1 {
 	margin: 0;
@@ -206,11 +220,11 @@ nav > b {
 	block-size: 44px;
 }
 .looks label:hover {
-	background: #2a3a3e;
+	background: #2e3835;
 }
 .looks label:has(:checked) {
 	color: var(--foreground);
-	background: #33474a;
+	background: #35413d;
 	box-shadow: inset 0 0 0 1.5px var(--primary);
 }
 .looks label:has(:focus-visible) {
@@ -219,18 +233,38 @@ nav > b {
 .swatches label:has(:focus-visible) {
 	outline-color: var(--ring);
 }
-@media (width < 820px) {
+@media (width < 900px) {
 	.page > nav {
-		flex-wrap: wrap;
-		gap: 4px 14px;
-		padding-block: 10px;
-		padding-inline: 18px;
-		background: #1f282c;
+		gap: 12px;
+		font-size: 15px;
 	}
-	.join {
-		flex: 1 1 100%;
+	nav > b {
+		font-size: 20px;
+	}
+	.people .watching,
+	.page .replays {
+		display: none;
 	}
 	.page {
-		padding-block-end: 190px;
+		padding-block-end: 170px;
 	}
+	/* The last button of the page lies above the open toolbar. */
+	.page:has(.toolbar) {
+		padding-block-end: 280px;
+	}
+}
+/* No dock here. */
+@media (height < 480px) {
+	:root {
+		--dock: 0px;
+	}
+}
+@media (width < 380px) {
+	nav > .link {
+		display: none;
+	}
+}
+
+.without {
+	margin: 16px;
 }

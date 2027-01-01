@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.0 - 2027-01-01
+
+### Added
+
+- `agentRoute(agent)` makes a handler of an agent of `effect/ai`: `httpRoute("POST", "/api/help", "signedIn", agentRoute(agent))`. A tool finds who asks in `SessionUser`.
+
 ## 0.27.1 - 2026-12-31
 
 ### Changed

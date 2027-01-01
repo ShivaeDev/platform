@@ -1,4 +1,5 @@
 import { linesOf } from "#client/linesOf.ts";
+import { HEIGHTS } from "#client/sheetOf.ts";
 import type { Chalk } from "#modules/chalk/shapes.ts";
 
 type Note = Pick<typeof Chalk.Type, "part" | "strokes" | "text" | "x" | "y">;
@@ -20,9 +21,9 @@ export function boxOf(points: readonly (readonly [number, number])[]): Box {
 	return { height: Math.max(...ys) - top, left, top, width: Math.max(...xs) - left };
 }
 
-// Where a note lies, in thousandths of the sheet's width like the wiper. The numbers are those of board.css and note.css, which place it.
+// Where a note lies, in thousandths of the sheet's width like the wiper. The numbers are those of note.css, which places it.
 export function placeOnSheet({ part, strokes, text, x, y }: Note) {
-	const top = (y * (part === "hero" || part === "diagram" ? 370 : 262)) / 376;
+	const top = (y * HEIGHTS[part]) / 376;
 	if (strokes !== null) {
 		const box = boxOf(strokes.flat());
 		return { box: { ...box, left: box.left + x, top: box.top + top }, scale: 1, x, y: top };

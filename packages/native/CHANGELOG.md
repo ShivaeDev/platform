@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.27.0 - 2027-01-01
+
+### Added
+
+- `release android` runs on Linux too, for example for an agent in the cloud.
+- People sign in with Google in the installed app on Android and iPhone, and add a Google account on the account page. Google opens in the phone's browser and leads back into the app. An app that has Google on the web writes nothing for it. Run `sync` and release a new build to both stores.
+- Notification settings for apps on Effect UI. `NotificationSection(h)` turns notifications on and has a row for each kind of news, `NotificationOffer(h, title, { kind })` offers one kind beside the thing itself, `AskForNotifications(h, { kind })` lets the phone ask, and `notificationsArrive` says whether anything arrives. They need `@shivaedev/kit`.
+
+### Fixed
+
+- Notifications arrive when somebody refused them first and allows them later in the phone's settings. The app offered to turn them on again until now.
+- A phone that the host could not register at the start of the app is registered as soon as the host answers, on Effect UI.
+- A phone gets notifications again right after its person chose a new password, not only at the next start of the app.
+
+### Breaking
+
+- The password of the Android upload key lies in a file beside its keystore instead of in the Mac's Keychain. The file has the keystore's name and ends in `.password`: `~/keys/notes-upload.password` belongs to `~/keys/notes-upload.jks`. Write it once with `(umask 077; security find-generic-password -s <app id>-android-upload -a <alias> -w > ~/keys/notes-upload.password)` and run `sync`.
+- In an app that has Google on the web, the buttons for Google also show in the installed app, and they do nothing in store builds from before this release. With the `updates` part, release a new build and raise `minimumBuild` to it in the same commit, before you deploy.
+- An app on Effect UI no longer passes `parts: [phonesPart(api.phones, client)]` to `sessionApp`. Remove it, because handing `push` to `startNative` is enough, and connect the client with `phones: Phones` from `@shivaedev/push/generated/Phones.ts`.
+
 ## 0.26.0 - 2026-12-31
 
 ### Added

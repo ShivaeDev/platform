@@ -60,7 +60,7 @@ Sign in and open `/admin`. It has the people, errors, jobs and sessions of the a
 | `PUBLIC_URL`         | web, worker | The address that people open, such as `https://app.example.com`           |
 | `RESEND_API_KEY`     | worker      | Your Resend API key                                                       |
 
-A process that misses one stops at its start and names it. On another host, run `pnpm build`, `pnpm migrate`, `pnpm start` and `pnpm worker`, with the settings from [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md).
+A process that misses one stops at its start and names it. On another host, run `pnpm build`, `pnpm migrate`, `node src/server/main.ts start` and `node src/server/main.ts worker`, with the settings from [Deploy an app](https://github.com/ShivaeDev/platform/blob/main/packages/server/docs/deploying.md).
 
 ## Keep it up to date
 

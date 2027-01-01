@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.86.0 - 2027-01-01
+
+### Added
+
+- The host does not start while an operation asks for a permission that no role lists, and names it.
+- Every answer of the host sends `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`, and over https `Strict-Transport-Security` for a year, on the app's own routes too. A route that sets one of them itself keeps its own.
+
+### Changed
+
+- An open page costs the web server half the memory, 215 KB instead of 422 KB with the starter's list of 20 notes. The server no longer keeps a compressor for each page while nothing is sent.
+
+### Fixed
+
+- Give the type check of a large app room with any number of checkers. An app with about 200 operations could fail with TS2589 at its `satisfies AppDescription` when eight or more shared the work.
+- A download from a route that breaks off half way is logged as `Route defect`. Until now nothing told of it, because the answer had already begun. Lines that a route logs, also while it sends a download, carry the route, the `requestId` and the caller. A `requestId` that your own middleware gave a request stays.
+- A word in the address of a route, such as `/join/quietriver`, no longer stands in the trace when the request fails. Only words with a digit or a capital were hidden there.
+- A value that no longer fits its Schema is logged when a route answers it with 400, as an error for somebody who is signed in and as a warning for a stranger.
+- The log line `HTTP request` names the route itself, where a route such as `/api/playerMessages` stood as `/api/:id`.
+
 ## 0.85.0 - 2026-12-31
 
 ### Added

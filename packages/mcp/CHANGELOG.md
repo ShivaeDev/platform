@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.28.0 - 2027-01-01
+
+### Added
+
+- The pages where a person connects a program, for apps on Effect UI. `...programRoutes` and `...programPages({ can: ["read your lists"] })` bring both, and `ConnectedPrograms(h)` and `PersonalTokensPanel(h)` go into pages of your own.
+
+### Fixed
+
+- On Effect UI the pages for connected programs have their column, headings and bullets in an app with Tailwind, as they had with React. The text stood at the edge of the window, and headings looked like the lines below them.
+
 ## 0.27.4 - 2026-12-31
 
 ### Changed

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.67.0 - 2027-01-01
+
+### Added
+
+- `installedPhone` has `signInPage()` and `leavesSignInPage(link?)`, for a story in which somebody goes to a provider's page and comes back.
+
+### Fixed
+
+- `settle()` waits for the queries of a page that a visitor sees, and a second window in one story no longer shares the ids of its fields with the first.
+- A story may call `settle()` while a question of `asks` is open. The title of the question no longer counts as a second `h1` of the page.
+- The photo picker of a story may be closed without a photo.
+- `personSets("unasked")` makes the phone a new one that never asked, and `personAnswers` waits for the question.
+
+### Breaking
+
+- `appTestDatabase` fails when a table has a foreign key with `on delete cascade` and no index that starts with that column. Add a migration with the `create index` line of the message. Without the index PostgreSQL reads the whole table for each person's list: in a load test with 60,000 notes it used a full processor for 300 open pages, and 6 % with the index.
+
 ## 0.66.0 - 2026-12-31
 
 ### Breaking

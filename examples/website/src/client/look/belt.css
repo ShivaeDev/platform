@@ -26,7 +26,7 @@
 	position: relative;
 	block-size: var(--high);
 	overflow: hidden;
-	background: #213034;
+	background: #212826;
 	border-radius: 9px;
 }
 .track ol {
@@ -62,7 +62,7 @@
 	font-variant-numeric: tabular-nums;
 	color: var(--muted-foreground);
 	white-space: nowrap;
-	border: 1px solid #40565a;
+	border: 1px solid #46524d;
 	border-radius: 6px;
 }
 :is(.stations, .passes) .waiting {
@@ -90,7 +90,7 @@
 	box-sizing: content-box;
 	padding-inline: 8px;
 	margin-inline-start: -8px;
-	background: #213034;
+	background: #212826;
 	opacity: 0;
 	animation: passes-gates 1.9s ease-in-out;
 }
@@ -151,7 +151,7 @@
 	inset-inline: var(--page) calc(100% - var(--walk));
 	container-type: inline-size;
 	overflow: hidden;
-	background: #2a3a3e;
+	background: #2b3532;
 	border-radius: 6px;
 }
 .places {
@@ -225,12 +225,16 @@
 	border-radius: 4px;
 }
 
-@media (width < 820px) {
+@media (width < 1240px) {
 	.belt {
 		--queue: 15%;
 		--check: 26%;
 		--page: 37%;
 		--walk: 77%;
+	}
+}
+@media (width < 900px) {
+	.belt {
 		--high: 40px;
 	}
 	.shelf {

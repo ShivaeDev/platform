@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0 - 2027-01-01
+
+### Added
+
+- The button that leads to GitHub carries GitHub's mark, as the one to Google carries Google's.
+- The buttons for Google show in the installed app too.
+
+### Fixed
+
+- `ProviderButton` stays off while the browser leaves for the provider's page. It worked again at once, so a second press started a second sign-in.
+
+### Breaking
+
+- Its parts for Effect UI take no `props` around what you hand them, and no empty `{}`: `AccountSection(h)` and `DataSection(h, { warning })`.
+
 ## 0.4.0 - 2026-12-31
 
 ### Breaking

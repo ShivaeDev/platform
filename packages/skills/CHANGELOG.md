@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.0 - 2027-01-01
+
+### Added
+
+- Three skills for the agent of an app. `build-an-app` turns a wish in somebody's own words into modules and screens, `design-a-screen` says what comes first and which control does which job, and `look-into-production` says where to look when the running app misbehaves. New apps have them. In an older app, `create-app update` adds them, or name them in `shivaedevSkills` and run `pnpm skills:sync`.
+
 ## 0.12.5 - 2026-12-31
 
 ### Changed

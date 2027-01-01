@@ -1,6 +1,11 @@
 @import "@shivaedev/kit/kit.css";
 @import "#client/look/page.css" layer(page);
-@import "#client/look/board.css" layer(page);
+@import "#client/look/scene.css" layer(page);
+@import "#client/look/ask.css" layer(page);
+@import "#client/look/bugs.css" layer(page);
+@import "#client/look/flower.css" layer(page);
+@import "#client/look/slate.css" layer(page);
+@import "#client/look/clock.css" layer(page);
 @import "#client/look/note.css" layer(page);
 @import "#client/look/creature.css" layer(page);
 @import "#client/look/manner.css" layer(page);

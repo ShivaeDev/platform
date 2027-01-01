@@ -4,7 +4,11 @@
 		<meta charset="UTF-8" />
 		<meta content="width=device-width, initial-scale=1.0" name="viewport" />
 		<meta content="dark" name="color-scheme" />
-		<meta content="TypeScript packages on Effect. The page runs on them, and everybody who opens it can write on it in chalk." name="description" />
+		<meta
+			content="Platform is not for you. It’s for your agent: tell it what app you want. Everybody who opens this page can draw on it."
+			name="description"
+		/>
+		<link as="font" crossorigin href="/besley.woff2" rel="preload" type="font/woff2" />
 		<link as="font" crossorigin href="/page.woff2" rel="preload" type="font/woff2" />
 		<link as="font" crossorigin href="/chalk.woff2" rel="preload" type="font/woff2" />
 		<link href="/icon.svg" rel="icon" type="image/svg+xml" />
@@ -17,11 +21,18 @@
 				<feGaussianBlur stdDeviation="16" />
 				<feComponentTransfer><feFuncA slope="1.49" type="linear" /></feComponentTransfer>
 			</filter>
+			<filter height="140%" id="grain" width="110%" x="-5%" y="-20%">
+				<feTurbulence baseFrequency=".8" numOctaves="2" seed="4" type="fractalNoise" />
+				<feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -3.4 2.85" />
+				<feComposite in="SourceGraphic" operator="in" />
+			</filter>
+			<!-- Brings all drawings of the page on their way before its script runs. -->
+			<use href="/art.svg#leaf" />
 		</svg>
 		<div id="root">
 			<div class="page">
 				<nav><b>Platform</b></nav>
-				<noscript><p class="board without">This page is drawn by JavaScript. Turn it on to see the chalk.</p></noscript>
+				<noscript><p class="without">This page is drawn by JavaScript. Turn it on to see the chalk.</p></noscript>
 			</div>
 		</div>
 		<script src="/src/client/main.ts" type="module"></script>
