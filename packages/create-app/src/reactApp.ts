@@ -4,7 +4,7 @@ import * as Base64 from "effect/encoding/Base64";
 import { bytesOf } from "#fileContent.ts";
 import { decodeManifest, manifestJson, type Template, templateText } from "#template.ts";
 
-const ENTRY = "src/client/main.tsx";
+export const REACT_ENTRY = "src/client/main.tsx";
 const MANIFEST = "package.json";
 export const LAST_REACT = "0.67.4";
 // Everything that a screen is made of, tested with or explained by, and the example that is about its screens.
@@ -13,7 +13,7 @@ const SCREENS =
 
 export const isReactApp = Effect.fn("CreateApp.isReactApp")(function* (target: string, starter: Template) {
 	const fs = yield* FileSystem.FileSystem;
-	return (yield* fs.exists(join(target, ENTRY))) && !starter.some(({ path }) => path === ENTRY);
+	return (yield* fs.exists(join(target, REACT_ENTRY))) && !starter.some(({ path }) => path === REACT_ENTRY);
 });
 
 // An app that is older than the last React starter gets its screens, and a younger one has had them.
