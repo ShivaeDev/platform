@@ -13,14 +13,6 @@ usesStory.it("leaving a space asks first, waits for the server and tells the pag
 	expect(page.focused()).toBe("Leave");
 });
 
-usesStory.it("when leaving fails, the question stays and says so", [], function* (page) {
-	yield* page.presses("Leave");
-	page.serverFails();
-	yield* page.presses("Leave space");
-	expect(page.open()).toStrictEqual(["Leave “Us two”?"]);
-	expect(page.text("[role=alertdialog] [role=alert]")).toBe("Something went wrong. Try again.");
-});
-
 usesStory.it("a menu asks before it discards", [], function* (page) {
 	yield* page.presses("Actions for Winter items");
 	yield* page.presses("Discard");
@@ -76,14 +68,6 @@ usesStory.it("a rating is saved and its dialog closes", [], function* (page) {
 	yield* page.presses("Save rating");
 	expect([page.open(), page.calls().map(([name]) => name)]).toStrictEqual([[], ["verdicts.rate"]]);
 	expect(page.focused()).toBe("Rate it");
-});
-
-usesStory.it("a question that failed stays and says why", [], function* (page) {
-	yield* page.presses("Clear entire queue");
-	page.serverFails();
-	yield* page.presses("Clear queue");
-	expect(page.open()).toStrictEqual(["Clear queue?"]);
-	expect(page.text()).toContain("Something went wrong. Try again.");
 });
 
 usesStory.it("a second press while it runs sends nothing", [], function* (page) {

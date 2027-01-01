@@ -1,6 +1,5 @@
 import {
 	type Declaration,
-	type ElementAccessExpression,
 	findAncestor,
 	type Identifier,
 	isBindingElement,
@@ -14,14 +13,13 @@ import {
 	isParenthesizedExpression,
 	isPropertyAccessExpression,
 	isStringLiteral,
-	isStringLiteralLikeNode,
 	isVariableDeclaration,
 	type Node,
-	type PropertyAccessExpression,
 } from "typescript/ast";
 import type { Checker, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { declarationsOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
+import { memberName } from "#rules/stories/syntax.ts";
 
 export function importedModule(declaration: Declaration): string | undefined {
 	if (!(isImportSpecifier(declaration) || isNamespaceImport(declaration) || isImportClause(declaration))) {
@@ -34,13 +32,6 @@ export function importedModule(declaration: Declaration): string | undefined {
 function importedReference(declaration: Declaration): string | undefined {
 	const module = importedModule(declaration);
 	return module !== undefined && isImportSpecifier(declaration) ? `${module}.${(declaration.propertyName ?? declaration.name).text}` : module;
-}
-
-function memberName(node: PropertyAccessExpression | ElementAccessExpression): string | undefined {
-	if (isPropertyAccessExpression(node)) {
-		return node.name.text;
-	}
-	return isStringLiteralLikeNode(node.argumentExpression) ? node.argumentExpression.text : undefined;
 }
 
 function bindingReference(checker: Checker, declaration: Declaration, seen: Set<TypeScriptSymbol>): string | undefined {

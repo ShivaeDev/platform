@@ -89,9 +89,9 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 					box?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }));
 				}),
 			),
+		timePasses: (duration: Duration.Input) => act(`wait ${String(duration)}`, TestClock.adjust(duration)),
 		turns: () => act("the page moves on", openPage(engine).turns),
 		types: (label: string, text: string) => then(screen.enter({ label }, text)),
-		waits: (duration: Duration.Input) => act(`wait ${String(duration)}`, TestClock.adjust(duration)),
 		// Types without being done with the field, which is what a browser calls a change.
 		writes: (label: string, words: string) =>
 			act(

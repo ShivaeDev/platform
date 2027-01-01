@@ -77,7 +77,7 @@ for (const [fault, says] of [
 		function* ({ alice, theServer }) {
 			yield* theServer.fails({ lists: fault });
 			yield* alice.opens("my lists");
-			yield* alice.waits("1 minute");
+			yield* alice.timePasses("1 minute");
 			yield* alice.comesBack("online");
 			yield* alice.settles();
 			yield* outcomes([

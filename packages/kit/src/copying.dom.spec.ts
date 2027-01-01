@@ -12,7 +12,7 @@ const invites = draws((h) => CopyButton(h, "Copy invite", { text: INVITE }));
 it("a text is copied, and the button says so for a moment", [invites], function* (page) {
 	yield* page.presses("Copy invite");
 	expect([page.copied(), page.controls("Copied").length, page.statuses()]).toStrictEqual([INVITE, 1, ["Copied"]]);
-	yield* page.passes("3 seconds");
+	yield* page.timePasses("3 seconds");
 	expect([page.controls("Copied").length, page.controls("Copy invite").length]).toStrictEqual([0, 1]);
 });
 
@@ -40,14 +40,14 @@ const made = { text: Effect.delay(Effect.succeed("MNDRPLAN1:abc"), "1 second") }
 it("a text that takes a moment to make is copied once it is there", [draws((h) => CopyButton(h, "Copy all plans", made))], function* (page) {
 	yield* page.presses("Copy all plans");
 	expect([page.copied(), page.controls("Copied").length]).toStrictEqual(["", 0]);
-	yield* page.passes("1 second");
+	yield* page.timePasses("1 second");
 	expect([page.copied(), page.controls("Copied").length]).toStrictEqual(["MNDRPLAN1:abc", 1]);
 });
 
 it("a made text is not lost when the browser refuses it", [draws((h) => CopyButton(h, "Copy all plans", made))], function* (page) {
 	page.clipboardRefuses();
 	yield* page.presses("Copy all plans");
-	yield* page.passes("1 second");
+	yield* page.timePasses("1 second");
 	expect([page.alerts(), page.value({ label: "Copy all plans" })]).toStrictEqual([[BY_HAND], "MNDRPLAN1:abc"]);
 });
 

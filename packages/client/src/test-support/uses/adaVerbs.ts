@@ -28,7 +28,6 @@ export function adaVerbs(engine: Uses, tell: (line: string) => void) {
 		looks: () => looks,
 		looksAgain: () => Effect.andThen(painted, looks),
 		opensOnly: (path: string) => Effect.andThen(goes(path), looks),
-		passes: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), looks),
 		// The browser's own window for a file, with this one chosen in it.
 		picksWaitBefore: (name: string, file: File) =>
 			Effect.gen(function* () {
@@ -48,6 +47,7 @@ export function adaVerbs(engine: Uses, tell: (line: string) => void) {
 		settles: () => settles,
 		ticks: (label: string) => Effect.andThen(driver.click({ label }), settles),
 		ticksOnly: (label: string) => Effect.andThen(driver.click({ label }), looks),
+		timePasses: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), looks),
 		types: (label: string, words: string) => Effect.andThen(driver.enter({ label }, words), settles),
 		typesOnly: (label: string, words: string) => driver.enter({ label }, words),
 		waits: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), settles),

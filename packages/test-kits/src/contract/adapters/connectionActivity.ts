@@ -50,13 +50,11 @@ export const connectionActivity = Effect.fnUntraced(function* <
 	const connections = yield* PubSub.unbounded<ActiveClient>({ replay: 1 });
 	let latest: ActiveClient | undefined;
 	let synced: Effect.Effect<void, TError | TRuntimeError> = Effect.void;
-	// Without a connection there is no live query to reflect a change, so the sync completes at once. A session that ends interrupts its sync, and the screen then shows what came after it.
-	function shownNow(): Effect.Effect<void, TError | TRuntimeError> {
-		return Effect.suspend(() => {
-			const waited = synced;
-			return Effect.catchCauseIf(waited, (cause) => Cause.hasInterruptsOnly(cause) && synced !== waited, shownNow);
-		});
-	}
+	// Without a connection there is no live query to reflect a change, so the sync completes at once. A session that ends interrupts its sync, often
+	// a moment before the app lets go of the connection, and the screen then shows what came after it.
+	const shownNow: Effect.Effect<void, TError | TRuntimeError> = Effect.suspend(() => synced).pipe(
+		Effect.catchCauseIf(Cause.hasInterruptsOnly, () => Effect.andThen(Effect.yieldNow, shownNow)),
+	);
 	const followed = Stream.switchMap(Stream.fromPubSub(connections), signalOf);
 	const states = Stream.suspend(() => (latest === undefined ? Stream.concat(Stream.make(NO_CONNECTION), followed) : followed));
 	return {
@@ -71,6 +69,6 @@ export const connectionActivity = Effect.fnUntraced(function* <
 				synced = synced === sync ? Effect.void : synced;
 			};
 		}),
-		sync: shownNow(),
+		sync: shownNow,
 	};
 });

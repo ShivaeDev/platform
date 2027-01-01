@@ -106,13 +106,13 @@ orders.it(
 orders.it(
 	"a draft older than seven days goes with the next page load, whether or not its form opens again",
 	[keepsDrafts],
-	function* ({ opensAnotherPage, storedDraft, types, waits }) {
+	function* ({ opensAnotherPage, storedDraft, types, timePasses }) {
 		yield* types("Name", "Grace");
-		yield* waits("6 days");
+		yield* timePasses("6 days");
 		yield* opensAnotherPage();
 		expect(yield* storedDraft()).toContain("Grace");
 
-		yield* waits("2 days");
+		yield* timePasses("2 days");
 		yield* opensAnotherPage();
 
 		expect(yield* storedDraft()).toBeUndefined();
@@ -162,15 +162,15 @@ orders.it(
 orders.it(
 	"a draft that is too old or damaged goes, and the form still works",
 	[keepsDrafts],
-	function* ({ fields, reloads, spoilsTheDraft, storedDraft, types, waits }) {
+	function* ({ fields, reloads, spoilsTheDraft, storedDraft, types, timePasses }) {
 		yield* types("Name", "Grace");
 		expect(yield* storedDraft()).toContain("Grace");
 
-		yield* waits("6 days");
+		yield* timePasses("6 days");
 		yield* reloads();
 		expect(yield* fields()).toMatchObject({ Name: "Grace" });
 
-		yield* waits("2 days");
+		yield* timePasses("2 days");
 		yield* reloads();
 		yield* outcomes([
 			["fields", () => fields(), { Name: "Ada" }],

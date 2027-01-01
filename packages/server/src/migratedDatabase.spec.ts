@@ -20,13 +20,13 @@ deployedDatabase.it(
 deployedDatabase.it(
 	"a worker logs what its database misses, again after 30 seconds, and starts once a deployment has migrated it, and the next worker does not wait",
 	[migratedInPart],
-	function* ({ logs, migrates, opened, passes, workerEnds, workerRestarts, workerWaits }) {
+	function* ({ logs, migrates, opened, timePasses, workerEnds, workerRestarts, workerWaits }) {
 		const missing = {
 			pendingComponents: expect.arrayContaining([{ detail: "the table rate_limit_windows is missing", name: "rate limits" }]),
 			pendingMigrations: [{ id: 2, name: "titles" }],
 		};
 		yield* workerWaits();
-		yield* passes("30 seconds");
+		yield* timePasses("30 seconds");
 		yield* outcomes([
 			["the app", () => opened(), []],
 			[
@@ -54,9 +54,9 @@ deployedDatabase.it(
 deployedDatabase.it(
 	"a worker on a database that nobody migrated after an update of Platform gives up after five minutes and names the column that it needs",
 	[workersOfAnOlderPlatform],
-	function* ({ logs, opened, passes, workerEnds, workerWaits }) {
+	function* ({ logs, opened, timePasses, workerEnds, workerWaits }) {
 		yield* workerWaits();
-		yield* passes("5 minutes");
+		yield* timePasses("5 minutes");
 
 		const detail = "the column began_at of effect_sql_migrations_workers is missing";
 		yield* outcomes([

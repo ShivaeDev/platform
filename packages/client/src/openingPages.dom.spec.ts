@@ -40,12 +40,12 @@ shelf.it(
 	"the first page she opens says after a while that nothing comes, until it is there",
 	[unanswered("one"), opens("/books/one")],
 	function* (verbs) {
-		const { ada, passes, theServer } = verbs;
-		yield* passes("5 seconds");
+		const { ada, timePasses, theServer } = verbs;
+		yield* timePasses("5 seconds");
 		yield* outcomes([["waiting", () => ada.sees(), STILL_LOADING]]);
 
 		yield* theServer.letsGo("one");
-		yield* passes("1 second");
+		yield* timePasses("1 second");
 
 		yield* outcomes([
 			["heading", () => ada.isAt(), expect.objectContaining({ heading: "text of one" })],

@@ -70,10 +70,6 @@ export function hostVerbs(host: HostState & { readonly gate: Gate }, { tell }: {
 			tell("the host exports what it has traced");
 			return flush(host);
 		},
-		passes: (time: Duration.Input) => {
-			tell(`${time} pass`);
-			return TestClock.adjust(time);
-		},
 		requests: (path: string, asked?: Asked) => {
 			tell(`${asked?.method ?? "GET"} ${path}`);
 			return asks(host.url, path, asked);
@@ -124,6 +120,10 @@ export function hostVerbs(host: HostState & { readonly gate: Gate }, { tell }: {
 			});
 		},
 		storedTraces: () => Effect.sync(() => (existsSync(traceStore()) ? readLocalTraces(traceStore()) : "none")),
+		timePasses: (time: Duration.Input) => {
+			tell(`${time} pass`);
+			return TestClock.adjust(time);
+		},
 		tracesWithin: (interval: Duration.Input) => {
 			tell(`${interval} pass`);
 			return untilTimer(interval).pipe(

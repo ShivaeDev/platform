@@ -130,9 +130,9 @@ export const openComputer = Effect.fnUntraced(function* (app: NotesApp, upstream
 			networkReturns: () => Effect.sync(network.online),
 			received: (word: string) => Effect.sync(() => received.some((frame) => frame.includes(word))),
 			reconnects: () => Effect.andThen(Effect.sync(network.online), Effect.andThen(passes(app, "500 millis"), online.await)),
+			timePasses: (duration: Duration.Input) => passes(app, duration),
 			untilOffline: () => offline.await,
 			untilOnline: () => online.await,
-			waits: (duration: Duration.Input) => passes(app, duration),
 			waitsOut: (...waits: readonly Duration.Input[]) =>
 				Effect.forEach(waits, (wait) => Effect.andThen(untilTimer(wait), passes(app, wait)), { discard: true }),
 		},
