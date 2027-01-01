@@ -213,7 +213,7 @@ export const All = query("all", {
 });
 ```
 
-A `false` answers `QueryReadDenied`, which tells her that there is something to see. To hide even that, answer `NotFound` for a note that is missing and for one that is not hers, as `ownedNote` does.
+A `false` answers `QueryReadDenied`, which tells her that there is something to see. To hide even that, answer `NotFound` for a note that is missing and for one that is not hers, as `ownedNote` does. On a page that is open already, `NotFound` leaves what she has read and says that it is gone, while a refusal takes it away.
 
 The policy is asked again before every update of an open list. A person who loses access keeps what is on her screen **until the next change of that data**. Then it disappears. Ending her session works the same way.
 

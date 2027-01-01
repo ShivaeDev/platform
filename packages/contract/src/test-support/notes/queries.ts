@@ -1,4 +1,5 @@
-import { Effect, Option, Schema } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
+import { isAhead } from "@shivaedev/changes/isAhead.ts";
 import { NotFound, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import { query } from "#operation.ts";
@@ -101,7 +102,17 @@ const Unmarked = query("unmarked", {
 	},
 });
 
-export const queries = [Of, All, Mine, One, Wall, Lists, Shared, Unmarked] as const;
+const OFFERS = { eggs: "1970-01-01T00:01:00Z", flour: "1970-01-01T00:02:00Z" };
+
+const Offers = query("offers", {
+	reads: () => [],
+	*run() {
+		const open = yield* Effect.filter(Object.entries(OFFERS), ([, ends]) => isAhead(DateTime.makeUnsafe(ends)));
+		return open.map(([offer]) => offer).join(", ");
+	},
+});
+
+export const queries = [Of, All, Mine, One, Wall, Lists, Shared, Unmarked, Offers] as const;
 
 const plain = { rejections: {}, success: Schema.String } as const;
 const personal = { rejections: { Unauthorized }, success: Schema.String } as const;
@@ -110,6 +121,7 @@ export const queryWire = {
 	lists: { rejections: { NotFound, Unauthorized }, success: Schema.String },
 	mine: personal,
 	of: plain,
+	offers: plain,
 	one: plain,
 	shared: personal,
 	unmarked: plain,

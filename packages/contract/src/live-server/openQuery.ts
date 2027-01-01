@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { MomentRecorder } from "@shivaedev/changes/isAhead.ts";
 import type { Key } from "@shivaedev/changes/keys.ts";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import type { OpenedHints } from "#adapters/openLiveHints.ts";
@@ -13,7 +14,7 @@ const isDenied = Schema.is(QueryReadDenied);
 export function openQuery<R>(
 	{ keys, refresh, request }: QuerySubscription<unknown, R>,
 	read: QueryRerun<unknown, R>,
-	{ listen, listenOnly }: Pick<OpenedHints, "listen" | "listenOnly">,
+	{ listen, listenOnly, recordMoment }: Pick<OpenedHints, "listen" | "listenOnly" | "recordMoment">,
 ) {
 	const automatic = request.query.undeclaredReads === true;
 	const answers = newAnswers(request);
@@ -27,7 +28,7 @@ export function openQuery<R>(
 					listen(found);
 				}
 			}),
-		);
+		).pipe(Effect.provideService(MomentRecorder, recordMoment));
 		listenOnly([...keys, ...recorded]);
 		if (automatic && recorded.length === 0) {
 			yield* Effect.logWarning(

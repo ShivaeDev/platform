@@ -1,6 +1,7 @@
 import { Effect, Queue, Stream } from "effect";
 import * as Reactivity from "effect/reactivity/Reactivity";
 import { type Key, readKeys } from "@shivaedev/changes/keys.ts";
+import { rerunMoment } from "@shivaedev/changes/rerunMoment.ts";
 import type { initialize } from "#live-server/initialize.ts";
 
 export interface LiveHint {
@@ -17,6 +18,7 @@ export const openLiveHints = Effect.fnUntraced(function* (
 	const waiting = yield* Queue.sliding<void>(1);
 	let reason: LiveHint["reason"] = "resync";
 	let synced = new Set<number>();
+	const moment = rerunMoment();
 	const listening = new Map<string, () => void>();
 	function wake() {
 		Queue.offerUnsafe(waiting, undefined);
@@ -75,13 +77,20 @@ export const openLiveHints = Effect.fnUntraced(function* (
 		}),
 	);
 	wake();
-	const next = Effect.map(Queue.take(waiting), (): LiveHint => {
-		const hint = { reason, synced: [...synced] };
+	const momentCame = Effect.map(moment.comes, () => {
+		reason = reason === "resync" ? reason : "changed";
+	});
+	const next = Effect.gen(function* () {
+		yield* Effect.raceFirst(Queue.take(waiting), momentCame);
+		if (reason !== "confirmed") {
+			yield* moment.runBegins;
+		}
+		const hint: LiveHint = { reason, synced: [...synced] };
 		reason = "confirmed";
 		synced = new Set();
 		return hint;
 	});
-	return { listen, listenOnly, stream: Stream.fromEffectRepeat(next) };
+	return { listen, listenOnly, recordMoment: moment.record, stream: Stream.fromEffectRepeat(next) };
 });
 
 export type OpenedHints = Effect.Success<ReturnType<typeof openLiveHints>>;

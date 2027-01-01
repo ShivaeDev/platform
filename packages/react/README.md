@@ -566,7 +566,7 @@ An app on `@shivaedev/build` has the classes already. In a story, [`atComputer()
 
 Each of these is in a file of its name in `@shivaedev/react/client/`. They follow the clock of the app, so a story that moves its clock moves them:
 
-- `useNow((now) => minutesAgo(note.savedAt, now))` answers a question about the time, for "5 minutes ago", for today's date or for whether something is over. `now` is in milliseconds. It asks again every minute and renders only when the answer has changed, so a page that shows the day renders at midnight. A clock that counts seconds passes `"1 second"` as the second argument.
+- `useNow((now) => minutesAgo(note.savedAt, now))` answers a question about the time, for "5 minutes ago". `now` is in milliseconds. It asks again every minute and renders only when the answer has changed. Ask the server for the person's day and for whether something is over: a query [follows midnight](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md) and [the moment something ends](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer) on an open page. A clock that counts seconds passes `"1 second"` as the second argument.
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.
 - `useDelay("450 millis")` starts something later unless you cancel it, for a long press: `start(callback)` and `cancel()`.
 
