@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.87.1 - 2027-01-01
+
+### Changed
+
+- Every page is compressed on its way to the browser. Until now only scripts and styles were, so a front page with drawings took 160 kB where 36 do.
+
 ## 0.87.0 - 2027-01-01
 
 ### Added

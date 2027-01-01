@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 - 2027-01-01
+
+### Added
+
+- The `view` of `notices` gets the `id` of its notice, for a component in it that needs a `key`, such as one that taps once per notice.
+
+### Fixed
+
+- `coming` and `sending` count a command that a function of your own led to with another `send`. Until now they saw only the function, so what somebody added that way stood in the list only once the server had it.
+- in Safari up to 26.5 a notice no longer covers the whole screen when the class in `notices.place` makes a grid.
+- A `part` without a `contract` no longer names a contract among its requirements, so a page that connects to no server can show it without a cast.
+
 ## 0.8.1 - 2027-01-01
 
 ### Fixed

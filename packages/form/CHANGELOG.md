@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.36.0 - 2027-01-01
+
+### Added
+
+- a form on Effect UI can start with a case chosen and leave its fields to the person: `EatPlate(h, { serving: { kind: "grams" } })`.
+
+### Fixed
+
+- When somebody else changed a field that the page draws by itself, the question whose to save names the field, such as "Hero image", instead of "something".
+
 ## 0.35.1 - 2027-01-01
 
 ### Fixed

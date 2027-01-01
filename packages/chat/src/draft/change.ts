@@ -5,6 +5,8 @@ import { Command, Component, type UiAtom } from "effect/ui";
 import { trusted } from "#adapters/trusted.ts";
 import { type DraftText, kept, written } from "#Draft.ts";
 
+type Sent = Pick<DraftText, "id" | "text">;
+
 const Words = { id: Schema.String, text: Schema.String };
 const Stored = Schema.fromJsonString(Schema.Struct({ ...Words, went: Schema.optional(Schema.Struct(Words)) }));
 
@@ -39,7 +41,6 @@ const changed = Effect.fnUntraced(function* (key: string, change: (now: DraftTex
 	}
 });
 
-// Effect takes the services of an app only in a `Command.Service`, so the types of the functions below say that they need the registry.
 function inRegistry<A>(effect: Effect.Effect<A, never, AtomRegistry.AtomRegistry>) {
 	return trusted<Effect.Effect<A>>(effect);
 }
@@ -49,11 +50,6 @@ const Change = Command.make("Draft.change", { args: { change: Schema.Any, key: S
 		(opens ? opened(key) : Effect.void).pipe(Effect.andThen(changed(key, trusted<(now: DraftText) => DraftText>(change))), Effect.as(Component.noop)),
 	),
 );
-const Open = Command.make("Draft.open", { args: { key: Schema.String } }, ({ key }) => inRegistry(opened(key)));
-
-export function openDraft<M>(key: string, done: () => M): Command.Command<M, AtomRegistry.AtomRegistry> {
-	return Open.make({ key }).pipe(Command.map(done));
-}
 
 export function changeDraft(key: string, change: (now: DraftText) => DraftText): UiAtom.Write {
 	return Change.make({ change, key, opens: false });
@@ -63,9 +59,16 @@ export function addToDraft(key: string, change: (now: DraftText) => DraftText): 
 	return Change.make({ change, key, opens: true });
 }
 
-export function clearDraft(key: string, sent: Pick<DraftText, "id" | "text">) {
-	return changeDraft(key, ({ fills, id, text }) => {
-		const rest = text.startsWith(sent.text) ? text.slice(sent.text.length).trimStart() : text;
-		return written(id === sent.id ? "" : rest, fills);
-	});
+function without({ fills, id, text }: DraftText, sent: Sent) {
+	const rest = text.startsWith(sent.text) ? text.slice(sent.text.length).trimStart() : text;
+	return written(id === sent.id ? "" : rest, fills);
+}
+
+export function clearDraft(key: string, sent: Sent) {
+	return changeDraft(key, (now) => without(now, sent));
+}
+
+// It answers with nothing, because a page that is still loading gets the answer before it stands, and could not read the draft yet.
+export function openDraft(key: string, arrived: readonly string[]) {
+	return addToDraft(key, (now) => (now.went !== undefined && arrived.includes(now.went.id) ? without(now, now.went) : now));
 }

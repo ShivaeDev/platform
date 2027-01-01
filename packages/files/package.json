@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/files",
-	"version": "0.1.7",
+	"version": "0.1.8",
 	"description": "Files under a name in an S3-compatible bucket, for Effect",
 	"keywords": [
 		"effect"

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.88.1 - 2027-01-01
+
+### Changed
+
+- `BetterAuthSchemaDrift` names the command that writes the missing migration.
+
 ## 0.88.0 - 2027-01-01
 
 ### Fixed

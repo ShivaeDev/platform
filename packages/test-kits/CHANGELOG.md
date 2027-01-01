@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.71.0 - 2027-01-01
+
+### Added
+
+- A test that starts your app with `startedHost` fails when a column points at a person and deleting their account would not reach it. It names the column and the repair. Until now only an app with a story of its own for this learned of it, so delete that story.
+- `appTestDatabase` fails when your migrations lack a column that the sign-in needs.
+
+### Fixed
+
+- Photos and whatever else waits until it is on the screen now show in the stories of an Effect UI app. An app that removed `IntersectionObserver` in its own kit can delete that.
+
 ## 0.70.0 - 2027-01-01
 
 ### Added
