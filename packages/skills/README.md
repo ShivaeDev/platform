@@ -19,6 +19,7 @@ Name the ones you want in `package.json`:
 | [`design-a-screen`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/design-a-screen/SKILL.md)           | what comes first on a screen, which control does which job, and what to look at |
 | [`look-into-production`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/look-into-production/SKILL.md) | where to look when a running app misbehaves, and what needs the owner's yes     |
 | [`worth-it`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/worth-it/SKILL.md)                         | whether a guard, a retry, an option or a test is needed at all                  |
+| [`write-repo-docs`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/write-repo-docs/SKILL.md)           | what belongs in a README, a CLAUDE.md or a skill, and what to leave out         |
 | [`pr-description`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/pr-description/SKILL.md)             | the title and the text of a pull request                                        |
 | [`visual-pages`](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/visual-pages/SKILL.md)                 | reports and other HTML pages that answer in figures, not in prose               |
 
