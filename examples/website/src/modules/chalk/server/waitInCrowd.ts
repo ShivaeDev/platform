@@ -7,7 +7,8 @@ const LONGEST_WAIT_MS = 2000;
 
 // Every piece of a line makes the server read the chalkboard again for each visitor who has it open. A query waits here before it reads, longer
 // the more visitors there are, and then answers with everything that was saved in the meantime. So a crowd gets fewer updates, and a small group
-// notices nothing. Somebody who comes or goes changes only the wait, so the query does not record that it read who is here.
+// notices nothing. A query runs again when something that it read changes. Who is here only sets the wait, so that read is hidden from the recorder.
+// Otherwise everybody who arrives would make the server read the chalkboard again for all.
 export const waitInCrowd = Effect.gen(function* () {
 	const openPages = yield* (yield* LiveServer).whoIsHere().pipe(Effect.provideService(ReadRecorder, () => Effect.void));
 	const visitorCount = openPages.filter(({ personId }) => personId !== undefined).length;

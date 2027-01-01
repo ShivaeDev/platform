@@ -82,9 +82,12 @@ export const MARKETING_PAGES: Readonly<Record<string, string>> = {
 	"index.html": INDEX_HTML,
 	"public/favicon.svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z" fill="teal" /></svg>
 `,
+	"src/client/main.css": "h1 { color: teal }\n",
 	"src/client/pages.ts": PAGES,
 	"src/client/prerender.ts": PRERENDER,
-	"src/main.ts": `console.log("the app boots");
+	"src/main.ts": `import "#client/main.css";
+
+console.log("the app boots");
 `,
 };
 

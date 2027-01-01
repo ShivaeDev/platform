@@ -3,6 +3,7 @@ import { appIcons } from "#appIcons.ts";
 import { appLook } from "#appLook.ts";
 import { BuildFailure } from "#BuildFailure.ts";
 import { codeOf, type Scripts } from "#codeOf.ts";
+import { inlinedStyles } from "#inlinedStyles.ts";
 import { PICTURES_FOLDER, pictureDrawer } from "#pictureDrawer.ts";
 import {
 	appDocument,
@@ -41,6 +42,7 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 	yield* Effect.forEach(icons.files, ({ content, file }) => fs.writeFile(path.join(folder, file), content));
 	const template = withTags(built, icons.tags);
 	yield* fs.writeFileString(index, template);
+	const withStyles = yield* inlinedStyles(outDir, template);
 	const drawPicture = yield* pictureDrawer(template, look);
 	const pictureOf = Effect.fnUntraced(function* (address: string, share: Parameters<typeof drawPicture>[1]) {
 		const picture = yield* drawPicture(address, share);
@@ -61,7 +63,10 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 		Effect.gen(function* () {
 			const picture = page.share === undefined ? undefined : yield* pictureOf(page.path, page.share);
 			return yield* Effect.fromResult(prerenderedDocument(withTags(template, preloads(page)), page, picture)).pipe(
-				Effect.mapError((message) => new BuildFailure({ message })),
+				Effect.mapBoth({
+					onFailure: (message) => new BuildFailure({ message }),
+					onSuccess: (document) => (page.body === undefined ? document : { ...document, html: withStyles(document.html) }),
+				}),
 			);
 		}),
 	);

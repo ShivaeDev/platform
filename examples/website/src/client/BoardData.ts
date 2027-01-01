@@ -47,7 +47,8 @@ export function notesWithSavedPieces({ lines, notes }: Pick<BoardData, "lines" |
 }
 
 // A window recognises its own notes by two kinds of keys: the time at which it began a line, which it knows at once, and the id that the server gives
-// the note later. While the visitor draws, the page shows the line straight from their pointer and hides the saved copy, which lags behind.
+// the note later. A time in milliseconds is far larger than any id, so both fit in one list. While the visitor draws, the page shows the line
+// straight from their pointer and hides the saved copy, which lags behind.
 export function isOwnNote(ownNoteKeys: readonly number[]) {
 	return ({ createdAt, id }: Pick<Note, "createdAt" | "id">) => ownNoteKeys.includes(id) || ownNoteKeys.includes(createdAt.epochMilliseconds);
 }

@@ -1,6 +1,6 @@
 import { DateTime, Effect } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
-import { answerStamp } from "#modules/chalk/server/answerStamp.ts";
+import { serverFigures } from "#modules/chalk/server/figures.ts";
 import { LineRepository } from "#modules/chalk/server/repositories.ts";
 import { waitInCrowd } from "#modules/chalk/server/waitInCrowd.ts";
 
@@ -21,6 +21,6 @@ export const LinesBeingDrawn = query("linesBeingDrawn", {
 		const lines = changedLines
 			.filter(({ done, sweptPieces, updatedAt }) => !done || sweptPieces > 0 || DateTime.isGreaterThanOrEqualTo(updatedAt, recently))
 			.map(({ done, ...line }) => ({ ...line, pieces: done && line.sweptPieces > 0 ? [] : line.pieces }));
-		return { lines, ...(yield* answerStamp) };
+		return { lines, ...(yield* serverFigures) };
 	},
 });

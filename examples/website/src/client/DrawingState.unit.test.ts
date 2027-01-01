@@ -1,7 +1,7 @@
 import { DateTime } from "effect";
 import { expect, it } from "vitest";
 import { applyTouch, type DrawingState, NOTHING_DRAWN } from "#client/DrawingState.ts";
-import { applyLinesSaved, endLinesAtLastSentPiece, nextLineSave } from "#client/nextLineSave.ts";
+import { applyLinesSaved, dropPointsTheServerRefuses, takeUnsavedPieces } from "#client/takeUnsavedPieces.ts";
 import type { ChalkTouch } from "#client/trackChalkPointer.ts";
 import type { LineUpdate } from "#modules/chalk/shapes.ts";
 
@@ -29,7 +29,7 @@ function draw(drawing: typeof DrawingState.Type, ...touches: Touches) {
 }
 
 function startSave(drawing: typeof DrawingState.Type) {
-	const save = nextLineSave(drawing);
+	const save = takeUnsavedPieces(drawing);
 	return { drawing: save?.drawing ?? drawing, lines: save?.lines ?? [] };
 }
 
@@ -63,7 +63,7 @@ it("sends only the new points of a line while the chalk moves, and says when the
 		y: 100,
 	});
 	const waiting = draw(firstSave.drawing, ["move", -80, 70]);
-	expect(nextLineSave(waiting)).toBeUndefined();
+	expect(takeUnsavedPieces(waiting)).toBeUndefined();
 
 	const secondSave = startSave(draw(applyLinesSaved(waiting, [7], []), ["move", -70, 70], ["up", -70, 70]));
 
@@ -75,7 +75,7 @@ it("sends only the new points of a line while the chalk moves, and says when the
 			[30, 20],
 		],
 	});
-	expect(nextLineSave(applyLinesSaved(secondSave.drawing, [7], []))).toBeUndefined();
+	expect(takeUnsavedPieces(applyLinesSaved(secondSave.drawing, [7], []))).toBeUndefined();
 });
 
 it("leaves nothing behind when a finger turns out to scroll the page", () => {
@@ -113,7 +113,7 @@ it("ends a line at the last piece that was sent when the visitor's rate limit is
 		["move", 520, 0],
 	);
 
-	const { lines } = endLinesAtLastSentPiece(unsaved);
+	const { lines } = dropPointsTheServerRefuses(unsaved);
 
 	expect(lines.map(({ noteId, points }) => [noteId, points.length])).toStrictEqual([[7, 3]]);
 });

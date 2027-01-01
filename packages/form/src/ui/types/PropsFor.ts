@@ -1,4 +1,5 @@
 import type { Types } from "effect";
+import type { Start } from "#ui/types/CaseFields.ts";
 import type { Choice, Constant, Defaulted, Fields, KindOf, Optional, StructOf } from "#ui/types/fieldKinds.ts";
 import type { Taken } from "#ui/types/Placed.ts";
 import type { First, Recorded } from "#ui/types/Recorded.ts";
@@ -24,7 +25,7 @@ type Held<F extends Fields, Needs> = "id" extends Needs
 	: never;
 type PropsOf<F extends Fields, Needs> = Types.Simplify<
 	{ readonly [K in keyof F & Needs]: F[K]["Type"] } & { readonly [K in Held<F, Needs>]-?: Exclude<F[K]["Type"], undefined> | null } & {
-		readonly [K in Exclude<keyof F, Held<F, Needs> | Needs>]?: F[K]["Type"] | null | undefined;
+		readonly [K in Exclude<keyof F, Held<F, Needs> | Needs>]?: Start<F[K]> | null | undefined;
 	}
 >;
 export type PropsFor<F extends Fields, C> = PropsOf<F, Missing<F, C>> & Recorded<F, C>;

@@ -1,9 +1,9 @@
 import { DateTime, Effect } from "effect";
 import { query } from "@shivaedev/contract/operation.ts";
 import { anyone } from "@shivaedev/sql/anyone.ts";
-import { publicNotes } from "#modules/chalk/server/publicNotes.ts";
-import { publicWiperPaths } from "#modules/chalk/server/publicWiperPaths.ts";
 import { NoteRepository, WiperPathRepository } from "#modules/chalk/server/repositories.ts";
+import { toPublicNotes } from "#modules/chalk/server/toPublicNotes.ts";
+import { toPublicWiperPaths } from "#modules/chalk/server/toPublicWiperPaths.ts";
 
 const MAX_NOTES = 60;
 const MAX_WIPER_PATHS = 2000;
@@ -24,6 +24,6 @@ export const LastDay = query("lastDay", {
 			orderBy: { direction: "desc", field: "id" },
 			where: { savedAt: { gte: dayAgo } },
 		});
-		return { notes: (yield* publicNotes(newestNotes)).toReversed(), wiperPaths: yield* publicWiperPaths(newestWiperPaths) };
+		return { notes: (yield* toPublicNotes(newestNotes)).toReversed(), wiperPaths: yield* toPublicWiperPaths(newestWiperPaths) };
 	},
 });

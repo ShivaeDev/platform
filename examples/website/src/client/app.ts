@@ -14,8 +14,9 @@ const AppRoute = Route.union({ HomePage: Route.make("/"), MissingPage: Route.mak
 const { api, client } = connect({ board: Board, visitor: Visitor });
 const auth = makeAuth();
 const homeView = makeHomeView(api, auth.session.atom);
-// A prerendered page stays as it is when its visitor becomes a guest, so nothing that they typed or drew on it is lost. Everybody may open it, and it
-// uses what needs a session only once there is one. TypeScript cannot see that, so `checksSession` vouches for it and does nothing else.
+// A prerendered page is sent as finished HTML. It stays as it is when its visitor draws a flower and so becomes a guest, who has a session, so
+// nothing that they typed or drew on it is lost. Everybody may open it, and it uses what needs a session only once there is one. TypeScript cannot
+// see that, and `checksSession` checks nothing itself: it only tells TypeScript that the view does.
 const HomePage = definePage("/", { prerendered: true, title: "Platform", view: (h) => checksSession(homeView(h)), who: "anybody" });
 const MissingPage = definePage("/*", {
 	title: "There is no page here",

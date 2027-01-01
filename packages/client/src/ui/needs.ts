@@ -64,6 +64,7 @@ export type NeedsOfRun<R> = Extract<R, RunNeeds>;
 export type MayRun = RunNeeds | SendServices;
 
 export type NameOf<TContract> = TContract extends { readonly declaration: { readonly name: infer TName extends string } } ? TName : never;
+export type ContractFor<TContract> = TContract extends unknown ? NeedsContract<NameOf<TContract>> : never;
 
 type Names<TPages> = keyof TPages & string;
 
