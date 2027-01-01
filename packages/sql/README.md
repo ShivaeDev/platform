@@ -171,13 +171,15 @@ When two people press at the same moment and PostgreSQL refuses one of them, `tr
 
 Use `transact` inside another one too, and never `sql.withTransaction`: a repository refuses to write in a transaction that it cannot see the end of.
 
+**Read the row that you decide by inside the transaction, with `findById` or `findOne`.** It waits for whoever is changing that row, and nobody changes it until you are done. So of two people who press "Cancel" in the same second, the second reads that it is cancelled. Outside a transaction, and with `findMany` or `count`, both still read the old answer.
+
 To let only one caller at a time do something, such as an import, take a lock from `@shivaedev/sql/advisoryXactLock.ts` inside the transaction. The next one waits until it ends:
 
 ```ts
 yield* advisoryXactLock("import-books").pipe(Effect.andThen(importBooks), transact());
 ```
 
-**Take one too where a rule is about several rows,** such as "a club keeps one organiser". Two people who step down in the same second each still see the other, and `transact` alone lets both go. Take the lock first, then read, then decide, in every command that touches what the rule is about. [Share with a group](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/share-with-a-group.md#2-one-place-that-knows-the-group-of-whoever-asks) has an example.
+**Take one where a rule is about several rows,** such as "a club keeps one organiser". Two people who step down in the same second each still see the other, and `transact` alone lets both go. Take the lock first, then read, then decide, in every command that touches what the rule is about. [Share with a group](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/share-with-a-group.md#2-one-place-that-knows-the-group-of-whoever-asks) has an example.
 
 ## Save the same thing twice without harm
 
