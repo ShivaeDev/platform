@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.6.0 - 2027-01-01
+
+### Added
+
+- `Recording` listens to somebody for as long as it is on the page and gives what was said to your buttons, and `Recorded` is its schema for a contract.
+- `Ago` says how long ago something was and counts on. The `value` of a `ListRow` and a `ListLink` takes it.
+- `TabBar` is the bottom bar of a phone. It holds links and buttons with an icon, words and perhaps a `Badge`, whose new variant `dot` shows no words.
+- `Checkbox` and `Switch` take an `icon`, as a `ListRow` does.
+- `SortableList` lets somebody put rows in order with a finger, a mouse or the keyboard, and saves the new order.
+- `Combobox` finds one or several of very many by typing.
+- `CopyButton` copies a text and, where the browser refuses, shows it to copy by hand.
+- `Details` is a row that opens on the spot.
+
+### Fixed
+
+- The browser takes over the kit's buttons and boxes as the server drew them. `vite build` warned before that `Holder` "doesn't encode as JSON", and the browser then built each of them again.
+- A `Button` in a `List` is a row with its words in the middle. In a dark app its words were dark on dark.
+- A `Button` in a `Card` is as wide as its words, as it is everywhere else.
+- Two controls of different kinds with the same words side by side, such as a button and its help, no longer leave the page empty.
+
 ## 0.5.0 - 2027-01-01
 
 ### Added

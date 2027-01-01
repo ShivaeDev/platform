@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1 - 2027-01-01
+
+### Fixed
+
+- Where the browser refuses to copy what a tool got or gave, it stands there selected.
+- The guide says how a page reads what its agent is doing, which is `queries: () => ({ guide: Guide.atom })`.
+
 ## 0.2.0 - 2027-01-01
 
 ### Added

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0 - 2027-01-01
+
+### Added
+
+- `TimeZoneNote(h)` offers somebody who has moved the time zone of their device. It shows nothing while the two agree.
+
 ## 0.5.0 - 2027-01-01
 
 ### Added

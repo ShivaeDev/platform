@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.122.0 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/account` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/admin` from 0.58.0 to 0.58.1.
+- Update `@shivaedev/calendar` from 0.2.17 to 0.2.18.
+- Update `@shivaedev/changes` from 0.20.1 to 0.21.0.
+- Update `@shivaedev/chat` from 0.2.0 to 0.2.1.
+- Update `@shivaedev/client` from 0.6.0 to 0.7.0.
+- Update `@shivaedev/contract` from 0.88.0 to 0.89.0.
+- Update `@shivaedev/email` from 0.22.1 to 0.22.2.
+- Update `@shivaedev/feedback` from 0.4.0 to 0.4.1.
+- Update `@shivaedev/form` from 0.34.0 to 0.34.1.
+- Update `@shivaedev/identity` from 0.86.0 to 0.87.0.
+- Update `@shivaedev/jobs` from 0.69.2 to 0.69.3.
+- Update `@shivaedev/kit` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/mcp` from 0.28.0 to 0.28.1.
+- Update `@shivaedev/native` from 0.27.0 to 0.28.0.
+- Update `@shivaedev/photos` from 0.4.0 to 0.4.1.
+- Update `@shivaedev/push` from 0.9.0 to 0.9.1.
+- Update `@shivaedev/react` from 0.109.0 to 0.109.1.
+- Update `@shivaedev/server` from 0.86.0 to 0.86.1.
+- Update `@shivaedev/sql` from 0.79.0 to 0.79.1.
+- Update `@shivaedev/webhooks` from 0.19.4 to 0.19.5.
+
+### Breaking
+
+- `@shivaedev/identity`: An app that registers `accountPreferences()` takes each person's time zone and language from their device. Delete `accountPreferences: true` from `betterAuthMount`.
+- `@shivaedev/client`: `makeAuth` sends the time zone and the language by itself and takes no `plugins`. Delete `plugins: [preferencesPlugin()]`.
+- `@shivaedev/identity`: Ask `AccountClock` with the names that `accountDays` has. Replace `logicalDay(id)` with `today(id)`, `logicalDay(id, moment)` with `dayOfMoment(id, moment)`, and `dayRange(id, day)` with `boundsOfDay(id, day)`.
+- `@shivaedev/identity`: A day is a `Day` from `@shivaedev/identity/day.ts`, not any text. Use it as the schema in payloads and rows, and `Day.make("2026-12-31")` for a day written in the code.
+- `@shivaedev/identity`: Write the start of a day as a time: `accountPreferences({ dayStart: "04:00" })` instead of `240`. `AccountPreferences.get` returns it, so call `accountDays(preferences)` without the second argument. Where you build those zones yourself, or send them for another person, add `dayStart` beside `timezone` and `pastZones`, with the schema `TimeOfDay` from `@shivaedev/identity/accountDays.ts`.
+- `@shivaedev/identity`: `accountDays` no longer returns `zoneOfDay`. Count from `boundsOfDay(day).start` instead.
+- `@shivaedev/identity`: `AccountClock`, and `get` and `set` of `AccountPreferencesStore`, fail with `SqlError` or `SchemaError` instead of `AuthUnavailable`. An operation needs no handler for them, so remove the one for `AuthUnavailable`. Where a function of yours names its errors, name these two.
+
 ## 0.121.0 - 2027-01-01
 
 ### Added
