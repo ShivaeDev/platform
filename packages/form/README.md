@@ -67,7 +67,7 @@ A field shows no message until she edits it or saves, so one that she only passe
 
 `useFieldAt(order, ["address", "city"])` from `@shivaedev/form/useFieldAt.ts` binds a nested value in the same way. A path stops at an optional or nullable parent: bind the parent and replace the whole of it. A message about the form as a whole, such as two passwords that differ, is at `order.errorAt([])`; read it with `useAtomValue`.
 
-A field holds any value, not only text. A choice that she has to save, such as a day in a calendar, is a field as well, so do not keep it in `useState`. Photos come from [photos](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme).
+A field holds any value, not only text. A choice that she has to save, such as a day in a calendar, is a field as well, so do not keep it in `useState`. Photos come from [photos](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/react.md).
 
 The hooks read the registry from `RegistryContext` of `@effect/atom-react`. Outside React, mount `order.dirty` in an `AtomRegistry`, edit with `order.change` or `order.changeAt`, and write the `order.submit` atom.
 

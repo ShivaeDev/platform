@@ -1,6 +1,18 @@
 import { Schema } from "effect";
 
-export const PARTS = ["ask-words", "ask-stage", "bugs-words", "bugs-stage", "flower-words", "flower-stage", "flower-end"] as const;
+export const PARTS = [
+	"ask-words",
+	"ask-stage",
+	"bugs-words",
+	"bugs-stage",
+	"flower-words",
+	"flower-stage",
+	"flower-end",
+	"secret-words",
+	"secret-stage",
+	"tunnel-words",
+	"tunnel-stage",
+] as const;
 export const COLOURS = ["yellow", "pink", "blue", "green", "orange", "white", "red", "lilac", "mint", "sea"] as const;
 
 export const COATS = ["plain", "belly", "spots", "stripes", "dipped"] as const;
@@ -98,6 +110,6 @@ export const Rubbed = Schema.Struct({ ...Rub.fields, by: Face, rubbedAt: Schema.
 
 export const Growing = Schema.Struct({
 	answeredAt: Schema.Number,
-	lines: Schema.Array(Schema.Struct({ noteId: Schema.Int, strokes: Strokes, updatedAt: Schema.DateTimeUtcFromString })),
+	lines: Schema.Array(Schema.Struct({ noteId: Schema.Int, strokes: Strokes, swept: Schema.Int, updatedAt: Schema.DateTimeUtcFromString })),
 	statements: Schema.Number,
 });

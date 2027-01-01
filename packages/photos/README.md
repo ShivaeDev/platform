@@ -2,58 +2,70 @@
 
 Lets the people who use an app add photos to what they write, taken with the camera or chosen from the phone. A photo is made small on the page, loses the place where it was taken, lives in your own PostgreSQL and is shown only to those who may see it.
 
-**On [Effect UI](https://effect.website),** a photo is [one line in a form, a button or a page](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/effect-ui.md). The forms and pages below are React; the server's side is the same for both.
+A form asks for a photo with `photoPicker`. It is the same for one photo and for a list:
 
-A form with a photo:
+```ts
+import { photoPicker } from "@shivaedev/photos/client/ui/photoPicker.ts";
 
-```tsx
-import { Effect, Schema } from "effect";
-import { useField } from "@shivaedev/form/react.ts";
-import { PhotoInput } from "@shivaedev/photos/client/PhotoInput.ts";
-import { usePhotos } from "@shivaedev/photos/client/usePhotos.ts";
-import { useCreate } from "@shivaedev/react/client/create.ts";
-import { useClient } from "@shivaedev/react/client/useClient.ts";
-import { Diary } from "#generated/modules/diary/Diary.ts";
+const EntryForm = form(api.diary.save, (entry, { save }) => [entry.text("Today"), entry.photoIds.draw("Photos", photoPicker), save("Save")]);
 
-const Written = Schema.Struct({ text: Schema.String });
-
-export function WriteEntry() {
-	const { write } = useClient(Diary);
-	const photos = usePhotos();
-	const entry = useCreate(
-		{
-			...write,
-			payload: Written,
-			run: ({ text }: typeof Written.Type) => Effect.flatMap(photos.upload, (photoIds) => write.run({ photoIds, text })),
-		},
-		{ attachments: { photos }, initialValues: { text: "" }, keepText: true },
-	);
-	const today = useField(entry.form, "text");
-	return (
-		<form method="post" onSubmit={entry.save}>
-			<textarea aria-label="Today" onChange={(event) => today.onChange(event.target.value)} value={today.value} />
-			<PhotoInput multiple onPick={photos.add}>
-				Add photos
-			</PhotoInput>
-			<p role="alert">{photos.problem}</p>
-			{photos.chosen.map(({ key, preview }) => (
-				<button key={key} onClick={() => photos.remove(key)} type="button">
-					<img alt="Remove" src={preview} />
-				</button>
-			))}
-			<button disabled={entry.saving} type="submit">
-				Save
-			</button>
-		</form>
-	);
-}
+EntryForm(h, { props: { ...entry, photoIds: entry.photos.map(({ id }) => id) } });
 ```
 
-`PhotoInput` is a plain `label`. Give it the `className` of your buttons, in an app from `create-app` `buttonVariants({ variant: "outline" })`, so everybody sees that it can be pressed.
+A form that starts from a record has to be told its photos, or it does not compile: it would look as if there were none, and a save would take them away. For one photo that is `photoId: item.photo?.id ?? null`. A new entry leaves the field out, so that the form is empty again after a save.
 
-`photos.upload` sends the photos and gives their ids to your command. When the connection drops, the save fails like any other, and pressing Save again sends only the photos that have not arrived.
+A chosen photo has its id at once and is sent while the person goes on writing.
 
-`attachments: { photos }` puts the photos under the rules of the form's text. A save removes the ones it sent. When somebody leaves the form or closes the app, the photos that are not sent yet are there again beside the text. That is why it only goes together with `keepText: true`. They wait on the device for as long as [the text does](https://github.com/ShivaeDev/platform/tree/main/packages/form#what-survives-a-reload), and nobody else who signs in there sees them. `useEditor` takes `attachments` too.
+| What happens                             | What the person sees                                                                                 |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| They save while a photo is on its way    | The save waits for it, also when they leave the page                                                 |
+| The connection drops                     | Why, below the photos, and Retry on the photo. Saving again tries it once more.                      |
+| They close the app before it has arrived | The photo is there again beside their text, and goes on                                              |
+| The phone cannot read the file           | That it cannot, on the photo. They remove it and choose another.                                     |
+| They come back to a draft after a week   | "This photo is no longer there. Remove it and add it again.", because the server keeps it eight days |
+
+First [set it up](#set-it-up). An app whose screens are React has [other fields and pages](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/react.md).
+
+## Lay it out yourself
+
+Give `photoPicker` a view of your own. It may hold other fields of the form, as in a message box whose photo stands above the text:
+
+```ts
+const MessageForm = form(api.chat.send, (message, { save }) => {
+	const beside = [message.body("Message", { enter: "saves", label: "hidden" }), save("Send")];
+	return [
+		message.photoId.draw(
+			"Photo",
+			(field) =>
+				photoPicker(field, (h, { adds, count, photos }) =>
+					Stack(h).children(photos, Row(h).children(beside, adds(IconButton(h, "Add photo", { disabled: count > 0, icon: CameraIcon })))),
+				),
+			{ label: "hidden" },
+		),
+	];
+});
+```
+
+`photos` is what is chosen, each with Remove, its progress and Retry. `adds` goes around the button that opens the camera or the photos. A view that leaves one of them out does not compile.
+
+## Send a photo with one press
+
+`takesPhoto` asks for a photo and then sends the command that you make from it. The button waits, fails and retries like for any other command:
+
+```ts
+import { takesPhoto } from "@shivaedev/photos/client/ui/takesPhoto.ts";
+
+Button(h, "Add a photo", { icon: CameraIcon, runs: takesPhoto((photoId) => send(api.evenings.setPhoto, { eveningId, photoId })) });
+```
+
+Without a command it hands you the photo, for example to take two and read them together:
+
+```ts
+Button(h, "Take the front", { onDone: (photo) => Message.TookFront({ photo }), runs: takesPhoto() });
+
+// in `update`: keep the photo and run the command, in one line
+TookBack: ($, { photo }) => $.set({ ...$.model, back: photo }).run(read({ back: photo.id, front })),
+```
 
 ## Set it up
 
@@ -177,11 +189,14 @@ Give the page a `PhotoRef`, which is the photo's `id`, `width` and `height`. A q
 const photos = yield* readSql(PhotoRef)`select id, width, height from photos join diary_photos on photo_id = id where entry_id = ${entryId}`;
 ```
 
-```tsx
-<Photo alt="The lake in the evening" className="w-full rounded-xl" photo={photo} />;
+```ts
+import { Photo } from "@shivaedev/photos/client/ui/Photo.ts";
+
+Photo(h, "The lake at noon", entry.photo);
+Photo(h, "The lake at noon", entry.photo).class("size-16 rounded-md");
 ```
 
-`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts` and `Photo` in `@shivaedev/photos/client/Photo.ts`. The place on the page has the photo's shape from the start, so nothing jumps, and the photo loads when somebody comes near it. Places that show the same photo at the same time share one load. Once none shows it, it is forgotten and asked for anew, and a photo from the server is never stored on the device. When it cannot be loaded, a button in its place tries again.
+`PhotoRef` is in `@shivaedev/photos/PhotoRef.ts`. The place on the page has the photo's shape from the start, or the one that your class gives it, so nothing jumps, and the photo loads when somebody comes near it. A photo that is still on its way shows at once, and a photo from the server is never stored on the device. When it cannot be loaded, a button in its place tries again.
 
 Code on the server that needs the picture itself, for example to show it to an assistant, reads `bytes` from `StoredPhotos` in `@shivaedev/photos/server/StoredPhotos.ts`. It is a JPEG of at most 2,576 pixels on its long side.
 

@@ -5,11 +5,12 @@ import { transact } from "@shivaedev/sql/transact.ts";
 import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/janitor.ts";
 import type { Note } from "#modules/chalk/model.ts";
 import { isFine } from "#modules/chalk/server/isFine.ts";
-import { NoteRows } from "#modules/chalk/server/repositories.ts";
+import { LineRows, NoteRows } from "#modules/chalk/server/repositories.ts";
 
 const NoteId = Schema.Struct({ id: Schema.Int });
 export const Check = defineQueue({ name: "check", schema: NoteId });
-export const Sweep = defineQueue({ name: "sweep", schema: NoteId });
+// Words go at once. A line goes up to the piece that the job is for.
+export const Sweep = defineQueue({ name: "sweep", schema: Schema.Struct({ ...NoteId.fields, pieces: Schema.optional(Schema.Int) }) });
 
 const decide = Effect.fn("Chalk.decide")(function* ({ id, text, userId }: Note) {
 	const rows = yield* NoteRows;
@@ -32,12 +33,23 @@ export const check = Check.handle(
 	}),
 );
 
+const takes = Effect.fn("Chalk.takes")(function* (noteId: number, pieces: number) {
+	const lines = yield* LineRows;
+	const line = yield* lines.findOne({ where: { noteId } });
+	if (Option.isNone(line)) {
+		return true;
+	}
+	const swept = Math.max(pieces, line.value.swept);
+	yield* lines.update({ noteId, swept, updatedAt: yield* DateTime.now }, { columns: ["swept", "updatedAt"] });
+	return swept >= line.value.strokes.length;
+});
+
 export const sweep = Sweep.handle(
-	Effect.fn("Chalk.sweep")(function* ({ id }) {
+	Effect.fn("Chalk.sweep")(function* ({ id, pieces }) {
 		const rows = yield* NoteRows;
 		const note = yield* rows.findOne({ where: { id, stage: { in: ["drawing", "live"] }, userId: anyone } });
-		if (Option.isSome(note)) {
+		if (Option.isSome(note) && (pieces === undefined || (yield* takes(id, pieces)))) {
 			yield* rows.update({ endedAt: yield* DateTime.now, id, stage: "swept", userId: note.value.userId }, { columns: ["endedAt", "stage"] });
 		}
-	}),
+	}, transact()),
 );

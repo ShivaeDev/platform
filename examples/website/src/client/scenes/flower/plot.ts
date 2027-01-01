@@ -119,8 +119,8 @@ export function plot<A extends { readonly by: typeof Face.Type; readonly left: n
 						&& h.div
 							.class("slip", "folded")
 							.children(
-								h.p(h.span.class("wish").children(wished(order))),
-								CopyPrompt(h, { props: { text: promptOf(order), words: "Copy for your agent" } }),
+								h.p("Build me an app with Platform. It ", h.span.class("wish").children(wished(order)), "."),
+								CopyPrompt(h, { props: { text: promptOf(order), words: "Copy" } }),
 							),
 				),
 			);

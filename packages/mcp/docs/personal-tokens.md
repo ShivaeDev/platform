@@ -19,16 +19,21 @@ It works at `/mcp` and nowhere else, beside the programs that sign in, and gives
 
    The endpoint takes the tokens from then on. `pnpm migrate` makes their table.
 
-2. Name the module in the browser, and put the ready panel on a page of yours, such as beside [the connected clients](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md):
+2. Name the contract in the browser, and put the ready panel on a page of yours, such as beside [the connected clients](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md):
 
-   ```tsx
+   ```ts
+   // src/client/api.ts
    import { PersonalTokens } from "@shivaedev/identity/generated/PersonalTokens.ts";
-   import { PersonalTokensPanel } from "@shivaedev/mcp/client/PersonalTokensPanel.ts";
-   import { clientModule } from "@shivaedev/react/client/module.ts";
 
-   export const tokensModule = clientModule({ PersonalTokens }, () => ({}));
+   export const { api, client } = connect({ ...contracts, account: Account, personalTokens: PersonalTokens });
    ```
 
-The panel makes a token under a name, shows it once with a button to copy it, and lists each one with the day it was made and last used. The database keeps only a digest, so nobody can read a token again.
+   ```ts
+   import { PersonalTokensPanel } from "@shivaedev/mcp/client/ui/PersonalTokensPanel.ts";
+
+   h.section(h.h2("Personal tokens"), PersonalTokensPanel(h));
+   ```
+
+The panel makes a token under a name, shows it once with a button to copy it until the person leaves the page, and lists each one with the day it was made and last used. The database keeps only a digest, so nobody can read a token again.
 
 A token does not expire. After **Remove** the program's next call is refused with `401`. A new password ends all tokens of the person, and so does deleting the account. While somebody is banned, theirs are refused. A guest cannot make one.

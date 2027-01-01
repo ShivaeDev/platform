@@ -11,31 +11,58 @@ import { AppAuth } from "#server/AppAuth.ts";
 export const feedbackRegistration = feedback(AppAuth) satisfies AppModule;
 ```
 
-```ts
-import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
-import { feedbackScreen } from "@shivaedev/feedback/client/admin/feedbackScreen.ts";
-import { feedbackModule } from "@shivaedev/feedback/client/feedbackModule.ts";
-import { adminScreens } from "#generated/client/adminScreens.ts";
-import { modules } from "#generated/client/modules.ts";
+The browser names two contracts and one part:
 
-export const appModules = [...modules, feedbackModule, adminApp({ screens: [...adminScreens, feedbackScreen] })] as const;
+```ts
+// src/client/api.ts
+import { Feedback } from "@shivaedev/feedback/generated/Feedback.ts";
+import { Inbox } from "@shivaedev/feedback/generated/Inbox.ts";
+
+export const { api, client } = connect({ ...contracts, account: Account, feedback: Feedback, inbox: Inbox });
 ```
 
-An app on Effect UI [names a part and the pages of the inbox](https://github.com/ShivaeDev/platform/blob/main/packages/feedback/docs/effect-ui.md) instead of these modules, and its buttons are there too.
+```ts
+// src/client/app.ts
+import { feedbackPart } from "@shivaedev/feedback/client/ui/feedbackPart.ts";
 
-That is the whole setup. `pnpm migrate` makes the table, and the crash page and the inbox at `/admin/feedback` are there.
+export const app = sessionApp(AppRoute, {
+	// what stands here already stays
+	parts: [feedbackPart],
+});
+```
+
+The inbox is a page of the [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages), and what people wrote about an error stands beside it on the Errors page. `pnpm generate` adds both:
+
+```ts
+// src/client/admin/FeedbackPage.ts
+import { FeedbackInbox } from "@shivaedev/feedback/client/ui/admin/FeedbackInbox.ts";
+
+export const FeedbackPage = page("/admin/feedback", { title: "Feedback", view: (h) => FeedbackInbox(h), who: ReadErrors });
+
+// src/client/admin/ErrorsPage.ts
+import { ErrorList } from "@shivaedev/admin/client/ui/ErrorList.ts";
+import { AboutError } from "@shivaedev/feedback/client/ui/admin/AboutError.ts";
+
+export const ErrorsPage = page("/admin/errors", {
+	title: "Errors",
+	view: (h) => ErrorList(h, { beside: AboutError }),
+	who: ReadErrors,
+});
+```
+
+`pnpm migrate` makes the table, and that is the whole setup. `feedbackPart` asks by itself: below a page that broke, and once when somebody presses something four times and nothing happens. **Without it the app compiles, and nobody is asked.** An app whose screens are React [names modules instead](https://github.com/ShivaeDev/platform/blob/main/packages/feedback/docs/react.md).
 
 ## Place the button
 
-```tsx
-import { FeedbackButton } from "@shivaedev/feedback/client/FeedbackButton.ts";
+`SendFeedback` opens the form from any button or row of the [kit](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme), for example in a menu:
 
-export function AccountMenu() {
-	return <FeedbackButton className="rounded-md border px-4">Send feedback</FeedbackButton>;
-}
+```ts
+import { SendFeedback } from "@shivaedev/feedback/client/ui/SendFeedback.ts";
+
+SendFeedback(h, ListRow(h, "Send feedback", { icon: MessageIcon }));
 ```
 
-It is an ordinary button with your classes and your text, and it opens the dialog. Put it where a signed-in person looks for help. The dialog uses the colours of [the app's theme](https://github.com/ShivaeDev/platform/tree/main/packages/build#readme).
+It belongs on pages for people who are signed in. Text that somebody has typed and not sent is there when they open the form again.
 
 ## What goes along
 
@@ -44,8 +71,8 @@ The person reads under the field, in plain words, that this goes along:
 | Goes along                         | For example                            |
 | ---------------------------------- | -------------------------------------- |
 | Their name and email address       | Bob, bob@example.com                   |
-| The page they are on, as a pattern | `/notes/$noteId`                       |
-| Their last ten steps               | `/notes, /notes/$noteId, notes.rename` |
+| The page they are on, as a pattern | `/notes/:noteId`                       |
+| Their last ten steps               | `/notes, /notes/:noteId, notes.rename` |
 | The version of the app             | The commit that Railway deployed       |
 
 Steps are pages and commands by their name. What somebody typed elsewhere, which note it was, and a picture of the screen never go along.
@@ -60,7 +87,7 @@ Everybody whose role has [`ReadErrors`](https://github.com/ShivaeDev/platform/tr
 
 A page that throws, or that the server could not answer because of a bug, shows the same field under its message. A lost connection does not, because there is nothing to tell you. What a person writes there is in the inbox and also on the Errors page, beside the error they saw. When the same error has happened to somebody else before they press Send, their words are only in the inbox.
 
-Four quick presses on something that does not react bring one quiet question, "Is something not working?", for 20 seconds and once until the page is loaded again. Your shell has to show the modules' [`overlays`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app) for it, as the shell of create-app does.
+Four quick presses on something that does not react bring one quiet question, "Is something not working?", for 20 seconds and once until the page is loaded again.
 
 ## Install
 
@@ -69,5 +96,3 @@ An application on `@shivaedev/platform` already has it. Any other adds it with:
 ```sh
 pnpm add @shivaedev/feedback effect
 ```
-
-The client also needs `react`, `@effect/atom-react`, `@shivaedev/react` and `@tanstack/react-router`.

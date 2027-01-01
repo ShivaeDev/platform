@@ -37,7 +37,8 @@
 	border-radius: 99px;
 }
 .asks i {
-	font-size: 1.3em;
+	inline-size: 0.64em;
+	font-size: 1.05em;
 	font-style: normal;
 	line-height: 0;
 }
@@ -207,6 +208,7 @@
 		grid-area: 2 / 1;
 	}
 	.asks .kit-button {
-		font-size: max(13px, calc(var(--unit) * 13));
+		padding-inline: calc(var(--unit) * 5);
+		font-size: max(12px, calc(var(--unit) * 13));
 	}
 }

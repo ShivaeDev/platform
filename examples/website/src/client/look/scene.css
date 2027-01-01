@@ -15,9 +15,9 @@
 	src: url("/courier.woff2") format("woff2");
 }
 
-/* A scene is as high as the window between the two bars, so it is seen whole. */
+/* A scene is as high as the window below the bar, so it is seen whole. */
 .page {
-	--room: calc(100dvh - var(--bar) - var(--dock) - 74px);
+	--room: calc(100dvh - var(--bar) - 74px);
 	--column: min(50vw, var(--room) * 1.01);
 	--telling: min(39vw, var(--column) * 0.86);
 	--gap: min(5vw, 64px);
@@ -204,12 +204,14 @@
 .slip :focus-visible {
 	outline-color: #2b2a24;
 }
-.wish-box {
+.slip .wish {
 	padding-inline: 3px;
 	overflow-wrap: anywhere;
+	background: #f7dc6f;
+}
+.wish-box {
 	cursor: text;
 	caret-color: #a5321f;
-	background: #f7dc6f;
 }
 .slip mark {
 	color: inherit;

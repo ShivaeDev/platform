@@ -13,16 +13,15 @@ The page is ready. It shows the address that people add to their assistant, one 
 
 2. In `src/server/web.ts`, return `services: mcp.grants` beside the `routes`. `mcp` is what `betterAuthMcp` gave you [for the endpoint](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app).
 
-3. Add the page beside the consent page, with the name of your app:
+3. Show it. It came with [the page that asks the person](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app) and is at `/connected-apps`, for everybody who is signed in, so link to it from your menu. It is also a part for a page of your own, such as the account page:
 
    ```ts
-   import { connectedAppsPage } from "@shivaedev/mcp/client/connectedAppsPage.ts";
-   import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";
+   import { ConnectedPrograms } from "@shivaedev/mcp/client/ui/ConnectedPrograms.ts";
 
-   export const appModules = [...modules, consentPage({ app: "Notes", can: ["read your notes"] }), connectedAppsPage({ app: "Notes" })] as const;
+   h.section(h.h2("Connected apps"), ConnectedPrograms(h));
    ```
 
-It is at `/connected-apps`, for everybody who is signed in, so link to it from your menu or your account page: `<Link to="/connected-apps">Connected apps</Link>`. It names the address `/mcp` of your app, so keep your endpoint there.
+   It names the address `/mcp` of your app, so keep your endpoint there.
 
 The newest connection comes first. Each program chose its name itself. One that may stay connected does so until the person disconnects it. Nobody sees or ends the clients of somebody else.
 

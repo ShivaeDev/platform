@@ -77,17 +77,34 @@ This takes the version of your `better-auth`. Keep the two versions the same, or
 
    `instructions` is optional text for the model, sent when a client connects. Write there the rules that hold across your tools, such as `"Call list_notes before you change a note."`; what concerns one tool belongs in its `description`.
 
-4. Add the page that asks the person. An app on Effect UI [spreads it into its pages](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/effect-ui.md). In an app with React screens it goes to your client modules, with the name of your app and what a program can do with your tools:
+4. Add the page that asks the person, and the one that shows the programs they connected. An app whose screens are React [adds them to its modules](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/react.md).
 
    ```ts
-   import { consentPage } from "@shivaedev/mcp/client/consentPage.ts";
+   // src/client/AppRoute.ts
+   import { programRoutes } from "@shivaedev/mcp/client/ui/programRoutes.ts";
 
-   export const appModules = [...modules, consentPage({ app: "Notes", can: ["read your notes", "add and remove notes"] })] as const;
+   export const AppRoute = Router.navigable(Route.union({ ...accountRoutes, ...programRoutes, ...routes }));
    ```
 
-   The lines of `can` stand under "It can", and the person reads them just before they allow it. Write one short line for each kind of thing your tools read or change, in the person's words, and update them when you add tools.
+   ```ts
+   // src/client/api.ts
+   import { ConnectedClients } from "@shivaedev/identity/generated/ConnectedClients.ts";
 
-   After the sign-in it asks "Let a program use Notes as you?" at `/consent`, and shows which account is signed in and where the answer goes. It shows the name of the program too, and says that the program chose it and that what it reads goes to whoever runs it. Either answer takes the person back to their client. A request that has expired or that somebody changed shows no Allow. [A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) reads that connecting a program needs an account of their own, and the server refuses their consent.
+   export const { api, client } = connect({ ...contracts, account: Account, connectedClients: ConnectedClients });
+   ```
+
+   ```ts
+   // among the `pages` of sessionApp in src/client/app.ts
+   import { programPages } from "@shivaedev/mcp/client/ui/programPages.ts";
+
+   ...programPages({ can: ["read your notes", "add and remove notes"] }),
+   ```
+
+   The lines of `can` stand under "It can", and the person reads them just before they allow it. Write one short line for each kind of thing your tools read or change, in the person's words, and update them when you add tools. The pages call the app by the `<title>` of your `index.html`.
+
+   The second page also needs [its module on the server](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md).
+
+   After the sign-in the first page asks "Let a program use Notes as you?" at `/consent`, and shows which account is signed in and where the answer goes. It shows the name of the program too, and says that the program chose it and that what it reads goes to whoever runs it. Either answer takes the person back to their client. A request that has expired or that somebody changed shows no Allow. [A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) reads that connecting a program needs an account of their own, and the server refuses their consent.
 
    Your sign-in page needs nothing for this when it uses [`accountClient`](https://github.com/ShivaeDev/platform/tree/main/packages/identity#add-sign-in-to-your-app). **Leave `oauthProviderClient()` out of your auth client.** It also sends a request that has expired, and then the right password is refused.
 

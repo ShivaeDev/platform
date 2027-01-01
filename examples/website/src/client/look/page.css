@@ -32,16 +32,19 @@
 	--grain-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' stitchTiles='stitch' baseFrequency='1.1' numOctaves='2' seed='9'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.5'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
 	--grain-side: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' stitchTiles='stitch' baseFrequency='.32 .95' numOctaves='2' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -4.4 2.75'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
 	--bar: 60px;
-	--dock: 0px;
 	color-scheme: dark;
-	scroll-padding-block: calc(var(--bar) + 12px) calc(var(--dock) + 84px);
+	scroll-padding-block: calc(var(--bar) + 12px) 24px;
 	background: var(--background);
 }
 * {
 	box-sizing: border-box;
 }
-body {
+/* What is only said to a screen reader must not make the page longer. */
+body,
+#root > p {
 	margin: 0;
+}
+body {
 	font:
 		17px / 1.5 Page,
 		sans-serif;
@@ -62,7 +65,7 @@ body {
 
 .page {
 	min-block-size: 100vh;
-	padding-block-end: 150px;
+	padding-block-end: 90px;
 	overflow: clip;
 	background: #4a3627;
 }
@@ -125,6 +128,15 @@ nav > b {
 	white-space: nowrap;
 	background: none;
 }
+/* Who finds the secret sees all of it come to life. */
+:is(.people, .own) {
+	animation: fades-in 0.8s;
+}
+@keyframes fades-in {
+	from {
+		opacity: 0;
+	}
+}
 @keyframes hatches {
 	from {
 		transform: scale(0);
@@ -163,7 +175,6 @@ nav > b {
 	color: var(--muted-foreground);
 	text-decoration: none;
 }
-.join,
 .own {
 	font-size: inherit;
 }
@@ -172,7 +183,6 @@ nav > b {
 	block-size: 40px;
 	margin-inline-start: -8px;
 }
-/* The wardrobe, which is the only popover here. */
 .kit-popover {
 	inline-size: 380px;
 	max-inline-size: calc(100vw - 16px);
@@ -244,18 +254,6 @@ nav > b {
 	.people .watching,
 	.page .replays {
 		display: none;
-	}
-	.page {
-		padding-block-end: 170px;
-	}
-	/* The last button of the page lies above the open toolbar. */
-	.page:has(.toolbar) {
-		padding-block-end: 280px;
-	}
-}
-@media (height >= 480px) {
-	:root:has(.dock) {
-		--dock: 128px;
 	}
 }
 @media (width < 380px) {

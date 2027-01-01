@@ -12,7 +12,7 @@ interface Contents<M, R1, R2> {
 	readonly sheet: (part: Part) => View.Content<M, R2>;
 }
 
-function wide<M>(h: Html.H<M>, name: "edge" | "ground", height: number) {
+export function wide<M>(h: Html.H<M>, name: "edge" | "ground", height: number) {
 	return h.svg
 		.class(name)
 		.attrs({ "aria-hidden": "true", preserveAspectRatio: "xMidYMin slice", viewBox: `0 0 1600 ${height}` })

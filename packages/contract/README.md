@@ -44,7 +44,7 @@ export const Notes = defineModule({
 
 This is the whole server side of a list of notes and a rename. When she renames a note on her laptop, the list on her phone shows the new title. You write no type for what `list` returns, no list of the errors that `rename` can give, and no line that says which screens to refresh.
 
-An app from create-app has this module, so you start with [a query](#write-a-query) of your own. The [React guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#show-data) shows the screen that uses it. The examples below continue this one.
+An app from create-app has this module, so you start with [a query](#write-a-query) of your own. [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) shows the page that uses it, and the [React guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#show-data) does for an app in React. The examples below continue this one.
 
 ## Write a query
 

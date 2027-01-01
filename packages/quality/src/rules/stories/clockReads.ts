@@ -41,6 +41,9 @@ function countsBack(moment: Node): boolean {
 
 // What around a moment still holds that moment, such as new Date(now) and now + WEEK.
 function holdsMoment(node: Node): boolean {
+	if (isCallExpression(node) && calledName(node) === "Effect.map") {
+		return KEEPS_MOMENT.test(node.arguments[1]?.getText() ?? "");
+	}
 	if (isCallExpression(node) || isNewExpression(node)) {
 		return KEEPS_MOMENT.test(calledName(node) ?? "");
 	}
@@ -55,7 +58,8 @@ function staysTrue(moment: Node, code: Node): boolean {
 		return !COMPARES.test(parent.name.getText());
 	}
 	if (isVariableDeclaration(parent)) {
-		return isIdentifier(parent.name) && usesOf(parent.name, code).every((use) => staysTrue(use, code));
+		const uses = isIdentifier(parent.name) ? usesOf(parent.name, code) : [];
+		return uses.length > 0 && uses.every((use) => staysTrue(use, code));
 	}
 	return countsBack(moment) || (holdsMoment(parent) && staysTrue(parent, code));
 }

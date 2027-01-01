@@ -38,7 +38,7 @@ function flying<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], holding: T
 		.children(h.div.children(h.div.class("hovers").children(creature(h, who, { holding, how: "flies" }), h.span(who.name))));
 }
 
-// The janitor, and in the replay everybody, follows the line itself.
+// In the replay everybody follows the line that they drew.
 function following<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], strokes: typeof Strokes.Type, holding: Tool, writingMs: number) {
 	const line = pathsOf(strokes).join("");
 	return h.div
@@ -55,7 +55,7 @@ function following<M>(h: Html.H<M>, who: Parameters<typeof creature>[1], strokes
 function playing<M>(h: Html.H<M>, note: Note, how: { readonly fresh: boolean; readonly replays: boolean; readonly writingMs: number }) {
 	const { by, stage, strokes, tool } = note;
 	if (stage === "swept") {
-		return strokes === null ? flying(h, JANITOR, "wiper") : following(h, JANITOR, strokes, "wiper", how.writingMs);
+		return strokes === null ? flying(h, JANITOR, "wiper") : null;
 	}
 	if (!how.fresh) {
 		return null;
@@ -101,7 +101,7 @@ function marked<M>(h: Html.H<M>, note: Note, rubs: readonly Rub[], fresh: boolea
 export function chalk<M>(h: Html.H<M>, note: Note, { isFresh, openedAt, replays = false, rubs, wipes }: Showing<M>) {
 	const { stage, strokes, text } = note;
 	const fresh = stage !== "swept" && isFresh(note);
-	const isOnCanvas = strokes !== null && wipes === undefined && stage !== "swept" && !(fresh && replays);
+	const isOnCanvas = strokes !== null && wipes === undefined && !(fresh && replays);
 	if ((strokes === null && text === null) || isOnCanvas) {
 		return null;
 	}

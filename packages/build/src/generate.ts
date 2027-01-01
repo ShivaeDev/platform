@@ -27,7 +27,8 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 	const settled = yield* Effect.forEach([...run.modules, ...run.lists], ({ content, output }) =>
 		Effect.map(settle(check, output, content), (status): FileOutcome => ({ output: path.relative(root, output), status })),
 	);
-	const files = [...settled, ...(yield* settleOrphans(root, new Set(defined), check))];
+	const lists = refusals.length === 0 ? new Set(run.lists.map(({ output }) => output)) : undefined;
+	const files = [...settled, ...(yield* settleOrphans(root, { lists, modules: new Set(defined) }, check))];
 	const report: GenerateReport = { awaitsFile, files, inputs: [...run.digests.keys()].sort(byText) };
 	if (refusals.length === 0 && !(check || current)) {
 		yield* recordRun(root, generator, run);

@@ -44,7 +44,7 @@ export function NotesScreen() {
 
 This is a whole screen. The list is live: a note that she adds here, or on her phone, appears without a reload. While the list loads she reads "Loading…", and when it cannot load she reads why and gets a Retry button.
 
-An app from create-app has all the setup, so you start with [a screen](#show-data). `useClient(Notes)` gives the typed client of a module's operations; the [contract guide](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) shows how you declare those. The examples below use this `Notes` module.
+In an app that was made with React, you start with [a screen](#show-data). `useClient(Notes)` gives the typed client of a module's operations; the [contract guide](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) shows how you declare those. The examples below use this `Notes` module.
 
 ## Show data
 
@@ -218,7 +218,7 @@ const create = useCreate(
 );
 ```
 
-`recording.add([blob])` adds a file, `recording.chosen` has a `key` and a `url` for each, and `recording.remove(key)` takes one away. Each of `recording.files` has the `Blob` as its Effect `file`. A save removes the files that it sent. For photos, use `usePhotos` from [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme), which makes them small and sends them.
+`recording.add([blob])` adds a file, `recording.chosen` has a `key` and a `url` for each, and `recording.remove(key)` takes one away. Each of `recording.files` has the `Blob` as its Effect `file`. A save removes the files that it sent. For photos, use `usePhotos` from [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/react.md), which makes them small and sends them.
 
 **An input holds text and the command wants a number.** Say with `fields` how one becomes the other:
 
@@ -418,7 +418,7 @@ A route's own `notFoundComponent` or `errorComponent` wins.
 
 ## Start the app
 
-An app from create-app has this in `src/client`. `startClient` puts the app into the element with the id `root`, and `SessionApp` holds the session, the pages and the connection:
+This stands in `src/client`. `startClient` puts the app into the element with the id `root`, and `SessionApp` holds the session, the pages and the connection:
 
 ```tsx
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
@@ -590,7 +590,7 @@ A browser may refuse, such as on a page without HTTPS. Then a notice asks the pe
 
 ## Test a screen
 
-A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) at an address and does what a person does. An app from create-app has the kit in `src/test-support/appScreen.tsx`.
+A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) at an address and does what a person does.
 
 ## Install
 

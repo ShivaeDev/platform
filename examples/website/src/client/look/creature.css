@@ -159,6 +159,9 @@
 		offset-distance: 0;
 	}
 }
+.sweeping .way {
+	transition-duration: 2s;
+}
 .way > g {
 	transform: scale(1.8);
 }

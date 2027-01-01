@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
 
 export interface BadgeOptions {
-	readonly variant?: "default" | "destructive" | "outline" | "secondary" | undefined;
+	readonly variant?: "default" | "destructive" | "dot" | "outline" | "secondary" | undefined;
 }
 
 export function Badge<M>(h: Html.H<M>, words: string, { variant = "default" }: BadgeOptions = {}) {

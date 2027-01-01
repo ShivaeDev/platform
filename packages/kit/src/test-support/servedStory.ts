@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Logger, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html, HtmlHydrate, HtmlServer } from "effect/ui/html";
 import { fakeMicrophone } from "@shivaedev/test-kits/ui/adapters/fakeMicrophone.ts";
@@ -51,24 +51,26 @@ export const servedStory = storyKit({
 	*create() {
 		const server = serverVerbs();
 		const root = document.body.appendChild(document.createElement("div"));
-		const { failures, html, state } = yield* HtmlServer.renderToHtml(Served, {}).pipe(Effect.provide(services));
+		const warnings: unknown[] = [];
+		const heard = Logger.layer([Logger.make(({ message }) => warnings.push(message))]);
+		const { failures, html, state } = yield* HtmlServer.renderToHtml(Served, {}).pipe(Effect.provide([services, heard]));
 		root.innerHTML = html;
 		const sent = root.querySelector("button");
 		const sentWords = root.textContent ?? "";
 		const microphone = yield* fakeMicrophone;
 		const page = yield* Effect.scope;
 		const takesOver = Layer.buildWithScope(Layer.provide(HtmlHydrate.hydrate(Served, {}, root, state), services), page);
-		return { failures, microphone, root, sent, sentWords, server, takesOver };
+		return { failures, microphone, root, sent, sentWords, server, takesOver, warnings };
 	},
 	inspect: ({ root }) => pageState(root),
 	name: "served page",
 	stages: [],
-	verbs: ({ failures, microphone, root, sent, sentWords, server, takesOver }, { tell }) => ({
+	verbs: ({ failures, microphone, root, sent, sentWords, server, takesOver, warnings }, { tell }) => ({
 		...personVerbs(root, tell),
 		...server,
 		...microphone,
 		browserTakesOver: () => Effect.andThen(takesOver, painted),
-		failures: () => failures,
+		failures: () => [...failures, ...warnings],
 		isWhatTheServerSent: () => root.querySelector("button") === sent,
 		sentWords: () => sentWords,
 	}),

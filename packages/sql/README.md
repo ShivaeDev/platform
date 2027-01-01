@@ -62,7 +62,7 @@ export class Book extends Model.Class<Book>("Book")({
 	title: Schema.String,
 	pages: Schema.Int,
 	note: Schema.NullOr(Schema.String),
-	details: Model.Field({ select: jsonb(Details), insert: jsonb(Details), update: jsonb(Details), json: Details }),
+	details: jsonb(Details),
 	addedAt: Model.DateTimeInsertFromDate,
 	updatedAt: Model.DateTimeUpdateFromDate,
 }) {}
@@ -70,16 +70,16 @@ export class Book extends Model.Class<Book>("Book")({
 export const makeBooks = makeRepository(Book, { tableName: "books", conflictColumns: ["isbn"] });
 ```
 
-| You write                                    | You get                                                                                     |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `title: Schema.String`                       | A column you give on insert and may change                                                  |
-| `note: Schema.NullOr(…)`                     | A column that may be empty                                                                  |
-| `id: Model.Field({ select, update, json })`  | An id that the database makes. You leave it out on insert and get it back with the row      |
-| `addedAt: Model.DateTimeInsertFromDate`      | The time of the insert, filled in for you                                                   |
-| `updatedAt: Model.DateTimeUpdateFromDate`    | The time of the last change, filled in for you                                              |
-| `details: Model.Field({ select: jsonb(…) })` | A `jsonb` column whose content is checked and typed                                         |
-| `idColumn: ["shelf", "position"]`            | A table whose key has several columns. `findById` and `delete` then take all of them        |
-| `addedAt` in the model                       | The column `added_at`. Names inside a JSON value and in SQL that you write stay as they are |
+| You write                                   | You get                                                                                     |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `title: Schema.String`                      | A column you give on insert and may change                                                  |
+| `note: Schema.NullOr(…)`                    | A column that may be empty                                                                  |
+| `id: Model.Field({ select, update, json })` | An id that the database makes. You leave it out on insert and get it back with the row      |
+| `addedAt: Model.DateTimeInsertFromDate`     | The time of the insert, filled in for you                                                   |
+| `updatedAt: Model.DateTimeUpdateFromDate`   | The time of the last change, filled in for you                                              |
+| `details: jsonb(Details)`                   | A `jsonb` column whose content is checked and typed, also in the answer to a client         |
+| `idColumn: ["shelf", "position"]`           | A table whose key has several columns. `findById` and `delete` then take all of them        |
+| `addedAt` in the model                      | The column `added_at`. Names inside a JSON value and in SQL that you write stay as they are |
 
 A model does not create or change its table. Prices, numbers beyond 2⁵³, days without a time and the difference between `json` and `jsonb` are on the [page about columns](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/columns.md). Passwords and tokens are on the [page about private fields](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/private-fields.md).
 
