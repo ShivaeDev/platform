@@ -49,7 +49,7 @@ const stranger = yield* host.visitor();
 const alice = yield* host.signedIn("alice", { role: "owner" });
 ```
 
-It also stops when a table would hold up [the deletion of an account](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#know-that-no-column-is-forgotten), and names the column.
+It also stops when a table would hold up [the deletion of an account](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#know-that-no-column-is-forgotten), and names the column. And it stops when a table has both `owner` and `sharedWith`, such as the members of a flat, and no registration has a [`beforeAccountDeletion`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#hand-over-what-others-still-need) that says what becomes of the group. It can't see a group that an existing function forgets.
 
 `visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#visit-the-app). `signedIn` is somebody with an account who has signed in already. Ask for the same name again and you get the same person, so a verb can take a name. She is `alice@app.test`, and gives a `password` when the story asks for it later.
 
