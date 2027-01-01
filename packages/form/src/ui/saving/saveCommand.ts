@@ -1,6 +1,5 @@
 import { Cause, Effect, Option } from "effect";
 import { Command } from "effect/ui";
-import { messageOf } from "@shivaedev/client/chosenFailure.ts";
 import { idOf } from "@shivaedev/client/ui/Sendable.ts";
 import { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { SendServices, SendWay } from "@shivaedev/client/ui/Sending.ts";
@@ -8,6 +7,7 @@ import { noticeOf, type Says } from "@shivaedev/client/ui/says.ts";
 import { keepWay } from "@shivaedev/client/ui/sendWays.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { rejectedField } from "@shivaedev/errors/rejectedField.ts";
+import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
 import { FormMessage } from "#ui/core/FormMessage.ts";
 import type { FormDrafts } from "#ui/drafts/form.ts";
 import type { SaveOnce } from "#ui/saving/saveOnce.ts";
@@ -25,7 +25,7 @@ const chooses: SendWay["chooses"] = (error, _save, gone) => {
 	if (Option.isSome(rejectedField(error)) && !gone) {
 		return { _tag: "silent" };
 	}
-	const message = failureKind(error) === "app" ? messageOf(error) : "";
+	const message = failureKind(error) === "app" ? wordsOf(error) : "";
 	return message === "" ? undefined : { _tag: "message", message };
 };
 

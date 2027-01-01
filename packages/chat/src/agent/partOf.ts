@@ -1,7 +1,7 @@
 import type { Html } from "effect/ui/html";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import type { SendWithItsInput } from "@shivaedev/kit/pressing/Pressing.ts";
-import { trusted } from "#adapters/trusted.ts";
 import type { Drawings } from "#agent/drawings.ts";
 import { drawn } from "#Drawn.ts";
 import { markdown } from "#markdown.ts";

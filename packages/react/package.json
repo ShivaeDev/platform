@@ -64,7 +64,8 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/form": "workspace:*",
-		"@shivaedev/identity": "workspace:*"
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/kit": "workspace:*"
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",

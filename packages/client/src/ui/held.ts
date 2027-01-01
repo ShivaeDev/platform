@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { inThisPage } from "#adapters/inThisPage.ts";
-import { trusted } from "#adapters/trusted.ts";
 import type { State } from "#ui/steps.ts";
 
 const Shown = Schema.Record(Schema.String, Schema.Any);

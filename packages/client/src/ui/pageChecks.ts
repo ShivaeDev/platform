@@ -1,5 +1,6 @@
 import type * as Atom from "effect/reactivity/Atom";
 import type { Component, Route, View } from "effect/ui";
+import type { TagOf } from "#TagOf.ts";
 import type { ChecksOf, ForHolder, ForSignedIn, Granted, PermissionsOf, SignInFor } from "#ui/needs.ts";
 import type { Wording } from "#ui/rejections.ts";
 import type { SignOut } from "#ui/SignOut.ts";
@@ -48,7 +49,6 @@ export type Finished<TPath extends string, TWho, TQueries, TFinished> = TFinishe
 	: TFinished;
 
 type Failed<E, TTag> = Extract<E, { readonly _tag: TTag }>;
-type TagOf<E> = E extends { readonly _tag: infer TTag extends string } ? TTag : never;
 type FailureOf<E, TTag> = TTag extends "NotFound"
 	? "write `missing` beside `view` instead: it says what stands there"
 	: Wording<Failed<E, TTag>, undefined>;
@@ -100,7 +100,7 @@ type Asked<TPath, TKey, C, TState, TQuery> =
 				: FirstOf<Unsaid<TKey>, StuckState<TState>>
 			: `rename ${TQuery & string}: the view already gets a ${TQuery & string}`;
 
-type FirstOf<TFirst, TSecond> = [TFirst] extends [never] ? TSecond : TFirst;
+export type FirstOf<TFirst, TSecond> = [TFirst] extends [never] ? TSecond : TFirst;
 
 type Unsaid<TKey> = "who" extends TKey ? TitleOrView<TKey> : "who is missing: say who may see the page";
 type TitleOrView<TKey> = "title" extends TKey

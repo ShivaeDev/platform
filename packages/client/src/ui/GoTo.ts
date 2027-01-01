@@ -2,10 +2,7 @@ import { Effect, Option, Schema, Semaphore, Stream } from "effect";
 import { Command, Router } from "effect/ui";
 import { commandRuns } from "@shivaedev/contract/runningCommands.ts";
 import { Behind } from "#ui/Behind.ts";
-
-function pathOf(url: string) {
-	return url.split(/[?#]/u, 1)[0];
-}
+import { pathOf } from "#ui/pathOf.ts";
 
 // To the address in place of this one, or after it. Where a page changes only its own search, such as while somebody types in it, that is
 // in place, so "back" leads out of the page and the focus stays. A page says where it stands with `from`: one that somebody has left for

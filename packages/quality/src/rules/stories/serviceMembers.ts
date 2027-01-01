@@ -1,6 +1,7 @@
 import {
 	isBindingElement,
 	isCallExpression,
+	isClassDeclaration,
 	isIdentifier,
 	isMethodDeclaration,
 	isObjectLiteralExpression,
@@ -14,9 +15,13 @@ import {
 import { calledName } from "#rules/stories/calledName.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
+const SERVICE_CLASS = /^Context\.Service\b/u;
 const DEFINES = /^define(?:Repository|Service)$/u;
 
 export function definesService(node: Node): boolean {
+	if (isClassDeclaration(node)) {
+		return node.heritageClauses?.some(({ types }) => types.some((type) => SERVICE_CLASS.test(type.getText()))) ?? false;
+	}
 	const made = isVariableDeclaration(node) ? node.initializer : undefined;
 	return made !== undefined && isCallExpression(made) && DEFINES.test(calledName(made) ?? "");
 }

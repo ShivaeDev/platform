@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { Component } from "effect/ui";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 
 // Who is signed in, for any component of a person's page that lists it in `reads`. On a page for anybody it is nobody at first, and there
 // `checksSession` stands for the part having asked.

@@ -1,6 +1,6 @@
 import { Effect, Queue, Stream } from "effect";
 import { Subscription } from "effect/ui";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 
 const inboxes = new Map<string, (message: unknown) => void>();
 const owners = new WeakMap<object, string>();

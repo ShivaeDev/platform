@@ -5,7 +5,7 @@ import type { RpcClientError } from "effect/rpc/RpcClientError";
 import { CommandSignal } from "@shivaedev/contract/commandSignal.ts";
 import { rememberRequest } from "@shivaedev/contract/queryRequest.ts";
 import type { Forbidden, NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { Readers } from "#test/uses/host/Readers.ts";
 import { connectionLost } from "#test/uses/host/refusals.ts";
 import { SELF } from "#test/uses/host/self.ts";

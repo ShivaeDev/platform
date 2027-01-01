@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import type { AgUiSchema, Tool, Toolkit } from "effect/ai";
 import { Atom, type AtomRegistry } from "effect/reactivity";
 import { Command, Component, UiAtom } from "effect/ui";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { withoutApproval } from "#adapters/withoutApproval.ts";
 import type { MadeWithInBrowser, ToolsOf } from "#inBrowser.ts";
 import type { Said } from "#Said.ts";

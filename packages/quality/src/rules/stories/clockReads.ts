@@ -25,9 +25,9 @@ function readsClock(node: Node): boolean {
 	return isPropertyAccessExpression(node) && isIdentifier(node.expression) && READS.test(`${node.expression.text}.${node.name.text}`);
 }
 
-function usesOf({ parent, text }: Identifier, code: Node): readonly Node[] {
+function usesOf({ text }: Identifier, code: Node): readonly Node[] {
 	return nodesWhere(code, isIdentifier).filter(
-		(use) => use.text === text && use.parent !== parent && !(isPropertyAccessExpression(use.parent) && use.parent.name === use),
+		(use) => use.text === text && !((isPropertyAccessExpression(use.parent) || isVariableDeclaration(use.parent)) && use.parent.name === use),
 	);
 }
 

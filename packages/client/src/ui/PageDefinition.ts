@@ -1,5 +1,5 @@
 import type { Schema } from "effect";
-import type { Route, View } from "effect/ui";
+import type { Route } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import type { Doing, Reading, StartedNeeds } from "#ui/AnswersShown.ts";
@@ -35,8 +35,6 @@ export interface Titled {
 }
 
 export type AlwaysThere = Around | SendCommand;
-
-export type OwnFrame = (h: Html.H<never>, page: Drawn, at: Titled) => View.Content<never, AlwaysThere>;
 
 // TypeScript reads the fields in their order, and it knows what `rejections` and `starts` get only after `queries`: hence their names.
 export interface PageDefinition<

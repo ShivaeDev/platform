@@ -17,8 +17,6 @@ function wrongNow({ asked, refused, submitted }: FormState, wrong: Wrong) {
 	return [...own.filter(([path]) => path !== field), [field, message] as const];
 }
 
-export type ShownForm = ReturnType<typeof shownForm>;
-
 // What the view reads of a form.
 export function shownForm(rules: FormRules, state: FormState, props: FormProps) {
 	const now = rules.reading(state, props);

@@ -1,9 +1,9 @@
 import { Effect, Equal, Predicate, Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { hasFinger } from "@shivaedev/kit/pressing/hasFinger.ts";
 import { newId } from "#adapters/newId.ts";
-import { trusted } from "#adapters/trusted.ts";
 import { ComposerMessage } from "#composer/Message.ts";
 import { box, ChatField, sendButton, stopButton, suggestions, writingField } from "#composer/parts.ts";
 import { sending } from "#composer/sending.ts";

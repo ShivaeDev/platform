@@ -1,5 +1,5 @@
 import { Command, Component } from "effect/ui";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import type { Asks } from "#ui/Asks.ts";
 import type { GoTo } from "#ui/GoTo.ts";
 

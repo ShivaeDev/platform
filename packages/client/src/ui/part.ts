@@ -4,7 +4,7 @@ import type { Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ClientContract, ContractClient } from "@shivaedev/contract/makeClient.ts";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import type { AnswersShown, Doing, Reading, Started, StartedNeeds, Tagged } from "#ui/AnswersShown.ts";
 import type { SetOrGoTo } from "#ui/Asks.ts";
 import { peopleIn, type Queries } from "#ui/answers.ts";
@@ -13,6 +13,7 @@ import type { GoTo } from "#ui/GoTo.ts";
 import type { ChecksOf, ContractFor, ForHolder, Granted, HolderOf, PermissionsOf, SignInFor } from "#ui/needs.ts";
 import type { Drawing } from "#ui/oneElement.ts";
 import { own } from "#ui/own.ts";
+import type { Fields, None } from "#ui/PageDefinition.ts";
 import { Permitted } from "#ui/Permitted.ts";
 import type { RejectionsOf } from "#ui/pageChecks.ts";
 import type { Complete, OnlyKnown } from "#ui/partChecks.ts";
@@ -21,8 +22,6 @@ import type { State } from "#ui/steps.ts";
 import type { ErrorIn, ValuesOf } from "#ui/valuesOf.ts";
 import { type Drawn, withClient } from "#ui/withClient.ts";
 
-type Fields = Schema.Struct.Fields;
-type None = Record<never, never>;
 type Client<TContract> = [TContract] extends [ClientContract]
 	? [TContract] extends [never]
 		? unknown
