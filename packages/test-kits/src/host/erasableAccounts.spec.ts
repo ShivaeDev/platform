@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { lists } from "#test/keyedLists.ts";
 import { letters, table } from "#test/letters.ts";
 
 letters.it(
@@ -16,5 +17,15 @@ letters.it(
 	[table(`create table drafts (id serial primary key, last_changed_by text references "user" (id) on delete set null)`)],
 	function* ({ refusal }) {
 		expect(yield* refusal()).toBe("the app started");
+	},
+);
+
+const LISTS = table("create table lists (id text primary key, name text not null, user_id text not null)");
+
+letters.it(
+	"an app does not start in a story when a table names its person like the others but nobody marked whose it is",
+	[LISTS, lists, table("create table drafts (id text primary key, user_id text not null)")],
+	function* ({ refusal }) {
+		expect(yield* refusal()).toContain("leaves its rows behind:\ndrafts.user_id\nMark the column with owner");
 	},
 );
