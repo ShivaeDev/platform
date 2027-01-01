@@ -1,8 +1,13 @@
 ---
+"@shivaedev/environment": minor
 "@shivaedev/http": minor
 "@shivaedev/identity": minor
 "@shivaedev/create-app": patch
 ---
+
+### Added
+
+- `@shivaedev/environment`: `loopbackAddress(address)` from `loopbackAddress.ts` says whether an IP address is this machine's own.
 
 ### Breaking
 
