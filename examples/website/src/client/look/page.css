@@ -40,8 +40,12 @@
 * {
 	box-sizing: border-box;
 }
-body {
+/* What is only said to a screen reader must not make the page longer. */
+body,
+#root > p {
 	margin: 0;
+}
+body {
 	font:
 		17px / 1.5 Page,
 		sans-serif;

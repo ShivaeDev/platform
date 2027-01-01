@@ -14,10 +14,10 @@ export const Growing = query("growing", {
 		});
 		const justNow = DateTime.subtract(now, { seconds: 3 });
 		const lines = rows.flatMap(({ done, ...line }) => {
-			if (!done || DateTime.isGreaterThanOrEqualTo(line.updatedAt, justNow)) {
-				return [line];
+			if (line.swept > 0) {
+				return [{ ...line, strokes: done ? [] : line.strokes }];
 			}
-			return line.swept > 0 ? [{ ...line, strokes: [] }] : [];
+			return done && DateTime.isLessThan(line.updatedAt, justNow) ? [] : [line];
 		});
 		return { lines, ...(yield* serverNow) };
 	},

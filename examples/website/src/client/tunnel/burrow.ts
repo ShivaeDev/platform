@@ -68,7 +68,8 @@ export function burrow(canvas: HTMLCanvasElement, frames: HtmlSubscription.Anima
 				ahead: sheet.way.at((each.way ?? 0) + 6),
 				at: each.at,
 				far,
-				isHead: heads.get(crawler.line) === crawler.key, isYou: own === crawler.line,
+				isHead: heads.get(crawler.line) === crawler.key,
+				isYou: own === crawler.line,
 				seconds: now / 1000,
 			});
 		}

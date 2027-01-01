@@ -42,7 +42,9 @@ export function secret(board: ContractClient<typeof Board>) {
 							Button(h, isHolding ? "Now draw. Anywhere." : "Desecrate it with them", { icon: (icon) => toolIcon(icon, "chalk") })
 								.class("take")
 								.on("click", Events.TookChalk()),
-							Button(h, "or watch what they drew today", { variant: "ghost" }).class("watch").on("click", Events.PressedReplay()),
+							isHolding
+								? h.small.key("done").class("lifts").children("Press “done” to scroll again.")
+								: Button(h, "or watch what they drew today", { variant: "ghost" }).key("watch").class("watch").on("click", Events.PressedReplay()),
 						),
 				),
 				sheetOf(h, "secret-stage").children(mine !== null && crowd(h, [...others, ...wereHere], mine.petals)),
