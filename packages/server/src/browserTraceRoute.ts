@@ -9,6 +9,7 @@ import { browserAdmission, browserRateLimiter } from "#browserAdmission.ts";
 import { otlpHeaders, otlpRequestTimeout, otlpTracesEndpoint } from "#otlpExportConfig.ts";
 import { otlpHttpClient } from "#otlpHttpClient.ts";
 import { OtlpTraceRequest, redactTraceRequest } from "#otlpTraceRequest.ts";
+import { protobufTraceRequest } from "#protobufTraceRequest.ts";
 import { RedactionPolicy } from "#RedactionPolicy.ts";
 
 const MAX_BODY = ByteSize.kibibytes(512);
@@ -18,7 +19,8 @@ function isJson(contentType: string | undefined) {
 	return contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
 }
 
-// Protobuf would reach the collector unread, so only a JSON export is decoded, redacted and re-encoded.
+// Protobuf would reach the collector unread, so only a JSON export is decoded and masked. It goes on as protobuf, because Railway's receiver
+// stores the hex ids of an OTLP/JSON export as zero.
 const redactedExport = Effect.gen(function* () {
 	const { headers } = yield* HttpServerRequest.HttpServerRequest;
 	if (!isJson(headers["content-type"])) {
@@ -28,7 +30,7 @@ const redactedExport = Effect.gen(function* () {
 	const decoded = yield* Schema.decodeUnknownEffect(TraceRequestJson)(new TextDecoder().decode(body)).pipe(
 		Effect.mapError(() => new BadRequest({ message: "The body is not an OTLP JSON trace export" })),
 	);
-	return yield* Schema.encodeEffect(TraceRequestJson)(redactTraceRequest(decoded, yield* RedactionPolicy)).pipe(Effect.orDie);
+	return protobufTraceRequest(redactTraceRequest(decoded, yield* RedactionPolicy));
 });
 
 const forwardedExport = Effect.fnUntraced(function* (endpoint: URL) {
@@ -37,12 +39,12 @@ const forwardedExport = Effect.fnUntraced(function* (endpoint: URL) {
 	const { traces } = yield* OtlpProxy.make({ baseUrl: url, headers: yield* otlpHeaders, timeout, urls: { traces: url } }).pipe(
 		Effect.provide(otlpHttpClient(timeout)),
 	);
-	// OtlpProxy reads the export from the request, so it receives a request that carries only the redacted body.
+	// OtlpProxy reads the export from the request, so it receives a request that carries only the masked body, as protobuf.
 	return Effect.flatMap(redactedExport, (redacted) =>
 		Effect.provideService(
 			traces,
 			HttpServerRequest.HttpServerRequest,
-			HttpServerRequest.fromClientRequest(HttpClientRequest.post(url).pipe(HttpClientRequest.bodyText(redacted, "application/json"))),
+			HttpServerRequest.fromClientRequest(HttpClientRequest.post(url).pipe(HttpClientRequest.bodyUint8Array(redacted, "application/x-protobuf"))),
 		),
 	);
 });

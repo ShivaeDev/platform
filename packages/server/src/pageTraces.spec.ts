@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -70,6 +71,54 @@ notesApp.it(
 		yield* outcomes([
 			["its page's", () => postsPageTrace(browserTraceExport), { status: HttpStatus.fromLiteral("NoContent") }],
 			["another site's", () => pagePosts("trace", "https://reader.example"), { status: HttpStatus.fromLiteral("Forbidden") }],
+		]);
+	},
+);
+
+const PAGE_TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
+function pageSpan(spanId: string, parentSpanId?: string) {
+	return {
+		endTimeUnixNano: "1700000000100000000",
+		kind: 3,
+		name: "page click",
+		...(parentSpanId === undefined ? {} : { parentSpanId }),
+		spanId,
+		startTimeUnixNano: "1700000000000000000",
+		traceId: PAGE_TRACE_ID,
+	};
+}
+const pageExportWithIds = JSON.stringify({
+	resourceSpans: [
+		{
+			resource: { attributes: [{ key: "service.name", value: { stringValue: "browser" } }] },
+			scopeSpans: [{ spans: [pageSpan("00f067aa0ba902b7"), pageSpan("00f067aa0ba902b9", "00f067aa0ba902b7")] }],
+		},
+	],
+});
+
+notesApp.it(
+	"a page's trace keeps its trace and span ids on the way to the collector, which receives it as protobuf",
+	proxied,
+	function* ({ collected, postsPageTrace, spans }) {
+		yield* postsPageTrace(pageExportWithIds);
+
+		yield* outcomes([
+			[
+				"collector content types",
+				() => collected().pipe(Effect.map((requests) => requests.map(({ headers }) => headers["content-type"]))),
+				["application/x-protobuf"],
+			],
+			[
+				"page spans",
+				() =>
+					spans("page click").pipe(
+						Effect.map((found) => found.map(({ parentSpanId, traceId }) => ({ parentSpanId: parentSpanId ?? null, traceId }))),
+					),
+				[
+					{ parentSpanId: null, traceId: PAGE_TRACE_ID },
+					{ parentSpanId: "00f067aa0ba902b7", traceId: PAGE_TRACE_ID },
+				],
+			],
 		]);
 	},
 );
