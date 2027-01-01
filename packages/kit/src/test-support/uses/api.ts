@@ -1,5 +1,6 @@
 import { Deferred, Effect, Schema } from "effect";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
+import { Recorded } from "#Recorded.ts";
 
 // Stand-ins for the commands of the apps' contracts. A command is `{ name, payload, run }`, and `run(input)` is an Effect.
 export class Refused extends Schema.TaggedError<Refused>()("Refused", { message: Schema.String }) {}
@@ -30,12 +31,17 @@ const PlanCode = Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(20_
 const plansImport = command("plans.import", { code: PlanCode }, () => ({ encounters: 0, plans: 2 }));
 
 export const api = {
-	assistant: { allow: command("assistant.allow", {}, () => null), disallow: command("assistant.disallow", {}, () => null) },
+	assistant: {
+		allow: command("assistant.allow", {}, () => null),
+		disallow: command("assistant.disallow", {}, () => null),
+		transcribe: command("assistant.transcribe", Recorded.fields, () => ({ text: "Two eggs" })),
+	},
 	calendar: { unblock: command("calendar.unblock", Id, () => null) },
 	changesets: {
 		create: command("changesets.create", {}, () => ({ id: "new", title: "New changeset" })),
 		discard: command("changesets.discard", Id, () => null),
 	},
+	descriptors: { reorder: command("descriptors.reorder", { slugs: Schema.Array(Schema.String) }, () => null) },
 	household: {
 		create: command("household.create", { id: NewId, name: Name }, ({ name }) => ({ name })),
 		leave: command("household.leave", Id, () => null),
@@ -52,8 +58,14 @@ export const api = {
 					? plansImport.run(input)
 					: Effect.fail(new BadRequest({ field: "code", message: "This is not a plan code." })),
 		},
+		sort: command("plans.sort", { steps: Schema.Array(Schema.Struct(Id)) }, () => null),
 	},
-	queue: { clear: command("queue.clear", {}, () => null), remove: command("queue.remove", Id, () => null) },
+	queue: {
+		add: command("queue.add", { ...Id, count: Schema.Int }, () => null),
+		clear: command("queue.clear", {}, () => null),
+		remove: command("queue.remove", Id, () => null),
+	},
+	settings: { timeZone: command("settings.timeZone", { zone: Schema.String }, () => null) },
 	spaces: { leave: command("spaces.leave", Id, () => null) },
 	verdicts: {
 		rate: command(

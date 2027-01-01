@@ -217,6 +217,8 @@ import { app } from "#client/app.ts";
 export const prerender = prerenderApp(app);
 ```
 
+A finished page may have live parts. The build writes each of them as it looks before anything is known: a query in `asResult` and the session of `auth` are an `Initial` then, and both are asked once the page is open in a browser.
+
 The build writes the pages for visitors too, such as sign-in, and what somebody has typed there stays when the app starts. The `title` and the `description` of a page are what a [shared link](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) shows. A page that crashes, or a finished page with a parameter in its address, stops the build and is named.
 
 ### Light and dark
@@ -277,13 +279,7 @@ const tickAll = ({ ids }: { readonly ids: readonly number[] }) => Effect.forEach
 Button(h, "Tick all", { onDone: set({ open: null }), runs: send(tickAll, { ids }) });
 ```
 
-Retry runs the whole function again, so keep out of it what works only once, such as stopping a recording. A function that answers with another `send` leads on to it, and one that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing. `copyText` is such a function that is there already:
-
-```ts
-import { copyText } from "@shivaedev/client/adapters/copyText.ts";
-
-Button(h, "Copy the link", { runs: send(copyText, link, { says: "Copied." }) });
-```
+Retry runs the whole function again, so keep out of it what works only once, such as stopping a recording. A function that answers with another `send` leads on to it, and one that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
 
 Somebody whose first answer was not sent may give another one. `about` says what both are about, so the later one takes the failure away, and its Retry cannot bring the older answer back:
 

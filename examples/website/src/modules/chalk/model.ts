@@ -40,11 +40,12 @@ export class Note extends Model.Class<Note>("Note")({
 	userId: owner(Schema.String),
 }) {}
 
-// A line while it is drawn. It has a table of its own, so that each new piece of it is news only for who watches lines grow.
+// A line while it is drawn. It has a table of its own, so that each new piece of it, and each one that the janitor takes, is news only for who watches lines.
 export class Line extends Model.Class<Line>("Line")({
 	done: Schema.Boolean,
 	noteId: Schema.Int,
 	strokes: json(Strokes),
+	swept: Schema.Int,
 	updatedAt: Schema.DateTimeUtcFromDate,
 }) {}
 

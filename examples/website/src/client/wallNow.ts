@@ -3,6 +3,8 @@ import { Chalk, Growing, Rubbed } from "#modules/chalk/shapes.ts";
 
 type Note = typeof Chalk.Type;
 
+export type Kept = Note & { readonly swept?: number };
+
 const Answer = Schema.Struct({ answeredAt: Schema.Number, savedAt: Schema.Number, statements: Schema.Number });
 type Answer = typeof Answer.Type;
 
@@ -21,11 +23,11 @@ export function answerOf({ answeredAt, statements }: Pick<Answer, "answeredAt" |
 	return { answeredAt, savedAt: Math.max(0, ...saves.map(({ epochMilliseconds }) => epochMilliseconds)), statements };
 }
 
-export function wallNow({ lines, notes }: Pick<Heard, "lines" | "notes">): readonly Note[] {
-	const growing = new Map(lines.map(({ noteId, strokes }) => [noteId, strokes]));
+export function wallNow({ lines, notes }: Pick<Heard, "lines" | "notes">): readonly Kept[] {
+	const known = new Map(lines.map((line) => [line.noteId, line]));
 	return notes.map((note) => {
-		const line = note.stage === "drawing" ? growing.get(note.id) : undefined;
-		return line === undefined ? note : { ...note, strokes: line };
+		const line = known.get(note.id);
+		return line === undefined ? note : { ...note, strokes: note.stage === "drawing" ? line.strokes : note.strokes, swept: line.swept };
 	});
 }
 
@@ -39,7 +41,7 @@ export function isOwn(made: readonly number[]) {
 }
 
 // A line that this window still draws stays with the easel, which follows the chalk. The saved one lags behind and takes over once it is finished.
-export function ownLines(notes: readonly Note[], made: readonly number[]) {
+export function ownLines(notes: readonly Kept[], made: readonly number[]) {
 	const own = notes.filter(isOwn(made));
 	return {
 		arrived: own.filter(({ stage }) => stage !== "drawing").map(({ id }) => id),

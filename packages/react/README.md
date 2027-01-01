@@ -44,7 +44,7 @@ export function NotesScreen() {
 
 This is a whole screen. The list is live: a note that she adds here, or on her phone, appears without a reload. While the list loads she reads "Loading…", and when it cannot load she reads why and gets a Retry button.
 
-An app from create-app has all the setup, so you start with [a screen](#show-data). `useClient(Notes)` gives the typed client of a module's operations; the [contract guide](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) shows how you declare those. The examples below use this `Notes` module.
+In an app that was made with React, you start with [a screen](#show-data). `useClient(Notes)` gives the typed client of a module's operations; the [contract guide](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) shows how you declare those. The examples below use this `Notes` module.
 
 ## Show data
 
@@ -418,7 +418,7 @@ A route's own `notFoundComponent` or `errorComponent` wins.
 
 ## Start the app
 
-An app from create-app has this in `src/client`. `startClient` puts the app into the element with the id `root`, and `SessionApp` holds the session, the pages and the connection:
+This stands in `src/client`. `startClient` puts the app into the element with the id `root`, and `SessionApp` holds the session, the pages and the connection:
 
 ```tsx
 import { SessionApp } from "@shivaedev/react/client/SessionApp.ts";
@@ -566,7 +566,7 @@ An app on `@shivaedev/build` has the classes already. In a story, [`atComputer()
 
 Each of these is in a file of its name in `@shivaedev/react/client/`. They follow the clock of the app, so a story that moves its clock moves them:
 
-- `useNow((now) => minutesAgo(note.savedAt, now))` answers a question about the time, for "5 minutes ago", for today's date or for whether something is over. `now` is in milliseconds. It asks again every minute and renders only when the answer has changed, so a page that shows the day renders at midnight. A clock that counts seconds passes `"1 second"` as the second argument.
+- `useNow((now) => minutesAgo(note.savedAt, now))` answers a question about the time, for "5 minutes ago". `now` is in milliseconds. It asks again every minute and renders only when the answer has changed. Ask the server for the person's day and for whether something is over: a query [follows midnight](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md) and [the moment something ends](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer) on an open page. A clock that counts seconds passes `"1 second"` as the second argument.
 - `useDebouncedValue(text, "300 millis")` follows a value when it has stopped changing, for a search box.
 - `useDelay("450 millis")` starts something later unless you cancel it, for a long press: `start(callback)` and `cancel()`.
 
@@ -590,7 +590,7 @@ A browser may refuse, such as on a page without HTTPS. Then a notice asks the pe
 
 ## Test a screen
 
-A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) at an address and does what a person does. An app from create-app has the kit in `src/test-support/appScreen.tsx`.
+A story [opens the whole app](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/contract.md#open-the-whole-app) at an address and does what a person does.
 
 ## Install
 

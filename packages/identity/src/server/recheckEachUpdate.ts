@@ -1,9 +1,15 @@
 import { Context, Deferred, Effect, Queue } from "effect";
 import { type Rpc, RpcSchema } from "effect/rpc";
+import { rerunMoment } from "@shivaedev/changes/rerunMoment.ts";
 import { SessionRecheck } from "#server/SessionRecheck.ts";
 
-// `now` finds out again who calls. It fails once they have lost their access, and that failure ends the stream.
-export function recheckEachUpdate<TError, TServices>(rpc: Rpc.AnyWithProps, now: Effect.Effect<Context.Context<never>, TError, TServices>) {
+// `now` finds out again who calls. It fails once they have lost their access, and that failure ends the stream. When the guard asked
+// isAhead, `now` runs at that moment too, because access that ends by itself is no change that anybody announces.
+export function recheckEachUpdate<TError, TServices>(
+	rpc: Rpc.AnyWithProps,
+	now: Effect.Effect<Context.Context<never>, TError, TServices>,
+	moment = rerunMoment(),
+) {
 	return <A, E, R>(effect: Effect.Effect<A, E, R>) => {
 		if (!RpcSchema.isStreamSchema(rpc.successSchema)) {
 			return effect;
@@ -16,10 +22,13 @@ export function recheckEachUpdate<TError, TServices>(rpc: Rpc.AnyWithProps, now:
 				yield* Queue.offer(asked, answer);
 				return yield* Deferred.await(answer);
 			});
-			const answers = Queue.take(asked).pipe(
-				Effect.flatMap((answer) => Effect.flatMap(now, (caller) => Deferred.succeed(answer, caller))),
-				Effect.forever,
-			);
+			const answers = Effect.gen(function* () {
+				yield* Effect.raceFirst(Queue.peek(asked), moment.comes);
+				const waiting = yield* Queue.clear(asked);
+				yield* moment.runBegins;
+				const caller = yield* now;
+				yield* Effect.forEach(waiting, (answer) => Deferred.succeed(answer, caller), { discard: true });
+			}).pipe(Effect.forever);
 			return yield* Effect.raceFirst(
 				Effect.provideService(
 					effect,

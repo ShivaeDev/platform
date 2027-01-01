@@ -60,7 +60,7 @@ Everybody whose role has [`ReadErrors`](https://github.com/ShivaeDev/platform/tr
 
 A page that throws, or that the server could not answer because of a bug, shows the same field under its message. A lost connection does not, because there is nothing to tell you. What a person writes there is in the inbox and also on the Errors page, beside the error they saw. When the same error has happened to somebody else before they press Send, their words are only in the inbox.
 
-Four quick presses on something that does not react bring one quiet question, "Is something not working?", for 20 seconds and once until the page is loaded again. Your shell has to show the modules' [`overlays`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app) for it, as the shell of create-app does.
+Four quick presses on something that does not react bring one quiet question, "Is something not working?", for 20 seconds and once until the page is loaded again. Your shell has to show the modules' [`overlays`](https://github.com/ShivaeDev/platform/tree/main/packages/react#start-the-app) for it.
 
 ## Install
 

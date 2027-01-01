@@ -31,9 +31,7 @@ export const upgradeStarter = Effect.fn("Published.upgradeStarter")(function* (
 	const directory = paths.join(temporary, "upgrade");
 	const app = `${original}-upgraded`;
 	yield* command(temporary, "git", ["clone", "--quiet", original, app]);
-	if (!(yield* phase("upgrade prepare", restoreStarter(root, paths.basename(original), app, directory)))) {
-		return yield* Effect.log("Nothing to upgrade: the previous starter draws with React.");
-	}
+	yield* phase("upgrade prepare", restoreStarter(root, paths.basename(original), app, directory));
 	const path = yield* packedInstaller(root, directory, tarballs);
 	yield* Effect.log("Upgrading the app with a committed customization.");
 	yield* Effect.log(yield* phase("upgrade install and typecheck", command(app, "env", [`PATH=${path}`, current, "update"])));

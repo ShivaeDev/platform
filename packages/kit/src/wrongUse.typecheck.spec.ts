@@ -4,11 +4,15 @@ import { BrowserHost, Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { TrashIcon } from "@shivaedev/icon/TrashIcon.ts";
+import { Ago } from "#Ago.ts";
 import { Button } from "#Button.ts";
 import { ButtonLink } from "#ButtonLink.ts";
 import { Card } from "#Card.ts";
 import { Checkbox } from "#Checkbox.ts";
 import { Choices } from "#Choices.ts";
+import { Combobox } from "#Combobox.ts";
+import { CopyButton } from "#CopyButton.ts";
+import { Details } from "#Details.ts";
 import { Dialog } from "#Dialog.ts";
 import { EmptyState } from "#EmptyState.ts";
 import { Failure } from "#Failure.ts";
@@ -21,6 +25,7 @@ import { Menu } from "#Menu.ts";
 import { Meter } from "#Meter.ts";
 import { Popover } from "#Popover.ts";
 import { Select } from "#Select.ts";
+import { SortableList } from "#SortableList.ts";
 import { Switch } from "#Switch.ts";
 import { api } from "#test/uses/api.ts";
 
@@ -30,6 +35,7 @@ class Remove extends Command.Service<Remove>()("Remove", {
 	error: Schema.Struct({ message: Schema.String }),
 	success: Schema.Int,
 }) {}
+declare const stored: string;
 declare const value: "l" | "s";
 declare const asks: { readonly description: string; readonly title: string } | undefined;
 
@@ -82,6 +88,8 @@ export const Wrong = Html.component({ message: Schema.String, model: Schema.Null
 			Button(h, "Delete", { runs, variant: "destructive" }),
 			// @ts-expect-error So does a row.
 			ListRow(h, "Delete", { runs, variant: "destructive" }),
+			// @ts-expect-error A row is one button, so nothing in it can be pressed.
+			ListRow(h, "Backup", { value: Button(h, "Now") }),
 			// @ts-expect-error Only what runs is done.
 			Button(h, "Delete", { onDone: "gone" }),
 			// @ts-expect-error A command gets its input first.
@@ -120,6 +128,28 @@ export const Wrong = Html.component({ message: Schema.String, model: Schema.Null
 			Button(h, "Clear", { runs: send(api.queue.clear, {}, { silent: true }) }),
 			// @ts-expect-error Of how many?
 			Meter(h, "Watched", { value: 7 }),
+			// @ts-expect-error A row that is moved has words for who does not see it.
+			SortableList(h, "Steps", ["a"], { id: String, onPick: () => "" }, String),
+			// @ts-expect-error A new order arrives somewhere.
+			SortableList(h, "Steps", ["a"], { id: String, name: String }, String),
+			// @ts-expect-error It reaches the page or is saved, and never both.
+			SortableList(h, "Steps", ["a"], { id: String, name: String, onPick: () => "", runs: () => runs }, String),
+			// @ts-expect-error A row shows something.
+			SortableList(h, "Steps", ["a"], { id: String, name: String, onPick: () => "" }),
+			// @ts-expect-error What is found arrives somewhere.
+			Combobox(h, "Size", [["l", "Large"]], { value: "l" }),
+			// @ts-expect-error Every value has its word.
+			Combobox(h, "Size", [["l"]], { onPick: () => "", value: "l" }),
+			// @ts-expect-error Who gives several values gets several.
+			Combobox(h, "Size", [["l", "Large"]], { onPick: (size: "l") => size, value: ["l"] }),
+			// @ts-expect-error What is chosen is one of the choices, or was.
+			Combobox(h, "Size", [["l", "Large"]], { onPick: () => "", value: "s" }),
+			// What the server stored is any string, and is shown as it is where it is no choice any more.
+			Combobox(h, "Size", [["l", "Large"]], { onPick: () => "", value: stored }),
+			// @ts-expect-error What does it copy?
+			CopyButton(h, "Copy", {}),
+			// @ts-expect-error A section says what it holds.
+			Details(h),
 			// @ts-expect-error A failure says what went wrong.
 			Failure(h, { heading: "Notes" }),
 		);
@@ -138,6 +168,7 @@ const Right = Html.component({ message: Schema.String, model: Schema.Null, name:
 			]),
 			EmptyState(h, "Nothing here"),
 			ListRow(h, "Home", { hint: null, icon: false, value: false }),
+			ListRow(h, "Backup", { value: Ago(h, new Date(0)).class("wide") }),
 			Meter(h, "Watched", { max: 12, value: 7 }),
 			Menu(h, { button: Button(h, "More") }, [
 				Button(h, "Rename").on("click", "renaming"),

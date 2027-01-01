@@ -15,6 +15,7 @@ import { ownExports } from "#naming/ownExports.ts";
 import { type PackageLayout, packageLayout } from "#naming/packageLayout.ts";
 import { knownDataExports } from "#naming/plainData.ts";
 import { repeatedFolder } from "#naming/repeatedFolder.ts";
+import { suggestedFile } from "#naming/suggestedFile.ts";
 import { CAMEL, KEBAB } from "#naming/words.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 import { directServiceDefinitions } from "#serviceAssemblySyntax.ts";
@@ -34,7 +35,7 @@ function stemOf(path: string): string {
 	return posix.basename(path).replace(/\.[^.]+$/u, "");
 }
 
-function nameFinding(tree: Tree, stem: string, folders: readonly string[]): string | undefined {
+function nameFinding(tree: Tree, stem: string, folders: readonly string[], advice: (name: string) => string): string | undefined {
 	const exports = ownExports(tree);
 	const constants = exports.filter((entry) => entry.kind === "value" && entry.constant);
 	if (
@@ -50,9 +51,7 @@ function nameFinding(tree: Tree, stem: string, folders: readonly string[]): stri
 	const remaining = exports.filter((entry) => entry.kind === "value" && !entry.constant);
 	const main = constants.length > 0 && remaining.length === 1 ? remaining[0] : undefined;
 	if (main !== undefined) {
-		return exportFits(main.name, stem, folders)
-			? undefined
-			: `"${stem}" does not name its export ${main.name}. ${SHAPES} Rename the file or the export.`;
+		return exportFits(main.name, stem, folders) ? undefined : `"${stem}" does not name its export ${main.name}. ${advice(main.name)} ${SHAPES}`;
 	}
 	const [only] = exports;
 	if (only === undefined) {
@@ -65,7 +64,7 @@ function nameFinding(tree: Tree, stem: string, folders: readonly string[]): stri
 	}
 	const primary = mainExport(exports);
 	if (primary !== undefined) {
-		return `"${stem}" does not name its export ${primary.name}. ${SHAPES} Rename the file or the export.`;
+		return `"${stem}" does not name its export ${primary.name}. ${advice(primary.name)} ${SHAPES}`;
 	}
 	return CAMEL.test(stem)
 		? undefined
@@ -90,11 +89,17 @@ function findingsOf(file: SourceFile, tree: Tree, layout: PackageLayout): readon
 	}
 	const root = moduleRoot(file.path);
 	const admin = root === undefined ? undefined : /^(?:client|server)\/(?<path>admin\/.+)$/u.exec(file.path.slice(root.length + 1))?.groups?.path;
-	const folder =
-		HOOK.test(stem) || exportsConvention(tree) ? undefined : repeatedFolder(stem, admin === undefined ? folders : posix.dirname(admin).split("/"));
+	const prefixes = admin === undefined ? folders : posix.dirname(admin).split("/");
+	const folder = HOOK.test(stem) || exportsConvention(tree) ? undefined : repeatedFolder(stem, prefixes);
+	function advice(name: string | undefined) {
+		const suggested = name === undefined ? undefined : suggestedFile(file.path, name, folders, prefixes);
+		return suggested === undefined ? "Rename the file or the export." : `Name the file ${suggested}.`;
+	}
 	const messages = [
-		nameFinding(tree, stem, folders),
-		folder === undefined ? undefined : `"${stem}" repeats its folder "${folder}". The folder is the prefix: items/listItems.ts is items/list.ts.`,
+		nameFinding(tree, stem, folders, advice),
+		folder === undefined
+			? undefined
+			: `"${stem}" repeats its folder "${folder}". ${advice(mainExport(ownExports(tree))?.name)} The folder is the prefix: items/listItems.ts is items/list.ts.`,
 	];
 	return messages.flatMap((message) => (message === undefined ? [] : [{ file: file.path, message }]));
 }

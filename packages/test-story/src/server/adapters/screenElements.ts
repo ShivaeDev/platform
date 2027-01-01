@@ -65,7 +65,7 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 			field.focus();
 			const prototype = field instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
 			Object.getOwnPropertyDescriptor(prototype, "value")?.set?.call(field, value);
-			field.dispatchEvent(new Event("input", { bubbles: true }));
+			field.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText" }));
 			field.dispatchEvent(new Event("change", { bubbles: true }));
 		},
 		form: (selector: ScreenTarget) => {

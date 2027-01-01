@@ -58,10 +58,10 @@ export class Memory {
 	makes(traits: Traits): Known {
 		const base = nameFor(traits);
 		let text = base;
-		for (let count = Math.max(1, this.alike(traits).length); this.#names.has(`${traits.kind} ${text}`); count += 1) {
+		for (let count = Math.max(1, this.alike(traits).length); this.#names.has(text); count += 1) {
 			text = `${base}.${count}`;
 		}
-		this.#names.add(`${traits.kind} ${text}`);
+		this.#names.add(text);
 		const made: Known = {
 			after: undefined,
 			before: undefined,

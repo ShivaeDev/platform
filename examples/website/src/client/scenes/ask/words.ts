@@ -17,7 +17,7 @@ interface Words<M> {
 export function askWords<M>(h: Html.H<M>, { asked, order, wrote }: Words<M>) {
 	const { adds } = order;
 	const box = h.span
-		.class("wish-box")
+		.class("wish", "wish-box")
 		.attrs({ "aria-label": "What your app does", contenteditable: "plaintext-only", role: "textbox", spellcheck: "false" })
 		.onMount(wishBox().pipe(Mount.map(wrote)))
 		.children(WISH);

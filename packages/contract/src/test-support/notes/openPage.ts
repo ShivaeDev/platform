@@ -81,6 +81,7 @@ export const openPage = Effect.fnUntraced(function* (app: NotesApp, computer: Co
 		"note 1": notes.one.query({ id: 1 }),
 		"the first trip": Atom.map(trips.one.query({ ticket: FIRST_TICKET }), AsyncResult.map(tripWords)),
 		"the notes read by unmarked SQL": notes.unmarked.query(),
+		"the offers": notes.offers.query(),
 		"the trip by SQL": notes.shared.query({ list: "trip" }),
 		"the wall": notes.wall.query(),
 	});

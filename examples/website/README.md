@@ -1,22 +1,28 @@
 # @shivaedev/website
 
-Platform's website, and the smallest app that shows most of what Platform does. The page shows what Platform is for in three scenes that people play with, and it stays as it is. Everybody who has it open can write and draw on it in chalk, and wipe chalk away.
+Platform's website, and the smallest app that shows most of what Platform does. It begins as a calm page with three scenes that people play with. The flower in the last one lets them in on a secret: the whole page is live, and everybody can write and draw on it in chalk, and wipe chalk away.
 
 ```sh
 cp examples/website/.env.example examples/website/.env.local
 pnpm --filter @shivaedev/website dev
 ```
 
-Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the page in two windows and write in one.
+Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the page in two browsers, draw a flower in each and go down to the secret.
 
 ## How it works
 
 - **The page is a chain of three scenes.** In the first one people ask for things and watch them grow, in the second they send in Quality against the bugs of an agent, and in the third they draw a flower. `scenes/` has a folder for each. One prompt runs through them: the first scene fills it, the flower in the second is named after it, and the last one hands it over.
+- **The page is there before its script.** The build writes it as finished HTML, as a stranger sees it, and what is live arrives once it is open. So nothing in its first picture may read `window` or need an answer. `public/share.png` is what a chat shows for a link.
 - **A scene shows and hardly tells.** A new sentence has to replace one. Yellow is the visitor or something to press, orange is their agent, and violet is a bug. The drawings lie in `public/art.svg`, most of them where they stand in their scene, and `art(h, name)` puts one there.
 - **The bugs are a small simulation.** `stepped` moves the whole second scene on by one frame, without any clock or chance of its own, so a test can play it. Who has asked their system for less motion gets still pictures of it instead.
 - **The flower is real.** Drawing one makes a guest account, saves the flower and shows it to everybody, and only then the page says that this was Platform. Everybody has one flower, and drawing another one replaces it. The bed shows the newest flowers of other people.
-- **A visitor watches first.** "Give me chalk" or a first flower makes a guest account, with a creature that `hatch.ts` dresses at random. The other windows of the browser follow as soon as somebody looks at them, and no window loses what was asked for or drawn in it. In your own window it is the mouse pointer, moved by the browser alone, and everybody else sees it where your saves arrive.
-- **A note is one row.** Its `stage` says where it stands, and the belt at the bottom draws the same rows as the page. Each window plays the creature's flight by itself, in CSS, from what the row says. Every note is one mark on the belt, a tiny copy of what was drawn, and none are put together or left out. Words go through the queue and the check slower than their jobs, whose real times stand there.
+- **The flower is the way in.** Until then the page has no tools, shows nobody's chalk and asks the server for none. The first flower makes a guest account, with a creature that `hatch.ts` dresses at random, and a moment later the ground opens below it. Reaching the secret down there brings everything to life. Who comes back as a guest has it at once. The other windows of the browser follow as soon as somebody looks at them, and no window loses what was asked for or drawn in it.
+- **Nothing lies over the page on a phone but one round button.** It takes the last tool up and puts it down again, and its rim is the visitor's rate limit. Everything else to draw with opens above it. With a tool in hand a finger draws, and without one it scrolls.
+- **Your own creature is the mouse pointer.** The browser alone moves it, and everybody else sees it where your saves arrive.
+- **A note is one row.** Its `stage` says where it stands. Each window plays the creature's flight by itself, in CSS, from what the row says.
+- **A line is many small pieces.** Each half second of it is saved with a job of its own, so the janitor takes a line the way it came: one piece after the other, each 15 minutes after it was drawn. `lines.swept` counts the pieces that are gone.
+- **The tunnel shows every piece.** It draws the same rows as the page: one dot for each half second, where its age has brought it. The first and the last half minute take most of the way, so that people see them move, and in the quiet minutes between them nobody walks over who is ahead. A dot that is due waits at the end until the server says that it is gone. `tunnel/` paints it on one canvas, which rests while nobody looks.
+- **The explanation waits until somebody asks.** "How does this work?" names six files and links to them.
 - **Others watch a line grow.** While the chalk moves, the window sends the new points every half second, and lifting it finishes the line. They are only ever added at its end. A growing line has a small table of its own, so that each piece runs one small query in the other windows. All lines that wait go out in one save, so quick strokes never queue up.
 - **The wall is read in blocks.** Notes and rubs stay for 15 minutes, however many there are. PostgreSQL counts each into a block by its id, and a window has one query for each block, so a change sends again only the block that it is in.
 - **A sheet looks the same on every screen.** The page is made of sheets, and everything on one is sized by its width, so text breaks at the same words. `sheetOf` draws a part of a scene on one, and its chalk lies on another one right over it. A computer puts the sheets next to each other and a phone below each other. Chalk belongs to a sheet, and a line that goes on to the next one becomes a line of its own there.
@@ -25,7 +31,7 @@ Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. Open the 
 - **Every tool is a way to paint the same row.** A line and a rub say with which of eight tools they were made, in which of three strengths, and the browser does the rest. Where a dot of spray or a star lands follows from the line itself, so every window paints the same picture. A finger and a drop of water change only how the chalk below them looks, and end no note.
 - **A creature is a few words.** Its colour, coat, face, hat, wings and way of flying are columns, and `creature/` draws them as SVG.
 - **The time is the server's own.** An answer says when the server sent it and the row when the save came in, so no network is in that number.
-- **Two jobs move a note.** `Check` refuses links and the worst words before anybody reads them. A drawing has no words, so it skips that. `Sweep` is the janitor: each note has a job of its own that comes 15 minutes after it, and on the belt it walks there alone in its last ten seconds. While nobody writes, neither of them runs.
+- **Two jobs move a note.** `Check` refuses links and the worst words before anybody reads them. A drawing has no words, so it skips that. `Sweep` is the janitor. While nobody writes, neither of them runs.
 - **What a visitor wipes away stays away.** The replay of the day leaves it out, because wiping is how somebody removes what should not be read. What the janitor wiped comes back in the replay.
 
 ## What it costs

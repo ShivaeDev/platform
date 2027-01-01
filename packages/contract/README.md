@@ -44,7 +44,7 @@ export const Notes = defineModule({
 
 This is the whole server side of a list of notes and a rename. When she renames a note on her laptop, the list on her phone shows the new title. You write no type for what `list` returns, no list of the errors that `rename` can give, and no line that says which screens to refresh.
 
-An app from create-app has this module, so you start with [a query](#write-a-query) of your own. The [React guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#show-data) shows the screen that uses it. The examples below continue this one.
+An app from create-app has this module, so you start with [a query](#write-a-query) of your own. [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) shows the page that uses it, and the [React guide](https://github.com/ShivaeDev/platform/tree/main/packages/react#show-data) does for an app in React. The examples below continue this one.
 
 ## Write a query
 
@@ -213,7 +213,7 @@ export const All = query("all", {
 });
 ```
 
-A `false` answers `QueryReadDenied`, which tells her that there is something to see. To hide even that, answer `NotFound` for a note that is missing and for one that is not hers, as `ownedNote` does.
+A `false` answers `QueryReadDenied`, which tells her that there is something to see. To hide even that, answer `NotFound` for a note that is missing and for one that is not hers, as `ownedNote` does. On a page that is open already, `NotFound` leaves what she has read and says that it is gone, while a refusal takes it away.
 
 The policy is asked again before every update of an open list. A person who loses access keeps what is on her screen **until the next change of that data**. Then it disappears. Ending her session works the same way.
 

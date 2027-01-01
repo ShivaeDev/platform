@@ -1,19 +1,20 @@
 import { Array as Arr, DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { accountDays } from "#accountDays.ts";
+import { addDays, type Day, daysBetween } from "#day.ts";
 import { DayWindowLimit } from "#server/account-clock/DayWindowLimit.ts";
-import { decodeDay } from "#server/account-clock/dayRange.ts";
-import { MAX_WINDOW_DAYS } from "#server/account-clock/settings.ts";
 import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
 
-export interface LogicalDayBounds {
-	readonly day: string;
+const MAX_WINDOW_DAYS = 366;
+
+export interface DayBounds {
+	readonly day: Day;
 	readonly end: DateTime.Utc;
 	readonly start: DateTime.Utc;
 }
 
 // SQL receives each day's bounds as data instead of re-deriving them, so a DST gap or a tzdata difference between PostgreSQL and Effect cannot move a row into another day.
-function table(bounds: readonly LogicalDayBounds[]) {
+function table(bounds: readonly DayBounds[]) {
 	return (alias: string) =>
 		Effect.map(
 			SqlClient.SqlClient,
@@ -22,19 +23,15 @@ function table(bounds: readonly LogicalDayBounds[]) {
 		);
 }
 
-export function days(minutes: number) {
-	return Effect.fn("AccountClock.days")(function* (account: string, range: { readonly from: string; readonly to: string }) {
-		const first = yield* decodeDay(range.from);
-		const last = yield* decodeDay(range.to);
-		const count = (DateTime.toEpochMillis(last) - DateTime.toEpochMillis(first)) / 86_400_000 + 1;
-		if (count < 1 || count > MAX_WINDOW_DAYS) {
-			return yield* new DayWindowLimit({ from: range.from, limit: MAX_WINDOW_DAYS, to: range.to });
-		}
-		const { boundsOfDay } = accountDays(yield* (yield* AccountPreferencesStore).get(account), minutes);
-		const bounds = Arr.makeBy(count, (index) => {
-			const day = DateTime.formatIsoDateUtc(DateTime.add(first, { days: index }));
-			return { day, ...boundsOfDay(day) };
-		});
-		return { days: bounds, end: Arr.lastNonEmpty(bounds).end, start: Arr.headNonEmpty(bounds).start, table: table(bounds) };
+export const days = Effect.fn("AccountClock.days")(function* (account: string, { from, to }: { readonly from: Day; readonly to: Day }) {
+	const count = daysBetween(from, to) + 1;
+	if (count < 1 || count > MAX_WINDOW_DAYS) {
+		return yield* new DayWindowLimit({ from, limit: MAX_WINDOW_DAYS, to });
+	}
+	const { boundsOfDay } = accountDays(yield* (yield* AccountPreferencesStore).get(account));
+	const bounds = Arr.makeBy(count, (index) => {
+		const day = addDays(from, index);
+		return { day, ...boundsOfDay(day) };
 	});
-}
+	return { days: bounds, end: Arr.lastNonEmpty(bounds).end, start: Arr.headNonEmpty(bounds).start, table: table(bounds) };
+});

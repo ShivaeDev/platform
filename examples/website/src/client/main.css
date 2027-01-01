@@ -11,8 +11,9 @@
 @import "#client/look/manner.css" layer(page);
 @import "#client/look/companion.css" layer(page);
 @import "#client/look/toolbar.css" layer(page);
-@import "#client/look/belt.css" layer(page);
-@import "#client/look/dock.css" layer(page);
+@import "#client/look/secret.css" layer(page);
+@import "#client/look/tunnel.css" layer(page);
+@import "#client/look/numbers.css" layer(page);
 @import "#client/look/notices.css" layer(page);
 
 @layer base {

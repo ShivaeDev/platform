@@ -1,6 +1,8 @@
-import { Effect, Exit, Layer, Scope } from "effect";
+import { type Duration, Effect, Exit, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { BrowserHost } from "effect/ui/html";
+import { fakeClipboard } from "@shivaedev/test-kits/ui/adapters/fakeClipboard.ts";
+import { fakeMicrophone } from "@shivaedev/test-kits/ui/adapters/fakeMicrophone.ts";
 import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -16,26 +18,32 @@ const story = storyKit({
 	*create() {
 		const page = yield* Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));
 		const root = document.body.appendChild(document.createElement("div"));
-		return { page, root, server: serverVerbs() };
+		const clipboard = yield* fakeClipboard;
+		return { clipboard, microphone: yield* fakeMicrophone, page, root, server: serverVerbs() };
 	},
 	inspect: ({ root }) => pageState(root),
 	name: "drawn page",
 	stages: ["draws"],
-	verbs: ({ page, root, server }, { tell }) => {
+	verbs: ({ clipboard, microphone, page, root, server }, { tell }) => {
 		const person = personVerbs(root, tell);
 		return {
 			...person,
 			...server,
+			clipboardRefuses: () => {
+				clipboard.refuses = true;
+			},
+			copied: () => clipboard.copied,
+			...microphone,
 			happens: (what: string) =>
 				person.acts(`${what} happens elsewhere`, () => {
-					const box = root.querySelector("textarea");
+					const box = root.querySelector<HTMLTextAreaElement>("textarea[aria-label='elsewhere']");
 					if (box !== null) {
 						box.value = what;
 						box.dispatchEvent(new InputEvent("input", { bubbles: true }));
 					}
 				}),
 			leaves: () => Effect.andThen(Scope.close(page, Exit.void), painted),
-			passes: (time: "3 seconds") => Effect.andThen(TestClock.adjust(time), painted),
+			passes: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), painted),
 			slides: () => slowClosing,
 			tapsTwice: tapsOf(person),
 		};

@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
 import { expect } from "vitest";
+import { Details } from "@shivaedev/kit/Details.ts";
 import { type Exercise, NewExercise, newExercise } from "#test/apps/exercise.ts";
 import { Rating, ratingForm } from "#test/apps/rating.ts";
 import { forms, holdsSaves, shows } from "#test/page/formStory.ts";
@@ -27,6 +28,25 @@ forms.it(
 		yield* types("Rest (seconds, optional)", "60");
 		yield* presses("Save exercise");
 		expect(said()).toBe("Saved");
+	},
+);
+
+forms.it(
+	"a refused save opens the closed section with the wrong field in it",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Schema.Struct({ name: Schema.NonEmptyString })), (it, { h, save }) => [
+				Details(h, "More").children(it.name("Name")),
+				save("Save"),
+			]);
+			return (h) => Form(h, {});
+		}),
+	],
+	function* ({ focused, isSectionOpen, presses }) {
+		expect(isSectionOpen()).toBe(false);
+		yield* presses("Save");
+		expect(isSectionOpen()).toBe(true);
+		expect(focused()).toContain("Name: ");
 	},
 );
 

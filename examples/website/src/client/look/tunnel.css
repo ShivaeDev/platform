@@ -1,0 +1,138 @@
+.tunnel {
+	--below: 40px;
+
+	grid-template-rows: auto auto auto;
+	background: #4a3627;
+}
+.scene.tunnel {
+	padding-block-start: 44px;
+}
+.scene.tunnel h2 {
+	font-size: calc(var(--unit) * 41);
+}
+.tunnel .then {
+	margin-block: 0.6em 0;
+	margin-inline: 0;
+	font-size: calc(var(--unit) * 20);
+	font-weight: 480;
+	line-height: 1.3;
+}
+.tunnel-words {
+	grid-area: 1 / 1;
+}
+.tunnel-stage {
+	grid-area: 1 / 2;
+}
+.try {
+	position: absolute;
+	inset-block-start: 34%;
+	inset-inline-start: 14%;
+	font:
+		calc(var(--unit) * 24) / 1 Chalk,
+		cursive;
+	color: #f2dc8699;
+	white-space: nowrap;
+	rotate: -4deg;
+}
+.dug {
+	position: relative;
+	grid-area: 2 / 1 / 3 / -1;
+	container-type: inline-size;
+}
+/* A piece falls from where it was drawn, which is above the tunnel. */
+.dug canvas {
+	display: block;
+	inline-size: 100%;
+	margin-block-start: -240px;
+	pointer-events: none;
+}
+.janitor {
+	position: absolute;
+	inset-block-end: calc(39px - 25px);
+	inset-inline-end: 36px;
+	inline-size: 76px;
+	transform-origin: 50% 90%;
+}
+.janitor svg {
+	display: block;
+	inline-size: 100%;
+}
+.sweeps {
+	animation: sweeps 0.24s ease-in-out;
+}
+@keyframes sweeps {
+	40% {
+		transform: rotate(-15deg) translateX(-7px);
+	}
+}
+.below {
+	display: grid;
+	grid-area: 3 / 1 / 4 / -1;
+	gap: 26px;
+	justify-items: start;
+	padding-block-start: 22px;
+	font-family: Page, sans-serif;
+}
+.kit-button.rush {
+	color: #f3ead2;
+	background: none;
+	border-color: #8d7358;
+}
+.hints {
+	inline-size: 100%;
+}
+.hints summary {
+	inline-size: fit-content;
+	font:
+		650 21px / 1.4 Besley,
+		serif;
+	color: #f2dc86;
+	cursor: pointer;
+}
+.hints ol {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+	gap: 22px 34px;
+	padding: 0;
+	margin-block: 18px;
+	list-style: none;
+}
+.hints strong {
+	font:
+		720 18px / 1.3 Besley,
+		serif;
+}
+.hints p {
+	margin-block: 4px;
+	font-size: 15px;
+	color: #e5d6b4;
+}
+.hints a {
+	font:
+		700 14px "Courier Prime",
+		monospace;
+	color: #f2dc86;
+}
+.hints .all a {
+	font: inherit;
+}
+
+@media (width < 900px) {
+	.tunnel {
+		grid-template-rows: auto auto auto auto;
+	}
+	.tunnel-stage {
+		grid-area: 2 / 1;
+	}
+	.dug {
+		grid-row: 3 / 4;
+	}
+	.below {
+		grid-row: 4 / 5;
+	}
+	.janitor {
+		inset-block-end: 5px;
+		inset-inline-end: 30px;
+		inline-size: 64px;
+	}
+}

@@ -25,19 +25,20 @@
 .asks {
 	display: flex;
 	flex-wrap: wrap;
-	gap: calc(var(--unit) * 4);
+	gap: calc(var(--unit) * 3);
 	margin-block-start: calc(var(--unit) * 12);
 }
 .asks .kit-button {
 	gap: 0.25em;
 	block-size: max(38px, calc(var(--unit) * 32));
-	padding-inline: calc(var(--unit) * 7);
-	font-size: calc(var(--unit) * 12.4);
+	padding-inline: calc(var(--unit) * 6);
+	font-size: calc(var(--unit) * 12);
 	font-weight: 700;
 	border-radius: 99px;
 }
 .asks i {
-	font-size: 1.3em;
+	inline-size: 0.64em;
+	font-size: 1.05em;
 	font-style: normal;
 	line-height: 0;
 }
@@ -207,6 +208,7 @@
 		grid-area: 2 / 1;
 	}
 	.asks .kit-button {
-		font-size: max(13px, calc(var(--unit) * 13));
+		padding-inline: calc(var(--unit) * 5);
+		font-size: max(12px, calc(var(--unit) * 13));
 	}
 }

@@ -16,6 +16,7 @@ import { isSaving } from "#opening/isSaving.ts";
 import { type Contents, listOf } from "#opening/listOf.ts";
 import type { Opener } from "#opening/Opener.ts";
 import { type PanelParts, panelFrame, panelHeader } from "#opening/panelFrame.ts";
+import { staysOpen } from "#opening/staysOpen.ts";
 import { plainButton } from "#plainButton.ts";
 import { messageOf } from "#pressing/messageOf.ts";
 import type { Said } from "#Said.ts";
@@ -23,7 +24,7 @@ import type { Said } from "#Said.ts";
 type Parts = PanelParts & Pick<Component.Headless.Parts<typeof Drawer>, "content">;
 
 export interface Behavior<M> {
-	readonly onClose: () => M | undefined;
+	readonly onClose: (reason: string) => M | undefined;
 	readonly onSettled: M | undefined;
 	readonly open: boolean;
 	readonly view: (parts: Parts) => View.Content<M, unknown>;
@@ -60,7 +61,7 @@ function shown<M>(h: Html.H<M>, id: string, { description, draw, look, title }: 
 export function panelOfPage<M>(h: Html.H<M>, panel: Panel<M>, close: M) {
 	const id = idOf(h, "panel", panel.title);
 	const child = panel.behaves({
-		onClose: () => (isSaving(id) ? undefined : close),
+		onClose: (reason) => (staysOpen(id, reason) ? undefined : close),
 		onSettled: undefined,
 		open: true,
 		view: shown(h, id, panel, { close, closeAnd: (then) => then }),
@@ -77,7 +78,7 @@ export function panelOfButton<M>(h: Html.H<M>, panel: Panel<M>, button: Opener<M
 		function opens({ open, tell }: Opening) {
 			const close = tell({ _tag: "Shut" });
 			return behaves({
-				onClose: () => (isSaving(id) ? undefined : close),
+				onClose: (reason) => (staysOpen(id, reason) ? undefined : close),
 				onSettled: open ? undefined : tell({ _tag: "Settled" }),
 				open,
 				view: shown(h, id, panel, { close, closeAnd: (then) => tell({ _tag: "Shut", sends: then }) }),

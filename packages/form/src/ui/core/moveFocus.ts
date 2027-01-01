@@ -3,6 +3,16 @@ import { Command, Component, Renderer } from "effect/ui";
 import { FormFocusInvalid } from "effect/ui/kit";
 import { formRef } from "#ui/core/formRef.ts";
 
+function wrongIn(form: Element) {
+	return form.querySelector('[aria-invalid="true"], fieldset[data-wrong]');
+}
+
+function opensAround(form: Element) {
+	for (let around = wrongIn(form)?.closest("details"); around; around = around.parentElement?.closest("details")) {
+		around.open = true;
+	}
+}
+
 // On a phone this would open the keyboard, so there the focus stays.
 function focusFirst(form: unknown) {
 	if (typeof HTMLElement === "undefined" || !(form instanceof HTMLElement)) {
@@ -20,11 +30,8 @@ function focusFirst(form: unknown) {
 }
 
 // A group that cannot say itself that it is wrong, such as a picker of the app's own, gets the focus on its first control.
-function focusWrongGroup(form: unknown) {
-	if (typeof HTMLElement === "undefined" || !(form instanceof HTMLElement)) {
-		return false;
-	}
-	const first = form.querySelector('[aria-invalid="true"], fieldset[data-wrong]');
+function focusWrongGroup(form: Element) {
+	const first = wrongIn(form);
 	const control =
 		first?.matches("[data-wrong]:not(:has([aria-invalid]))") === true ? first.querySelector<HTMLElement>("button, input, textarea, select") : null;
 	control?.focus();
@@ -35,8 +42,11 @@ const drawnForm = Renderer.Refs.use((refs) => refs.lookup(formRef));
 
 export const moveFocus = Command.make("Form.moveFocus", { args: { to: Schema.Literals(["first", "wrong"]) }, mode: "switch" }, ({ to }) =>
 	to === "wrong"
-		? Effect.flatMap(drawnForm, (form) =>
-				Option.exists(form, focusWrongGroup) ? Effect.succeed(Component.noop) : FormFocusInvalid.make({ ref: formRef }).effect,
+		? drawnForm.pipe(
+				Effect.tap((form) => Effect.sync(() => Option.map(form, opensAround))),
+				Effect.flatMap((form) =>
+					Option.exists(form, focusWrongGroup) ? Effect.succeed(Component.noop) : FormFocusInvalid.make({ ref: formRef }).effect,
+				),
 			)
 		: drawnForm.pipe(Effect.map(Option.map(focusFirst)), Effect.as(Component.noop)),
 );

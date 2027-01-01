@@ -6,7 +6,6 @@ import { part } from "@shivaedev/client/ui/part.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import type { Api } from "#client/Api.ts";
-import { countOf } from "#client/people.ts";
 import { Events, plot } from "#client/scenes/flower/plot.ts";
 import { Order } from "#client/scenes/order.ts";
 import type { Petals } from "#modules/chalk/Flower.ts";
@@ -28,11 +27,10 @@ export function flowerbed({ board, visitor }: Api, becomesGuest: Effect.Effect<u
 	return part("Flowerbed", {
 		events: Events,
 		props: { colour: Schema.Literals(COLOURS), isGuest: Schema.Boolean, order: Order },
-		queries: () => ({ now: asResult(board.bed.query()), people: asResult(board.here.query()) }),
-		view: (h, { colour, isGuest, now, order, people }) => {
+		queries: () => ({ now: asResult(board.bed.query()) }),
+		view: (h, { colour, isGuest, now, order }) => {
 			const bed = AsyncResult.getOrElse(now, () => ({ mine: null, newest: [] }));
-			const isWatched = countOf(AsyncResult.getOrElse(people, () => undefined)) > 1;
-			return Plot(h, { onEmit: { Planted: Events.Planted }, props: { bed, colour, isGuest, isWatched, order } });
+			return Plot(h, { onEmit: { Planted: Events.Planted }, props: { bed, colour, isGuest, order } });
 		},
 	});
 }

@@ -68,7 +68,7 @@ export const connectionActivity = Effect.fnUntraced(function* <
 			synced = sync;
 			PubSub.publishUnsafe(connections, connection);
 			return () => {
-				synced = latest === connection ? Effect.void : synced;
+				synced = synced === sync ? Effect.void : synced;
 			};
 		}),
 		sync: shownNow(),

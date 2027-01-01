@@ -45,16 +45,12 @@ export const screenConnections = storyKit({
 		// One in-process host serves the screen's client and the other viewer, so a write either makes reaches the other's live query.
 		const host = Layer.succeedContext(yield* Layer.build(layerLiveMemoryProtocol(Board, handlers)));
 		const otherViewer = yield* RpcClient.make(Board, { flatten: true }).pipe(Effect.provide(host));
-		// Each session renders in a registry of its own, and the screen shows only the session that connected last.
 		const shownSession: ShownSession = { close: constVoid, send: () => Effect.die("Connect before you send a command") };
 		yield* Effect.addFinalizer(() => Effect.sync(() => shownSession.close()));
 		const network = yield* heldReplies(host);
-		const connected = yield* connectionActivity(
-			{
-				connect: (session: string) => makeClient({ board: Board }, { protocol: network.protocol, url: `memory://board/${session}` }),
-			},
-			network.activity,
-		);
+		// Every window of an app connects with the app's one client.
+		const client = makeClient({ board: Board }, { protocol: network.protocol, url: "memory://board" });
+		const connected = yield* connectionActivity({ connect: (_session: string) => client }, network.activity);
 		const root = document.createElement("main");
 		document.body.append(root);
 		yield* Effect.addFinalizer(() => Effect.sync(() => root.remove()));
@@ -73,7 +69,7 @@ export const screenConnections = storyKit({
 			},
 			connects: (user: string) => {
 				story.tell(`${user} signs in and the app connects and shows the board`);
-				shownSession.close();
+				const closeEarlier = shownSession.close;
 				const registry = AtomRegistry.make();
 				const connection = connected.app.connect(user, registry);
 				const section = document.createElement("section");
@@ -92,6 +88,7 @@ export const screenConnections = storyKit({
 					registry.dispose();
 					section.remove();
 				};
+				closeEarlier();
 				return driver.settle();
 			},
 			holdsRepliesTo: (operation: string) =>

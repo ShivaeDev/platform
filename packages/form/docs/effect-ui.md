@@ -167,7 +167,7 @@ Make the form outside the view, as every other one. What was typed for one clien
 
 ## Come back to typed text
 
-Under `sessionApp` a form keeps what somebody types on their device, and you write nothing for it. After a reload, or when they close the form and open it again, the text is there with "This is your text from before." and Start over above it.
+Under `sessionApp` a form keeps what somebody types on their device, and you write nothing for it. After a reload, or when they close the form and open it again, the text is there with "This is your text from before." and Start over above it. A record is known by its `id`, else by the ids of what it belongs to, else by its day. So a form for today that is open at midnight starts empty for the new day, and what was typed waits at the day before.
 
 | What happens                                       | Their text                                                   |
 | -------------------------------------------------- | ------------------------------------------------------------ |
