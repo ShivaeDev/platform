@@ -10,11 +10,14 @@ Describe the app once, in a file that starts nothing:
 // app.ts
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { appModules } from "@shivaedev/server/appModules.ts";
-import { notes } from "./notes/registration.ts";
+import { modules } from "#generated/server/modules.ts";
+import { AppAuth } from "./AppAuth.ts";
 
 export const app = {
+	auth: AppAuth,
 	database: {},
-	modules: appModules([notes]),
+	jobs: { runIn: "worker" },
+	modules: appModules(modules),
 } satisfies AppDescription;
 ```
 
@@ -68,7 +71,7 @@ export const notes = {
 } satisfies AppModule;
 ```
 
-With [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list), as in every new app, that is all: the operations are served because a file exports their module, and no list names the registration. Without it, add `module: Notes` and name the registration in `appModules`. The numbers of the migrations count through the whole app.
+That is all: the operations are served because a file exports their module, and [`@shivaedev/build`](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-servers-module-list) writes the list of modules. The numbers of the migrations count through the whole app.
 
 Services from outside that a test may want to replace go into `ports`. Write `satisfies AppModule`, not `: AppModule`, so that the compiler still sees which services are missing.
 
@@ -79,7 +82,7 @@ export const app = {
 	auth: AppAuth,
 	database: {},
 	jobs: { runIn: "worker", services: mailerLayer(mailLook) },
-	modules: appModules([notes]),
+	modules: appModules(modules),
 } satisfies AppDescription;
 ```
 

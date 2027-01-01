@@ -23,30 +23,3 @@ A trait uses `Effect.flip(worker.jobs.runUntilIdle())`, which also fails when th
 `host.timePasses("1 day")` moves the time of the app and its queues together, and returns once everything that came due has run: delayed jobs, retries and `RetryAt` deferrals. It first waits for running work, so release a held handler before it. **It runs only the jobs of its own process.** For those of a worker, such as every schedule in a new app, call `worker.timePasses("1 day")`.
 
 To show a job that hangs past its `expireInSeconds`, move the story's `TestClock` past that time instead and then call `runUntilIdle()`, which runs its next attempt.
-
-## Without the app host
-
-A package that runs jobs on its own makes the same controls with `makePgBossTesting`, one for each runtime that has a `pgBossLayer`. The story's database needs the queue tables, from `components: [pgBossSchema()]` in the migrations of [`makePostgresTestLayer`](https://github.com/ShivaeDev/platform/blob/main/packages/test-sql/docs/setup.md):
-
-```ts
-import { Effect, Layer } from "effect";
-import { TestClock } from "effect/testing";
-import { JobsClientFactory } from "@shivaedev/jobs/server/JobsClientFactory.ts";
-import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
-import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
-import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
-import { makePgBossTesting, testRetryPolicy } from "@shivaedev/test-kits/jobs/testing.ts";
-
-const clock = yield* TestClock.testClockWith(Effect.succeed);
-const testing = makePgBossTesting({ clock, retryPolicy: testRetryPolicy });
-const jobs = [SendEmail.handle(deliver), Cleanup.run(cleanup)];
-const context = yield* Layer.build(
-	workerLayer(jobs).pipe(
-		Layer.provideMerge(queueLayer(jobs)),
-		Layer.provide(pgBossLayer({ connectionString: databaseUrl })),
-		Layer.provide(Layer.succeed(JobsClientFactory, testing.clientFactory)),
-	),
-);
-```
-
-**Give the `clock` to every runtime of the story.** A job is dated in the time of the runtime that sends it, and a worker on another clock takes it too early or never.
