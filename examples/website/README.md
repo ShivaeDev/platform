@@ -17,7 +17,7 @@ Put the output of `openssl rand -base64 32` into `BETTER_AUTH_SECRET`. To see it
 - **The page never gets in the way.** On a phone only one round button lies over it. A scene shows and hardly tells, so a new sentence replaces one.
 - **The build writes the first picture as finished HTML.** What it shows may not read `window` or wait for an answer.
 - **What a visitor wipes away stays away,** in the replay too. Wiping is how people remove what nobody should read.
-- **Every open query costs the server memory in every window,** and every piece of a line wakes all of them. Before you add a query or a save, try the page with 30 windows and a few people who draw.
+- **Every open query costs the server work in every window,** and every piece of a line wakes all of them. The server's one processor is full before its memory is, and `MAX_PEOPLE_AT_BOARD` is how many people it can keep up to date. Before you add a query or a save, try the page with that many guests and a few people who draw.
 
 ## Where it runs
 
