@@ -32,6 +32,7 @@ export default [
 				files(
 					"packages/changes/src/compositeKeys.ts",
 					"packages/changes/src/keys.ts",
+					"packages/changes/src/readRecorder.ts",
 					"packages/jobs/src/JobFailure.ts",
 					"packages/jobs/src/display.ts",
 				),
@@ -55,6 +56,7 @@ export default [
 				files(
 					"packages/changes/src/compositeKeys.ts",
 					"packages/changes/src/keys.ts",
+					"packages/changes/src/readRecorder.ts",
 					"packages/changes/src/syncToken.ts",
 					"packages/jobs/src/JobFailure.ts",
 					"packages/jobs/src/display.ts",

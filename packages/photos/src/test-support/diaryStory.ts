@@ -14,7 +14,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Diary } from "#generated/test-support/Diary.ts";
 import { PHOTOS_PATH } from "#photosPath.ts";
 import { RemoveUnusedPhotos } from "#server/photos.ts";
-import { Access, type Person, TEAM } from "#test/appAuth.ts";
+import type { Person } from "#test/appAuth.ts";
 import * as badMoments from "#test/badMoments.ts";
 import { type Choosing, chooses, diaryEngine, type Engine, type Library, pageOf } from "#test/diaryEngine.ts";
 import { openPage } from "#test/openPage.tsx";
@@ -92,7 +92,7 @@ const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell:
 		{
 			files: engine.files,
 			protocol,
-			session: { session: { id: person }, user: { id: user.id, permissions: Access.grants(TEAM[person]) } },
+			session: { session: { id: person }, user },
 			tell,
 			transport: engine.transport,
 		},

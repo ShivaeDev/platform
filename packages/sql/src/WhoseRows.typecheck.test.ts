@@ -40,7 +40,8 @@ const program = Effect.gen(function* () {
 	const tags = yield* makeRepository(Tag, { tableName: "tags" });
 
 	pots.findMany({ where: mine });
-	pots.findMany({ select: ["id"], where: { ...mine, name: lost.owner } });
+	// @ts-expect-error A name that may be undefined would find all of alice's pots.
+	pots.findMany({ where: { ...mine, name: lost.owner } });
 	pots.findMany({ where: { owner: { in: ["alice", "bob"] } } });
 	pots.findMany({ where: { home: "hill" } });
 	pots.findMany({ where: { owner: anyone } });

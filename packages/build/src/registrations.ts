@@ -69,6 +69,10 @@ function looksLikeRegistration(literal: ObjectLiteralExpression, inServerCode: b
 	return namesModule(literal, inServerCode) || (propertyOf(literal, "group") !== undefined && propertyOf(literal, "handlers") !== undefined);
 }
 
+function isReadyMade(initializer: Expression | undefined): boolean {
+	return initializer !== undefined && isPropertyAccessExpression(initializer) && initializer.name.text === "registration";
+}
+
 type Found = { readonly refusal: string } | { readonly registration: string };
 
 interface Reading {
@@ -95,18 +99,19 @@ function foundIn({ name, variable }: ExportedVariable, { inServerCode, names, ow
 			},
 		];
 	}
+	return unmarkedIn(name, initializer, inServerCode);
+}
+
+function unmarkedIn(name: string, initializer: Expression | undefined, inServerCode: boolean): readonly Found[] {
 	const literal = registrationObject(initializer);
-	if (literal === undefined) {
-		return [];
-	}
-	if (looksLikeRegistration(literal, inServerCode)) {
+	if ((inServerCode && isReadyMade(initializer)) || (literal !== undefined && looksLikeRegistration(literal, inServerCode))) {
 		return [
 			{
 				refusal: `${name} names what it serves but is not written \`satisfies AppModule\`, so the server's module list leaves it out; write \`satisfies AppModule\` after its object, with AppModule imported from ${APP_MODULE}`,
 			},
 		];
 	}
-	const part = inServerCode ? REGISTRATION_PARTS.find((each) => propertyOf(literal, each) !== undefined) : undefined;
+	const part = inServerCode && literal !== undefined ? REGISTRATION_PARTS.find((each) => propertyOf(literal, each) !== undefined) : undefined;
 	return part === undefined
 		? []
 		: [
