@@ -9,6 +9,7 @@ type Answer = typeof Answer.Type;
 export const Heard = Schema.toType(
 	Schema.Struct({
 		answers: Schema.Array(Answer),
+		isWhole: Schema.Boolean,
 		lines: Growing.fields.lines,
 		notes: Schema.Array(Chalk),
 		rubs: Schema.Array(Rubbed),
