@@ -29,9 +29,7 @@ export type SaysWhatTheGroupLoses<TModel extends Model.Any> = [OwnerColumn<TMode
 	: [Marked<TModel, Mark<"sharedWith">>] extends [never]
 		? unknown
 		: [Marked<TModel, GroupLosesIt>] extends [never]
-			? {
-					readonly "When this person deletes their account, the group loses the row. If it can do without, write owner(..., { groupLosesIt: true }). If it still needs the row, take owner away: the column is nullable, with on delete set null": never;
-				}
+			? "Deleting this person's account deletes this row for the whole group. Must it stay, like a loan? Write Schema.NullOr(...) without owner, and on delete set null. May it go, like a membership? Write owner(..., { groupLosesIt: true })"
 			: unknown;
 // The column that one row is always named with: its owner or, in a table where nobody owns a row, what it is shared with. Anyone stands in its place.
 export type KeeperColumn<TModel extends Model.Any> = [OwnerColumn<TModel>] extends [never] ? WhoseColumn<TModel> : OwnerColumn<TModel>;

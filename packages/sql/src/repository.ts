@@ -47,57 +47,32 @@ export class OptimisticConcurrencyError extends Data.TaggedError("OptimisticConc
 	readonly reason: "missing" | "stale";
 }> {}
 
+type Extras<TVersion, TConflict, TKeeps> =
+	| { readonly versionColumn?: TVersion; readonly conflictColumns?: TConflict; readonly keepsDeleted?: never }
+	| { readonly versionColumn?: never; readonly conflictColumns?: never; readonly keepsDeleted?: TKeeps };
+type Built<TModel extends Model.Any, TId extends PrimaryKey<TModel>, TVersion, TConflict, TKeeps> =
+	TVersion extends VersionColumn<TModel, TId>
+		? VersionedRepository<TModel, TId, TVersion> &
+				(TConflict extends ConflictColumns<TModel>
+					? Pick<ConflictWrites<TModel, never>, "insertOrIgnore"> & InsertOrFind<TModel, TId, TConflict>
+					: unknown)
+		: Repository<TModel, TId> &
+				BatchWrites<TModel> &
+				(TConflict extends ConflictColumns<TModel>
+					? ConflictWrites<TModel, TConflict[number] | KeyColumn<TModel, TId>> & InsertOrFind<TModel, TId, TConflict>
+					: unknown) &
+				(TKeeps extends true ? DeletedRows<TModel> : unknown);
+
 export function makeRepository<
 	TModel extends Model.Any,
-	const TConflict extends ConflictColumns<TModel>,
 	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
-	const TVersion extends VersionColumn<TModel, TId> = VersionColumn<TModel, TId>,
+	const TVersion extends VersionColumn<TModel, TId> | undefined = undefined,
+	const TConflict extends ConflictColumns<TModel> | undefined = undefined,
+	const TKeeps extends true | undefined = undefined,
 >(
 	model: TModel & SaysWhatTheGroupLoses<TModel>,
-	options: RepositoryOptions<TModel, TId> & {
-		readonly versionColumn: TVersion;
-		readonly conflictColumns: TConflict;
-	},
-): RepositoryBuild<
-	TModel,
-	VersionedRepository<TModel, TId, TVersion> & Pick<ConflictWrites<TModel, never>, "insertOrIgnore"> & InsertOrFind<TModel, TId, TConflict>
->;
-export function makeRepository<
-	TModel extends Model.Any,
-	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
-	const TVersion extends VersionColumn<TModel, TId> = VersionColumn<TModel, TId>,
->(
-	model: TModel & SaysWhatTheGroupLoses<TModel>,
-	options: RepositoryOptions<TModel, TId> & {
-		readonly versionColumn: TVersion;
-		readonly conflictColumns?: never;
-	},
-): RepositoryBuild<TModel, VersionedRepository<TModel, TId, TVersion>>;
-export function makeRepository<
-	TModel extends Model.Any,
-	const TConflict extends ConflictColumns<TModel>,
-	const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">,
->(
-	model: TModel & SaysWhatTheGroupLoses<TModel>,
-	options: RepositoryOptions<TModel, TId> & {
-		readonly versionColumn?: never;
-		readonly conflictColumns: TConflict;
-	},
-): RepositoryBuild<
-	TModel,
-	Repository<TModel, TId> &
-		BatchWrites<TModel> &
-		ConflictWrites<TModel, TConflict[number] | KeyColumn<TModel, TId>> &
-		InsertOrFind<TModel, TId, TConflict>
->;
-export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
-	model: TModel & SaysWhatTheGroupLoses<TModel>,
-	options: RepositoryOptions<TModel, TId> & { readonly keepsDeleted: true; readonly versionColumn?: never; readonly conflictColumns?: never },
-): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel> & DeletedRows<TModel>>;
-export function makeRepository<TModel extends Model.Any, const TId extends PrimaryKey<TModel> = Extract<PrimaryKey<TModel>, "id">>(
-	model: TModel & SaysWhatTheGroupLoses<TModel>,
-	options: RepositoryOptions<TModel, TId> & { readonly versionColumn?: never; readonly conflictColumns?: never },
-): RepositoryBuild<TModel, Repository<TModel, TId> & BatchWrites<TModel>>;
+	options: RepositoryOptions<TModel, TId> & Extras<TVersion, TConflict, TKeeps>,
+): RepositoryBuild<TModel, Built<TModel, TId, TVersion, TConflict, TKeeps>>;
 export function makeRepository(model: Model.Any, options: AnyOptions): Effect.Effect<unknown, never, SqlClient.SqlClient | ColumnKey> {
 	return build(model, options);
 }
