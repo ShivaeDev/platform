@@ -20,6 +20,8 @@ export const uses = storyKit({
 			theDevice: {
 				holds: (person: Person | null) => Effect.andThen(Effect.ignore(engine.holds(person)), ada.settles()),
 				leaves: (person: Person | null) => Effect.andThen(Effect.ignore(engine.holds(person)), ada.looks()),
+				loadsPage: engine.loadsPage,
+				shows: () => Effect.sync(() => document.body.textContent),
 				sleeps: (time: Duration.Input) => Effect.andThen(sleeps(time), ada.looks()),
 			},
 			theServer: {

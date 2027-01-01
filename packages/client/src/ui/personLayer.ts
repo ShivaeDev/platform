@@ -18,6 +18,7 @@ import { sessionHome } from "#sessionHome.ts";
 import type { AppPart } from "#ui/AppPart.ts";
 import { clientServices } from "#ui/clientServices.ts";
 import type { AppClient } from "#ui/connect.ts";
+import { keepsLastLook } from "#ui/keepsLastLook.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import { PersonDrafts, pageDrafts } from "#ui/PersonDrafts.ts";
 import { personStore } from "#ui/personStore.ts";
@@ -83,6 +84,7 @@ export function personLayer(
 			registry.set(storedQueries, yield* Effect.provide(openStoredQueries(person), device));
 			registry.mount(queryPersistence);
 			registry.subscribe(pageHidden, (hidden) => hidden && registry.get(queryPersistence)?.flush());
+			yield* Effect.provideService(keepsLastLook(person, isStillThere), AtomRegistry.AtomRegistry, registry);
 			registry.mount(client.hostPage);
 			for (const query of parts.flatMap(({ warm }) => warm ?? [])) {
 				registry.mount(query);

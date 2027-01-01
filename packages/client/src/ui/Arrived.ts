@@ -8,4 +8,6 @@ interface Arrival {
 }
 
 // The page that stands on the screen. It differs from the address while the next page is on its way.
-export const Arrived = UiAtom.share(Atom.make<Arrival | undefined>(undefined), { name: "Arrived" });
+export const arrived = Atom.make<Arrival | undefined>(undefined);
+
+export const Arrived = UiAtom.share(arrived, { name: "Arrived" });
