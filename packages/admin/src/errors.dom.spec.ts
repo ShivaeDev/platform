@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
+import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { errorsStory, withoutMail } from "#test/errorsStory.ts";
 
@@ -88,6 +89,26 @@ errorsStory.it(
 			["mails once the credit is used up", worse, 2],
 			["mails while that goes on", goesOn, 2],
 			["mails when it returns", () => mailed, 3],
+		]);
+	},
+);
+
+errorsStory.it(
+	"news of an error waits while the mail service is away, and Ada gets it once it is back",
+	[],
+	function* ({ mailServiceIsAway, mails, prints, timePasses }) {
+		const itIsBack = yield* mailServiceIsAway();
+		yield* prints();
+		const tried = yield* answered(timePasses(6));
+		const early = yield* mails();
+
+		yield* itIsBack;
+		yield* timePasses(60);
+
+		yield* outcomes([
+			["the first try", tried, "failed with jobs crashed"],
+			["mails while it is away", early, []],
+			["mails once it is back", () => mails(), [{ to: "ada@app.test" }]],
 		]);
 	},
 );

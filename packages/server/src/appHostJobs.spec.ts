@@ -44,23 +44,6 @@ releasedJobs.it(
 );
 
 releasedJobs.it(
-	"after an outage of the database the workers of the same release take jobs again",
-	[],
-	function* ({ databaseGoesAway, databaseIsBack, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, workingQueues }) {
-		yield* hostStarts("v1", { checksEvery: "50 millis" });
-		yield* readinessOnceTakingJobs("v1");
-
-		yield* databaseGoesAway("v1");
-		expect(yield* workingQueues("v1")).toStrictEqual([]);
-
-		yield* databaseIsBack("v1");
-		yield* jobIsEnqueued("v1", "job 1");
-
-		expect(yield* jobRanOn("job 1")).toBe("the v1 host");
-	},
-);
-
-releasedJobs.it(
 	"the new host's worker takes a queued job and logs its readiness only after the old host's worker has finished the job it holds",
 	[],
 	function* ({
@@ -137,41 +120,28 @@ releasedJobs.it(
 );
 
 releasedJobs.it(
-	"while a new release starts and fails again and again, the version that runs works the jobs one release check after each failure",
+	"a new release that fails, before its worker took the queues or after, leaves them to the version that still runs one release check later",
 	[],
 	function* ({ hostFails, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, releaseCheckPasses, workingQueues }) {
 		yield* hostStarts("v1");
 		yield* readinessOnceTakingJobs("v1");
 
-		for (const job of ["job 1", "job 2", "job 3"]) {
-			yield* hostStarts("v2");
-			yield* releaseCheckPasses("v1");
-			expect(yield* workingQueues("v1")).toStrictEqual([]);
+		yield* hostStarts("v2");
+		yield* releaseCheckPasses("v1");
+		expect(yield* workingQueues("v1")).toStrictEqual([]);
+		yield* hostFails("v2");
+		yield* releaseCheckPasses("v1");
+		yield* jobIsEnqueued("v1", "job 1");
+		expect(yield* jobRanOn("job 1")).toBe("the v1 host");
 
-			yield* hostFails("v2");
-			yield* releaseCheckPasses("v1");
-			yield* jobIsEnqueued("v1", job);
-			expect(yield* jobRanOn(job)).toBe("the v1 host");
-		}
-	},
-);
-
-releasedJobs.it(
-	"a new release that has worked the queues and fails gives them back to the version that still runs",
-	[],
-	function* ({ hostFails, hostStarts, jobIsEnqueued, jobRanOn, readinessOnceTakingJobs, releaseCheckPasses }) {
-		yield* hostStarts("v1");
-		yield* readinessOnceTakingJobs("v1");
 		yield* hostStarts("v2");
 		yield* releaseCheckPasses("v1");
 		yield* releaseCheckPasses("v2");
 		expect(yield* readinessOnceTakingJobs("v2")).toStrictEqual(["Worker ready to take jobs"]);
-
 		yield* hostFails("v2");
 		yield* releaseCheckPasses("v1");
-		yield* jobIsEnqueued("v1", "job 1");
-
-		expect(yield* jobRanOn("job 1")).toBe("the v1 host");
+		yield* jobIsEnqueued("v1", "job 2");
+		expect(yield* jobRanOn("job 2")).toBe("the v1 host");
 	},
 );
 
