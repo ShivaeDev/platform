@@ -208,7 +208,7 @@ import { modules } from "#generated/client/modules.ts";
 export const clientModules = clientApp(modules);
 ```
 
-Its `adminScreen(...)`s join `src/generated/client/adminScreens.ts` for the [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/add-the-area.md) in the same way.
+Its `adminScreen(...)`s join `src/generated/client/adminScreens.ts` for the [admin area](https://github.com/ShivaeDev/platform/blob/main/packages/admin/docs/react.md#add-the-area) in the same way.
 
 ## Keep server code out of the browser
 

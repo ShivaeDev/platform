@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.79.1 - 2027-01-01
+
+### Fixed
+
+- A model that writes `details: jsonb(Details)` or `json(Details)` sends the plain value to a client, where it sent PostgreSQL's wrapper around it. The long form, `Model.Field` with the schema four times, is not needed.
+
 ## 0.79.0 - 2027-01-01
 
 ### Fixed

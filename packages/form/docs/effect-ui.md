@@ -102,7 +102,7 @@ The third argument is what the view needs from the page. The page hands it in be
 rating.stars("Your rating", { 1: "1 star", 2: "2 stars", 3: "3 stars" }, { looks: (each) => (each <= (rating.stars.value ?? 0) ? "★" : "☆") });
 ```
 
-Where the kit has no control for a field, `draw` takes one of your own, such as [`photoPicker`](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/effect-ui.md): `item.photoId.draw("Photo", photoPicker)`. It is a function that gets the field. `value` is what the field holds, and `set` makes the message that puts something else there, where `null` empties it:
+Where the kit has no control for a field, `draw` takes one of your own, such as [`photoPicker`](https://github.com/ShivaeDev/platform/tree/main/packages/photos#readme): `item.photoId.draw("Photo", photoPicker)`. It is a function that gets the field. `value` is what the field holds, and `set` makes the message that puts something else there, where `null` empties it:
 
 ```ts
 import type { Own } from "@shivaedev/form/ui/types/ownControl.ts";

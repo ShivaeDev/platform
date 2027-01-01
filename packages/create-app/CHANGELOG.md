@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.69.0 - 2027-01-01
+
+### Added
+
+- `create-app update` rewrites your imports of what moved to another module, and names an import that is gone without a breaking change that says so.
+- `create-app update` runs `pnpm format` and `pnpm lint` once the types pass.
+- An app with React screens that is older than create-app 0.67.4 gets the screens of that last starter with React.
+
+### Changed
+
+- `create-app resource` stops in an app with React screens, where it wrote pages for Effect UI that do not compile.
+- `create-app update` shows each type error once with its places, and what causes others first.
+- `create-app update` names the documents of your app, such as `AGENTS.md`, that speak of a name that is gone.
+- `create-app update` stops when pnpm could not install the new packages, and says how to undo it.
+- A new app checks its colors with platform's story kit and has no file for it.
+
 ## 0.68.1 - 2027-01-01
 
 ### Changed

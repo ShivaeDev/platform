@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { BY_ID } from "#test/Generated.ts";
 import { attempt } from "#test/outcome.ts";
@@ -28,9 +29,9 @@ queries.it("a time without a zone is stored and read as UTC while the server run
 });
 
 profiles.it(
-	"a json column keeps a message's keys in the order written, a jsonb column keeps its value, and null is stored as SQL NULL",
+	"a json column keeps a message's keys in the order written, a jsonb column keeps its value, null is stored as SQL NULL, and a client gets all three as plain JSON",
 	[],
-	function* ({ sql, turns }) {
+	function* ({ answersWith, sql, turns }) {
 		const message = Object.fromEntries([
 			["type", "tool_use"],
 			["id", "toolu_1"],
@@ -57,6 +58,7 @@ profiles.it(
 				],
 			],
 			["read back", () => turns.findById(1), { indexed: message, message, reply: null }],
+			["sent to a client", () => Effect.flatMap(turns.findById(1), answersWith), { id: 1, indexed: message, message, reply: null }],
 		]);
 	},
 );

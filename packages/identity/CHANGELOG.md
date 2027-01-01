@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.87.0 - 2027-01-01
+
+### Added
+
+- A page that is open at midnight shows the new day by itself. A query that asks `AccountClock` which day it is runs again when that person's day ends.
+- `AccountPreferences.get` returns `today`, for a page without a query of its own.
+- Count with days: `addDays`, `daysBetween`, `weekdayOf` and `formatDay` from `@shivaedev/identity/day.ts`.
+
+### Fixed
+
+- Traces and logs name each sign-in address again, such as `/api/auth/callback/google`, where every one was `/api/auth/*`. A token in an address stays hidden.
+- Where the clocks go back over midnight, as in Havana and on the Azores, the day starts at the first midnight. What somebody did in the hour after it counted for the day before.
+- `momentOfClock` keeps a corrected time in the zone where it was shown. On the day of a flight west, a correction by five minutes moved the entry by hours.
+
+### Breaking
+
+- An app that registers `accountPreferences()` takes each person's time zone and language from their device. Delete `accountPreferences: true` from `betterAuthMount`.
+- Ask `AccountClock` with the names that `accountDays` has. Replace `logicalDay(id)` with `today(id)`, `logicalDay(id, moment)` with `dayOfMoment(id, moment)`, and `dayRange(id, day)` with `boundsOfDay(id, day)`.
+- A day is a `Day` from `@shivaedev/identity/day.ts`, not any text. Use it as the schema in payloads and rows, and `Day.make("2026-12-31")` for a day written in the code.
+- Write the start of a day as a time: `accountPreferences({ dayStart: "04:00" })` instead of `240`. `AccountPreferences.get` returns it, so call `accountDays(preferences)` without the second argument. Where you build those zones yourself, or send them for another person, add `dayStart` beside `timezone` and `pastZones`, with the schema `TimeOfDay` from `@shivaedev/identity/accountDays.ts`.
+- `accountDays` no longer returns `zoneOfDay`. Count from `boundsOfDay(day).start` instead.
+- `AccountClock`, and `get` and `set` of `AccountPreferencesStore`, fail with `SqlError` or `SchemaError` instead of `AuthUnavailable`. An operation needs no handler for them, so remove the one for `AuthUnavailable`. Where a function of yours names its errors, name these two.
+
 ## 0.86.0 - 2027-01-01
 
 ### Added

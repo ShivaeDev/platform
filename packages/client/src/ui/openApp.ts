@@ -1,11 +1,10 @@
 import { Layer } from "effect";
-import * as Atom from "effect/reactivity/Atom";
 import type { Router } from "effect/ui";
 import { BrowserRouter } from "effect/ui/html";
 import { browserErrors } from "#adapters/browserErrors.ts";
-import { browserTracing } from "#adapters/browserTracing.ts";
 import { pageRoot } from "#adapters/pageRoot.ts";
 import type { SessionApp } from "#ui/sessionApp.ts";
+import { tracePage } from "#ui/tracePage.ts";
 
 export interface OpenAppOptions {
 	readonly serviceName?: string;
@@ -17,7 +16,8 @@ export function openApp<R>(
 	options: OpenAppOptions = {},
 ): Layer.Layer<never, never, Exclude<R, Router.Services>> {
 	return Layer.suspend(() => {
-		Atom.runtime.addGlobalLayer(browserTracing(options));
-		return Layer.merge(browserErrors, Layer.provide(Layer.merge(mountIn(pageRoot()), linked), BrowserRouter.layer({ routes })));
+		const root = pageRoot();
+		tracePage(root, options);
+		return Layer.merge(browserErrors, Layer.provide(Layer.merge(mountIn(root), linked), BrowserRouter.layer({ routes })));
 	});
 }

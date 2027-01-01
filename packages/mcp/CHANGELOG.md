@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.1 - 2027-01-01
+
+### Fixed
+
+- Where the browser refuses to copy a token, it stands there selected.
+
 ## 0.28.0 - 2027-01-01
 
 ### Added

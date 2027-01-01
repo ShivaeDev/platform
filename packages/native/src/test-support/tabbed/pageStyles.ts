@@ -34,7 +34,23 @@ export const safeAreas = Effect.acquireRelease(
 	(style) => Effect.sync(() => style.remove()),
 );
 
-// The test DOM's window is wider than high, which a phone that stands is not.
+// An app gives the bar of a phone a class that hides it on a wide page. The test DOM keeps the styles that it worked out until the page
+// changes, so a media query would not hear of a wider window.
+export const phoneOnly = Effect.acquireRelease(
+	Effect.sync(() => {
+		const { getComputedStyle } = window;
+		window.getComputedStyle = (element, pseudo) => {
+			const style = getComputedStyle.call(window, element, pseudo);
+			return window.innerWidth >= 800 && element.matches(".phone-only") ? Object.create(style, { display: { value: "none" } }) : style;
+		};
+		return getComputedStyle;
+	}),
+	(before) =>
+		Effect.sync(() => {
+			window.getComputedStyle = before;
+		}),
+);
+
 export const standing = Effect.acquireRelease(
 	Effect.sync(() => {
 		const { innerHeight, innerWidth } = window;

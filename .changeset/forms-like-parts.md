@@ -33,3 +33,5 @@
 - `@shivaedev/form`: Choices made with `map` compile as pairs, and Enter starts a new line on a phone in a text with `{ enter: "saves" }`.
 - `@shivaedev/form`: Where every field saves by itself, quick taps are never taken back by a record that comes late, a date that is half typed is not saved as none, and a wrong field does not pull the focus away from the next one.
 - `@shivaedev/form`: A change during the slow save of a new entry stays in the form and does not add a second entry.
+- `@shivaedev/kit`: A button with only an icon is as tall as the field beside it, such as Send beside a message.
+- `@shivaedev/client`: On Effect UI, a slow computer no longer tells somebody that what they have just deleted is gone.
