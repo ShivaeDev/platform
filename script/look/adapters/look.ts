@@ -3,6 +3,7 @@ import { join } from "node:path";
 import process from "node:process";
 import type { Driver } from "./Driver.ts";
 import { playwright } from "./playwright.ts";
+import { landed } from "./readouts.ts";
 import { servePages } from "./servePages.ts";
 import { simulator } from "./simulator.ts";
 
@@ -19,6 +20,14 @@ function calendar() {
 		`zoom ${window.visualViewport?.scale}`,
 		`selected "${document.getSelection()?.toString()}"`,
 	].join(" | ");
+}
+
+// Whether a tap reaches the page at all, before any day is picked and after it.
+async function taps(at: Driver) {
+	for (const words of ["Next month", "Next month", "Previous month", "Previous month", "Tuesday, January 12, 2027", "Next month", "Previous month"]) {
+		await at.press(words);
+		await at.note(words, [await at.read(calendar), await at.read(landed)]);
+	}
 }
 
 async function reserves(at: Driver) {
@@ -63,6 +72,8 @@ if (iphone === "") {
 	pages.close();
 } else {
 	const { at, close } = await simulator(iphone, folder, join(home, "pages"));
+	await at.open("page.html");
+	await taps(at).catch((error: unknown) => process.stdout.write(`STOPPED ${String(error)}\n`));
 	await reserves(at).catch(async (error: unknown) => {
 		process.stdout.write(`STOPPED ${String(error)} ${await at.read(calendar)}\n`);
 		await at.shot("stopped");

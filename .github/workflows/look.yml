@@ -12,6 +12,7 @@ jobs:
       matrix:
         include:
           - { what: iphone, on: macos-latest }
+          - { what: webkit-17-4, on: ubuntu-22.04, playwright: 1.42.1 }
     name: ${{ matrix.what }}
     runs-on: ${{ matrix.on }}
     timeout-minutes: 20
@@ -26,7 +27,7 @@ jobs:
         if: matrix.playwright == '1.42.1'
         run: |
           mkdir -p .ci/old && echo "{}" > .ci/old/package.json && npm install --prefix .ci/old playwright@1.42.1
-          ".ci/old/node_modules/.bin/playwright" install --with-deps webkit
+          /usr/local/bin/node .ci/old/node_modules/playwright/cli.js install --with-deps webkit
           node --conditions=@shivaedev/source script/look/adapters/look.ts webkit "" .ci/old
       - name: Play it in Playwright of today
         if: matrix.playwright == 'latest'
