@@ -74,7 +74,7 @@ const talk = shows((server) => {
 	const Form = form(server.saves(Message), (message, { save }) => [
 		message.about.draw("About", ({ h, set, value }) => [value && `About ${value.area}`, Button(h, "Point to lunch").on("click", set(lunch))]),
 		message.body("Message"),
-		save("Send"),
+		save("Send").class("rounded-full"),
 	]);
 	return (h) => Form(h, { about: null, clientId: "bea" });
 });

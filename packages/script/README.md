@@ -29,13 +29,13 @@ The file starts when you run it with Node, or through a `bin` of its package. An
 
 ## Write the work
 
-`args` takes Effect's own `Argument` for a value by its place and `Flag` for one by its name. `run` gets the values with their types. Wrong arguments end the script before `run` starts.
+`args` takes Effect's own `Argument` for a value by its place and `Flag` for one by its name. `run` gets the values with their types.
 
-In `run`, read settings with `Config` and take files, paths and child processes from Effect's environment: `yield* FileSystem.FileSystem` works as it is. Provide the services of your app with `Effect.provide`. What you open with `Effect.acquireRelease` is closed when the script ends, however it ends.
+In `run`, read settings with `Config` and take files, paths and child processes from Effect's environment: `yield* FileSystem.FileSystem` works as it is. Provide the services of your app with `Effect.provide`.
 
 ## Fail with a message
 
-Let a typed error fail. The script prints its name and the error's `message`, then the message of each `cause`, and exits with 1. A bug prints its stack trace. Two markers of Effect on the error's class change that:
+Let a typed error fail, and write no `try` and no `process.exit`. The script prints the error's `message` and the message of each `cause`, and exits with 1. A marker of Effect on the error's class changes the exit code:
 
 ```ts
 import { Runtime, Schema } from "effect";
@@ -45,7 +45,7 @@ export class ChecksFailed extends Schema.TaggedError<ChecksFailed>()("ChecksFail
 }
 ```
 
-`override readonly [Runtime.errorReported] = false` prints nothing, for a script that has already said what is wrong. Ctrl-C exits with 130.
+`override readonly [Runtime.errorReported] = false` prints nothing, for a script that has already said what is wrong.
 
 ## Offer several commands
 
@@ -59,9 +59,7 @@ const add = Command.make("add", { name: Argument.String("name") }, ({ name }) =>
 export const guests = defineScript(import.meta, { description: "Manage the guest list.", subcommands: [add] });
 ```
 
-Without a `run` of its own, the script shows its help. Give a command the services of your app with `Command.provide`; one that is missing does not compile.
-
-The help and the failures name the script after its file, or after the `bin` that started it. `--version` answers with the version in the nearest `package.json`.
+Give a command the services of your app with `Command.provide`.
 
 ## Test it
 

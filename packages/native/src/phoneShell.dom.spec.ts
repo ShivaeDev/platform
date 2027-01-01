@@ -97,6 +97,19 @@ nativeShell.it(
 );
 
 nativeShell.it(
+	"back leaves the page while a notice stands in the corner",
+	[installed("Android", { login: "alice" })],
+	function* ({ click, follow, heading, pressesBack }) {
+		yield* follow("Settings");
+		yield* follow("Your notes");
+		yield* click("Archive");
+
+		yield* pressesBack();
+		expect(yield* heading()).toBe("Settings");
+	},
+);
+
+nativeShell.it(
 	"back closes the menu of a dialog, which hides the dialog from screen readers, and then the dialog",
 	[installed("Android", { login: "alice" })],
 	function* ({ click, dialogs, inFront, pressesBack }) {

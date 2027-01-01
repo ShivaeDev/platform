@@ -28,10 +28,4 @@ An icon that stands alone and is not in a button takes the name itself:
 CheckIcon(h).attrs({ "aria-hidden": undefined, "aria-label": "Saved", role: "img" });
 ```
 
-## Install
-
-```sh
-pnpm add @shivaedev/icon effect
-```
-
 The icons are Lucide's work, under the licenses in [LUCIDE-LICENSE](https://github.com/ShivaeDev/platform/blob/main/packages/icon/LUCIDE-LICENSE).

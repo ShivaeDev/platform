@@ -1,6 +1,6 @@
 # Rules for one repository
 
-A local rule checks something that only your repository cares about. A rule that other repositories would want too belongs in Quality itself, and a forbidden import is a [fence](../README.md#declare-a-boundary).
+A local rule checks something that only your repository cares about. A rule that other repositories would want too belongs in Quality itself, and a forbidden import is a [fence](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/boundaries.md).
 
 ## Write it
 
@@ -19,22 +19,7 @@ export const noDraft = defineRule({
 
 Register it with `defineConfig({ local: [noDraft] })`. It then runs in every lint, with the same baseline and exceptions as every other rule. The message is all that the next person sees, so let it say what to do.
 
-A check gets the source files in `sources`, all paths in `files`, and `readText(path)` for any other file. It returns the findings, or an Effect of them:
-
-```ts
-import { Effect } from "effect";
-import { defineRule } from "@shivaedev/quality/rule.ts";
-
-export const hasChangelog = defineRule({
-	check: ({ readText }) =>
-		Effect.gen(function* () {
-			const text = yield* readText("CHANGELOG.md");
-			return text === undefined ? [{ file: "CHANGELOG.md", message: "Is missing. Write what changed for the people who use this." }] : [];
-		}),
-	description: "Every release says what changed.",
-	id: "local/has-changelog",
-});
-```
+A check gets the source files in `sources`, all paths in `files`, and `readText(path)` for any other file, such as a changelog. It returns the findings, or an Effect of them.
 
 - `description` is printed above the findings. Keep it to a sentence or two; what follows a blank line, such as the cases that the rule accepts, is printed only with `--rule`.
 - `registrable: false` refuses exceptions in the config.

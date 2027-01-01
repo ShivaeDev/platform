@@ -39,7 +39,7 @@ export const app = sessionApp(AppRoute, {
 });
 ```
 
-The parts find `auth` and the contract in the running app, so you hand them nothing else. What the server offers decides what they show. `warning` is what somebody reads before they delete their account.
+The server decides which ways to sign in and which rows people see, so there is no option to hide one. `warning` is what somebody reads before they delete their account, so name there what goes with it.
 
 The server needs identity's [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) and, for the links, [its mails](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails).
 
@@ -53,9 +53,7 @@ The server needs identity's [ready account module](https://github.com/ShivaeDev/
 | has passwords, and nobody signs up here | `SignIn` and `ResetPassword`, and `ConfirmEmail` for an `AccountSection` |
 | has only providers such as GitHub       | `SignIn: accountRoutes.SignIn`                                           |
 
-They are at `/sign-in`, `/sign-up`, `/reset-password` and `/confirm-email`. Without a link from a mail, `/reset-password` asks for the address to send one to. Below the forms stands a button for each provider that the server offers. Whoever wanted another page first lands there after they have signed in, and everybody else lands on `/`.
-
-An app without `SignUp` still takes a stranger who presses a provider's button, until [the server refuses them](https://github.com/ShivaeDev/platform/tree/main/packages/identity#decide-who-may-sign-in).
+**An app without `SignUp` still takes a stranger who presses a provider's button, until you let [the server refuse them](https://github.com/ShivaeDev/platform/tree/main/packages/identity#decide-who-may-sign-in).**
 
 A page that friends are invited to says `who: "invited"` instead of `"signedIn"`. A visitor then comes to `/sign-up` first, not to `/sign-in`.
 
@@ -74,22 +72,17 @@ function SignedOut<M>(h: Html.H<M>, { content, page, returnTo, title }: SignedOu
 ...accountPages(AppRoute, SignedOut),
 ```
 
-| It gets    | That is                                                                                                 |
-| ---------- | ------------------------------------------------------------------------------------------------------- |
-| `content`  | The form, the buttons, and the words about what just happened, such as where a mail went                |
-| `page`     | What stands there now, such as `"SignUp"` and then `"SignUpSent"`. `SignedOutScreen.ts` lists them all. |
-| `returnTo` | The address that the person asked for before they had to sign in, or `/`                                |
-| `title`    | The heading, such as "Check your inbox". The window has it too, whatever you draw.                      |
+`content` is everything below the heading. `returnTo` is the address that the person asked for before they had to sign in, and `page` says what stands there now, such as `"SignUp"` and then `"SignUpSent"`.
 
 To replace a single page, write your own below the spread: `SignIn: MySignInPage`, which says `who: "signedOut"`.
 
 ## The menu and the account page
 
-`UnconfirmedNote(h)` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page.
+`UnconfirmedNote(h)` asks somebody to confirm their address and shows nothing once they have. `AccountSection` asks the same, so this is for the menu, to ask on every other page.
 
-`TimeZoneNote(h)` is for an app that [keeps the time zone of each person](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md). When their device is in another one, because they have moved or signed up on a computer with a wrong clock, it says so and has a button to use the new one. Otherwise it shows nothing. Give `connect` the `AccountPreferences` contract beside `Account`, and put the note on the account page or above the days.
+`TimeZoneNote(h)` is for an app that [keeps the time zone of each person](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md). When their device is in another one, it offers to use that. Give `connect` the `AccountPreferences` contract beside `Account`, and put the note on the account page or above the days.
 
-`Button(h, "Sign out", { runs: SignOut.make() })` signs somebody out, and says so when that did not work. `SignOut` comes from `@shivaedev/client/ui/SignOut.ts`.
+`Button(h, "Sign out", { runs: SignOut.make() })` signs somebody out. `SignOut` comes from `@shivaedev/client/ui/SignOut.ts`.
 
 An app where people change nothing but their password shows that row alone instead of an `AccountSection`:
 
@@ -100,36 +93,6 @@ import { List } from "@shivaedev/kit/List.ts";
 List(h, "Your sign-in").children(PasswordRow(h));
 ```
 
-A link to your account page that ends with `#delete-account` opens the dialog to delete the account. Google Play asks for a page that leads there: `h.a.attr("href", "/account#delete-account").children("Delete my account")`.
+A link to your account page that ends with `#delete-account` opens the dialog to delete the account. Google Play asks for a page that leads there.
 
-## What a person finds
-
-| The person                            | They see                                                                                                      |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| has a password                        | Name, email, password, and a row for each provider that the server offers                                     |
-| has not confirmed their address       | A note with the button that sends the link again. They can add a provider's account once they have confirmed. |
-| came with Google alone                | A row that sends them a link to set a password, if the server sends mails                                     |
-| has one way to sign in                | That it is the only one, so it stays                                                                          |
-| deletes an account without a password | A field for their address. They sign in again first if the last time is more than a day ago.                  |
-| is [a guest][guests]                  | Neither section. A guest is signed in, so `/sign-up` sends them away until they have signed out.              |
-
-After the deletion they are on `/`, where a notice says that everything is gone.
-
-[guests]: https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md
-
-## When it does not compile
-
-| TypeScript says                                                            | Do this                                                                                           |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `Add ConfirmEmail from accountRoutes, because SignUp leads there`          | Add that route to `Route.union`                                                                   |
-| `Take ResetPassword from accountRoutes, because links and mails lead to …` | Use the route from `accountRoutes`, because the server's mails have its address                   |
-| `This page leads to /reset-password, and no route has that address`        | Add the route from `accountRoutes`. An `AccountSection` needs `ConfirmEmail` and `ResetPassword`. |
-| `This page needs somebody who is signed in: give it who: "signedIn"`       | Do so. Visitors have no account to show.                                                          |
-| `This page needs the contract identity.account: …`                         | Name it in `connect({ account: Account })`                                                        |
-| `This page needs the auth that makeAuth() makes`                           | Hand `sessionApp` the auth of `makeAuth()`                                                        |
-
-## Install
-
-```sh
-pnpm add @shivaedev/account @shivaedev/client @shivaedev/identity @shivaedev/kit better-auth effect
-```
+[A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) sees neither `AccountSection` nor `DataSection`. They count as signed in, so `/sign-up` sends them away until they have signed out.

@@ -25,6 +25,10 @@ export const replyGates = Effect.gen(function* () {
 				{ current },
 			);
 		},
+		answers: {
+			changes: SubscriptionRef.changes(replies),
+			held: Effect.map(SubscriptionRef.get(replies), (held) => held.filter(({ streamed }) => !streamed).length),
+		},
 		asked: (call: string, operation: string) => {
 			operations.set(call, operation);
 		},

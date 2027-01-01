@@ -8,7 +8,7 @@ curl https://notes.example.com/mcp -H "Authorization: Bearer notes_pat_…" …
 
 It works at `/mcp` and nowhere else, beside the programs that sign in, and gives the same tools.
 
-1. Make a registration. The prefix starts every token of your app, so that people and secret scanners can tell what a stray one is:
+1. Make a registration, which your app finds by itself. The prefix starts every token of your app, so that people and secret scanners can tell what a stray one is:
 
    ```ts
    import { personalTokens } from "@shivaedev/identity/server/personalTokens.ts";
@@ -19,7 +19,7 @@ It works at `/mcp` and nowhere else, beside the programs that sign in, and gives
 
    The endpoint takes the tokens from then on. `pnpm migrate` makes their table.
 
-2. Name the contract in the browser, and put the ready panel on a page of yours, such as beside [the connected clients](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/disconnect.md):
+2. Name the contract in the browser, and put the ready panel on a page of yours, such as the account page:
 
    ```ts
    // src/client/api.ts
@@ -34,6 +34,4 @@ It works at `/mcp` and nowhere else, beside the programs that sign in, and gives
    h.section(h.h2("Personal tokens"), PersonalTokensPanel(h));
    ```
 
-The panel makes a token under a name, shows it once with a button to copy it until the person leaves the page, and lists each one with the day it was made and last used. The database keeps only a digest, so nobody can read a token again.
-
-A token does not expire. After **Remove** the program's next call is refused with `401`. A new password ends all tokens of the person, and so does deleting the account. While somebody is banned, theirs are refused. A guest cannot make one.
+**A token does not expire.** It works until the person presses **Remove**, sets a new password or deletes their account. The panel shows it once, and nobody can read it again, because the database keeps only a digest. A [guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) cannot make one.

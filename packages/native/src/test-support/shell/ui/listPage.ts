@@ -20,6 +20,7 @@ const DIALOGS = [
 	{ button: "Print", closed: "visibility", label: "Print the notes", role: "dialog" },
 	{ button: "Menu", closed: "inert", label: "Every list", role: "dialog" },
 	{ button: "Upgrade", ignoresEscape: true, label: "Upgrade to go on", role: "dialog" },
+	{ button: "Archive", label: "The note is archived", leavesPageUsable: true, role: "alertdialog" },
 ] as const;
 
 const LeaveButton = Html.component({ message: Message, model: Schema.Null, name: "LeaveButton" }).make({

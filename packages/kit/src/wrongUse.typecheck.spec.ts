@@ -18,6 +18,7 @@ import { EmptyState } from "#EmptyState.ts";
 import { Failure } from "#Failure.ts";
 import { Group } from "#Group.ts";
 import { IconButton } from "#IconButton.ts";
+import { IconLink } from "#IconLink.ts";
 import { Input } from "#Input.ts";
 import { ListLink } from "#ListLink.ts";
 import { ListRow } from "#ListRow.ts";
@@ -52,6 +53,8 @@ export const Wrong = Html.component({ message: Schema.String, model: Schema.Null
 			IconButton(h, "Delete", {}),
 			// @ts-expect-error A link leads somewhere.
 			ButtonLink(h, "Map", {}),
+			// @ts-expect-error A link that only shows an icon shows one.
+			IconLink(h, "Search", { href: "/search" }),
 			// @ts-expect-error A row that leads somewhere says where.
 			ListLink(h, "Map", {}),
 			// @ts-expect-error A box says what it is for.

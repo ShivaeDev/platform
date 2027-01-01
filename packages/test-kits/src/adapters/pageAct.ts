@@ -7,9 +7,12 @@ type PageAct = NonNullable<ScreenDriverOptions["act"]>;
 const react = Effect.runSync(
 	Effect.cached(
 		Effect.promise(() =>
-			Promise.all([import("@shivaedev/test-story/client/reactAct.ts"), import("@shivaedev/test-story/client/adapters/react.ts")]).catch(
-				() => undefined,
-			),
+			Promise.all([
+				import("@shivaedev/test-story/client/reactAct.ts"),
+				import("@shivaedev/test-story/client/adapters/react.ts"),
+				// pnpm can leave React itself as the peer of another package, so only React's page renderer says that an app draws with it.
+				import("@shivaedev/test-story/client/adapters/reactRoot.ts").then(({ reactModules }) => Effect.runPromise(reactModules)),
+			]).catch(() => undefined),
 		),
 	),
 );
