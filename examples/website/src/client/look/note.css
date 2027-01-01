@@ -24,6 +24,9 @@
 	z-index: 3;
 	pointer-events: none;
 }
+.live .lines {
+	animation: fades-in 0.8s;
+}
 .marks {
 	display: block;
 	mask: var(--grain);

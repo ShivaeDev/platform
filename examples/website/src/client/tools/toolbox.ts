@@ -4,9 +4,10 @@ import { CHALKS, COLOURS, STRENGTHS, WIPERS } from "#modules/chalk/shapes.ts";
 export type Tool = (typeof CHALKS | typeof WIPERS)[number];
 type Strength = (typeof STRENGTHS)[number];
 
-// What this window has in its hand.
+// What this window has in its hand, and what it takes again once its hand is empty.
 export const Hand = Schema.Struct({
 	colour: Schema.Literals(COLOURS),
+	last: Schema.Literals([...CHALKS, ...WIPERS]),
 	strength: Schema.Literals(STRENGTHS),
 	tool: Schema.Literals([...CHALKS, ...WIPERS, "none"]),
 });

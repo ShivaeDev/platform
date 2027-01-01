@@ -48,3 +48,11 @@ export function bucket<M>(h: Html.H<M>, { isEmpty, left, saves }: typeof Bucket.
 				),
 		);
 }
+
+export function rim<M>(h: Html.H<M>, { isEmpty, left, saves }: typeof Bucket.Type) {
+	return h.i
+		.key(`rim-${saves}`)
+		.class("rim", isEmpty && "empty")
+		.attr("aria-hidden", "true")
+		.style({ "--full": `${(SAVES - left) / BUCKET_SLICES_PER_SECOND}s`, "--left": `${left / SAVES}` });
+}

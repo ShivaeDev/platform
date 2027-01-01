@@ -1,5 +1,6 @@
 import type { Html } from "effect/ui/html";
 import { bar, filled, round, type Shape, shapesOf, stroked } from "#client/creature/shapesOf.ts";
+import { INK as INKS } from "#client/ink.ts";
 import type { Tool } from "#client/tools/toolbox.ts";
 
 const INK = "var(--ink)";
@@ -34,4 +35,22 @@ const ICONS: Record<Tool, readonly Shape[]> = {
 
 export function toolIcon<M>(h: Html.H<M>, tool: Tool) {
 	return h.svg.attrs({ "aria-hidden": "true", viewBox: "0 0 28 28" }).children(shapesOf(h, ICONS[tool]));
+}
+
+// The colours to choose from, as dots around the thumb.
+export function palette<M>(h: Html.H<M>) {
+	return h.svg
+		.attrs({ "aria-hidden": "true", viewBox: "0 0 28 28" })
+		.children(
+			shapesOf(h, [
+				filled(
+					"M14 2C7 2 2 7.500 2 14s5 12 11.500 12c2 0 3-1.200 2.500-3-.6-2 .5-3.500 2.500-3.500h3c3 0 4.500-2.500 4.500-5.500C26 7 20.500 2 14 2Z",
+					"#e4e1d6",
+				),
+				filled(round(6.5, 14, 2), INKS.sea),
+				filled(round(8.5, 8.5, 2), INKS.red),
+				filled(round(14, 6, 2), "#c98a1c"),
+				filled(round(19.5, 8, 2), "#3f9a72"),
+			]),
+		);
 }

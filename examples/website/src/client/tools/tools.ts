@@ -1,4 +1,3 @@
-import { Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { UiSchema } from "effect/ui";
 import { asResult } from "@shivaedev/client/ui/asResult.ts";
@@ -6,6 +5,7 @@ import { part } from "@shivaedev/client/ui/part.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Popover } from "@shivaedev/kit/Popover.ts";
+import { Bucket } from "#client/bucket.ts";
 import { companion } from "#client/companion.ts";
 import { creature } from "#client/creature/creature.ts";
 import { dressForm } from "#client/dressForm.ts";
@@ -21,11 +21,12 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 	const Dress = dressForm(visitor);
 	return part("Tools", {
 		events: Events,
-		props: { hand: Hand, isDry: Schema.Boolean },
+		props: { bucket: Bucket, hand: Hand },
 		queries: () => ({ answer: asResult(visitor.mine.query()) }),
-		view: (h, { answer, hand, isDry }) => {
+		view: (h, { answer, bucket, hand }) => {
 			const mine = AsyncResult.getOrElse(answer, () => undefined);
 			const { strength, tool } = hand;
+			const isDry = bucket.isEmpty;
 			return h.div
 				.class("tools")
 				.style({ "--ink": INK[hand.colour] })
@@ -38,7 +39,7 @@ export function tools(visitor: ContractClient<typeof Visitor>) {
 							{ button: Button(h, mine.name, { icon: (icon) => creature(icon, mine), variant: "outline" }).class("own") },
 							(close) => Dress(h, { onEmit: { Saved: () => close }, props: mine }),
 						),
-					toolbar(h, hand, (next) => Events.Took({ hand: next })),
+					toolbar(h, hand, bucket, (next) => Events.Took({ hand: next })),
 				);
 		},
 	});

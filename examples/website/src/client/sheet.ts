@@ -1,7 +1,7 @@
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { chalk, type Showing } from "#client/chalk.ts";
-import { busyHands, hand } from "#client/hands.ts";
+import { busyHands, hand, sweepingHands } from "#client/hands.ts";
 import { marksOf } from "#client/painting/marks.ts";
 import { paintsChalk } from "#client/painting/paintsChalk.ts";
 import type { Rub } from "#client/rubsOn.ts";
@@ -19,7 +19,7 @@ export interface Chalked<M> extends Showing<M> {
 // The chalk of the page, one sheet at a time. A sheet lies over what the page itself shows there, and everything on it is sized by its width.
 export function sheets<M, R = never>(h: Html.H<M>, options: Chalked<M>, over: (part: Part) => View.Content<M, R> | false) {
 	const { isFresh, notes, openedAt, newRubs = [], replays = false, wiped } = options;
-	const busy = replays ? [] : busyHands({ isDrawn: isFresh, notes, rubs: newRubs });
+	const busy = [...(replays ? [] : busyHands({ isDrawn: isFresh, notes, rubs: newRubs })), ...sweepingHands(notes)];
 	return (part: Part) => {
 		const here = notes.filter((note) => note.part === part);
 		return sheetOf(h, part)
