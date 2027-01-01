@@ -11,7 +11,7 @@ export const landingNotice: Layer.Layer<never, never, AtomRegistry.AtomRegistry 
 		const message = page.get(landing);
 		if (message !== undefined) {
 			page.set(landing, undefined);
-			yield* notices.post({ id: "landing", kind: "success", message });
+			yield* notices.post({ id: "landing", kind: "news", message });
 		}
 	}),
 );

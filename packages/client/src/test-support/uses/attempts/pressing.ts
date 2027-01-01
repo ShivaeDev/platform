@@ -8,9 +8,23 @@ function notes() {
 	return { notes: api.notes.list.query() };
 }
 
+function rates(stars: number) {
+	const about = { about: "a" };
+	return send(
+		api.notes.write,
+		{ id: "a", words: `${stars}` },
+		{
+			...about,
+			says: () => ({
+				action: { label: `Undo ${stars}`, runs: send(api.notes.write, { id: "a", words: "none" }, about) },
+				message: `Rated ${stars}`,
+			}),
+		},
+	);
+}
+
 export const Stars = part("Stars", {
-	view: (h) =>
-		h.div([1, 2, 3].map((n) => Button(h, `${n} stars`, { runs: send(api.notes.write, { id: "a", words: `${n}` }, { about: "a" }) }).key(`${n}`))),
+	view: (h) => h.div([1, 2, 3].map((n) => Button(h, `${n} stars`, { runs: rates(n) }).key(`${n}`))),
 });
 
 function first({ ids: [found] }: { readonly ids: readonly { readonly id: string }[] }) {

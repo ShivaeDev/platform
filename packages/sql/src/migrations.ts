@@ -3,6 +3,7 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, SqlClient } from "effect/sql";
 import { advisoryXactLock } from "#advisoryXactLock.ts";
 import { appliedMigrations } from "#appliedMigrations.ts";
+import { MIGRATIONS_TABLE } from "#migration.ts";
 import { migrationLock } from "#migrationLock.ts";
 import { runSchemaComponent, type SchemaComponent } from "#SchemaComponent.ts";
 import { transact } from "#transact.ts";
@@ -23,7 +24,7 @@ function refused(message: string) {
 export const migratePostgres = Effect.fn("Sql.migratePostgres")(function* <R, E = never>({
 	loader,
 	components = [],
-	table = "effect_sql_migrations",
+	table = MIGRATIONS_TABLE,
 	lockTimeout = "5 seconds",
 }: PostgresMigrationOptions<R, E>) {
 	const sql = yield* SqlClient.SqlClient;

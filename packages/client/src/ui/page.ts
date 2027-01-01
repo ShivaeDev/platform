@@ -1,10 +1,11 @@
 import { Schema } from "effect";
+import { memoize } from "effect/Function";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { AnswersShown, Doing, Reading, Started, StartedNeeds } from "#ui/AnswersShown.ts";
 import type { SetOrGoTo } from "#ui/Asks.ts";
-import type { Queries } from "#ui/answers.ts";
 import { answersView } from "#ui/answersView.ts";
+import { atomsOf, type Queries } from "#ui/atomsOf.ts";
 import { audienceOf, type Who } from "#ui/audienceOf.ts";
 import type { PageAt } from "#ui/needs.ts";
 import type { Drawing } from "#ui/oneElement.ts";
@@ -42,12 +43,11 @@ function mayRead(shown: AnyShown & Pick<Standing, "session">, who: Who): shown i
 
 type AnyFrame = NonNullable<AnyDefinition["frame"]>;
 
-const frames = new WeakMap<AnyFrame, PageFrame<AnyAt>>();
-function placed(frame: AnyFrame): PageFrame<AnyAt> {
-	const known = frames.get(frame) ?? ((h, shown, { params, search }, title) => frame(h, shown, { params, search, title }));
-	frames.set(frame, known);
-	return known;
-}
+const placed = memoize(
+	(frame: AnyFrame): PageFrame<AnyAt> =>
+		(h, shown, { params, search }, title) =>
+			frame(h, shown, { params, search, title }),
+);
 
 // One page of the app: its address, who may see it, what it reads and what it draws. `pnpm generate` adds it to the app under its name.
 export function page<
@@ -87,7 +87,7 @@ export function page(path: string, definition: AnyDefinition): Page<AnyAt> & { r
 		view = () => "",
 		who = "signedIn",
 	} = definition;
-	const queriesOf = queries && (({ params, search, ...held }: AnyAt) => queries({ ...state, ...held, params, search }));
+	const queriesOf = queries && (({ params, search, ...held }: AnyAt) => atomsOf(queries({ ...state, ...held, params, search })));
 	const Answers = answersView({
 		description,
 		events: Schema.Never,

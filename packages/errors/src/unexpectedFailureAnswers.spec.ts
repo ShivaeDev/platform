@@ -18,7 +18,7 @@ class SourceFault extends Error {
 }
 
 boundaryEngine.it(
-	"a declared rejection keeps its identity, an outage the operation declares itself too, and neither is logged",
+	"a refusal that the call declares reaches its caller as it is, an outage it declares itself too, and neither is logged",
 	[],
 	function* ({ answer, fault, loggedLines }) {
 		const conflict = new Conflict({ field: "name", message: "Name is taken" });
@@ -36,7 +36,7 @@ boundaryEngine.it(
 );
 
 boundaryEngine.it(
-	"a declared rejection alongside an interruption keeps its identity and cancellation without an unexpected report",
+	"a declared refusal beside an interruption reaches the caller as it is, still counts as cancelled and is not reported",
 	[],
 	function* ({ answer, cancelled, interruptedFailure, recordedReports }) {
 		const conflict = new Conflict({ field: "name", message: "Name is taken" });
@@ -51,16 +51,20 @@ boundaryEngine.it(
 	},
 );
 
-boundaryEngine.it("a declared failure that states it is retryable keeps its identity", [declaresStorageBusy()], function* ({ answer, fault }) {
-	const busy = new StorageBusy({ message: "Storage is busy" });
+boundaryEngine.it(
+	"a declared failure that states it is retryable reaches the caller as it is",
+	[declaresStorageBusy()],
+	function* ({ answer, fault }) {
+		const busy = new StorageBusy({ message: "Storage is busy" });
 
-	yield* fault("failure", busy);
+		yield* fault("failure", busy);
 
-	expect(yield* answer()).toBe(busy);
-});
+		expect(yield* answer()).toBe(busy);
+	},
+);
 
 boundaryEngine.it(
-	"a retryable failure answers the internal rejection and is reported when the RPC does not declare ServiceUnavailable",
+	"a retryable failure of a call that declares no ServiceUnavailable answers an unexpected error and is reported",
 	[declaresNoServiceUnavailable()],
 	function* ({ answer, fault, recordedReports }) {
 		yield* fault("failure", new StorageBusy({ message: "Storage is busy" }));
@@ -87,7 +91,7 @@ boundaryEngine.it(
 
 for (const kind of ["failure", "defect"] as const) {
 	boundaryEngine.it(
-		`an unexpected ${kind} becomes an internal rejection, retains the original fault and keeps it off the wire`,
+		`an unexpected ${kind} tells the caller only that something went wrong, and is reported as an error with its password and token masked`,
 		[],
 		function* ({ answer, fault, recordedReports, retainedFaults, wireAnswer }) {
 			const original = new SourceFault("database password=private-value");
@@ -113,7 +117,7 @@ for (const kind of ["failure", "defect"] as const) {
 }
 
 boundaryEngine.it(
-	"an unexpected failure without a message becomes an internal rejection and is reported",
+	"an unexpected failure without a message answers an unexpected error and is reported",
 	[],
 	function* ({ answer, fault, recordedReports }) {
 		yield* fault("failure", missingElement());
@@ -141,7 +145,7 @@ boundaryEngine.it(
 );
 
 boundaryEngine.it(
-	"cancellation stays cancellation without a rejection or a report",
+	"a call that its caller cancels ends as cancelled and is not reported",
 	[],
 	function* ({ answer, cancel, cancelled, recordedReports, start }) {
 		yield* start();
@@ -159,7 +163,7 @@ boundaryEngine.it(
 const cleanupFault = new Error("cleanup password=private-value");
 
 boundaryEngine.it(
-	"cancellation with a release defect keeps cancellation and reports the normalized fault",
+	"a cancelled call whose cleanup crashes still counts as cancelled, and the crash is reported with its password masked",
 	[releaseFails(cleanupFault)],
 	function* ({ answer, cancel, cancelled, recordedReports, retainedFaults, start }) {
 		yield* start();

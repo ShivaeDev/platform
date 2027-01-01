@@ -1,4 +1,4 @@
-import { Effect, Result, Schema } from "effect";
+import { Bytes, Effect, Result, Schema } from "effect";
 import { Aead, SecureRandom } from "effect/crypto";
 import * as Base64 from "effect/encoding/Base64";
 import { SealedMessage, SealedWithdrawal } from "#wire.ts";
@@ -40,10 +40,7 @@ function deviceKey(key: string) {
 export const sealWith = Effect.fn("Push.sealWith")(function* (key: string, nonce: Uint8Array, plaintext: Uint8Array) {
 	const aead = yield* Aead.Aead;
 	const sealed = yield* aead.encrypt(yield* Effect.orDie(deviceKey(key)), plaintext, { nonce }).pipe(Effect.orDie);
-	const combined = new Uint8Array(nonce.length + sealed.length);
-	combined.set(nonce);
-	combined.set(sealed, nonce.length);
-	return Base64.encode(combined);
+	return Base64.encode(Bytes.concat([nonce, sealed]));
 });
 
 export const seal = Effect.fn("Push.seal")(function* (key: string, plaintext: Uint8Array) {

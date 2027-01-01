@@ -55,7 +55,7 @@ function implied(drawing: Drawing, drawable: Drawable, words: Values): View.Cont
 			return caseField(drawing, drawable, plan, words);
 		case "flag": {
 			const said = wordsOf(drawing, drawable);
-			return form.flag(Checkbox(h, label, { error: said.error, hint: said.hint }), path, options.sets);
+			return form.flag(Checkbox(h, label, { error: said.error, hint: said.hint, quiet: said.quiet }), path, options.sets);
 		}
 		case "list":
 			return listField(drawing, drawable, plan);

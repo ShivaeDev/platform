@@ -17,7 +17,10 @@ export function pageOf(person: string) {
 	return STARTED_PAGE.replace("</body>", `<script>${showsLastLook(person)}</script></body>`);
 }
 
-export const NOTE_PAGE = APP_PAGE.replace("</head>", '<link rel="modulepreload" crossorigin href="/assets/NotePage-a1b2c3d4.js"></head>');
+export const NOTE_PAGE = APP_PAGE.replace(
+	"</head>",
+	'<link rel="modulepreload" fetchpriority="low" crossorigin href="/assets/NotePage-a1b2c3d4.js"></head>',
+);
 
 const TERMS = "Be kind to the notes. ".repeat(100);
 

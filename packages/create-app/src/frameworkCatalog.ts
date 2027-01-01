@@ -1,3 +1,5 @@
+import { newer } from "#newer.ts";
+
 const CATALOGS = /^(?:catalog:\n(?: {2}.*(?:\n|$))*| {2}framework:\n(?: {4}.*(?:\n|$))*)/gmu;
 const PIN = /^(?<start> +["']?(?<name>[^"':\s#]+)["']?: +["']?)(?<version>[^"'\s#]+)/u;
 
@@ -73,7 +75,7 @@ export function raisePins(workspace: string, sources: string, starter: string) {
 			.map((line) =>
 				line.replace(PIN, (pin, start: string, name: string, version: string) => {
 					const next = versions.get(name);
-					return next !== undefined && next.localeCompare(version, "en", { numeric: true }) > 0 ? `${start}${next}` : pin;
+					return next !== undefined && newer(next, version) ? `${start}${next}` : pin;
 				}),
 			)
 			.join("\n");

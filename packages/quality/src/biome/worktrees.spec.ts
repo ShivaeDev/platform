@@ -30,7 +30,7 @@ checkoutStory.it(
 					stdout: expect.stringMatching(/organizeImports \(1\).*src\/total\.ts {2}Is not formatted\. Run `quality fix src\/total\.ts`\./su),
 				}),
 			],
-			["fix in the worktree", () => runsIn("feature", "fix"), expect.objectContaining({ outcome: "passed" })],
+			["fix in the worktree", () => runsIn("feature", "fix"), expect.objectContaining({ outcome: "rejected" })],
 			["file in the worktree after its own fix", () => readsIn("feature", MESSY.path), FIXED],
 		]);
 

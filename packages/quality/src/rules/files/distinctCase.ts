@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { foldersAbove } from "#naming/foldersAbove.ts";
 import { defineRule, type Finding } from "#rule.ts";
 
 const CODE = /\.(?<mode>[cm]?)[jt]sx?$/u;
@@ -11,7 +12,7 @@ function sourcesByPath(files: readonly string[]): ReadonlyMap<string, readonly s
 	}
 	for (const file of files) {
 		add(file.replace(CODE, ".$<mode>js"), file);
-		for (let folder = posix.dirname(file); folder !== "."; folder = posix.dirname(folder)) {
+		for (const folder of foldersAbove(file)) {
 			add(folder, folder);
 		}
 	}
@@ -19,11 +20,7 @@ function sourcesByPath(files: readonly string[]): ReadonlyMap<string, readonly s
 }
 
 function collisionsOf(paths: Iterable<string>): ReadonlyMap<string, readonly string[]> {
-	const groups = new Map<string, readonly string[]>();
-	for (const path of paths) {
-		const key = path.toLowerCase();
-		groups.set(key, [...(groups.get(key) ?? []), path]);
-	}
+	const groups = Map.groupBy(paths, (path) => path.toLowerCase());
 	return new Map([...groups].filter(([, group]) => group.length > 1));
 }
 

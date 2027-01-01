@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { ruleOptions } from "#config/ruleOptions.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { defineRule, type Finding, type SourceFile } from "#rule.ts";
 
@@ -33,5 +34,5 @@ export const maxLines = defineRule({
 		),
 	description: "Keep each module to one job. Split a long file along its responsibilities; never golf it under the limit.",
 	id: "structure/max-lines",
-	options: Schema.toStandardSchemaV1(MaxLinesOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
+	options: ruleOptions(MaxLinesOptions),
 });

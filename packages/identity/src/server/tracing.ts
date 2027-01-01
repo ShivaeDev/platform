@@ -1,4 +1,5 @@
 import { Cause, Effect, ErrorReporter, Exit, Layer, Option, Predicate, Random } from "effect";
+import * as Hex from "effect/encoding/Hex";
 import { Headers } from "effect/http";
 import { redact } from "@shivaedev/errors/redact.ts";
 import { redactCause, redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
@@ -10,10 +11,9 @@ export interface RequestTracingOptions {
 	readonly sensitive?: SensitiveKey;
 }
 const ACCEPTED_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/u;
-function hex(byte: number): string {
-	return byte.toString(16).padStart(2, "0");
-}
-const generateRequestId = Effect.map(Effect.all(Array.from({ length: 16 }, () => Random.nextIntBetween(0, 255))), (bytes) => bytes.map(hex).join(""));
+const generateRequestId = Effect.map(Effect.all(Array.from({ length: 16 }, () => Random.nextIntBetween(0, 255))), (bytes) =>
+	Hex.encode(Uint8Array.from(bytes)),
+);
 function requestIdOf(headers: Headers.Headers, header: string): Effect.Effect<string> {
 	return Option.match(
 		Option.filter(Headers.get(headers, header), (value) => ACCEPTED_REQUEST_ID.test(value)),

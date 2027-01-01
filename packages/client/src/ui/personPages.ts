@@ -1,20 +1,21 @@
-import { Effect, Layer, Schema } from "effect";
+import { Layer, Schema } from "effect";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { Command, Component, UiSchema, type View } from "effect/ui";
+import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { withServices } from "#adapters/withServices.ts";
 import { connectionNotice } from "#ui/connectionNotice.ts";
 import { partsOfDevice } from "#ui/deviceParts.ts";
 import { guarded } from "#ui/guarded.ts";
-import { Here, type Places } from "#ui/Here.ts";
+import { hereAt, type Places } from "#ui/Here.ts";
 import type { LookOfReads } from "#ui/look.ts";
 import { newerPageNotice } from "#ui/newerPageNotice.ts";
-import type { NoticeCorner } from "#ui/noticeCorner.ts";
+import { NoticeCorner } from "#ui/noticeCorner.ts";
 import { noticeServices } from "#ui/noticeServices.ts";
 import type { openedPage } from "#ui/openedPage.ts";
 import type { Drawn } from "#ui/pages.ts";
 import { type PersonServices, personLayer } from "#ui/personLayer.ts";
+import { ReadyMessage, RegistryReady } from "#ui/RegistryReady.ts";
 import type { SendServices } from "#ui/Sending.ts";
 import { Session } from "#ui/Session.ts";
 import { SignOut } from "#ui/SignOut.ts";
@@ -23,17 +24,10 @@ import type { PageRegistry } from "#ui/visitor.ts";
 
 export type Shell = (h: Html.H<never>, page: Drawn) => View.Content<never, AtomRegistry.AtomRegistry>;
 
-const Known = UiSchema.TaggedEnum({ Ready: {} });
 const Shown = { as: Schema.String, href: Schema.String, page: Schema.String, path: Schema.String, route: Schema.Any };
-
-// Resolves once the person's own registry is there. A page that read a query before would read it in the page's registry, where nobody is signed in.
-class Ready extends Command.Service<Ready>()("Ready", { success: Known }) {
-	static readonly layer = this.toLayer(() => Effect.succeed(Known.Ready()));
-}
 
 interface Looks {
 	readonly ahead: Layer.Layer<never, never, AtomRegistry.AtomRegistry | PageRegistry>;
-	readonly Corner: NoticeCorner;
 	readonly isBare: (page: string) => boolean;
 	readonly look: LookOfReads;
 	readonly places: Places;
@@ -43,7 +37,7 @@ interface Looks {
 export function personPages(
 	ShownPage: ReturnType<typeof openedPage>,
 	services: PersonServices,
-	{ ahead, Corner, isBare, look, places: { isAt, opens }, shell }: Looks,
+	{ ahead, isBare, look, places: { isAt, opens }, shell }: Looks,
 ) {
 	const besides = services.parts.flatMap(({ beside }) => beside ?? []);
 	const Frame = Html.component({ message: Schema.Never, model: Schema.Null, name: "Frame", props: Schema.Struct(Shown) }).make({
@@ -65,33 +59,27 @@ export function personPages(
 	});
 	const GuardedFrame = guarded("GuardedFrame", Schema.Struct(Shown), look, (h, props, guard) => Frame(h, { ...guard, props }));
 	const Person = Html.component({
-		events: Known,
-		message: Known,
+		events: ReadyMessage,
+		message: ReadyMessage,
 		model: Schema.Null,
 		name: "Person",
 		props: Schema.Struct({ ...Shown, isReady: Schema.Boolean, session: RememberedSession, visit: Schema.Int }),
 	}).make({
-		init: ($) => $.set(null).run(Ready.make()),
+		init: ($) => $.set(null).run(RegistryReady.make()),
 		update: ($, message) => $.emit(message),
 		view: (h) => {
 			const { as, href, isReady, page, path, route } = h.props;
 			return isReady
 				? h.div
 						.attr("style", "display:contents")
-						.children(SkipLink(h, {}), GuardedFrame(h, { props: { as, href, page, path, route } }), Corner(h, {}))
+						.children(SkipLink(h, {}), GuardedFrame(h, { props: { as, href, page, path, route } }), NoticeCorner(h, {}))
 				: h.div.attr("style", "display:contents");
 		},
 	});
-	const WithSession = Component.provide(Person, [
-		{ props: ({ session }) => ({ session }), provider: Session },
-		{
-			props: ({ href, path, route, session, visit }) => ({ href, isAt, next: { href, path, route }, opens, path, route, session, visit }),
-			provider: Here,
-		},
-	]);
+	const WithSession = Component.provide(Person, [{ props: ({ session }) => ({ session }), provider: Session }, hereAt({ isAt, opens })]);
 	return Component.provide(WithSession, ({ session }) => {
 		const parts = [...services.parts, ...partsOfDevice(services.client)];
-		return Layer.mergeAll(Ready.layer, SignOut.for(services.auth, parts), newerPageNotice, connectionNotice(services.client), ahead).pipe(
+		return Layer.mergeAll(RegistryReady.layer, SignOut.for(services.auth, parts), newerPageNotice, connectionNotice(services.client), ahead).pipe(
 			Layer.provideMerge(noticeServices(look.words, withServices<SendServices>())),
 			Layer.provideMerge(personLayer({ ...services, parts }, session.user.id, look)),
 		);

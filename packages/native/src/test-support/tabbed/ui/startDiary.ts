@@ -12,11 +12,9 @@ import { DiaryRoute, diaryPages } from "#test/tabbed/ui/pages.ts";
 // The diary's phone entry: its tab bar is the one of kit, and nothing else names the phone's.
 export function startDiary() {
 	const { client } = connect({ notes: Notes });
-	return Layer.build(
-		Layer.unwrap(
-			startNative(tabbedApp, ({ credential }) => openApp(sessionApp(DiaryRoute, { auth: makeAuth({ credential }), client, pages: diaryPages })), {
-				tabBar,
-			}),
-		),
+	return Layer.unwrap(
+		startNative(tabbedApp, ({ credential }) => openApp(sessionApp(DiaryRoute, { auth: makeAuth({ credential }), client, pages: diaryPages })), {
+			tabBar,
+		}),
 	);
 }

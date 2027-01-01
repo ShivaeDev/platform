@@ -5,6 +5,7 @@ import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { componentWork } from "@shivaedev/test-kits/ui/adapters/componentWork.ts";
 import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
 import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
+import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { makeAuth } from "#adapters/makeAuth.ts";
 import { shelfApp } from "#test/shelf/app.ts";
 import { shelfServer } from "#test/shelf/server.ts";
@@ -15,6 +16,7 @@ import { prerenderApp } from "#ui/prerenderApp.ts";
 // One browser with the app in it, beside the server that it asks.
 export const openShelf = Effect.gen(function* () {
 	const server = shelfServer();
+	yield* domFetch(window.location.origin, { fetch: (url, init) => server.hears(String(url), String(init?.body)), location: window.location });
 	const work = yield* componentWork;
 	const signedIn: SignedIn = { as: null, guestsAskedFor: [], isSilent: false, misses: 0 };
 	const auth = makeAuth({ fetch: sessionServer(signedIn) });

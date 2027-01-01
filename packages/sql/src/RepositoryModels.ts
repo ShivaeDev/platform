@@ -9,6 +9,7 @@ export interface ModelOwner {
 
 export interface RepositoryModel {
 	readonly model: Model.Any;
+	readonly names: { readonly row: readonly string[]; readonly same: readonly string[] | undefined };
 	readonly owner: ModelOwner | undefined;
 	readonly table: string;
 }
@@ -20,20 +21,26 @@ export interface OwnedModel extends RepositoryModel {
 // A host learns every model its repositories are built on while it builds them, before it serves a request, and reads back the ones a person owns.
 export const RepositoryModels = Context.Reference<{
 	readonly declare: (model: RepositoryModel) => Effect.Effect<void>;
+	readonly every: Effect.Effect<readonly RepositoryModel[]>;
 	readonly owned: Effect.Effect<readonly OwnedModel[]>;
-}>("@shivaedev/sql/RepositoryModels", { defaultValue: () => ({ declare: () => Effect.void, owned: Effect.succeed([]) }) });
+}>("@shivaedev/sql/RepositoryModels", { defaultValue: () => ({ declare: () => Effect.void, every: Effect.succeed([]), owned: Effect.succeed([]) }) });
 
 // Keyed by model and table, so building one repository twice keeps one entry while two models over one table, or one
 // model over two tables, keep both.
 export const collectRepositoryModels = Layer.sync(RepositoryModels, () => {
-	const owned = new Map<Model.Any, Map<string, OwnedModel>>();
+	const declared = new Map<Model.Any, Map<string, RepositoryModel>>();
+	const every: RepositoryModel[] = [];
 	return RepositoryModels.of({
-		declare: ({ model, owner, table }) =>
+		declare: (model) =>
 			Effect.sync(() => {
-				if (owner !== undefined) {
-					owned.set(model, new Map(owned.get(model)).set(table, { model, owner, table }));
-				}
+				every.push(model);
+				declared.set(model.model, new Map(declared.get(model.model)).set(model.table, model));
 			}),
-		owned: Effect.sync(() => [...owned.values()].flatMap((tables) => [...tables.values()])),
+		every: Effect.sync(() => every),
+		owned: Effect.sync(() =>
+			[...declared.values()]
+				.flatMap((tables) => [...tables.values()])
+				.flatMap(({ owner, ...model }) => (owner === undefined ? [] : [{ ...model, owner }])),
+		),
 	});
 });

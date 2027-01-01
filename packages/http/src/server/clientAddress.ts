@@ -1,6 +1,7 @@
-import { Config, Effect, Option } from "effect";
+import { Config, Effect, Option, Result } from "effect";
 import { HttpServerRequest } from "effect/http";
-import { ipAddress, proxyAddresses, proxyMatches } from "#server/adapters/trustedProxy.ts";
+import * as NetAddress from "effect/net/NetAddress";
+import { trustedProxyPeer } from "#server/trustedProxy.ts";
 
 export interface ClientAddress {
 	readonly address: string | undefined;
@@ -19,17 +20,14 @@ const FORWARDING_HEADERS = ["forwarded", "x-forwarded-for", "x-real-ip"];
 
 export function clientAddress(options: ClientAddressOptions) {
 	const header = options.clientIpHeader ?? "x-forwarded-for";
-	const proxies = options.trustedProxy === undefined ? undefined : proxyAddresses(options.trustedProxy);
-	function trusted(address: string) {
-		return proxies !== undefined && proxyMatches(proxies, address);
-	}
+	const trusted = trustedProxyPeer(options.trustedProxy);
 	function forwardedClient(value: string | null) {
 		const hops = (value ?? "")
 			.split(",")
 			.map((hop) => hop.trim())
 			.filter((hop) => hop !== "");
-		const client = hops.findLast((hop) => !(ipAddress(hop) && trusted(hop)));
-		return client !== undefined && ipAddress(client) ? client : undefined;
+		const client = hops.findLast((hop) => !trusted(hop));
+		return client !== undefined && Result.isSuccess(NetAddress.ipFromString(client)) ? client : undefined;
 	}
 	return Effect.fnUntraced(function* (headers: Headers) {
 		const request = yield* HttpServerRequest.HttpServerRequest;

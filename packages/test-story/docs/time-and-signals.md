@@ -40,8 +40,8 @@ import * as TestClock from "effect/testing/TestClock";
 import { untilTimer } from "@shivaedev/test-story/server/watchedClock.ts";
 
 verbs: (engine, story) => ({
-	untilDeliveryTimer: () => untilTimer("1 second"),
 	twoSecondsPass: () => Effect.andThen(TestClock.adjust("2 seconds"), Queue.take(engine.delivered)),
+	untilDeliveryTimer: () => untilTimer("1 second"),
 }),
 ```
 

@@ -1,6 +1,7 @@
 import * as Atom from "effect/reactivity/Atom";
 import { UiAtom, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { Loading } from "@shivaedev/kit/Loading.ts";
 import { type FailureView, failureView } from "#ui/failureView.ts";
 import type { UnexpectedWords } from "#ui/toldFailure.ts";
 
@@ -14,7 +15,7 @@ export interface LookOfReads {
 
 export const defaultLook: LookOfReads = {
 	failure: failureView,
-	loading: (h) => h.p.attr("role", "status").children("Opening…"),
+	loading: (h) => Loading(h),
 	words: ({ message }) => message,
 };
 

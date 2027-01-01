@@ -30,7 +30,10 @@ predicate in_core() {
 JsCallExpression(callee=$callee) as $match where {
 	$callee <: r"(?s)(?:(?:Date|Math|performance|console|Clock|Config|Random|crypto|globalThis|window)\b|Effect\s*\.\s*run).*|random(?:UUID|Bytes)|(?:set|clear)(?:Timeout|Interval)|queueMicrotask|(?:request|cancel)(?:AnimationFrame|IdleCallback)",
 	or {
-		and { $match <: `Date.now()`, $message = "Ambient time is banned. Read time through Effect's Clock service." },
+		and {
+			$match <: `Date.now()`,
+			$message = "Ambient time is banned. Read time through Effect's Clock service, and a view asks for `now` of @shivaedev/client in its queries."
+		},
 		and {
 			$match <: `Math.random()`,
 			$message = "Ambient randomness is banned. Use Effect's SecureRandom service from effect/crypto for secure values and Random for non-secure values."

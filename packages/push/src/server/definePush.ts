@@ -3,9 +3,12 @@ import { FetchHttpClient } from "effect/http";
 import { transact } from "@shivaedev/sql/transact.ts";
 import type { KindOf } from "#Kind.ts";
 import { Phones } from "#Phones.ts";
+import { answerId } from "#server/answerId.ts";
+import { choicesOf } from "#server/choicesOf.ts";
 import { ANSWER_LIFETIME, composed } from "#server/composed.ts";
 import { deliver } from "#server/deliver.ts";
 import { changeStanding, endStanding } from "#server/deliverStanding.ts";
+import { devicesOf } from "#server/devicesOf.ts";
 import { enqueueSealed } from "#server/enqueueSealed.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushChoices } from "#server/PushChoices.ts";
@@ -67,7 +70,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		{ answerToken, now }: { readonly answerToken: string | undefined; readonly now: DateTime.Utc },
 	) {
 		const answers = yield* PushAnswers;
-		yield* answers.prune(owner, now);
+		yield* answers.delete({ expiresAt: { lte: DateTime.toDateUtc(now) }, owner });
 		if (actions === undefined || answerToken === undefined) {
 			return;
 		}
@@ -75,17 +78,18 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 			return yield* Effect.die("A push message carries actions only when definePush names the answers' schema");
 		}
 		const data = yield* Schema.encodeEffect(answerJson)(actions.data);
-		yield* answers.create(answerToken, owner, data, DateTime.addDuration(now, ANSWER_LIFETIME));
+		const expiresAt = DateTime.toDateUtc(DateTime.addDuration(now, ANSWER_LIFETIME));
+		yield* answers.insertVoid({ data, expiresAt, id: yield* answerId(answerToken), owner, usedAt: null });
 	});
 
 	const send = Effect.fn("Push.send")(function* <TKind extends KindOf<TNews>>(owner: string, kind: TKind, about: TNews[TKind]) {
 		const { label, message: messageOf, sound, startsOff = false, urgency } = news[kind];
 		const message = messageOf(about);
-		const choice = (yield* (yield* PushChoices).ofOwner(owner)).get(kind);
+		const choice = (yield* choicesOf(owner)).get(kind);
 		const silent = choice?.silent ?? false;
 		const { expiresAt, id, plaintext, ...answer } = yield* composed(message, placeholder, { kind, label, silent, sound, urgency });
 		const wanted = choice?.wanted ?? !startsOff;
-		const devices = wanted ? yield* (yield* PushDevices).ofOwner(owner) : [];
+		const devices = wanted ? yield* devicesOf(owner) : [];
 		yield* Effect.gen(function* () {
 			if (devices.length > 0) {
 				yield* keepAnswer(owner, message, answer);
@@ -121,13 +125,7 @@ export function definePush<TNews extends Readonly<Record<string, unknown>>, TAns
 		sound,
 		startsOff,
 	}));
-	const storage = Layer.mergeAll(
-		PushDevices.layer,
-		PushChoices.layer,
-		PushStanding.layer,
-		Layer.succeed(PushNews, listed),
-		PushAnswers.layer.pipe(Layer.provide(pushCrypto)),
-	);
+	const storage = Layer.mergeAll(PushDevices.layer, PushChoices.layer, PushStanding.layer, Layer.succeed(PushNews, listed), PushAnswers.layer);
 	return {
 		answerRoute,
 		registration: {

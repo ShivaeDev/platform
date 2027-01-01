@@ -1,7 +1,7 @@
 import { Equal, Hash } from "effect";
 import { fieldAt } from "#ui/schema/fieldAt.ts";
 import type { Values } from "#ui/schema/Plan.ts";
-import { valuesIn } from "#ui/schema/valuesIn.ts";
+import { valueAt } from "#ui/schema/valuesIn.ts";
 import { isInside, onScreen } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
@@ -9,10 +9,6 @@ import type { FormRules } from "#ui/state/formRules.ts";
 
 type Known = FormState["typedOver"];
 type Typed = Pick<FormState, "lastSaved" | "typed" | "typedOver">;
-
-function valueAt(values: Values, field: string): unknown {
-	return field.split(".").reduce<unknown>((from, name) => valuesIn(from)?.[name], values);
-}
 
 function standing({ lastSaved }: Pick<FormState, "lastSaved">, { row }: FormProps): Values {
 	return { ...row, ...lastSaved };

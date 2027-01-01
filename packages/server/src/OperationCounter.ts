@@ -1,6 +1,5 @@
 import { Context, DateTime, Effect, Layer, Option, Queue, Schema } from "effect";
-import { type Rpc, type RpcGroup, RpcMiddleware } from "effect/rpc";
-import { prependMiddleware } from "@shivaedev/contract/prependMiddleware.ts";
+import { type Rpc, RpcMiddleware } from "effect/rpc";
 import { CurrentViewer } from "@shivaedev/contract/readPolicy.ts";
 import { ChangesQueries } from "@shivaedev/contract/serverMetadata.ts";
 import { isCounted } from "#isCounted.ts";
@@ -36,10 +35,4 @@ export class OperationCounter extends RpcMiddleware.Service<OperationCounter>()(
 			});
 		}),
 	);
-}
-
-// The group keeps its type, because one more middleware in it makes the host's types resolve to unknown.
-export function countOperations<R extends Rpc.Any>(group: RpcGroup.RpcGroup<R>): Effect.Effect<RpcGroup.RpcGroup<R>>;
-export function countOperations(group: RpcGroup.RpcGroup<Rpc.Any>): Effect.Effect<RpcGroup.Any> {
-	return prependMiddleware(group.middleware(OperationCounter), OperationCounter.key);
 }

@@ -1,5 +1,6 @@
-import { Context, Option, Predicate, Schema } from "effect";
+import { Context, Option, Schema, String as Str } from "effect";
 import { type AgUiSchema, Tool } from "effect/ai";
+import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
 import type { Call } from "#Said.ts";
 import { asJson } from "#talk/asJson.ts";
 import type { CallPart } from "#talk/Talk.ts";
@@ -11,8 +12,7 @@ function textOf(content: AgUiSchema.ToolMessage["content"]) {
 }
 
 function reasonOf(text: string) {
-	const error = Option.getOrUndefined(readJson(text));
-	return Predicate.hasProperty(error, "message") && Predicate.isString(error.message) ? error.message : text;
+	return wordsOf(Option.getOrUndefined(readJson(text))) || text;
 }
 
 // Words travel as they are, so a text that is no JSON stands for itself, and "4711" may be meant as words.
@@ -29,7 +29,7 @@ function spoken(name: string) {
 		.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, " ")
 		.replaceAll(/[_-]+/gu, " ")
 		.toLowerCase();
-	return words.charAt(0).toUpperCase() + words.slice(1);
+	return Str.capitalize(words);
 }
 
 export function callOf(tool: Tool.Any | undefined, { asked, id, name, step }: CallPart): Call {

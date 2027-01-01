@@ -1,8 +1,8 @@
 import { type DateTime, Effect, Schema } from "effect";
 import { Model } from "effect/schema";
 import * as TestClock from "effect/testing/TestClock";
-import { makeRepository } from "#repository.ts";
 import { Generated } from "#test/Generated.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 class Note extends Model.Class<Note>("Note")({
@@ -16,7 +16,7 @@ class Note extends Model.Class<Note>("Note")({
 
 export const datedNotes = sqlStory({
 	name: "dated notes",
-	repositories: Effect.all({ notes: makeRepository(Note, { conflictColumns: ["title"], tableName: "notes" }) }),
+	repositories: Effect.all({ notes: makeRepository(Note, { conflictColumns: ["title"], table: "notes" }) }),
 	tables: `create table notes (id integer generated always as identity primary key, title text not null unique, body text not null default '',
 		status text not null, "createdAt" timestamptz not null, "updatedAt" timestamptz not null)`,
 	verbs: {},

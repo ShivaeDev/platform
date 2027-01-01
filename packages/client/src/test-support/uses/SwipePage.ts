@@ -24,7 +24,7 @@ export const SwipePage = page("/swipe", {
 						h.h2(card.title),
 						(["no", "maybe", "yes"] as const).map((value) =>
 							Button(h, value, {
-								onDone: ({ matched }) => set({ answered: { item: card, value }, match: matched ? card : null }),
+								onDone: ({ matched }) => set({ answered: { item: card, value }, ...(matched && { match: card }) }),
 								runs: send(api.items.respond, { itemId: card.id, value }, { about: card.id }),
 							}).key(value),
 						),

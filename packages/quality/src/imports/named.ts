@@ -1,5 +1,5 @@
 import { isImportDeclaration, isNamedImports, isStringLiteral, type SourceFile, SyntaxKind } from "typescript/ast";
-import { lineOf } from "#imports/sites.ts";
+import { lineOf } from "#compiler/nodes.ts";
 
 export interface NamedImport {
 	readonly line: number;

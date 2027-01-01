@@ -5,8 +5,8 @@ import { Model } from "effect/schema";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection, type Key } from "@shivaedev/changes/keys.ts";
 import { postgresChanges } from "#postgresChanges.ts";
-import { makeRepository } from "#repository.ts";
 import { elsewhere } from "#test/elsewhere.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 import { watched } from "#test/watched.ts";
 import { invalidateOnCommit } from "#transact.ts";
@@ -70,7 +70,7 @@ const feedListens = Effect.fnUntraced(function* (readers: Readonly<Record<string
 
 export const feed = sqlStory({
 	name: "change feed",
-	repositories: Effect.all({ rows: makeRepository(Row, { collection: rowKeys }) }),
+	repositories: Effect.all({ rows: makeRepository(Row, { table: rowKeys }) }),
 	tables: "create table rows (id integer primary key, list integer not null)",
 	verbs: { changed, feedListens },
 });

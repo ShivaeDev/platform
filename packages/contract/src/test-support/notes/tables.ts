@@ -3,7 +3,7 @@ import { Model } from "effect/schema";
 import { Migrator, SqlClient } from "effect/sql";
 import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
+import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { createJournals } from "#test/journal/Journal.ts";
 import { createTrips } from "#test/trips/Trips.ts";
 
@@ -25,8 +25,8 @@ class Membership extends Model.Class<Membership>("NotesAppMembership")({
 export const notes = collection("notes", Schema.Number, { list: Schema.String, owner: Schema.String });
 export const memberships = collection("memberships", Schema.Number, { person: Schema.String });
 
-export const noteRepository = makeRepository(Note, { collection: notes });
-export const membershipRepository = makeRepository(Membership, { collection: memberships });
+export const NoteRepository = defineRepository(Note, { table: notes });
+export const MembershipRepository = defineRepository(Membership, { table: memberships });
 
 export const migrations = {
 	loader: Migrator.fromRecord({

@@ -4,13 +4,12 @@ import { recordRead } from "@shivaedev/changes/readRecorder.ts";
 import { visitorAddress } from "@shivaedev/http/server/visitorAddress.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { Subject } from "@shivaedev/identity/subject.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { rpcHandlers } from "#rpcHandlers.ts";
 import { Notes, Theme, Unguarded, Visits } from "#test/notes-app/contracts.ts";
 import { Ledger } from "#test/notes-app/Ledger.ts";
 import { readOwn } from "#test/notes-app/readOwn.ts";
-import { List, lists, Note, notes } from "#test/notes-app/tables.ts";
+import { ListRepository, NoteRepository, notes } from "#test/notes-app/tables.ts";
 
 const theme = rpcHandlers(Theme.application, {
 	"theme.current": () =>
@@ -40,8 +39,8 @@ const ownLists = Effect.fnUntraced(function* (payload: { readonly owner: string 
 
 const written = Layer.unwrap(
 	Effect.gen(function* () {
-		const listRepository = yield* makeRepository(List, { collection: lists, conflictColumns: ["id"] });
-		const noteRepository = yield* makeRepository(Note, { collection: notes });
+		const listRepository = yield* ListRepository;
+		const noteRepository = yield* NoteRepository;
 		return rpcHandlers(Notes.application, {
 			"notes.all": () =>
 				Effect.gen(function* () {
@@ -77,7 +76,7 @@ const written = Layer.unwrap(
 				}).pipe(Effect.asVoid, Effect.orDie),
 		});
 	}),
-);
+).pipe(Layer.provide([ListRepository.layer, NoteRepository.layer]));
 
 // Both people of a shared visit are inside the handler before either of them answers.
 const visits = Layer.unwrap(

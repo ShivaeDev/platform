@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.9.0 - 2027-01-01
+
+### Added
+
+- `Datestamp(h, at)` shows a date without its time, in the same words as `Ago` after a week. It takes a moment or a `Day` of `@shivaedev/identity`, and a `Day` is the same date in every time zone.
+
+## 0.8.1 - 2027-01-01
+
+### Fixed
+
+- The README says that two rows with the same key stop the page, and what to take for a key.
+- who presses quickly through a row of controls loses no press. A second press within a third of a second was dropped also when it was on a neighbour that had stood there all along. It is still dropped where the first press removed a row or opened a dialog or a menu.
+- a `Stack` in a dialog or a card no longer grows wider than it when something in the stack scrolls sideways.
+- Deleting something that leads to another page no longer puts the focus into a field there, which opened the keyboard on a phone.
+- A pressed button and the current tab stand out when the system forces its own colors.
+
+## 0.8.0 - 2027-01-01
+
+### Added
+
+- `.kit-notices` and `.kit-notice` are the corner with the notices and one of them, for your CSS. `data-type` on a notice is `"success"`, `"failure"`, `"news"` or `"newVersion"`, and `--kit-notice-stays` is the time until it goes, while that time runs.
+
+### Fixed
+
+- `Failure` is read out again when another try fails with the same words.
+- a `Button` keeps an `aria-disabled` that the page sets on it.
+
+## 0.7.2 - 2027-01-01
+
+### Fixed
+
+- The README says when a dialog's button needs a key, so that the dialog stays open while somebody else renames what it is about.
+- The question whose text to save stays in sight at the bottom of the window while its form is longer than that.
+
 ## 0.7.1 - 2027-01-01
 
 ### Fixed

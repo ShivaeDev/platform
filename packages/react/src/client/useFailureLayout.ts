@@ -1,11 +1,11 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Cause, Option } from "effect";
 import { useContext } from "react";
-import { messageOf } from "@shivaedev/client/chosenFailure.ts";
 import { newerPageWords } from "@shivaedev/client/newerPageWords.ts";
 import { unexpectedFailure } from "@shivaedev/client/unexpectedFailure.ts";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
+import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
 import { FailureHostContext } from "#client/FailureHostContext.ts";
 import { defaultFailureHost } from "#client/notices.ts";
 import type { FailureLayout } from "#client/QueryView.ts";
@@ -25,7 +25,7 @@ export function useFailureLayout(): (failed: Failed) => FailureLayout {
 	const [taken, take] = useAtom(takeNewerPage);
 	return ({ cause, retry, ...failed }) => {
 		const error = Option.getOrUndefined(Cause.findErrorOption(cause));
-		const own = failureKind(error) === "framework" ? "" : messageOf(error);
+		const own = failureKind(error) === "framework" ? "" : wordsOf(error);
 		const failure = unexpectedFailure(cause);
 		const layout = { ...failed, action: "Retry", error: Cause.squash(cause), message: own === "" ? host.word(failure) : own };
 		if (own === "" && failure.kind === "outdated" && page !== undefined) {

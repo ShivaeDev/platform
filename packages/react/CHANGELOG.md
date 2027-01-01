@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.109.7 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.1 to 0.11.2.
+- Update `@shivaedev/client` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/contract` from 0.91.1 to 0.92.0.
+- Update `@shivaedev/errors` from 0.26.4 to 0.26.5.
+- Update `@shivaedev/form` from 0.36.2 to 0.36.3.
+- Update `@shivaedev/identity` from 0.89.1 to 0.90.0.
+- Update `@shivaedev/kit` from 0.8.1 to 0.9.0.
+
+## 0.109.6 - 2027-01-01
+
+### Changed
+
+- its `tailwind.css` leaves the `computer:` variant to the one of `admin`. Whoever imports it by hand imports both.
+
+## 0.109.5 - 2027-01-01
+
+### Changed
+
+- The download says "Everything that goes with your account, as one file", because what a group keeps is not in it.
+
+## 0.109.4 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.0 to 0.11.1.
+- Update `@shivaedev/client` from 0.8.1 to 0.9.0.
+- Update `@shivaedev/contract` from 0.90.0 to 0.90.1.
+- Update `@shivaedev/errors` from 0.26.3 to 0.26.4.
+- Update `@shivaedev/form` from 0.35.1 to 0.36.0.
+- Update `@shivaedev/identity` from 0.88.0 to 0.88.1.
+
 ## 0.109.3 - 2027-01-01
 
 ### Changed

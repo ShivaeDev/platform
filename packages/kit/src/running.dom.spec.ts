@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { NoticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { Button } from "#Button.ts";
 import { Dialog } from "#Dialog.ts";
@@ -11,7 +12,6 @@ import { says } from "#test/saidPage.ts";
 import { api } from "#test/uses/api.ts";
 import { LearnInsight } from "#test/uses/LearnInsight.ts";
 import { LeaveSpace } from "#test/uses/LeaveSpace.ts";
-import { Corner } from "#test/uses/services.ts";
 
 const { draws, it } = drawnStory;
 const AWAY = "Something went wrong. Try again.";
@@ -20,7 +20,7 @@ const clears = send(api.queue.clear, {});
 
 it(
 	"a button goes while its command runs: the command goes on, the corner tells its failure, and nobody hears `onDone`",
-	[draws((h, has) => [!has("gone") && Button(h, "Leave", { asks, onDone: says("left"), runs: clears }), Corner(h, {})])],
+	[draws((h, has) => [!has("gone") && Button(h, "Leave", { asks, onDone: says("left"), runs: clears }), NoticeCorner(h, {})])],
 	function* (page) {
 		page.serverHolds();
 		yield* page.presses("Leave");
@@ -141,9 +141,10 @@ it(
 	},
 );
 
-for (const [when, millis, told] of [
-	["at once is not for the row that moved below the finger", 100, "a"],
-	["later is for the row that stands there now", 400, "a,b"],
+for (const [when, millis, stands, told] of [
+	["at once is not for the row that moved below the finger", 100, false, "a"],
+	["at once is for the neighbour when nothing moved", 100, true, "a,b"],
+	["later is for the row that stands there now", 400, false, "a,b"],
 ] as const) {
 	it(
 		`a second tap ${when}`,
@@ -153,7 +154,7 @@ for (const [when, millis, told] of [
 			),
 		],
 		function* (page) {
-			yield* page.tapsTwice("Drop a", "Drop b", millis);
+			yield* page.tapsTwice("Drop a", "Drop b", millis, stands);
 			expect(page.told()).toBe(told);
 		},
 	);

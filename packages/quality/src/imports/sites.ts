@@ -14,6 +14,7 @@ import {
 	type SourceFile,
 	SyntaxKind,
 } from "typescript/ast";
+import { lineOf } from "#compiler/nodes.ts";
 
 export type ImportKind = "import" | "resolve";
 
@@ -26,10 +27,6 @@ export interface ImportSite {
 }
 
 const RESOLVES = /\b(?:createRequire\s*\(|require\.resolve\s*\(|import\.meta\.resolve\s*\()/u;
-
-export function lineOf(tree: SourceFile, node: Node): number {
-	return tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1;
-}
 
 function typeNames(bindings: Node | undefined): boolean {
 	return (

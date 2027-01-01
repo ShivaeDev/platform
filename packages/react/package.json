@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/react",
-	"version": "0.109.3",
+	"version": "0.109.7",
 	"description": "React query, action, editor and session hooks for native Effect atoms",
 	"keywords": [
 		"effect"
@@ -64,7 +64,8 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/form": "workspace:*",
-		"@shivaedev/identity": "workspace:*"
+		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/kit": "workspace:*"
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",

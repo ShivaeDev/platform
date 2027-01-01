@@ -1,9 +1,9 @@
-import { computeAccessibleName, getRole, isInaccessible } from "dom-accessibility-api";
-import { accessibility, isRendered } from "#server/screenAccessibility.ts";
+import { getRole } from "dom-accessibility-api";
 import { screenDialogs } from "#server/screenDialogs.ts";
 import type { ScreenRoleTarget, ScreenTarget } from "#server/screenDriver.ts";
 import { fieldsOnScreen, insideLongerText, missed, rolesOnScreen } from "#server/screenMisses.ts";
 import { screenPortals } from "#server/screenPortals.ts";
+import { screenStyles } from "#server/screenStyles.ts";
 import { deepestWith, screenWords } from "#server/screenText.ts";
 import { targetName } from "#server/targetName.ts";
 
@@ -33,13 +33,14 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 	}
 	// Styles and names are slow to compute and a role is not, so the role comes first.
 	function candidates(wanted: (role: string) => boolean) {
+		const styles = screenStyles();
 		return query("*").flatMap((element) => {
 			const role = getRole(element);
-			if (role === null || !wanted(role) || !isRendered(element) || isInaccessible(element)) {
+			if (role === null || !wanted(role) || !styles.isReachable(element)) {
 				return [];
 			}
-			const name = computeAccessibleName(element);
-			return [{ element, name: role === "alert" && name === "" ? screenWords(element) : name, role }];
+			const name = styles.nameOf(element);
+			return [{ element, name: role === "alert" && name === "" ? screenWords(element, styles) : name, role }];
 		});
 	}
 	function roles(target: ScreenRoleTarget) {
@@ -53,9 +54,10 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 		return matches;
 	}
 	function namedFields() {
+		const styles = screenStyles();
 		return query(FIELDS)
-			.filter((element) => isRendered(element) && !isInaccessible(element))
-			.map((element) => ({ element, name: accessibility(element).name }));
+			.filter(styles.isReachable)
+			.map((element) => ({ element, name: styles.nameOf(element) }));
 	}
 	function fields(label: string | RegExp) {
 		return namedFields().flatMap(({ element, name }) => (matchesText(name, label) ? [element] : []));
@@ -63,17 +65,15 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 	function deepest(wanted: (words: string) => boolean) {
 		return deepestWith([root(), ...query("*")], wanted);
 	}
+	function withText(text: string | RegExp) {
+		return deepest((each) => matchesText(each, text));
+	}
 	return {
 		dialogElement: (target: string | ScreenRoleTarget) => {
+			const styles = screenStyles();
 			const matches = screenDialogs(root()).filter((dialog) => {
-				if (!isRendered(dialog) || isInaccessible(dialog)) {
-					return false;
-				}
-				if (typeof target === "string") {
-					return dialog.matches(target);
-				}
-				const { name, role } = accessibility(dialog);
-				return role === target.role && matchesText(name, target.name);
+				const fits = typeof target === "string" ? dialog.matches(target) : getRole(dialog) === target.role;
+				return fits && styles.isReachable(dialog) && (typeof target === "string" || matchesText(styles.nameOf(dialog), target.name));
 			});
 			const found = matches[0];
 			if (matches.length !== 1 || found === undefined) {
@@ -96,8 +96,9 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			return found;
 		},
 		labelledElement: (name: string | RegExp) => {
+			const styles = screenStyles();
 			const matches = query("[aria-label],[aria-labelledby],button,input,textarea,select,output,meter,progress").filter(
-				(element) => isRendered(element) && !isInaccessible(element) && matchesText(accessibility(element).name, name),
+				(element) => styles.isReachable(element) && matchesText(styles.nameOf(element), name),
 			);
 			const found = matches[0];
 			if (matches.length !== 1 || found === undefined) {
@@ -107,6 +108,7 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 		},
 		matches: (target: ScreenTarget) => {
 			if (typeof target === "string") {
+				const { isRendered } = screenStyles();
 				return query(target).filter((element) => isRendered(element) && element.isConnected);
 			}
 			return ("label" in target ? fields(target.label) : roles(target).map(({ element }) => element)).filter((element) => element.isConnected);
@@ -129,9 +131,8 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			});
 		},
 		textElement: (text: string | RegExp) => {
-			const matches = deepest((each) => matchesText(each, text));
-			const found = matches[0];
-			if (matches.length !== 1 || found === undefined) {
+			const matches = withText(text);
+			if (matches.length !== 1 || matches[0] === undefined) {
 				throw missed({
 					count: matches.length,
 					onScreen: () => {
@@ -141,7 +142,8 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 					target: `text ${text instanceof RegExp ? String(text) : JSON.stringify(text)}`,
 				});
 			}
-			return found;
+			return matches[0];
 		},
+		withText,
 	};
 }

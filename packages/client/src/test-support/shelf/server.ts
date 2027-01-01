@@ -6,7 +6,8 @@ import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 export function shelfServer() {
 	const answers = new Map<string, Effect.Effect<string, NotFound>>();
 	const held = new Map<string, Deferred.Deferred<void>>();
-	const code = { arrives: true, held: Deferred.makeUnsafe<void>(), isHeld: false };
+	const code: { fails?: string | undefined; held: Deferred.Deferred<void>; isHeld: boolean } = { held: Deferred.makeUnsafe<void>(), isHeld: false };
+	const heard: string[] = [];
 	function answer(name: string) {
 		const said = answers.get(name) ?? Effect.succeed(`text of ${name}`);
 		const waits = [...held].find(([start]) => name.startsWith(start))?.[1];
@@ -17,18 +18,29 @@ export function shelfServer() {
 			if (code.isHeld) {
 				await Effect.runPromise(Deferred.await(code.held));
 			}
-			if (!code.arrives) {
-				throw new Error("The code did not come");
+			if (code.fails !== undefined) {
+				throw new TypeError(code.fails);
 			}
+		},
+		hears: (url: string, report: string) => {
+			if (url.endsWith("/errors")) {
+				heard.push(report);
+			}
+			return Promise.resolve(new Response(null, { status: 202 }));
 		},
 		isHoldingCode: () => code.isHeld,
 		reads: Atom.family((name: string) => Atom.make(Effect.suspend(() => answer(name)))),
 		verbs: {
 			breaks: (name: string) => Effect.sync(() => answers.set(name, Effect.die(new Error(`${name} is broken`)))),
+			breaksItsCode: (words: string) =>
+				Effect.sync(() => {
+					code.fails = words;
+				}),
 			hasAgain: (name: string) => Effect.sync(() => answers.delete(name)),
+			hasHeardOf: () => Effect.sync(() => [...heard]),
 			hasItsCodeAgain: () =>
 				Effect.sync(() => {
-					code.arrives = true;
+					code.fails = undefined;
 				}),
 			holds: (start: string) => Effect.sync(() => held.set(start, Deferred.makeUnsafe<void>())),
 			holdsItsCode: () =>
@@ -49,7 +61,7 @@ export function shelfServer() {
 			loses: (name: string) => Effect.sync(() => answers.set(name, Effect.fail(new NotFound({ message: `There is no ${name}` })))),
 			losesItsCode: () =>
 				Effect.sync(() => {
-					code.arrives = false;
+					code.fails = "Failed to fetch dynamically imported module: http://localhost/late.js";
 				}),
 		},
 	};

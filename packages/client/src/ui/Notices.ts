@@ -3,7 +3,6 @@ import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Toaster } from "effect/ui/kit";
 import { takeNewerPage } from "@shivaedev/contract/newerPage.ts";
-import type { NoticeKind } from "#ui/noticeView.ts";
 
 interface NoticeButton {
 	readonly label: string;
@@ -19,10 +18,9 @@ interface NoticeLink {
 type Pressed = NoticeButton | NoticeLink | "newerPage";
 
 interface Posted {
-	readonly about?: "newVersion" | undefined;
 	readonly button?: Omit<NoticeButton, "pending"> | NoticeLink | "newerPage" | undefined;
 	readonly id: string;
-	readonly kind: NoticeKind;
+	readonly kind: "failure" | "news" | "newVersion" | "success";
 	readonly message: string;
 	readonly stays?: boolean | undefined;
 }
@@ -39,19 +37,18 @@ function timeoutOf({ button, kind, stays }: Posted) {
 }
 
 interface OpenNotice {
-	readonly about?: "newVersion" | undefined;
 	readonly button?: Pressed | undefined;
 }
 type OpenNotices = Readonly<Record<string, OpenNotice>>;
 
 // The notices that stand in the corner. A toast holds plain data, so what its button does waits here under the toast's id.
 export const openNotices = Atom.make<OpenNotices>({}).pipe(Atom.keepAlive);
+export const successes = Atom.make(0).pipe(Atom.keepAlive);
 
 export class Notices extends Context.Service<
 	Notices,
 	{
-		// Its button is there for another press only where it failed, or a second Undo would bring back two.
-		readonly answer: (id: string, words: string, how: "done" | "failed") => Effect.Effect<void>;
+		readonly failed: (id: string, why: string) => Effect.Effect<void>;
 		readonly isOpen: (id: string) => boolean;
 		readonly close: (id: string) => Effect.Effect<void>;
 		readonly post: (notice: Posted) => Effect.Effect<void>;
@@ -68,7 +65,7 @@ export class Notices extends Context.Service<
 			function buttonOf(id: string) {
 				return registry.get(openNotices)[id]?.button;
 			}
-			function isAnswered(id: string) {
+			function offersAgain(id: string) {
 				const button = buttonOf(id);
 				return typeof button === "object" && "run" in button ? open(id, { button: { ...button, pending: false } }) : Effect.void;
 			}
@@ -82,26 +79,27 @@ export class Notices extends Context.Service<
 				);
 			}
 			return {
-				answer: (id, words, how) =>
-					Effect.andThen(
-						Effect.suspend(() => (how === "failed" ? isAnswered(id) : Effect.void)),
-						toaster.update({ description: words, id, timeout: STAYS_WITH_A_BUTTON }),
-					),
 				close,
+				failed: (id, why) =>
+					Effect.andThen(
+						Effect.suspend(() => offersAgain(id)),
+						toaster.update({ description: why, id, priority: "high", timeout: STAYS_UNTIL_CLOSED, type: "failure" }),
+					),
 				isOpen: (id) => id in registry.get(openNotices),
-				post: (posted) => {
-					const { about, button, id, kind, message } = posted;
-					return Effect.andThen(
-						open(id, { about, button: typeof button === "object" && "run" in button ? { ...button, pending: false } : button }),
-						toaster.add({
-							id,
-							priority: kind === "failure" ? "high" : "low",
-							timeout: timeoutOf(posted),
-							title: message,
-							type: kind,
-						}),
-					);
-				},
+				post: Effect.fnUntraced(function* (posted) {
+					const { button, id, kind, message } = posted;
+					if (kind === "success") {
+						registry.update(successes, (count) => count + 1);
+					}
+					yield* open(id, { button: typeof button === "object" && "run" in button ? { ...button, pending: false } : button });
+					yield* toaster.add({
+						id,
+						priority: kind === "failure" ? "high" : "low",
+						timeout: timeoutOf(posted),
+						title: message,
+						type: kind,
+					});
+				}),
 				press: (id) =>
 					Effect.suspend(() => {
 						const button = buttonOf(id);
@@ -114,7 +112,9 @@ export class Notices extends Context.Service<
 						if (button === undefined || button.pending) {
 							return Effect.void;
 						}
-						const waits = Effect.andThen(open(id, { button: { ...button, pending: true } }), toaster.update({ id, timeout: STAYS_UNTIL_CLOSED }));
+						// A screen reader hears the same words again only when they come back, and they come back with "high" when this fails too.
+						const calm = toaster.update({ id, priority: "low", timeout: STAYS_UNTIL_CLOSED });
+						const waits = Effect.andThen(open(id, { button: { ...button, pending: true } }), calm);
 						return Effect.andThen(waits, Effect.forkIn(button.run, scope));
 					}),
 			};

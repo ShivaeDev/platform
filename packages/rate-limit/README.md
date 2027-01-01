@@ -45,10 +45,6 @@ Call `rateLimit` before the work's transaction starts, as above. An attempt then
 
 The call fails with `TooManyRequests` from [`@shivaedev/errors`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#choose-a-failure). Its `retryAt` says in milliseconds since 1970 when the next call gets through. When the database is away, nobody gets through.
 
-## The table
-
-The host of `@shivaedev/server` creates it. A database that is migrated without that host, such as one of a test kit, adds `rateLimitWindows` from `@shivaedev/rate-limit/rateLimitWindows.ts` to the `components` of its `migratePostgres`.
-
 ## Test it
 
 The budget follows Effect's clock, so a story gives it back with `TestClock.adjust`.

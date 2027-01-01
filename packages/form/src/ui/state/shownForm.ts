@@ -1,7 +1,7 @@
 import { Equal } from "effect";
 import type { Values } from "#ui/schema/Plan.ts";
 import type { Wrong } from "#ui/schema/readPlan.ts";
-import { itemsIn, valuesIn } from "#ui/schema/valuesIn.ts";
+import { itemsIn, valueAt } from "#ui/schema/valuesIn.ts";
 import { isInside } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
@@ -16,8 +16,6 @@ function wrongNow({ asked, refused, submitted }: FormState, wrong: Wrong) {
 	const { field, message } = refused;
 	return [...own.filter(([path]) => path !== field), [field, message] as const];
 }
-
-export type ShownForm = ReturnType<typeof shownForm>;
 
 // What the view reads of a form.
 export function shownForm(rules: FormRules, state: FormState, props: FormProps) {
@@ -37,10 +35,7 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 		saving: state.sent !== null,
 		theirsAt: (path: string) => theirsAt(state, props, fields, path),
 		told: state.told,
-		valueAt: (path: string) =>
-			Object.keys(wrong).some((at) => isInside(at, path))
-				? undefined
-				: path.split(".").reduce<unknown>((from, name) => valuesIn(from)?.[name], input),
+		valueAt: (path: string) => (Object.keys(wrong).some((at) => isInside(at, path)) ? undefined : valueAt(input, path)),
 		wrong: wrongNow(state, wrong),
 	};
 }

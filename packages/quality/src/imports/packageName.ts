@@ -16,6 +16,11 @@ export function nameAt(path: string): string {
 	return first === TYPES_SCOPE ? typedName(second) : `${first}/${second}`;
 }
 
+// Effect, the packages of Effect and platform, and those of the repository itself.
+export function ownPackage(name: string, workspace: ReadonlySet<string>): boolean {
+	return name === "effect" || name.startsWith("@effect/") || name.startsWith("@shivaedev/") || workspace.has(name);
+}
+
 // The example checker and the graph name a package through this one function, so a fence example and a real import cannot disagree.
 export function packageNameOf(specifier: string): string {
 	return builtinName(specifier) ?? nameAt(specifier);

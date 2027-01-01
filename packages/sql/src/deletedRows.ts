@@ -3,12 +3,12 @@ import type { Model } from "effect/schema";
 import { SqlClient } from "effect/sql";
 import type { SqlError } from "effect/sql/SqlError";
 import { restrictingFilter, type WriteToRows } from "#deleteFilter.ts";
+import type { Row } from "#Row.ts";
 import type { RecordRead } from "#recordRepositoryRead.ts";
 import type { RepositoryChanges } from "#repositoryChanges.ts";
 import { makeFilter } from "#repositoryFilter.ts";
 import type { Asked, Where } from "#WhoseRows.ts";
 
-type Row<TModel extends Model.Any> = Schema.Struct.Type<TModel["fields"]>;
 type Reads<TModel extends Model.Any, A> = Effect.Effect<
 	A,
 	SqlError | Schema.SchemaError,

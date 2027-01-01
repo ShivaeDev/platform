@@ -9,6 +9,7 @@ import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
 import { Table } from "@shivaedev/table/Table.ts";
 import { amountText } from "#client/amountText.ts";
 import { nameTitle } from "#client/nameTitle.ts";
+import { pageAt } from "#client/ui/pageAt.ts";
 import { pager } from "#client/ui/pager.ts";
 import type { ListedPerson } from "#users/List.ts";
 import { UsersPage } from "#users/Page.ts";
@@ -38,10 +39,7 @@ const Turned = UiAtom.share(atTurned, { name: "AdminPeopleTurned" });
 // Everybody with an account, for an app that shows more on its page of people than the ready one does.
 export const PeopleList = part("AdminPeople", {
 	contract: UsersPage.contract,
-	queries: ({ api, cursors }) => {
-		const cursor = cursors?.at(-1);
-		return { page: cursors === null ? null : api.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }), turned: atTurned };
-	},
+	queries: ({ api, cursors }) => ({ page: cursors === null ? null : api.list.query({ ...pageAt(cursors), limit: 20 }), turned: atTurned }),
 	starts: ({ set, turned }, before) => before === undefined && set({ cursors: turned }),
 	state: { cursors: identity<Cursors | null>(null) },
 	view: (h, { cursors, page, refreshing, set }) => {
@@ -49,9 +47,6 @@ export const PeopleList = part("AdminPeople", {
 			return null;
 		}
 		const { next, showsUsage, users: people } = page;
-		function turn(to: Cursors) {
-			return set({ cursors: to }, Turned.set(to));
-		}
 		return h.section
 			.class("space-y-4")
 			.attr("aria-label", "People")
@@ -74,11 +69,12 @@ export const PeopleList = part("AdminPeople", {
 					],
 				),
 				pager(h, {
+					cursors,
 					label: "More people",
-					next: Option.getOrUndefined(Option.map(next, (after) => turn([...cursors, after]))),
-					previous: cursors.length === 0 ? undefined : turn(cursors.slice(0, -1)),
+					next,
 					refreshing,
-					things: " people",
+					things: "people",
+					turn: (to) => set({ cursors: to }, Turned.set(to)),
 				}),
 			);
 	},

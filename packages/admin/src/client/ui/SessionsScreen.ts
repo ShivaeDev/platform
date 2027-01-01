@@ -1,4 +1,4 @@
-import { Effect, identity, Option, Schema } from "effect";
+import { Effect, identity, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 import { endsSession } from "@shivaedev/client/ui/endsSession.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
@@ -10,6 +10,7 @@ import { Button } from "@shivaedev/kit/Button.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
 import { Facts } from "@shivaedev/kit/Facts.ts";
 import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
+import { pageAt } from "#client/ui/pageAt.ts";
 import { pager } from "#client/ui/pager.ts";
 import { SessionsPage } from "#sessions/Page.ts";
 
@@ -65,10 +66,7 @@ function sessionRow<M>(h: Html.H<M>, revokes: ReturnType<typeof revocation>, { o
 export const SessionsScreen = part("AdminSessions", {
 	contract: SessionsPage.contract,
 	props: { own: Schema.String },
-	queries: ({ api, cursors }) => {
-		const cursor = cursors.at(-1);
-		return { page: api.list.query({ ...(cursor === undefined ? {} : { cursor }), limit: 20 }) };
-	},
+	queries: ({ api, cursors }) => ({ page: api.list.query({ ...pageAt(cursors), limit: 20 }) }),
 	state: { cursors: identity<readonly SessionCursor[]>([]) },
 	view: (h, { api, cursors, own, page: { next, sessions: listed }, refresh, refreshing, set }) => {
 		const rows = listed.map((session) => sessionRow(h, revocation(api), { own, session }));
@@ -81,11 +79,12 @@ export const SessionsScreen = part("AdminSessions", {
 					? EmptyState(h, "No signed-in sessions.", { description: "Everybody who signs in shows up here." })
 					: h.ul.class("bg-card min-w-0 divide-y rounded-lg border").attr("aria-label", "Sessions").children(rows),
 				pager(h, {
+					cursors,
 					label: "Session pages",
-					next: Option.getOrUndefined(Option.map(next, (cursor) => set({ cursors: [...cursors, cursor] }))),
-					previous: cursors.length === 0 ? undefined : set({ cursors: cursors.slice(0, -1) }),
+					next,
 					refreshing,
-					things: " sessions",
+					things: "sessions",
+					turn: (to) => set({ cursors: to }),
 				}),
 			);
 	},

@@ -35,7 +35,8 @@ function wordsNow(form: FormParts, drawn: Drawn): string {
 	if (form.overtaken.length > 0) {
 		return overtakenWords({ drawn, form });
 	}
-	return told === null ? "" : "Saved";
+	const cornerTells = drawn.says !== undefined;
+	return told === null || cornerTells ? "" : "Saved";
 }
 
 // The one place a form speaks from, there before it has anything to say. The key makes a screen reader say the same words again.

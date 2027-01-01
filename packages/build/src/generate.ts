@@ -1,5 +1,4 @@
-import { Effect, FileSystem, Option, Path } from "effect";
-import { byText } from "#byText.ts";
+import { Effect, FileSystem, Option, Order, Path } from "effect";
 import { type Derivation, derivedRun } from "#derivedRun.ts";
 import { generatorFingerprint } from "#inputs.ts";
 import { isCurrent, lastRun, type Run, recordRun } from "#lastRun.ts";
@@ -29,7 +28,7 @@ export const generate = Effect.fn("Build.generate")(function* (directory: string
 	);
 	const lists = refusals.length === 0 ? new Set(run.lists.map(({ output }) => output)) : undefined;
 	const files = [...settled, ...(yield* settleOrphans(root, { lists, modules: new Set(defined) }, check))];
-	const report: GenerateReport = { awaitsFile, files, inputs: [...run.digests.keys()].sort(byText) };
+	const report: GenerateReport = { awaitsFile, files, inputs: [...run.digests.keys()].sort(Order.String) };
 	if (refusals.length === 0 && !(check || current)) {
 		yield* recordRun(root, generator, run);
 	}

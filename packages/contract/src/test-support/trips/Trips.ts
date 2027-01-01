@@ -5,8 +5,8 @@ import { bucket } from "@shivaedev/changes/buckets.ts";
 import { collection } from "@shivaedev/changes/keys.ts";
 import { BadRequest, NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
+import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { int8 } from "@shivaedev/sql/int8.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
 import { defineModule } from "#defineModule.ts";
 import { command, query } from "#operation.ts";
 import { tripsReachable } from "#test/notes/Backstage.ts";
@@ -24,7 +24,7 @@ class Trip extends Model.Class<Trip>("NotesAppTrip")({
 }) {}
 
 const trips = collection("trips", Schema.Number, { owner: Schema.String });
-const tripRepository = makeRepository(Trip, { collection: trips, versionColumn: "version" });
+export const TripRepository = defineRepository(Trip, { table: trips });
 const gone = new NotFound({ message: "That trip is gone" });
 
 function shared({ id, planned, ticket, title, version }: Trip) {
@@ -32,7 +32,7 @@ function shared({ id, planned, ticket, title, version }: Trip) {
 }
 
 const byTicket = Effect.fnUntraced(function* (ticket: bigint) {
-	const { findOne } = yield* tripRepository;
+	const { findOne } = yield* TripRepository;
 	const trip = yield* findOne({ where: { ticket } });
 	return Option.isSome(trip) ? trip.value : yield* gone;
 });
@@ -42,7 +42,7 @@ const Plan = command("plan", {
 	*run({ first, last, title }) {
 		yield* tripsReachable;
 		const owner = yield* caller;
-		const { findOne, insert } = yield* tripRepository;
+		const { findOne, insert } = yield* TripRepository;
 		if (last - first > 30) {
 			return yield* new BadRequest({ field: "last", message: "A trip takes thirty days at most" });
 		}
@@ -65,7 +65,7 @@ const Again = command("again", {
 const Rename = command("rename", {
 	payload: { id: Schema.Number, title: Schema.String, version: Schema.Number },
 	*run(trip) {
-		return (yield* (yield* tripRepository).update(trip, { columns: ["title"] })).version;
+		return (yield* (yield* TripRepository).update(trip, { columns: ["title"] })).version;
 	},
 });
 
@@ -73,7 +73,7 @@ const Rename = command("rename", {
 const Cancel = command("cancel", {
 	payload: { id: Schema.Number, version: Schema.Number },
 	*run({ id, version }) {
-		const { delete: remove } = yield* tripRepository;
+		const { delete: remove } = yield* TripRepository;
 		yield* remove(id, version).pipe(Effect.catchTag("OptimisticConcurrencyError", () => gone));
 	},
 });
@@ -81,7 +81,7 @@ const Cancel = command("cancel", {
 const Mine = query("mine", {
 	*run() {
 		yield* tripsReachable;
-		const { findMany } = yield* tripRepository;
+		const { findMany } = yield* TripRepository;
 		return (yield* findMany({ orderBy: { direction: "asc", field: "id" }, where: { owner: yield* caller } })).map(shared);
 	},
 });

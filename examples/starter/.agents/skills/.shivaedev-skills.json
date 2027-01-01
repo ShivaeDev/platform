@@ -1,10 +1,10 @@
 {
 	"skills": {
 		"build-an-app": "7d4ba9e0be573e5a788d84b790259e34f6925594424cf150555f59e763c3f0ca",
-		"design-a-screen": "37a4302c262212f003a9e601ad273e24d39f00da35d3146a66915a671bedebe2",
+		"design-a-screen": "ac0e4889ef3371be20a818790a541e7add98afb8b3a32f2f01be1c8b38d9253b",
 		"look-into-production": "733b82e8d76c8198ee96a935e18cea58610ace5c8d59953046fd04d297ebe40c",
 		"story-testing": "01f137b5db3032eb8df255fd84330e27b94cb2a2fc48c3a8dcd73ca949540e48",
 		"worth-it": "fed8fbbc2d53cef0485908a8973c32c3511f3bb955f731f32f9f9119928d26ee"
 	},
-	"version": "0.14.0"
+	"version": "0.14.1"
 }

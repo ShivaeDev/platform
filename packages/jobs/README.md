@@ -39,7 +39,7 @@ To reach the person a job is about, put their id in the payload and ask `UserDir
 ```ts
 import { defineSchedule } from "@shivaedev/jobs/server/defineSchedule.ts";
 
-const RemoveDrafts = defineSchedule({ name: "remove-drafts", cron: "17 3 * * *" });
+const RemoveDrafts = defineSchedule({ cron: "17 3 * * *", name: "remove-drafts" });
 
 export const removeDrafts = RemoveDrafts.run(removeOldDrafts);
 ```
@@ -73,9 +73,9 @@ That one list does everything: the worker process runs the handlers, and the who
 
 ```ts
 const SendInvoice = defineQueue({
+	id: ["invoiceId"],
 	name: "send-invoice",
 	schema: Schema.Struct({ invoiceId: Schema.Number, requestedBy: Schema.String }),
-	id: ["invoiceId"],
 });
 ```
 
@@ -85,10 +85,10 @@ A second `enqueue` for the invoice answers `Option.none()`, even when `requested
 
 ```ts
 const RefreshAccount = defineQueue({
-	name: "refresh-account",
-	schema: Schema.Struct({ accountId: Schema.Number }),
 	key: ["accountId"],
+	name: "refresh-account",
 	queue: { policy: "stately" },
+	schema: Schema.Struct({ accountId: Schema.Number }),
 });
 ```
 
@@ -113,8 +113,8 @@ Give a queue its own numbers when it has to outlast a longer outage, or when lat
 ```ts
 const SendReceipt = defineQueue({
 	name: "send-receipt",
+	queue: { retryDelay: 30, retryLimit: 6 },
 	schema: Schema.Struct({ orderId: Schema.Number }),
-	queue: { retryLimit: 6, retryDelay: 30 },
 });
 ```
 

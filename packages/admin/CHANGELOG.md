@@ -1,5 +1,56 @@
 # Changelog
 
+## 0.58.7 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.1 to 0.11.2.
+- Update `@shivaedev/changes` from 0.21.0 to 0.21.1.
+- Update `@shivaedev/chart` from 0.3.0 to 0.3.1.
+- Update `@shivaedev/client` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/contract` from 0.91.1 to 0.92.0.
+- Update `@shivaedev/errors` from 0.26.4 to 0.26.5.
+- Update `@shivaedev/identity` from 0.89.1 to 0.90.0.
+- Update `@shivaedev/jobs` from 0.69.7 to 0.69.8.
+- Update `@shivaedev/kit` from 0.8.1 to 0.9.0.
+- Update `@shivaedev/mcp` from 0.28.6 to 0.28.7.
+- Update `@shivaedev/react` from 0.109.6 to 0.109.7.
+- Update `@shivaedev/sql` from 0.81.1 to 0.81.2.
+
+## 0.58.6 - 2027-01-01
+
+### Changed
+
+- its `tailwind.css` brings the `computer:` variant, so an app without `react` has it too. An app on `@shivaedev/build` that declares the variant itself deletes that line.
+
+## 0.58.5 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/client` from 0.9.0 to 0.10.0.
+- Update `@shivaedev/contract` from 0.90.1 to 0.91.0.
+- Update `@shivaedev/identity` from 0.88.1 to 0.89.0.
+- Update `@shivaedev/jobs` from 0.69.5 to 0.69.6.
+- Update `@shivaedev/kit` from 0.7.2 to 0.8.0.
+- Update `@shivaedev/mcp` from 0.28.4 to 0.28.5.
+- Update `@shivaedev/react` from 0.109.4 to 0.109.5.
+- Update `@shivaedev/sql` from 0.80.1 to 0.81.0.
+
+## 0.58.4 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.0 to 0.11.1.
+- Update `@shivaedev/client` from 0.8.1 to 0.9.0.
+- Update `@shivaedev/contract` from 0.90.0 to 0.90.1.
+- Update `@shivaedev/errors` from 0.26.3 to 0.26.4.
+- Update `@shivaedev/identity` from 0.88.0 to 0.88.1.
+- Update `@shivaedev/jobs` from 0.69.4 to 0.69.5.
+- Update `@shivaedev/kit` from 0.7.1 to 0.7.2.
+- Update `@shivaedev/mcp` from 0.28.3 to 0.28.4.
+- Update `@shivaedev/react` from 0.109.3 to 0.109.4.
+- Update `@shivaedev/sql` from 0.80.0 to 0.80.1.
+
 ## 0.58.3 - 2027-01-01
 
 ### Fixed

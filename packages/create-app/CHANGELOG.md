@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.69.6 - 2027-01-01
+
+### Fixed
+
+- An update moves an app from a preview of a library, such as `8.0.0-rc.1`, to its release `8.0.0`.
+
+## 0.69.5 - 2027-01-01
+
+### Changed
+
+- A new app's instructions say that `pnpm format` also names the findings it cannot repair.
+
+## 0.69.4 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.80.1 to 0.81.0.
+
+## 0.69.3 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.80.0 to 0.80.1.
+
 ## 0.69.2 - 2027-01-01
 
 ### Changed

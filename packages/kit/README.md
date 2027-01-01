@@ -101,7 +101,7 @@ List(h, "Account", { description: "Only you see this." }).children(
 
 `List` holds rows that somebody presses, switches or reads, and `Card(h, title, { action, description })` anything else. A row to read with buttons of its own is `ListItem(h, "Milk").children(Button(h, "Bring back"))`, which says "Milk" before the button to somebody who cannot see the row. It takes a `hint`, an `icon` and a `value`, like `ListRow`. For rows of data with columns, use [`table`](https://github.com/ShivaeDev/platform/tree/main/packages/table#readme).
 
-Give each row a key, which is text: ``h.li.key(`${id}`)``. Where nothing in a row tells its buttons from those of the next, neither their words nor an id in their command, give the button one too, or an open dialog can move to another row.
+Give each row a key, which is text: ``h.li.key(`${id}`)``. Where nothing in a row tells its buttons from those of the next, neither their words nor an id in their command, give the button one too, or an open dialog can move to another row. Two with the same key in one place stop the page, so take an id or the place in the list, and no words or numbers that can come twice.
 
 A dialog is known by its title and the words of its button. Where both hold a name that can change, as in ``Dialog(h, list.name, { button: IconButton(h, `${list.name}, options`, …) }, …)``, give the button `.key(list.id)`, or the open dialog closes when somebody else renames the list.
 
@@ -123,19 +123,34 @@ SortableList(
 
 ## All controls
 
-| For                      | Controls                                                                                                                                                                                                                                                                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pressing                 | `Button`, `IconButton`, `ButtonLink` for a link that looks like one, `IconLink` for one with only an icon, `CopyButton(h, "Copy", { text })`                                                                                                                                                   |
-| Typing                   | `Input`, `Textarea`, and `InputBox` for the box without its label                                                                                                                                                                                                                              |
-| Choosing                 | `Checkbox`, `Switch`, `Choices` for one of a few as a bar, `Select` for one of many, `Combobox` for one or several of so many that somebody types to find it. Choices are pairs, `[value, words]`, and `[null, "All"]` is the choice for none.                                                 |
-| Opening                  | `Dialog`, `Popover`, `Menu`, `Details` for a row that opens on the spot                                                                                                                                                                                                                        |
-| Rows and boxes           | `List` with `ListRow`, `ListLink` and `ListItem`, `SortableList`, `Card`                                                                                                                                                                                                                       |
-| Saying something         | `Notice` with a `tone`, `Badge`, `EmptyState`, whose children are what somebody can do about it, `Loading`, `Failure`                                                                                                                                                                          |
-| Numbers, facts and times | `Figures(h, [["Notes", 12]])`, `Facts(h, [["Added", Timestamp(h, at)]])`, `Meter(h, "Watched", { max: 12, says: "7 of 12", value: 7 })`, `Timestamp` for the day and the time, `Ago` for "5 minutes ago", which counts on. A year or an order number in `Figures` is text, or it gets a comma. |
-| Putting things in place  | `Stack(h)` for a column with the space between fields, `Row(h)` for things side by side while they fit                                                                                                                                                                                         |
-| A phone                  | [`TabBar`, `Recording`, `BarcodeScanner`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/docs/phone.md)                                                                                                                                                                          |
+- **Pressing:** `Button`, `IconButton`, `ButtonLink` for a link that looks like one, `IconLink` for one with only an icon, `CopyButton(h, "Copy", { text })`
+- **Typing:** `Input`, `Textarea`, and `InputBox` for the box without its label
+- **Choosing:** `Checkbox`, `Switch`, `Choices` for one of a few as a bar, `Select` for one of many, `Combobox` for one or several of so many that somebody types to find it. Choices are pairs, `[value, words]`, and `[null, "All"]` is the choice for none. [Chips](#chips) for several of a few.
+- **Opening:** `Dialog`, `Popover`, `Menu`, `Details` for a row that opens on the spot
+- **Rows and boxes:** `List` with `ListRow`, `ListLink` and `ListItem`, `SortableList`, `Card`
+- **Saying something:** `Notice` with a `tone`, `Badge`, `EmptyState`, whose children are what somebody can do about it, `Loading`, `Failure`
+- **Numbers, facts and times:** `Figures(h, [["Notes", 12]])`, `Facts(h, [["Added", Timestamp(h, at)]])`, `Meter(h, "Watched", { max: 12, says: "7 of 12", value: 7 })`, `Timestamp` for the day and the time, `Datestamp` for the date alone, of a moment or of a `Day` of `@shivaedev/identity`, `Ago` for "5 minutes ago", which counts on. The three are elements, so they stand beside the words: `h.li("Off since ", Datestamp(h, at))`. A year or an order number in `Figures` is text, or it gets a comma.
+- **Putting things in place:** `Stack(h)` for a column with the space between fields, `Row(h)` for things side by side while they fit
+- **A phone:** [`TabBar`, `Recording`, `BarcodeScanner`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/docs/phone.md)
 
 `label: "hidden"` on a field keeps its words for a screen reader alone. Choices that you make with `map` and put behind another one need `as const` on each pair: `[[null, "No item"], ...items.map(({ slug, title }) => [slug, title] as const)]`.
+
+## Chips
+
+Choices that flow over several lines, and choices of which several count, are `Choice` in a `Group`. Write no `aria-pressed` and no look for "on":
+
+```ts
+Group(h, "Days").children(
+	DAYS.map((day) =>
+		Choice(h, day, { group: "days", many: true })
+			.key(day)
+			.checked(days.includes(day))
+			.on("change", ({ checked }) => set({ days: (before) => (checked ? [...before, day] : before.filter((each) => each !== day)) })),
+	),
+);
+```
+
+Each group on a page needs a `group` of its own, such as `` `days-${id}` `` in a list. Where only one counts, leave out `many` and say `one: true` to the group. Where a second press takes that one back, keep `many` and change `set({ day: checked ? day : null })`. `looks` draws something in place of the words, such as a color. In a [`form`](https://github.com/ShivaeDev/platform/tree/main/packages/form), a field for several of a few draws them by itself. What saves at once is a [`Checkbox` or a `Button` with `runs`](#say-what-a-press-does).
 
 ## Set it up
 

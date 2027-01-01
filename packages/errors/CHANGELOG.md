@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.26.5 - 2027-01-01
+
+### Changed
+
+- A host with many operations and sensitive names works out faster what its logs mask.
+
+## 0.26.4 - 2027-01-01
+
+### Fixed
+
+- The log and a failing story no longer mask the word `key` when Effect UI asks for the one that a repeated part is missing.
+
 ## 0.26.3 - 2026-12-31
 
 ### Fixed

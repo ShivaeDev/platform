@@ -14,7 +14,7 @@ import { adapterPromise } from "#rules/effect/adapterPromise.ts";
 import { boundaryGuidance } from "#rules/effect/boundaryFindings.ts";
 import { libraryDeclared, thenable, unwrapped } from "#rules/effect/libraryPromise.ts";
 import { bridgedLibraryCall } from "#rules/effect/promiseBridge.ts";
-import { nodesWhere } from "#rules/stories/syntax.ts";
+import { memberName, nodesWhere } from "#rules/stories/syntax.ts";
 
 function awaitedOrThen(node: CallExpression): boolean {
 	const outer = unwrapped(node);
@@ -23,10 +23,6 @@ function awaitedOrThen(node: CallExpression): boolean {
 		return true;
 	}
 	return isPropertyAccessExpression(parent) && parent.name.text === "then" && isCallExpression(parent.parent);
-}
-
-function thenCall(node: CallExpression): boolean {
-	return isPropertyAccessExpression(node.expression) && node.expression.name.text === "then";
 }
 
 function members(type: Type): readonly Type[] {
@@ -44,7 +40,7 @@ export function promiseCall(compiled: PackageProgram, workspace: ReadonlySet<str
 	}
 	const calls = trees
 		.flatMap((tree) => nodesWhere(tree, isCallExpression))
-		.filter((call) => call.expression.kind !== SyntaxKind.ImportKeyword && !thenCall(call) && !awaitedOrThen(call));
+		.filter((call) => call.expression.kind !== SyntaxKind.ImportKeyword && memberName(call.expression) !== "then" && !awaitedOrThen(call));
 	askTypes(
 		compiled,
 		calls.map((call) => call.expression),

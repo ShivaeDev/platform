@@ -1,3 +1,4 @@
+import { String as Str } from "effect";
 import { ENVIRONMENTS, type Environment, type TestName } from "#naming/testName.ts";
 
 const ENVIRONMENT_NAMES: ReadonlySet<string> = new Set(ENVIRONMENTS);
@@ -10,6 +11,6 @@ export function suggestedName({ extension, kind, modifiers, stem }: TestName, en
 		return `${stem}${suffix}.${kind}${extension}`;
 	}
 	const words = [stem, ...aspects].join(" ").split(/[^A-Za-z0-9]+/u);
-	const name = words.map((word, index) => `${index === 0 ? word.charAt(0).toLowerCase() : word.charAt(0).toUpperCase()}${word.slice(1)}`);
+	const name = words.map((word, index) => (index === 0 ? Str.uncapitalize(word) : Str.capitalize(word)));
 	return `${name.join("")}${suffix}.spec${extension}`;
 }

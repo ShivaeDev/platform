@@ -12,6 +12,7 @@ import { presetBelowError, recommendedRules } from "#test/recommendedRules.ts";
 import { scannerRuleList } from "#test/scannerRuleList.ts";
 import { writeFiles } from "#test/writeFiles.ts";
 import { DEFAULT_FILES, linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
+import { pathsOf } from "#testing/pathsOf.ts";
 import { locationOf } from "#testing/ruleStory.ts";
 
 interface BiomeEngine {
@@ -96,7 +97,5 @@ export function presetInstalled() {
 }
 
 export function repositoryHas(...files: readonly SeedFile[]) {
-	return biomeStory.trait("repository", `the repository contains ${files.map((file) => file.path).join(", ")}`, (engine) =>
-		writeFiles(engine.root, ...files),
-	);
+	return biomeStory.trait("repository", `the repository contains ${pathsOf(files)}`, (engine) => writeFiles(engine.root, ...files));
 }

@@ -1,8 +1,9 @@
 import { Effect } from "effect";
+import { lineOf } from "#compiler/nodes.ts";
 import { Compiler } from "#compiler/service.ts";
 import { isPackageRootConfig } from "#imports/isTooling.ts";
 import { mockSites } from "#imports/mockSites.ts";
-import { importSites, lineOf } from "#imports/sites.ts";
+import { importSites } from "#imports/sites.ts";
 import { importTargets } from "#imports/targets.ts";
 import { packageOf, workspacePackages } from "#imports/workspace.ts";
 import { defineRule } from "#rule.ts";

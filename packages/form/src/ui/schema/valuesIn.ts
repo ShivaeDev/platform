@@ -8,3 +8,7 @@ export function valuesIn(value: unknown): Values | undefined {
 export function itemsIn(value: unknown): readonly unknown[] {
 	return Array.isArray(value) ? value : [];
 }
+
+export function valueAt(values: Values, path: string): unknown {
+	return path.split(".").reduce<unknown>((from, name) => valuesIn(from)?.[name], values);
+}

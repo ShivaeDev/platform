@@ -11,6 +11,7 @@ import { Detail } from "#client/ui/jobs/Detail.ts";
 import { partHeading } from "#client/ui/jobs/partHeading.ts";
 import { QUEUE_REJECTIONS } from "#client/ui/jobs/queueFailures.ts";
 import { jobRecord } from "#client/ui/jobs/record.ts";
+import { pageAt } from "#client/ui/pageAt.ts";
 import { pager } from "#client/ui/pager.ts";
 import { RegisteredQueue } from "#jobs/entry.ts";
 import { JobsPage } from "#jobs/Page.ts";
@@ -46,10 +47,7 @@ function jobList(kind: keyof typeof WORDS) {
 	return part(`AdminJobs-${kind}`, {
 		contract: JobsPage.contract,
 		props: { queue: RegisteredQueue },
-		queries: ({ api, cursors, queue: { name: queue } }) => {
-			const cursor = cursors.at(-1);
-			return { page: api[kind].query({ limit: 10, queue, ...(cursor === undefined ? {} : { cursor }) }) };
-		},
+		queries: ({ api, cursors, queue }) => ({ page: api[kind].query({ ...pageAt(cursors), limit: 10, queue: queue.name }) }),
 		rejections: QUEUE_REJECTIONS,
 		state: { cursors: identity<readonly string[]>([]), picked: identity<string | null>(null) },
 		view: (h, { cursors, page, picked, queue, refresh, refreshing, set }) => {
@@ -74,13 +72,7 @@ function jobList(kind: keyof typeof WORDS) {
 							column.id("Job", (id) => h.span.class("text-muted-foreground font-mono text-xs").children(id)),
 						],
 					),
-					pager(h, {
-						label: "Job pages",
-						next: Option.getOrUndefined(Option.map(page.next, (cursor) => set({ cursors: [...cursors, cursor], picked: null }))),
-						page: cursors.length + 1,
-						previous: cursors.length === 0 ? undefined : set({ cursors: cursors.slice(0, -1), picked: null }),
-						refreshing,
-					}),
+					pager(h, { cursors, label: "Job pages", next: page.next, refreshing, turn: (to) => set({ cursors: to, picked: null }) }),
 					copy !== undefined && copyDetail(h, copy),
 				);
 			return h.div

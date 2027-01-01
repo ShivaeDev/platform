@@ -114,12 +114,12 @@ agentStory.it(
 agentStory.it("a long thought keeps its connection, and one that says nothing any more is over", [], function* (page) {
 	yield* page.says("Think hard");
 	for (const _ of ["a", "whole", "minute", "goes", "by"]) {
-		yield* page.passes("15 seconds");
+		yield* page.timePasses("15 seconds");
 		yield* page.keepsOpen();
 	}
 	yield* outcomes([["the alert while she thinks", page.alerts, []]]);
 
-	yield* page.passes("2 minutes");
+	yield* page.timePasses("2 minutes");
 
 	yield* outcomes([["the alert", page.alerts, ["The answer did not arrive. Check your connection and try again.Try again"]]]);
 });

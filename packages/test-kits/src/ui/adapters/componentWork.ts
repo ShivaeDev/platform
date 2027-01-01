@@ -1,11 +1,20 @@
-import { Effect, Layer, Scheduler, Stream, SubscriptionRef } from "effect";
+import { Effect, Layer, Queue, Scheduler, Stream, SubscriptionRef } from "effect";
 import { MessageLog } from "effect/ui";
 import { HtmlScheduler } from "effect/ui/html";
+import { onPagesLoaded } from "@shivaedev/client/ui/loadCode.ts";
+import { painted } from "#ui/adapters/painted.ts";
 
 // A delay of the kit, such as the one before a tooltip opens. Nobody who looks at the page waits for it.
 const DELAY = /\bWaitBefore/u;
 const AWAITS_ANSWER = "SendCommand";
 const NONE_HELD = { changes: Stream.empty, held: Effect.succeed(0) };
+
+const pagesLoaded = Stream.callback<void>((queue) =>
+	Effect.acquireRelease(
+		Effect.sync(() => onPagesLoaded(() => Queue.offerUnsafe(queue, undefined))),
+		(stop) => Effect.sync(stop),
+	),
+);
 
 interface Answers {
 	readonly changes: Stream.Stream<unknown>;
@@ -22,7 +31,7 @@ function layer(instance: number) {
 
 // What the components of a page are busy with: the commands that run and the Layers that build, except a send whose answer a story holds back.
 // A page is still busy right after a change, because its subscriptions start a moment later than the log says. Its scheduler runs `rests`
-// once none of its fibers can go on.
+// once none of its fibers can go on, and a dialog that closes or a focus that moves needs some frames more.
 export const componentWork = Effect.gen(function* () {
 	const running = new Map<string, string>();
 	const changes = yield* SubscriptionRef.make(0);
@@ -35,6 +44,8 @@ export const componentWork = Effect.gen(function* () {
 		let seen: number;
 		do {
 			seen = entries;
+			yield* Effect.yieldNowWith(1);
+			yield* painted;
 			yield* Effect.yieldNowWith(1);
 		} while (seen !== entries);
 		resting = true;
@@ -88,7 +99,7 @@ export const componentWork = Effect.gen(function* () {
 				return { pending: !resting || running.size > sends || sends > held || isElseBusy() };
 			});
 			return Object.assign(
-				Stream.mapEffect(Stream.merge(SubscriptionRef.changes(changes), answers.changes), () => now),
+				Stream.mapEffect(Stream.mergeAll([SubscriptionRef.changes(changes), answers.changes, pagesLoaded], { concurrency: "unbounded" }), () => now),
 				{ current: now },
 			);
 		},

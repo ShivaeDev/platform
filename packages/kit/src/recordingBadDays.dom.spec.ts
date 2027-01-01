@@ -84,7 +84,7 @@ it(
 		]),
 	],
 	function* (page) {
-		yield* page.passes("5 seconds");
+		yield* page.timePasses("5 seconds");
 		yield* page.happens("a message");
 		expect([page.text("[role=timer]"), page.microphones()]).toStrictEqual(["0:05", { open: 1, opened: 2 }]);
 	},

@@ -1,6 +1,8 @@
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { NodeServices } from "@effect/platform-node";
 import { Effect, FileSystem } from "effect";
+import { loopbackServer } from "@shivaedev/test-story/server/adapters/loopback.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type CliRun, runCli } from "#test/runCli.ts";
 import { startHost } from "#test/startHost.ts";
@@ -53,6 +55,19 @@ export const browser = storyKit({
 				story.tell(`browser-check is given the address ${url}`);
 				return runsAt(url, []);
 			},
+			checksTheStartingApp: Effect.fn("BrowserStory.checksTheStartingApp")(function* () {
+				story.tell("browser-check looks at an app that refuses its first visits");
+				let refusals = 3;
+				const server = createServer((_request, response) => {
+					refusals -= 1;
+					if (refusals >= 0) {
+						response.destroy();
+					} else {
+						response.end("<h1>Notes</h1>");
+					}
+				});
+				yield* runsAt(yield* loopbackServer(server), ["--text", "Notes"]);
+			}),
 			checksTheStoppedApp: () => {
 				story.tell("browser-check looks at an app that is not running");
 				return Effect.flatMap(Effect.scoped(startHost), ({ url }) => runsAt(url, []));

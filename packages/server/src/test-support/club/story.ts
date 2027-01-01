@@ -61,20 +61,24 @@ export const clubApp = storyKit({
 		function names(query: string) {
 			return SqlClient.SqlClient.use((sql) => sql.unsafe<{ name: string }>(query)).pipe(Effect.map((rows) => rows.map(({ name }) => name)));
 		}
+		function flushed({ context }: { readonly context: Context.Context<never> }) {
+			return club.collector === undefined ? Effect.void : finishExports(Effect.provideContext(flushHost, context)).pipe(Effect.orDie);
+		}
+		const seen = readouts({
+			answers: [],
+			get collector() {
+				return club.collector;
+			},
+			logs: {
+				get logs() {
+					const { web, worker } = processesOf(club);
+					return [...web.logs, ...worker.logs];
+				},
+			},
+			reported: club.reported,
+		});
 		return {
-			...readouts({
-				answers: [],
-				get collector() {
-					return club.collector;
-				},
-				logs: {
-					get logs() {
-						const { web, worker } = processesOf(club);
-						return [...web.logs, ...worker.logs];
-					},
-				},
-				reported: club.reported,
-			}),
+			...seen,
 			calls: <A, E>(use: (call: Effect.Success<ReturnType<typeof client>>) => Effect.Effect<A, E>) => {
 				tell("alice makes a call");
 				return Effect.scoped(answered(Effect.flatMap(client(processesOf(club).web.baseUrl), use)));
@@ -117,6 +121,7 @@ export const clubApp = storyKit({
 				tell(`the web server asks the worker for the poster ${text}`);
 				return Effect.provideContext(PrintPoster.enqueue({ text }), processesOf(club).web.context);
 			},
+			spans: (name?: string) => Effect.suspend(() => Effect.andThen(flushed(processesOf(club).web), seen.spans(name))),
 			startsWithoutKey: (process: "web" | "worker") => {
 				tell(`a ${process} starts without COLUMN_ENCRYPTION_KEY`);
 				return answered(process === "web" ? openWeb(club, {}) : openWorker(club, {}));
@@ -124,9 +129,8 @@ export const clubApp = storyKit({
 			works: () => {
 				tell("the worker runs every job");
 				return Effect.suspend(() => {
-					const { context, jobs } = processesOf(club).worker;
-					const flushed = finishExports(Effect.provideContext(flushHost, context)).pipe(Effect.orDie);
-					return Effect.ensuring(jobs.runUntilIdle(), club.collector === undefined ? Effect.void : flushed);
+					const { worker } = processesOf(club);
+					return Effect.ensuring(worker.jobs.runUntilIdle(), flushed(worker));
 				});
 			},
 		};

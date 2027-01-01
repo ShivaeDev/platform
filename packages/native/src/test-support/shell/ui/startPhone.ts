@@ -1,7 +1,6 @@
 import { Layer } from "effect";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
-import { type AppClient, connect } from "@shivaedev/client/ui/connect.ts";
+import { connect } from "@shivaedev/client/ui/connect.ts";
 import { openApp } from "@shivaedev/client/ui/openApp.ts";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
@@ -15,10 +14,8 @@ import { ConversationPage, JoinPage, MissingPage, RemindersPage, SettingsPage } 
 import { Returning, ShellRoute } from "#test/shell/ui/Route.ts";
 import { signInPage } from "#test/shell/ui/signInPage.ts";
 
-type Connected = (client: AppClient, registry: AtomRegistry.AtomRegistry) => unknown;
-
 // The notes app's phone entry.
-export function startPhone(nativeApp: ShellApp, connected: Connected = () => undefined) {
+export function startPhone(nativeApp: ShellApp) {
 	const { api, client } = connect({ notes: Notes, phones: Phones });
 	return Layer.unwrap(
 		startNative(
@@ -30,7 +27,6 @@ export function startPhone(nativeApp: ShellApp, connected: Connected = () => und
 					sessionApp(ShellRoute, {
 						auth,
 						client,
-						onConnect: (registry) => connected(client, registry),
 						pages: {
 							Conversation: ConversationPage,
 							Join: JoinPage,

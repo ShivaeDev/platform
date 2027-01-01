@@ -1,7 +1,9 @@
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { anyone } from "@shivaedev/sql/anyone.ts";
 import { PushDevices } from "#server/PushDevices.ts";
 import type { ReceivedPush } from "#server/pushPhones.ts";
+import { registerDevice } from "#server/registerDevice.ts";
 import type { PushEngine } from "#test/pushEngine.ts";
 import { ANSWER_PATH, type PushRegistration } from "#wire.ts";
 
@@ -18,17 +20,13 @@ export const registerPhone = Effect.fnUntraced(function* (
 ) {
 	engine.phoneNames.push(phone);
 	const registration = yield* engine.phones.askForPush(phone, platform, apns);
-	yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration, `the session on ${phone}`)).pipe(
-		Effect.provideContext(engine.producer),
-	);
+	yield* registerDevice(owner, registration, `the session on ${phone}`).pipe(Effect.provideContext(engine.producer));
 	return registration;
 });
 
 export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 	const register = Effect.fnUntraced(function* (owner: string, phone: string, registration: PushRegistration) {
-		yield* Effect.flatMap(PushDevices, (devices) => devices.register(owner, registration, `the session on ${phone}`)).pipe(
-			Effect.provideContext(engine.producer),
-		);
+		yield* registerDevice(owner, registration, `the session on ${phone}`).pipe(Effect.provideContext(engine.producer));
 	});
 	function answer(notification: ReceivedPush, action: string, text?: string) {
 		return engine.phones.answer(engine.origin, notification, action, text).pipe(Effect.provide(FetchHttpClient.layer));
@@ -51,7 +49,7 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 			Effect.gen(function* () {
 				tell(`the app forgets ${phone}`);
 				const { token } = yield* engine.phones.registration(phone);
-				yield* Effect.flatMap(PushDevices, (devices) => devices.forget(token)).pipe(Effect.provideContext(engine.producer));
+				yield* Effect.flatMap(PushDevices, (devices) => devices.delete({ owner: anyone, token })).pipe(Effect.provideContext(engine.producer));
 			}),
 		nextPush: (phone: string) => engine.phones.nextPush(phone),
 		open: engine.phones.open,

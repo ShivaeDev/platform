@@ -1,20 +1,18 @@
 import { DateTime, Effect, Schema } from "effect";
 import { SqlClient } from "effect/sql";
-import { AuthUnavailable, NotFound } from "@shivaedev/errors/taxonomy.ts";
+import { recordRead } from "@shivaedev/changes/readRecorder.ts";
+import { NotFound } from "@shivaedev/errors/taxonomy.ts";
 import { keysetPage } from "@shivaedev/sql/keysetPage.ts";
 import { readSql } from "@shivaedev/sql/readSql.ts";
 import type { RoleTables } from "#server/better-auth/define.ts";
 import { tables } from "#server/better-auth/tables.ts";
+import { usersUnavailable } from "#server/better-auth/usersUnavailable.ts";
 import { withoutGuests } from "#server/better-auth/withoutGuests.ts";
-import { DirectoryUser, type UserListInput } from "#users.ts";
+import { DirectoryUser, type UserListInput, userKeys } from "#users.ts";
 
 const Addressed = Schema.Struct({ email: Schema.String, id: Schema.String });
 const Joined = Schema.Struct({ createdAt: Schema.DateTimeUtcFromDate, id: Schema.String });
 const Named = Schema.Struct({ id: Schema.String, name: Schema.String });
-
-function unavailable() {
-	return new AuthUnavailable({ message: "Could not access app users" });
-}
 
 function withoutEmptyUsername<TUser extends { readonly username?: string | null }>({ username, ...user }: TUser) {
 	return username === undefined || username === null ? user : { ...user, username };
@@ -31,7 +29,7 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 	const people = yield* withoutGuests(user);
 	function read<TRow extends Schema.Constraint>(row: TRow) {
 		return (...query: Parameters<ReturnType<typeof readSql>>) =>
-			readSql(row)(...query).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.mapError(unavailable));
+			readSql(row)(...query).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.mapError(usersUnavailable));
 	}
 	return {
 		accountHolders: (ids: Iterable<string>) =>
@@ -52,13 +50,22 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				read: ({ limit, orderBy, seek }) =>
 					read(User)`select ${columns} from ${sql(user.table)} where ${people} and ${seek} order by ${orderBy} limit ${limit}`,
 				tieBreaker: { column: "id", direction: "asc", value: (cursor) => cursor.id },
-			}).pipe(Effect.mapError(unavailable));
+			}).pipe(Effect.mapError(usersUnavailable));
 			return { next: page.next, users: page.rows.map(withoutEmptyUsername) };
 		}),
-		names: (ids: Iterable<string>) =>
-			read(Named)`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", [...ids])}`.pipe(
-				Effect.map((rows) => new Map(rows.map(({ id, name }) => [id, name]))),
-			),
+		// Whoever shows a name hears when that person changes it or deletes their account.
+		names: Effect.fn("UserDirectory.names")(function* <Id extends string | null>(userIds: Iterable<Id>) {
+			const ids = [...new Set(userIds)].filter((id) => id !== null);
+			yield* recordRead(ids.map(userKeys.item), { inferred: true });
+			const rows = yield* read(Named)`select id, ${sql(user.name)} as name from ${sql(user.table)} where ${sql.in("id", ids)}`;
+			const found = new Map(rows.map(({ id, name }) => [id, name]));
+			return new Map<Id, string>(
+				ids.flatMap((id): (readonly [Id, string])[] => {
+					const name = found.get(id);
+					return name === undefined ? [] : [[id, name]];
+				}),
+			);
+		}),
 		role: Effect.fn("UserDirectory.role")(function* (id: string) {
 			const [found] = yield* read(Schema.Struct({ role: access.Role }))`
 				select ${sql(user.role)} as role from ${sql(user.table)} where id = ${id}`;

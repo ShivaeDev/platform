@@ -55,11 +55,11 @@ A page is one file that exports a `page`: its address, who may see it, what it r
 
 ## Before you push
 
-`pnpm dev` runs the app, `pnpm format` repairs the format, and `pnpm ready` runs everything that CI runs. The [README](README.md) has the other commands. Never skip the pre-commit hook.
+`pnpm dev` runs the app, `pnpm format` repairs what it can and names every finding it leaves to you, so run it before the tests. `pnpm ready` runs everything that CI runs. The [README](README.md) has the other commands. Never skip the pre-commit hook.
 
 Write about one story for each thing a person does, on the real host, with the [story-testing skill](.agents/skills/story-testing/SKILL.md). Platform proves its own behavior. Extend the kits in `src/test-support` and in each module's `test-support`. A fake replaces a port through the `replacements` of `src/test-support/host.ts`; give the thing to replace a service of its own instead of the host an option.
 
-After you change a screen, look at it: `pnpm db:seed` once, then `pnpm browser-check --page /account --as user@demo.test` beside `pnpm dev`. It takes pictures as a phone and as a computer, and [`--against`](https://github.com/ShivaeDev/platform/tree/main/packages/browser-check#compare-old-with-new) compares them with earlier ones.
+After you change a screen, look at it: `pnpm db:seed` once, then `pnpm browser-check --page /account --as user@demo.test` beside `pnpm dev`. It waits for an app that is still starting, so you need no pause in between. It takes pictures as a phone and as a computer, and [`--against`](https://github.com/ShivaeDev/platform/tree/main/packages/browser-check#compare-old-with-new) compares them with earlier ones.
 
 Fix a Quality finding before you think of recording it. When it misreads your code, report it to Platform with the file and the lines.
 

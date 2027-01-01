@@ -1,9 +1,9 @@
 import { Effect, Equal, Predicate, Schema } from "effect";
 import { Command, UiSchema } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { hasFinger } from "@shivaedev/kit/pressing/hasFinger.ts";
 import { newId } from "#adapters/newId.ts";
-import { trusted } from "#adapters/trusted.ts";
 import { ComposerMessage } from "#composer/Message.ts";
 import { box, ChatField, sendButton, stopButton, suggestions, writingField } from "#composer/parts.ts";
 import { sending } from "#composer/sending.ts";
@@ -46,7 +46,7 @@ export const ComposerBox = Html.component({
 	restore: false,
 	slots: ["above", "beside"],
 }).make({
-	init: ($) => $.set({ failed: null, fills: 0, sending: null }).run(openDraft($.props.draft, () => ComposerMessage.Looked())),
+	init: ($) => $.set({ failed: null, fills: 0, sending: null }).run(openDraft($.props.draft, $.props.arrived)),
 	onPropsChange: ({ busy }, before) => (busy && !before.busy && hasFinger() ? ComposerMessage.Left() : ComposerMessage.Looked()),
 	update: ($, message) => {
 		const { arrived, busy, draft, onDone, runs, stops, withoutText } = $.props;

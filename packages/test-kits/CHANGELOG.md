@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.73.0 - 2027-01-01
+
+### Changed
+
+- `installedPhone` starts the `startPhone` of an app on Effect UI as it is, and waits for its client by itself: leave `client` out and write `start: startPhone`. Before, a story had to build the Layer and give back an `unmount` that did nothing. An app on React changes nothing.
+- `startedHost` checks once in each test worker that an account can be deleted, instead of at the start of every story.
+
+### Fixed
+
+- A screen story waits until a dialog has closed and the focus has found its new place. Both take some frames, and a story on a fast page could read the page before them. A page has now also noticed a lost connection by the time the story goes on, so what is sent after it fails with "Could not reach …" instead of "The connection broke before the answer came."
+- A screen story no longer waits until its time is over when the last thing that the app did was to load code for later. On a phone every story of a visitor could end that way.
+
+### Breaking
+
+- `liveHost` of `contract/liveMemoryProtocol.ts` returns the group and its handlers and no Effect. Where a test kit wrote `Layer.unwrap(Effect.map(liveHost(…), (host) => …))`, it writes `const host = liveHost(…)`.
+
+## 0.72.1 - 2027-01-01
+
+### Fixed
+
+- A story that waits for its screen while the person's session ends no longer fails now and then with "All fibers interrupted without error".
+
+## 0.72.0 - 2027-01-01
+
+### Added
+
+- A test that starts your app with `startedHost` fails when no unique constraint backs the key of a repository or its `conflictColumns`, and when two models describe one table. It names the table, the constraints it has and the repair.
+- A test that starts your app with `startedHost` fails when a table has a column named like the owner of another table, such as `user_id`, but neither an `owner` mark nor a foreign key. Until now its rows stayed when the person deleted their account, and nothing told you.
+
+## 0.71.0 - 2027-01-01
+
+### Added
+
+- A test that starts your app with `startedHost` fails when a column points at a person and deleting their account would not reach it. It names the column and the repair. Until now only an app with a story of its own for this learned of it, so delete that story.
+- `appTestDatabase` fails when your migrations lack a column that the sign-in needs.
+
+### Fixed
+
+- Photos and whatever else waits until it is on the screen now show in the stories of an Effect UI app. An app that removed `IntersectionObserver` in its own kit can delete that.
+
 ## 0.70.0 - 2027-01-01
 
 ### Added

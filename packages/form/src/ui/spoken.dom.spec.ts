@@ -14,7 +14,7 @@ forms.it(
 			return (h) => Form(h);
 		}),
 	],
-	function* ({ focused, leaves, presses, said, types }) {
+	function* ({ alerts, focused, leaves, presses, said, types }) {
 		yield* types("Rest (seconds, optional)", "5");
 		expect(said()).toBe("");
 		yield* leaves("Rest (seconds, optional)");
@@ -23,6 +23,10 @@ forms.it(
 		yield* presses("Save exercise");
 		expect(focused()).toBe("Name: Required");
 		expect(said()).toBe("Not saved. Name: Required. 1 more to fix.");
+
+		yield* types("Rest (seconds, optional)", "6");
+		yield* leaves("Rest (seconds, optional)");
+		expect([said(), alerts()]).toStrictEqual(["Rest: Enter 10 to 600 seconds", []]);
 
 		yield* types("Name", "Row");
 		yield* types("Rest (seconds, optional)", "60");
@@ -154,5 +158,19 @@ forms.it(
 
 		yield* answers();
 		expect(said()).toBe("Saved");
+	},
+);
+
+forms.it(
+	"a save that the corner of the page tells is not told a second time by the form",
+	[
+		shows((server) => {
+			const Form = ratingForm(server.saves(Rating));
+			return (h) => Form(h, { itemId: "1", says: "Rated", stars: 3 });
+		}),
+	],
+	function* ({ got, presses, said }) {
+		yield* presses("Save rating");
+		expect([got(), said()]).toStrictEqual([[{ itemId: "1", note: "", stars: 3 }], ""]);
 	},
 );

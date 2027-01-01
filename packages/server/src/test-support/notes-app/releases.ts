@@ -1,13 +1,11 @@
 import { Effect } from "effect";
 import type * as Reactivity from "effect/reactivity/Reactivity";
 import { Migrator, type SqlClient } from "effect/sql";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
-import { Note, notes } from "#test/notes-app/tables.ts";
+import { NoteRepository } from "#test/notes-app/tables.ts";
 
 const guides = Effect.gen(function* () {
-	const repository = yield* makeRepository(Note, { collection: notes });
-	yield* repository.insert({ id: "alice's list/Read the guide", listId: "alice's list", text: "Read the guide" });
-});
+	yield* (yield* NoteRepository).insert({ id: "alice's list/Read the guide", listId: "alice's list", text: "Read the guide" });
+}).pipe(Effect.provide(NoteRepository.layer));
 
 export interface Release {
 	readonly migrations?: { readonly loader: Migrator.Loader<SqlClient.SqlClient | Reactivity.Reactivity> };

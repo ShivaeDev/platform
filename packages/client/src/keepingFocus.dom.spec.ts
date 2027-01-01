@@ -27,3 +27,25 @@ uses.it("the first new row gets the focus where the button has gone", [opens("/b
 	yield* ada.pressesByKey("Show all 6");
 	expect(yield* ada.focus()).toBe("2026-12-05");
 });
+
+uses.it("Dismiss hands the focus to the next notice, and the last one gives it back", [opens("/attempts/stars")], function* ({ ada }) {
+	yield* ada.pressesByKey("2 stars");
+	yield* ada.pressesByKey("3 stars");
+	yield* ada.pressesByKey("Dismiss");
+	expect(yield* ada.focus()).toContain("Rated 3");
+	yield* ada.pressesByKey("Dismiss");
+	expect(yield* ada.focus()).toBe("3 stars");
+});
+
+uses.it("an Undo that worked gives the focus back to what she used before", [opens("/attempts/stars")], function* ({ ada }) {
+	yield* ada.pressesByKey("3 stars");
+	yield* ada.pressesByKey("Undo 3");
+	expect(yield* ada.focus()).toBe("3 stars");
+});
+
+uses.it("a press leads to the field that it opens", [opens("/tonight")], function* ({ ada }) {
+	yield* ada.driver.atComputer();
+	yield* ada.looks();
+	yield* ada.pressesByKey("Invite somebody");
+	expect(yield* ada.focus()).toBe("Their name");
+});

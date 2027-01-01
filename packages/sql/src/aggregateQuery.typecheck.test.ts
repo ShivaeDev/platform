@@ -2,7 +2,7 @@ import { Context, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlError } from "effect/sql/SqlError";
 import { expectTypeOf } from "vitest";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 
 class Codec extends Context.Service<Codec, string>()("@shivaedev/sql/AggregateCodec") {}
 const Name = Schema.String.pipe(
@@ -19,7 +19,7 @@ class Row extends Model.Class<Row>("AggregateRow")({
 }) {}
 
 const program = Effect.gen(function* () {
-	const rows = yield* makeRepository(Row, { idColumn: "id", tableName: "rows" });
+	const rows = yield* makeRepository(Row, { idColumn: "id", table: "rows" });
 	const result = rows.aggregate({
 		aggregates: {
 			first: { min: "name" },

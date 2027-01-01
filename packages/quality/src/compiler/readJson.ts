@@ -10,6 +10,7 @@ import {
 	type SourceFile as Tree,
 } from "typescript/ast";
 import type { initializeCompiler } from "#compiler/initialize.ts";
+import { lineOf } from "#compiler/nodes.ts";
 
 export type Json =
 	| { readonly _tag: "Object"; readonly line: number; readonly entries: ReadonlyMap<string, Json> }
@@ -25,7 +26,7 @@ const LITERALS: ReadonlyMap<SyntaxKind, boolean> = new Map([
 ]);
 
 function toJson(tree: Tree, node: Expression): Json {
-	const line = tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1;
+	const line = lineOf(tree, node);
 	if (isObjectLiteralExpression(node)) {
 		const entries = node.properties.flatMap((property) =>
 			isPropertyAssignment(property) && isStringLiteral(property.name) ? [[property.name.text, toJson(tree, property.initializer)] as const] : [],

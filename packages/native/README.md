@@ -39,7 +39,7 @@ pnpm shivaedev-native release ios --build 8 --version 1.2.0
 
 ## Start the app on the phone
 
-The phone gets an entry of its own beside the web's. In it the app is built with a `credential`, which is the login in the phone's secure storage. So let `src/client/app.ts` export a function `notesApp(auth)` in place of the finished app:
+The phone gets an entry of its own beside the web's. In it the app is built with a `credential`, which is the login in the phone's secure storage. So let `src/client/app.ts` export a function `app(auth)` in place of the finished app, and give it the `auth` of `src/client/auth.ts` wherever the app was used:
 
 ```ts
 // src/client/startPhone.ts
@@ -47,11 +47,11 @@ import { Layer } from "effect";
 import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { openApp } from "@shivaedev/client/ui/openApp.ts";
 import { startNative } from "@shivaedev/native/client/startNative.ts";
-import { notesApp } from "#client/app.ts";
+import { app } from "#client/app.ts";
 import { nativeApp } from "#nativeApp.ts";
 
 export function startPhone() {
-	return Layer.unwrap(startNative(nativeApp, ({ credential }) => openApp(notesApp(makeAuth({ credential })))));
+	return Layer.unwrap(startNative(nativeApp, ({ credential }) => openApp(app(makeAuth({ credential })))));
 }
 ```
 
@@ -59,10 +59,10 @@ export function startPhone() {
 
 ```ts
 import { Effect, Layer } from "effect";
-import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 import { openApp } from "@shivaedev/client/ui/openApp.ts";
 import { openWithRetry } from "@shivaedev/client/ui/openWithRetry.ts";
-import { notesApp } from "#client/app.ts";
+import { app } from "#client/app.ts";
+import { auth } from "#client/auth.ts";
 import "#client/main.css";
 
 const start = Effect.gen(function* () {
@@ -70,7 +70,7 @@ const start = Effect.gen(function* () {
 		const { startPhone } = yield* Effect.promise(() => import("#client/startPhone.ts"));
 		return yield* openWithRetry(startPhone());
 	}
-	return yield* Layer.launch(openApp(notesApp(makeAuth())));
+	return yield* Layer.launch(openApp(app(auth)));
 });
 
 Effect.runFork(start);
@@ -167,6 +167,8 @@ import { Vibrate } from "@shivaedev/native/client/ui/Vibrate.ts";
 Logged: ($) => $.evolve({ resting: true }).run(LightTap.make()),
 Rested: ($) => $.evolve({ resting: false }).run(Vibrate.make()),
 ```
+
+For a tap with every notice that says something worked, the component around your pages has `subscriptions: () => [atSuccess(() => Message.Worked())]`, with `atSuccess` from `@shivaedev/client/ui/atSuccess.ts`, and `Worked: ($) => $.run(LightTap.make())` among its updates.
 
 ### Keep the screen on
 

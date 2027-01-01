@@ -8,10 +8,10 @@ import { owner } from "@shivaedev/sql/owner.ts";
 import { serverOnly } from "@shivaedev/sql/serverOnly.ts";
 
 class Connection extends Model.Class<Connection>("Connection")({
-	id: Model.Field({ select: Schema.Int, update: Schema.Int, json: Schema.Int }),
+	accessToken: encrypted(Schema.String),
+	id: Model.Field({ json: Schema.Int, select: Schema.Int, update: Schema.Int }),
 	userId: owner(Schema.String),
 	webhookSecret: serverOnly(Schema.String),
-	accessToken: encrypted(Schema.String),
 }) {}
 ```
 

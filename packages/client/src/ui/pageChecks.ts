@@ -1,5 +1,7 @@
 import type * as Atom from "effect/reactivity/Atom";
 import type { Component, Route, View } from "effect/ui";
+import type { TagOf } from "#TagOf.ts";
+import type { AtomOf } from "#ui/atomsOf.ts";
 import type { ChecksOf, ForHolder, ForSignedIn, Granted, PermissionsOf, SignInFor } from "#ui/needs.ts";
 import type { Wording } from "#ui/rejections.ts";
 import type { SignOut } from "#ui/SignOut.ts";
@@ -42,13 +44,12 @@ export type Finished<TPath extends string, TWho, TQueries, TFinished> = TFinishe
 		? [Route.PathParams<TPath>] extends [never]
 			? [keyof TQueries] extends [never]
 				? true
-				: "false: the build has no server to read from"
+				: "false: the build cannot ask, so read them in a part of the view"
 			: `false: the build writes one address, and this one has :${Route.PathParams<TPath>}`
 		: 'false: the build knows no person, so this needs who: "anybody" or "signedOut"'
 	: TFinished;
 
 type Failed<E, TTag> = Extract<E, { readonly _tag: TTag }>;
-type TagOf<E> = E extends { readonly _tag: infer TTag extends string } ? TTag : never;
 type FailureOf<E, TTag> = TTag extends "NotFound"
 	? "write `missing` beside `view` instead: it says what stands there"
 	: Wording<Failed<E, TTag>, undefined>;
@@ -77,10 +78,10 @@ type Taken = "coming" | "goTo" | "params" | "refresh" | "refreshing" | "search" 
 
 // What a page leaves out is said at its address: at the definition TypeScript would print all of it first.
 // It waits for the view, because an error before that leaves the view's own arguments without types.
-type Unasked<TQueries> = {
+export type Unasked<TQueries> = {
 	[K in keyof TQueries]: [0] extends [1 & TQueries[K]]
 		? never
-		: TQueries[K] extends Atom.Atom<unknown> | null | readonly Atom.Atom<unknown>[]
+		: AtomOf<TQueries[K]> extends Atom.Atom<unknown> | null | readonly Atom.Atom<unknown>[]
 			? never
 			: K;
 }[keyof TQueries] &
@@ -90,7 +91,14 @@ export type Complete<TPath, TKey, C, TQueries, TState, TQuery = Extract<keyof TQ
 	Unasked<TQueries>,
 ] extends [never]
 	? Asked<TPath, TKey, C, TState, TQuery>
-	: `${Unasked<TQueries>} is no query: write .query(…) after it, or null for one that is not asked`;
+	: Unread<TQueries>;
+export type Unread<TQueries, TName extends Unasked<TQueries> = Unasked<TQueries>> = TName extends unknown
+	? TQueries[TName] extends { readonly query: unknown }
+		? `write .query(…) after ${TName}, or null when it is not asked`
+		: [Extract<AtomOf<TQueries[TName]>, Atom.Atom<unknown>>] extends [never]
+			? `${TName} is nothing that queries can follow. For the time write ${TName}: now`
+			: `write ${TName}: … ? … : null, because only null is not asked`
+	: never;
 type Asked<TPath, TKey, C, TState, TQuery> =
 	unknown extends View.Requirements<C>
 		? TPath
@@ -100,7 +108,7 @@ type Asked<TPath, TKey, C, TState, TQuery> =
 				: FirstOf<Unsaid<TKey>, StuckState<TState>>
 			: `rename ${TQuery & string}: the view already gets a ${TQuery & string}`;
 
-type FirstOf<TFirst, TSecond> = [TFirst] extends [never] ? TSecond : TFirst;
+export type FirstOf<TFirst, TSecond> = [TFirst] extends [never] ? TSecond : TFirst;
 
 type Unsaid<TKey> = "who" extends TKey ? TitleOrView<TKey> : "who is missing: say who may see the page";
 type TitleOrView<TKey> = "title" extends TKey

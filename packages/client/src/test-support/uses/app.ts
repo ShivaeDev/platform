@@ -28,7 +28,9 @@ import { ShoppingPage } from "#test/uses/ShoppingPage.ts";
 import { SimulationPage } from "#test/uses/SimulationPage.ts";
 import { SoundPage } from "#test/uses/SoundPage.ts";
 import { SwipePage } from "#test/uses/SwipePage.ts";
+import { Taps } from "#test/uses/Taps.ts";
 import { TestersPage } from "#test/uses/TestersPage.ts";
+import { TonightPage } from "#test/uses/TonightPage.ts";
 import { TownPage } from "#test/uses/TownPage.ts";
 import { TrendsPage } from "#test/uses/TrendsPage.ts";
 import { VoicePage } from "#test/uses/VoicePage.ts";
@@ -76,6 +78,7 @@ export const UsesRoute = Router.navigable(
 		SpacesPage: Route.make("/spaces"),
 		SwipePage: Route.make("/swipe"),
 		TestersPage: Route.make("/testers"),
+		TonightPage: Route.make("/tonight"),
 		TownPage: Route.make("/town"),
 		TrendsPage: Route.make("/trends"),
 		VoicePage: Route.make("/voice"),
@@ -128,12 +131,13 @@ export function usesApp(auth: VisitorAuth) {
 			SpacesPage,
 			SwipePage,
 			TestersPage,
+			TonightPage,
 			TownPage,
 			TrendsPage,
 			VoicePage,
 			WaterPage,
 			WorkoutPage,
 		},
-		shell: (h, shown) => h.div(h.a.attr("href", "/front").children("Elsewhere"), MatchArrivals(h, { listId: "films" }), shown),
+		shell: (h, shown) => h.div(h.a.attr("href", "/front").children("Elsewhere"), MatchArrivals(h, { listId: "films" }), Taps(h, {}), shown),
 	});
 }

@@ -6,6 +6,7 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { type Router, UiSchema, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
+import { AtComputer } from "#ui/AtComputer.ts";
 import { asResult } from "#ui/asResult.ts";
 import type { GoTo } from "#ui/GoTo.ts";
 import { page } from "#ui/page.ts";
@@ -45,6 +46,9 @@ part("F", { state: { all: false }, view: (h, { set }) => h.button.on("click", se
 part("G", { state: { all: false }, view: (h, { set }) => h.button.on("click", set({ all: "yes" })) });
 // @ts-expect-error The input has no such field.
 part("H", { view: (h, { sending }) => h.p(sending(lock, { idd: 1 }) && "…") });
+part("N", { queries: () => ({ computer: AtComputer }), view: (h, { computer }) => h.p((computer satisfies boolean) && "a") });
+// @ts-expect-error The time that was read once stands still.
+part("O", { queries: () => ({ time: 5 }), view: (h) => h.h1("") });
 part("K", { view: (h, { coming }) => coming(lock).map(({ id }) => h.p(id.toFixed(0))) });
 // @ts-expect-error The input has no such field.
 part("L", { view: (h, { coming }) => coming(lock).map(({ idd }) => h.p(`${idd}`)) });

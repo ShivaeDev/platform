@@ -1,8 +1,7 @@
 import { Context, Effect, Layer, Option } from "effect";
-import { type Rpc, type RpcGroup, RpcMiddleware } from "effect/rpc";
+import { RpcMiddleware } from "effect/rpc";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import type { SyncToken } from "@shivaedev/changes/syncToken.ts";
-import { prependMiddleware } from "#prependMiddleware.ts";
 import { CurrentViewer } from "#readPolicy.ts";
 import { CommandInvalidation } from "#serverMetadata.ts";
 import { syncToken } from "#syncHeader.ts";
@@ -25,8 +24,4 @@ export function commandGuardLayer(boundary: CommandBoundary): Layer.Layer<Comman
 					return yield* boundary(effect, (result) => invalidationKeys(declaration.value.invalidates(payload, result, viewer)), syncToken(headers));
 				});
 	});
-}
-
-export function guardCommands<R extends Rpc.Any>(group: RpcGroup.RpcGroup<R>) {
-	return prependMiddleware(group.middleware(CommandGuard), CommandGuard.key);
 }

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.38.4 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/environment` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/quality` from 0.126.0 to 0.126.1.
+
+## 0.38.3 - 2027-01-01
+
+### Changed
+
+- Code goes into the file that every screen waits for once 8 screens use it, not 4. In a large app this file held much that a screen never runs. Marginalia's "Today" opens 0.3 to 0.4 seconds earlier on a slow phone; apps with fewer screens stay as they are.
+
+## 0.38.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.125.2 to 0.125.3.
+
+## 0.38.1 - 2027-01-01
+
+### Changed
+
+- `pnpm generate` says to read a setting with `Effect.orDie` when an operation can fail with `ConfigError`.
+- A page with `prerendered: true` brings its styles with it and shows without a second request. With both, the front page of an app opens on a slow phone after 0.8 seconds instead of 1.6.
+
 ## 0.38.0 - 2027-01-01
 
 ### Added

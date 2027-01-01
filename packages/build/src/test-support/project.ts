@@ -210,7 +210,7 @@ export const browserPage = project.trait(
 
 export const pageWithScreens = project.trait(
 	"page",
-	"the page shows a heading and loads five screens later; four of them share a clock and four a chart",
+	"the page shows a heading and loads nine screens later; eight of them share a clock and eight a chart",
 	(engine) => writeFiles(engine.root, PAGE_WITH_SCREENS),
 );
 

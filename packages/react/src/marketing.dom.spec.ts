@@ -124,7 +124,7 @@ notesApp.it(
 		yield* alice.reloads();
 
 		expect(yield* alice.sentPage()).toMatchObject({
-			screens: drawnBy === "react" ? [WELCOME, `${OUTAGE} Retry`] : [WELCOME, "Opening…", `Your notes and ${OUTAGE} Retry`],
+			screens: drawnBy === "react" ? [WELCOME, `${OUTAGE} Retry`] : [WELCOME, "Loading…", `Your notes and ${OUTAGE} Retry`],
 		});
 	},
 );

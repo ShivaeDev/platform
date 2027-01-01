@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
+import { LIST_OPENING } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { appHas, has, note, opens } from "#test/notes/traits.ts";
 
@@ -156,7 +157,7 @@ notesApp.it(
 		yield* theApp.changesHowNotesLook();
 		yield* theServer.holdsNext("list");
 		yield* alice.opensTab("/");
-		expect(yield* alice.text()).toContain("Opening…");
+		expect(yield* alice.text()).toContain(LIST_OPENING);
 
 		yield* theServer.letsGo("list");
 

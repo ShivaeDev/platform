@@ -13,7 +13,6 @@ import { helpPage, VisitorsHelpPage } from "#test/notes/ui/helpPage.ts";
 import { listPage } from "#test/notes/ui/listPage.ts";
 import { AboutPage, WelcomePage } from "#test/notes/ui/marketingPages.ts";
 import { menu } from "#test/notes/ui/menu.ts";
-import { noticeCard } from "#test/notes/ui/noticeCard.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 import { signInPages } from "#test/notes/ui/signInPages.ts";
 import { AccountPage, everythingPage, FiguresPage, MissingPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
@@ -39,11 +38,8 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 			breaks(parts, "failure screen");
 			return parts.own.has("failure screen") ? failureScreen(h, failed) : failureView(h, failed);
 		},
+		failureWords: ({ kind, message }) => (kind === "unexpected" ? `${message} Your notes are safe.` : message),
 		...(parts.own.has("look for its lists") ? { loading: listLoading } : {}),
-		notices: {
-			view: noticeCard,
-			words: ({ kind, message }) => (kind === "unexpected" ? `${message} Your notes are safe.` : message),
-		},
 		onConnect,
 		...(parts.own.has("failure screen")
 			? {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.26.4 to 0.26.5.
+
+## 0.11.1 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.26.3 to 0.26.4.
+
 ## 0.11.0 - 2027-01-01
 
 ### Breaking

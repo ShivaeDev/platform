@@ -75,7 +75,7 @@ export function pressed<M, A, R, P, R2>(h: Html.H<M>, press: AnyPressing<M, A, R
 		return h.span;
 	}
 	const calm: Shown<M, P> = {
-		attributes: { "aria-disabled": isOff ? "true" : undefined },
+		attributes: isOff ? { "aria-disabled": "true" } : {},
 		handler: isOff ? () => undefined : handler,
 		named,
 		wants: undefined,

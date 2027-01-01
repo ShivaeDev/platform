@@ -189,7 +189,7 @@ Code on the server that needs the picture itself, for example to show it to an a
 
 ## In a phone app
 
-**An iPhone app closes when somebody takes a photo and it has no text for Apple's question.** Give your [native app](https://github.com/ShivaeDev/platform/tree/main/packages/native#readme) the purpose `NSCameraUsageDescription` before you release it with photos. Android needs nothing.
+**An iPhone app closes when somebody takes a photo and it has no text for Apple's question.** Give your native app [`asks.camera`](https://github.com/ShivaeDev/platform/tree/main/packages/native#use-the-camera-and-the-microphone) before you release it with photos. Android needs nothing.
 
 ## Test it
 

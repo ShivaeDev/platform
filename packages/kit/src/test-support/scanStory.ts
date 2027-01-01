@@ -29,6 +29,6 @@ export const scanStory = storyKit({
 	verbs: ({ camera, root }, { tell }) => ({
 		...personVerbs(root, tell),
 		...camera,
-		passes: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), painted),
+		timePasses: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), painted),
 	}),
 });

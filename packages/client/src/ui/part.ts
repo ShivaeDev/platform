@@ -4,15 +4,17 @@ import type { Router, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { ClientContract, ContractClient } from "@shivaedev/contract/makeClient.ts";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import type { AnswersShown, Doing, Reading, Started, StartedNeeds, Tagged } from "#ui/AnswersShown.ts";
 import type { SetOrGoTo } from "#ui/Asks.ts";
-import { peopleIn, type Queries } from "#ui/answers.ts";
+import { peopleIn } from "#ui/answers.ts";
 import { answersView } from "#ui/answersView.ts";
+import { atomsOf, type Queries } from "#ui/atomsOf.ts";
 import type { GoTo } from "#ui/GoTo.ts";
 import type { ChecksOf, ContractFor, ForHolder, Granted, HolderOf, PermissionsOf, SignInFor } from "#ui/needs.ts";
 import type { Drawing } from "#ui/oneElement.ts";
 import { own } from "#ui/own.ts";
+import type { Fields, None } from "#ui/PageDefinition.ts";
 import { Permitted } from "#ui/Permitted.ts";
 import type { RejectionsOf } from "#ui/pageChecks.ts";
 import type { Complete, OnlyKnown } from "#ui/partChecks.ts";
@@ -21,8 +23,6 @@ import type { State } from "#ui/steps.ts";
 import type { ErrorIn, ValuesOf } from "#ui/valuesOf.ts";
 import { type Drawn, withClient } from "#ui/withClient.ts";
 
-type Fields = Schema.Struct.Fields;
-type None = Record<never, never>;
 type Client<TContract> = [TContract] extends [ClientContract]
 	? [TContract] extends [never]
 		? unknown
@@ -56,10 +56,11 @@ export type Part<P extends Fields, out R = never, TEvent extends Tagged = never>
 	...[placed]: Partial<Placed<P, TEvent, Msg>> extends Placed<P, TEvent, Msg> ? [placed?: Placed<P, TEvent, Msg>] : [placed: Placed<P, TEvent, Msg>]
 ) => View.Content<Msg, AtomRegistry.AtomRegistry | GoTo | R | Router.Services>;
 
-type AnyDefinition = Omit<Partial<AnswersShown<object, Tagged>>, "props" | "view"> &
+type AnyDefinition = Omit<Partial<AnswersShown<object, Tagged>>, "props" | "queries" | "view"> &
 	Pick<AnswersShown<object, Tagged>, "view"> & {
 		readonly contract?: ClientContract;
 		readonly props?: Fields;
+		readonly queries?: (given: object) => Queries;
 		readonly rejections?: object;
 		readonly who?: Permission;
 	};
@@ -77,7 +78,7 @@ export function part<
 	C extends Drawing<SetOrGoTo | TEvent, unknown>,
 	const P extends Fields = None,
 	S extends State = None,
-	const TQueries extends Queries = None,
+	const TQueries extends Readonly<Record<string, unknown>> = None,
 	TEvent extends Tagged = never,
 	const TStarts extends Started = undefined,
 	TKey extends string = never,
@@ -96,17 +97,20 @@ export function part<
 >;
 export function part(name: string, { contract, props = {}, rejections, view, who, ...definition }: AnyDefinition): unknown {
 	const { events = trusted<Schema.Codec<Tagged, unknown>>(Schema.Never) } = definition;
+	const { queries: asks = () => ({}), state } = definition;
+	function queries(given: object) {
+		return atomsOf(asks(given));
+	}
 	const Answers = answersView({
-		queries: () => ({}),
 		...definition,
 		events,
 		failures: failuresOf(rejections),
 		isPart: true,
 		name,
 		props: trusted<Schema.Codec<object, unknown>>(Schema.Struct(props)),
+		queries,
 		view,
 	});
-	const { queries = () => ({}), state } = definition;
 	// Another person's data starts the part anew, or what it remembers of one client would stand under the name of the next.
 	function keyFor(key: string | undefined, given: object) {
 		const people = peopleIn(own(() => queries({ ...state, ...given })) ?? {});

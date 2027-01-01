@@ -1,5 +1,5 @@
 import { View } from "effect/ui";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 
 type Piece<M, R> = View.Content<M, R> | false | null | string;
 type List<Each> = readonly (Each | undefined)[];

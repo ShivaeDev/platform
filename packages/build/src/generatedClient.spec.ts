@@ -171,7 +171,7 @@ project.it(
 				},
 			],
 			[
-				"the rejections of operations that build a repository",
+				"the rejections of operations that read a repository",
 				() => Effect.map(generatedFile("src/generated/modules/shelves/shelves.ts"), rejectionsOf),
 				{ count: [], locks: [] },
 			],

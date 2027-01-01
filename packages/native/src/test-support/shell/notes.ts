@@ -6,7 +6,7 @@ import { contract } from "@shivaedev/contract/contract.ts";
 import { query } from "@shivaedev/contract/operation.ts";
 import { AuthenticatedUser } from "@shivaedev/identity/middleware.ts";
 import { definePush } from "@shivaedev/push/server/definePush.ts";
-import { makeRepository } from "@shivaedev/sql/repository.ts";
+import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 
 class Note extends Model.Class<Note>("NativeStoryNote")({
 	id: Model.Field({ json: Schema.Number, select: Schema.Number, update: Schema.Number }),
@@ -19,7 +19,7 @@ export const Notes = contract("notes", {
 	queries: [query("list", { readPolicy: () => Effect.succeed(true), reads: () => [notes.list], success: Schema.Array(Schema.String) })],
 }).middleware(AuthenticatedUser);
 
-export const repository = makeRepository(Note, { collection: notes });
+export const NoteRepository = defineRepository(Note, { table: notes });
 
 interface Told {
 	readonly body: string;

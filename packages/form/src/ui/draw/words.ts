@@ -15,7 +15,7 @@ export function titled({ label, plan }: Drawable): string {
 	return more.length > 0 ? `${label} (${more.join(", ")})` : label;
 }
 
-// What the kit draws around a control: its hint, its error, and whether its label is only heard.
+// What the kit draws around a control: its hint, its error, and whether its label is only heard. `spoken` says the error.
 export function wordsOf(drawing: Drawing, { options: { hint, label }, path }: Drawable) {
-	return { error: errorAt(drawing, path), hint, label };
+	return { error: errorAt(drawing, path), hint, label, quiet: true };
 }

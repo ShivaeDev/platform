@@ -1,9 +1,6 @@
 /* The classes of the account's rows and sheets. Their colors have the names that @shivaedev/admin/tailwind.css gives Tailwind. */
 @source "./src/client/account";
 
-/* A wide window with a mouse. useComputer asks the same question. */
-@custom-variant computer (@media (width >= 64rem) and (pointer: fine));
-
 /* A row that useArrived names. Who wants less motion sees the color stay and go at once, without a fade. */
 @utility animate-arrived {
 	animation: arrived 3s ease-out;

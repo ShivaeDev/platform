@@ -31,7 +31,7 @@ const open = yield* sql`select id from invitations where expires_at > ${now}`;
 When a table already has a column that the database fills, leave the field out of the writes:
 
 ```ts
-const createdAt = Model.Field({ select: Schema.Date, json: Schema.DateFromString });
+const createdAt = Model.Field({ json: Schema.DateFromString, select: Schema.Date });
 ```
 
 Times arrive with milliseconds, although PostgreSQL stores microseconds. To continue a list from the exact time, read it [as text](https://github.com/ShivaeDev/platform/blob/main/packages/sql/docs/long-lists.md#read-a-list-page-by-page).

@@ -9,6 +9,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { services } from "#services.ts";
 import { writeFiles } from "#test/writeFiles.ts";
 import { linkPackage, type SeedFile } from "#testing/adapters/tree.ts";
+import { pathsOf } from "#testing/pathsOf.ts";
 
 interface BuildEngine {
 	built: { readonly declarations: Map<string, string>; readonly diagnostics: readonly string[] } | undefined;
@@ -87,7 +88,5 @@ export function packageExtendsQualityConfig() {
 }
 
 export function packageHas(...files: readonly SeedFile[]) {
-	return packageBuild.trait("package", `the package contains ${files.map((file) => file.path).join(", ")}`, (engine) =>
-		writeFiles(engine.root, ...files),
-	);
+	return packageBuild.trait("package", `the package contains ${pathsOf(files)}`, (engine) => writeFiles(engine.root, ...files));
 }

@@ -98,14 +98,14 @@ notesApp.it(
 	function* ({ alice, bob, theServer }) {
 		yield* bob.opens("alice's notes");
 		yield* bob.closesView("alice's notes");
-		yield* bob.waits("1 second");
+		yield* bob.timePasses("1 second");
 		const allowed = yield* bob.glimpses("alice's notes");
 
 		yield* theServer.forbids("bob", "alice");
 		yield* alice.writes("Order the cake");
 		yield* bob.untilShows("alice's notes", ended);
 		yield* bob.closesView("alice's notes");
-		yield* bob.waits("1 second");
+		yield* bob.timePasses("1 second");
 
 		yield* outcomes([
 			["while he may read them", allowed, "Buy milk"],
@@ -139,7 +139,7 @@ notesApp.it(
 		yield* theServer.allows("bob", "alice");
 
 		yield* bob.writes("Ask alice");
-		yield* bob.waits("1 minute");
+		yield* bob.timePasses("1 minute");
 		yield* outcomes([
 			["bob's page", () => bob.shown("alice's notes"), [`${DENIED} of`]],
 			["questions to the roster", () => theServer.rosterAsked(), ["may bob read alice's notes?", "may bob read alice's notes?"]],
@@ -158,7 +158,7 @@ notesApp.it(
 
 		yield* bob.signsIn();
 		yield* bob.untilShows("alice's notes", "Buy milk");
-		yield* bob.waits("1 minute");
+		yield* bob.timePasses("1 minute");
 
 		yield* outcomes([
 			["bob's page", () => bob.shown("alice's notes"), [`${DENIED} of`, "Buy milk"]],
@@ -197,7 +197,7 @@ notesApp.it(
 		yield* bob.untilShows("alice's notes", RESTING);
 
 		yield* theServer.recovers();
-		yield* bob.waits("1 minute");
+		yield* bob.timePasses("1 minute");
 		yield* bob.untilShows("alice's notes", "Buy milk");
 
 		yield* outcomes([["bob's page", () => bob.shown("alice's notes"), [RESTING, "Buy milk"]]]);

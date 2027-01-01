@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.30.0 - 2027-01-01
+
+### Breaking
+
+- `server/adapters/trustedProxy.ts` is now `server/trustedProxy.ts`. `proxyAddresses`, `proxyMatches` and `ipAddress` are gone. Ask `trustedProxyPeer(trustedProxy)` from the new file whether an address is a trusted proxy, and `ipFromString` from `effect/net/NetAddress` whether a text is an address.
+
+## 0.29.1 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.26.3 to 0.26.4.
+
 ## 0.29.0 - 2027-01-01
 
 ### Added

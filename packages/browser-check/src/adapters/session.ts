@@ -39,6 +39,12 @@ export function sessionAdapter(browser: Browser): BrowserSession {
 				const context = await newContext(browser, cookies, look);
 				return context.newPage();
 			}).pipe(Effect.map(pageAdapter)),
+		reach: (url) =>
+			attempt(async () => {
+				const context = await browser.newContext();
+				await context.request.get(url, { headers: { accept: "text/html" } });
+				await context.close();
+			}),
 		signIn: (url, email, password) =>
 			attempt(async () => {
 				const context = await browser.newContext();

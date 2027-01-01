@@ -10,7 +10,7 @@ A story that starts the whole app writes [`host.signedIn("alice")`](https://gith
 import { AUTH_TEST_SECRET, mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";
 
 const alice = yield* mintUser(AppAuth, { origin: host.baseUrl }, "alice", {
-	providerAccounts: [{ providerId: "github", accountId: "1001", accessToken: "alice-token", scopes: ["repo"] }],
+	providerAccounts: [{ accessToken: "alice-token", accountId: "1001", providerId: "github", scopes: ["repo"] }],
 	role: "owner",
 });
 ```
@@ -32,7 +32,7 @@ A user with fields of your own comes from `signedInUser(auth, fields)`, and the 
 import { fakeOauthProvider } from "@shivaedev/test-kits/identity/oauth.ts";
 
 const provider = yield* fakeOauthProvider({
-	profile: { sub: "123", email: "alice@example.test", name: "Alice" },
+	profile: { email: "alice@example.test", name: "Alice", sub: "123" },
 });
 ```
 

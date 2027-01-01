@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { Effect, PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
+import { ruleOptions } from "#config/ruleOptions.ts";
 import { suggestedName } from "#naming/suggestedName.ts";
 import { ENVIRONMENTS, type TestName, testName } from "#naming/testName.ts";
 import { CAMEL } from "#naming/words.ts";
@@ -89,6 +90,6 @@ export const testsFollow = defineRule({
 	description:
 		"A .test file follows the file beside it, a .spec names a behaviour of its folder, the only suffix is one modifier of dom, heavy, slow, typecheck and unit, and a test that uses the DOM is a .dom test.",
 	id: "tests/follow",
-	options: Schema.toStandardSchemaV1(TestsFollowOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
+	options: ruleOptions(TestsFollowOptions),
 	validate: validateGlobs,
 });

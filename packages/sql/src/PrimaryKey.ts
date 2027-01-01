@@ -26,3 +26,4 @@ export type VersionColumn<TModel extends Model.Any, TId extends PrimaryKey<TMode
 		: never;
 }[UpdateColumn<TModel>] &
 	Exclude<keyof TModel["fields"], KeyColumn<TModel, TId> | keyof TModel["insert"]["Type"]>;
+export type VersionOf<TModel extends Model.Any, TId extends PrimaryKey<TModel>> = Extract<VersionColumn<TModel, TId>, "version">;

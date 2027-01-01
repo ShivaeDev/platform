@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.81.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/changes` from 0.21.0 to 0.21.1.
+- Update `@shivaedev/errors` from 0.26.4 to 0.26.5.
+
+## 0.81.1 - 2027-01-01
+
+### Changed
+
+- Publish internal changes that other packages of this release build on.
+
+## 0.81.0 - 2027-01-01
+
+### Changed
+
+- The message of `OptimisticConcurrencyError` says which table, which version was expected, and whether somebody else saved the row or there is none.
+
+### Breaking
+
+- A model with both `owner` and `sharedWith` says that the group loses the row when the person deletes their account: `owner(Schema.String, { groupLosesIt: true })`. That is right for a membership or a vote. Where the group still needs the row, such as a loan that is out, take `owner` away, write `Schema.NullOr(Schema.String)`, and in a new migration drop `not null` and change the foreign key to `on delete set null`.
+- A table is one call, `export const Books = defineRepository(Book, { table: "books" })`, and `makeRepository` is gone. To move a repository:
+  1. Write the model first and one object of options. `table` is the old `tableName`, or the old `collection` itself when the client reads the table. The `id` of the service goes; code that lists it in a type names `"table books"`.
+  2. Delete `versionColumn`, `idColumn: "id"`, and `conflictColumns` that repeat the key. A number named `version` that an insert leaves out counts the edits by itself, and two rows with one key are the same by themselves.
+  3. Where the old form had `idColumn: ["id", "ownerId"]`, look at the primary key in the migrations. If `id` alone is unique, delete the option. If the key has both columns, keep it, and delete `conflictColumns: ["id"]`. Never delete only one of the two.
+  4. An `initialize` that only named several repositories becomes one `defineRepository` for each table, and its layers go into `services` with `Layer.mergeAll`. An operation of its own becomes an `Effect.fn` function that yields the repositories it needs. Where the table must stay hidden behind such operations, keep a service and give its layer the repository with `Layer.provide(Books.layer)`.
+  5. Type check, then run one test that starts the app. It names every key that the database does not back.
+
+## 0.80.1 - 2027-01-01
+
+### Changed
+
+- A migration that the database knows under another name says that the database belongs to another app or branch, and how to give this one its own.
+
 ## 0.80.0 - 2027-01-01
 
 ### Breaking

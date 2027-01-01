@@ -1,6 +1,6 @@
 import { DateTime, Effect, Schema } from "effect";
 import { Model } from "effect/schema";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 export class Pull extends Model.Class<Pull>("Pull")({ id: Schema.Int, title: Schema.String, updatedAt: Schema.DateTimeUtcFromDate }) {}
@@ -11,7 +11,7 @@ export function revision(hour: number, id = 1) {
 
 export const pulls = sqlStory({
 	name: "synced pull requests",
-	repositories: Effect.all({ pulls: makeRepository(Pull, { conflictColumns: ["id"], tableName: "pulls" }) }),
+	repositories: Effect.all({ pulls: makeRepository(Pull, { conflictColumns: ["id"], table: "pulls" }) }),
 	tables: `create table pulls (id integer primary key check (id > 0), title text not null, "updatedAt" timestamptz not null)`,
 	verbs: {},
 });

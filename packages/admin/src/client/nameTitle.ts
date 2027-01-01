@@ -1,3 +1,5 @@
+import { String as Str } from "effect";
+
 export function nameTitle(name: string): string {
 	const words = name
 		.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, " ")
@@ -5,5 +7,5 @@ export function nameTitle(name: string): string {
 		.filter((word) => word !== "")
 		.join(" ")
 		.toLowerCase();
-	return `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
+	return Str.capitalize(words);
 }

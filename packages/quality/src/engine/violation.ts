@@ -12,19 +12,6 @@ export function byLocation(left: Violation, right: Violation): number {
 	return left.rule.localeCompare(right.rule) || left.file.localeCompare(right.file) || (left.line ?? 0) - (right.line ?? 0);
 }
 
-export function groupBy<TItem>(items: readonly TItem[], key: (item: TItem) => string): ReadonlyMap<string, readonly TItem[]> {
-	const groups = new Map<string, TItem[]>();
-	for (const item of items) {
-		const group = groups.get(key(item));
-		if (group === undefined) {
-			groups.set(key(item), [item]);
-		} else {
-			group.push(item);
-		}
-	}
-	return groups;
-}
-
 export interface RuleIndex {
 	readonly families: ReadonlySet<string>;
 	readonly known: ReadonlySet<string>;

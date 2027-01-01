@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.126.1 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/heavy-lock` from 0.14.2 to 0.14.3.
+- Update `@shivaedev/skills` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/test-story` from 0.81.10 to 0.81.11.
+
+## 0.126.0 - 2027-01-01
+
+### Changed
+
+- When `quality ci` fails, the output of the failed steps comes last, below the output of the steps that passed.
+- the finding for `Date.now()` and `new Date()` also names `now`, which a view asks for in its `queries`.
+
+### Fixed
+
+- `boundaries/clock-in-queries` no longer stops with "Maximum call stack size exceeded" when two variables of one name keep the time in the same function.
+- `boundaries/clock-in-queries` follows only the called members of a service that is written as `class Codes extends Context.Service<Codes>()("shop/Codes", { make })`, as it already did for `defineService`.
+
+### Breaking
+
+- `quality fix` without paths lints after it has fixed, prints what is left and exits 1 if anything is. A script that should only format calls `quality fix .`.
+
+## 0.125.3 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/test-story` from 0.81.8 to 0.81.9.
+
+## 0.125.2 - 2027-01-01
+
+### Fixed
+
+- `nesting/max-depth` gives every file that draws with Effect UI its eleven tabs, also one whose functions are handed `h` or that draws with the app's own kind of part. Until now only a file that imports `effect/ui`, `page` or `part` itself had them.
+
 ## 0.125.1 - 2027-01-01
 
 ### Changed

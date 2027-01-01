@@ -35,4 +35,5 @@ The reader of a README has the package's source, its types, the compiler and the
 
 - npm shows the README without the repository around it, and an app has it in `node_modules`. Link with `https://github.com/ShivaeDev/platform/...`, also to the package's own `docs/`.
 - Name packages without versions.
+- A table is for short cells. The formatter fills every row up to the longest one, so write a list when one cell holds sentences.
 - Keep each paragraph on one line in the source.

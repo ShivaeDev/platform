@@ -17,7 +17,7 @@ postgresBoundary.it(
 );
 
 postgresBoundary.it(
-	"a rename to a taken title that nothing maps answers the internal rejection and reports the unique violation",
+	"a rename to a taken title that nothing maps answers an unexpected error and reports the unique violation",
 	[],
 	function* ({ answer, recordedReports, renameShopping }) {
 		yield* renameShopping("Errands");

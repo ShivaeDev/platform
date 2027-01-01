@@ -1,3 +1,4 @@
+import { memoize } from "effect/Function";
 import type * as Atom from "effect/reactivity/Atom";
 import type { RunOptions } from "#Bound.ts";
 import { runSubject } from "#clientOperations.ts";
@@ -28,7 +29,7 @@ export type SubjectBindable<TClient> = TClient extends { readonly run: (...args:
 
 // React's action hooks take `run` as the action's identity, so each operation and record is bound once per subject, and a
 // record is cached before its members so one that refers back to itself binds to its own copy.
-const bindings = new WeakMap<object, Map<string, Bindable>>();
+const bindingsOf = memoize<object, Map<string, Bindable>>(() => new Map());
 
 function isOperation(value: object): value is Operation {
 	return "runtime" in value && "run" in value && typeof value.run === "function";
@@ -45,8 +46,7 @@ function boundOperation(operation: Operation, subject: string): Operation {
 }
 
 function bind(value: Bindable, subject: string): Bindable {
-	const bySubject = bindings.get(value) ?? new Map<string, Bindable>();
-	bindings.set(value, bySubject);
+	const bySubject = bindingsOf(value);
 	const existing = bySubject.get(subject);
 	if (existing !== undefined) {
 		return existing;

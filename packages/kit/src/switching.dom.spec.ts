@@ -49,7 +49,7 @@ it(
 	function* (page) {
 		yield* page.presses("Mail");
 		expect(page.checked("Mail")).toStrictEqual([true]);
-		yield* page.passes("3 seconds");
+		yield* page.timePasses("3 seconds");
 		expect(page.checked("Mail")).toStrictEqual([false]);
 	},
 );

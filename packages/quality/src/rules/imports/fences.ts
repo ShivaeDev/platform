@@ -1,4 +1,5 @@
 import { Effect, Schema } from "effect";
+import { ruleOptions } from "#config/ruleOptions.ts";
 import { SetupFailure } from "#failure.ts";
 import { crossingsOf } from "#imports/fences/crossings.ts";
 import { Declarations } from "#imports/fences/Declarations.ts";
@@ -26,5 +27,5 @@ export const importFences = defineRule({
 	description:
 		"Imports of shipped code respect the fences the repository declares; a test file ships nowhere, so no fence holds it. Move the code to the side of the fence its imports belong to.",
 	id: "imports/fences",
-	options: Schema.toStandardSchemaV1(FencesOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
+	options: ruleOptions(FencesOptions),
 });

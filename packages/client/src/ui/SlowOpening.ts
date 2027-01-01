@@ -11,7 +11,7 @@ const telling = Subscription.make(
 			const { close, post } = yield* Notices;
 			yield* Effect.sleep("4 seconds");
 			const message = "Still loading. Your connection may be slow or gone.";
-			yield* Effect.acquireRelease(post({ id: SLOW, kind: "success", message, stays: true }), () => close(SLOW));
+			yield* Effect.acquireRelease(post({ id: SLOW, kind: "news", message, stays: true }), () => close(SLOW));
 			return Stream.never;
 		}),
 	),

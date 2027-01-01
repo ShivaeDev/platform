@@ -195,6 +195,10 @@ const kit = storyKit({
 			},
 			storedDraft: () => Effect.sync(engine.browser.stored),
 			storedOrders: () => Effect.sync(() => server.stored.map(({ again: _again, password: _password, photo: _photo, ...stored }) => stored)),
+			timePasses: (duration: Duration.Input) => {
+				tell(`wait ${String(duration)}`);
+				return TestClock.adjust(duration);
+			},
 			types: (label: string, text: string) => driver.enter({ label }, text),
 			typesInAnotherForm: (person: string, name: string) => {
 				tell(`${person} types the name ${name} in another form for the same order`);
@@ -217,10 +221,6 @@ const kit = storyKit({
 			},
 			unsaved: () => Effect.sync(() => container().textContent.includes("Unsaved changes")),
 			valuesInTheForm: () => Effect.sync(() => JSON.stringify(openPage(engine).order.values.value)),
-			waits: (duration: Duration.Input) => {
-				tell(`wait ${String(duration)}`);
-				return TestClock.adjust(duration);
-			},
 		};
 	},
 });

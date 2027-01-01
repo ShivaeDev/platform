@@ -1,4 +1,4 @@
-import { identity, Option } from "effect";
+import { identity } from "effect";
 import { part } from "@shivaedev/client/ui/part.ts";
 import { EmptyState } from "@shivaedev/kit/EmptyState.ts";
 import { Timestamp } from "@shivaedev/kit/Timestamp.ts";
@@ -6,6 +6,7 @@ import { Table } from "@shivaedev/table/Table.ts";
 import { timeLeftText } from "#client/timeLeftText.ts";
 import { partHeading } from "#client/ui/jobs/partHeading.ts";
 import { QUEUE_REJECTIONS } from "#client/ui/jobs/queueFailures.ts";
+import { pageAt } from "#client/ui/pageAt.ts";
 import { pager } from "#client/ui/pager.ts";
 import { RegisteredQueue } from "#jobs/entry.ts";
 import { JobsPage } from "#jobs/Page.ts";
@@ -13,10 +14,7 @@ import { JobsPage } from "#jobs/Page.ts";
 export const Running = part("AdminJobs-running", {
 	contract: JobsPage.contract,
 	props: { queue: RegisteredQueue },
-	queries: ({ api, cursors, queue: { name: queue } }) => {
-		const cursor = cursors.at(-1);
-		return { page: api.running.query({ limit: 10, queue, ...(cursor === undefined ? {} : { cursor }) }) };
-	},
+	queries: ({ api, cursors, queue }) => ({ page: api.running.query({ ...pageAt(cursors), limit: 10, queue: queue.name }) }),
 	rejections: QUEUE_REJECTIONS,
 	state: { cursors: identity<readonly string[]>([]) },
 	view: (h, { cursors, page, refresh, refreshing, set }) =>
@@ -42,12 +40,6 @@ export const Running = part("AdminJobs-running", {
 						column.timeLeft("Time left", timeLeftText),
 					],
 				),
-				pager(h, {
-					label: "Job pages",
-					next: Option.getOrUndefined(Option.map(page.next, (cursor) => set({ cursors: [...cursors, cursor] }))),
-					page: cursors.length + 1,
-					previous: cursors.length === 0 ? undefined : set({ cursors: cursors.slice(0, -1) }),
-					refreshing,
-				}),
+				pager(h, { cursors, label: "Job pages", next: page.next, refreshing, turn: (to) => set({ cursors: to }) }),
 			),
 });

@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.36.3 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/client` from 0.11.0 to 0.12.0.
+- Update `@shivaedev/contract` from 0.91.1 to 0.92.0.
+- Update `@shivaedev/errors` from 0.26.4 to 0.26.5.
+- Update `@shivaedev/kit` from 0.8.1 to 0.9.0.
+
+## 0.36.2 - 2027-01-01
+
+### Changed
+
+- The sentence below a field no longer has `role="alert"`, because the form already tells it to a screen reader. A test that looks for the role finds the sentence by its words or as the field's description.
+
+### Fixed
+
+- A screen reader hears each mistake and each save once, and hears a new mistake after a save that was refused.
+
+## 0.36.1 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/client` from 0.9.0 to 0.10.0.
+- Update `@shivaedev/contract` from 0.90.1 to 0.91.0.
+- Update `@shivaedev/kit` from 0.7.2 to 0.8.0.
+
+## 0.36.0 - 2027-01-01
+
+### Added
+
+- a form on Effect UI can start with a case chosen and leave its fields to the person: `EatPlate(h, { serving: { kind: "grams" } })`.
+
+### Fixed
+
+- When somebody else changed a field that the page draws by itself, the question whose to save names the field, such as "Hero image", instead of "something".
+
 ## 0.35.1 - 2027-01-01
 
 ### Fixed

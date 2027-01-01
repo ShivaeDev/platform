@@ -7,7 +7,7 @@ The ideal is a set of native atoms, Effects and plain functions that a view read
 When goals conflict, they win in this order:
 
 1. **The session tells the truth.** Another person's data never outlives a change of identity, a failed check keeps trying instead of signing anybody out, and only the server's answer ends a session.
-2. **Only `src/ui` draws.** The rest imports neither React nor `effect/ui`, which is what lets both share it.
+2. **Only `src/ui` draws.** The rest imports neither React nor `effect/ui`, which is what lets both share it. What `src/ui` draws itself, such as a notice, is made of `kit`'s controls and looks.
 3. **Native Effect stays visible.** Return the atom or the Effect, not a wrapper around it.
 4. **It loads anywhere.** A build renders pages without a window, so a module reads the browser when it is called and not when it is imported. Better Auth is an optional peer, and only `adapters/makeAuth.ts` reaches it.
 

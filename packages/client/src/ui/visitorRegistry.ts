@@ -1,10 +1,11 @@
-import { Context, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { CommandRefused } from "@shivaedev/contract/CommandRefused.ts";
 import { socketIdentity } from "@shivaedev/contract/socketIdentity.ts";
 import { sessionHome } from "#sessionHome.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
 import type { PersonServices } from "#ui/personLayer.ts";
+import { pageClock } from "#ui/rested.ts";
 import { runningApp } from "#ui/runningApp.ts";
 import { followsSession } from "#ui/sessionFollower.ts";
 import { PageRegistry } from "#ui/visitor.ts";
@@ -21,6 +22,7 @@ export function ownRegistry({ auth, client }: PersonServices, look: LookOfReads,
 				(open) => Effect.sync(() => open.dispose()),
 			);
 			registry.set(sessionHome, page);
+			registry.set(pageClock, yield* Clock.Clock);
 			registry.set(lookOfReads, look);
 			registry.set(runningApp, { auth, client });
 			registry.set(socketIdentity, `visitor ${left}`);

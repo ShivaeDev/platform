@@ -8,10 +8,7 @@ import { writeFiles } from "#test/writeFiles.ts";
 import { runQuality } from "#testing/adapters/cli.ts";
 import { git } from "#testing/adapters/git.ts";
 import type { SeedFile } from "#testing/adapters/tree.ts";
-
-function pathsOf(files: readonly SeedFile[]): string {
-	return files.map((file) => file.path).join(", ");
-}
+import { pathsOf } from "#testing/pathsOf.ts";
 
 export function withoutConfig() {
 	return checkoutStory.trait("repository", "the repository has no quality config, only Quality's Biome preset and src/value.ts", (engine) => {

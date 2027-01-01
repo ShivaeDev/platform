@@ -1,6 +1,7 @@
 import { Effect, Result } from "effect";
 import { prerenderedDocument, type RenderedPage } from "@shivaedev/build/prerenderedDocuments.ts";
 import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
+import { saidIn } from "#test/notes/saidIn.ts";
 
 const INDEX =
 	'<!doctype html><html><head><title>Notes</title><meta content="A place for notes" name="description"></head><body><div id="root"></div></body></html>';
@@ -16,7 +17,9 @@ function withoutDocument<A, E, R>(effect: Effect.Effect<A, E, R>) {
 }
 
 function onScreen(container: HTMLElement) {
-	return [...container.querySelectorAll("h1, [role=alert], p[role=status]")].map(({ textContent }) => textContent).join(" and ");
+	return [...container.querySelectorAll("h1, [role=alert], p[role=status]")]
+		.map((each) => (each.matches("[role=alert]") ? saidIn(each) : each.textContent))
+		.join(" and ");
 }
 
 // The page that a browser shows of what the server sent, before the app runs over it, with what somebody types into it at once.

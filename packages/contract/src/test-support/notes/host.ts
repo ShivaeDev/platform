@@ -13,9 +13,9 @@ import { Board, boardHandlers } from "#test/notes/Board.ts";
 import { forgottenPolicies } from "#test/notes/forgottenPolicies.ts";
 import { Notes } from "#test/notes/Notes.ts";
 import type { NotesApp } from "#test/notes/story.ts";
-import { migrations } from "#test/notes/tables.ts";
+import { MembershipRepository, migrations, NoteRepository } from "#test/notes/tables.ts";
 import { Cabin, cabinHandlers } from "#test/trips/Cabin.ts";
-import { Trips } from "#test/trips/Trips.ts";
+import { TripRepository, Trips } from "#test/trips/Trips.ts";
 
 // The cookie or the bearer token names the person. It counts from the moment they have signed in.
 function sessions(signedIn: ReadonlySet<string>): SessionPolicy["Service"] {
@@ -56,8 +56,12 @@ export const openHost = Effect.fnUntraced(function* ({ backstage, reports, signe
 	const services = Layer.succeed(Backstage, backstage);
 	const modules = appModules(
 		[
-			{ migrations, module: Notes, services: Layer.provideMerge(heldCatchUps, services) },
-			{ module: Trips, services },
+			{
+				migrations,
+				module: Notes,
+				services: Layer.mergeAll(heldCatchUps, NoteRepository.layer, MembershipRepository.layer).pipe(Layer.provideMerge(services)),
+			},
+			{ module: Trips, services: Layer.merge(services, TripRepository.layer) },
 			{ group: Cabin.application, handlers: cabinHandlers, name: "cabin" },
 			{ group: Board.application, handlers: boardHandlers, name: "board" },
 			{ group: Journal, handlers: journalHandlers, name: "journal" },

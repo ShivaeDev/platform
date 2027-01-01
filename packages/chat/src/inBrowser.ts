@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import type { Tool, Toolkit } from "effect/ai";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { type Answer, type Asked, type Handler, runTool } from "#talk/runTool.ts";
 
 export type ToolsOf = Record<string, Tool.Any>;

@@ -1,4 +1,5 @@
 import type { Recorded } from "#Recorded.ts";
+import { stopTracks } from "#stopTracks.ts";
 
 const TYPES = ["audio/webm", "audio/mp4", "audio/ogg"] as const satisfies readonly Recorded["mediaType"][];
 
@@ -41,9 +42,7 @@ export function recorderOn(stream: MediaStream) {
 			recorder.stop();
 		}
 		meter.close();
-		for (const track of stream.getTracks()) {
-			track.stop();
-		}
+		stopTracks(stream);
 	}
 	recorder.start();
 	return {

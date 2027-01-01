@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/environment` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/http` from 0.29.1 to 0.30.0.
+- Update `@shivaedev/sql` from 0.81.1 to 0.81.2.
+
+## 0.3.1 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.81.0 to 0.81.1.
+
+## 0.3.0 - 2027-01-01
+
+### Breaking
+
+- `CalendarConnections` and `CalendarSignIns` are plain repositories without operations of their own. Connect, read and end a calendar through `Calendar`.
+
+## 0.2.21 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/http` from 0.29.0 to 0.29.1.
+- Update `@shivaedev/sql` from 0.80.0 to 0.80.1.
+
 ## 0.2.20 - 2027-01-01
 
 ### Changed

@@ -14,7 +14,6 @@ import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import type { VisitorAuth } from "@shivaedev/client/ui/visitor.ts";
 import type { ClientOptions } from "@shivaedev/contract/ClientOptions.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { Failure } from "@shivaedev/kit/Failure.ts";
 import { AboutError } from "#client/ui/admin/AboutError.ts";
 import { FeedbackInbox } from "#client/ui/admin/FeedbackInbox.ts";
 import { feedbackPart } from "#client/ui/feedbackPart.ts";
@@ -80,7 +79,6 @@ export function site(auth: VisitorAuth, options: ClientOptions, onConnect: (regi
 	const app = sessionApp(SiteRoute, {
 		auth,
 		client,
-		failure: (h, failed) => Failure(h, failed.message, failed),
 		onConnect,
 		pages: withAdmin(own),
 		parts: [feedbackPart],

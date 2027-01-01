@@ -1,5 +1,5 @@
 import { Predicate, Schema, SchemaGetter } from "effect";
-import { trusted } from "#adapters/trusted.ts";
+import { trusted } from "@shivaedev/kit/adapters/trusted.ts";
 import { newName } from "#ui/newName.ts";
 
 const PAGES_KEPT = 50;

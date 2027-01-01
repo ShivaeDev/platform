@@ -7,7 +7,6 @@ For a story about the app installed on a phone. Only the phone's plugins are fak
 `installedPhone` holds the app, and `opens()` starts it as a tap on its icon does:
 
 ```ts
-import { connectionActivity } from "@shivaedev/test-kits/contract/adapters/connectionActivity.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
 import { installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 
@@ -15,7 +14,6 @@ export function installedOn(system: PhoneSystem) {
 	return phoneStory.trait("phone", `a person opens the app on ${system}`, function* (engine) {
 		engine.phone = yield* installedPhone({
 			app: nativeApp,
-			client: () => connectionActivity(clientModules()),
 			host: engine.host.url,
 			start: startPhone,
 			system,
@@ -26,8 +24,7 @@ export function installedOn(system: PhoneSystem) {
 ```
 
 - `app` is the app's `defineNativeApp` declaration, and `host` the address where the story's host listens.
-- `client` is the app's client, watched so that the waits know when it is done. Leave it out for an app that talks to no server.
-- `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), and runs once for every page that the phone loads. It gives back React's root. An app that draws with Effect UI builds its Layer there and gives back `{ unmount: () => undefined }`, as [the notes app of `native`](https://github.com/ShivaeDev/platform/blob/main/packages/native/src/test-support/shell/ui/drawnByEffect.ts) does.
+- `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), and runs once for every page that the phone loads. An app on React [also hands over its client](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/react.md#open-it-on-a-phone).
 
 A phone that is locked or silent when the app starts is set up between `installedPhone` and `opens()`. `phone.driver(story.tell)` is the `screenDriver` of whichever page is open, and it waits for the phone and the client as well.
 
@@ -73,7 +70,7 @@ import { fakeHaptics } from "@shivaedev/test-kits/native/fakeHaptics.ts";
 
 const haptics = fakeHaptics();
 const store = fakeStore({ app: nativeApp, newerVersion: true });
-engine.phone = yield* installedPhone({ app: nativeApp, client, host: host.url, parts: [haptics, store], start, system });
+engine.phone = yield* installedPhone({ app: nativeApp, host: host.url, parts: [haptics, store], start, system });
 ```
 
 The store, the updates and the tab bar take `broken: "refuses"` for a plugin that refuses every call, and `broken: "silent"` for one that never answers.
@@ -84,7 +81,7 @@ The store, the updates and the tab bar take `broken: "refuses"` for a plugin tha
 
 ## Updates of the page
 
-`fakeUpdates` is the plugin of the [`updates` part](https://github.com/ShivaeDev/platform/tree/main/packages/native#update-the-page-without-a-store-release) together with the pages that the host serves. **It signs them with a key of its own, so start its `app` instead of yours:**
+`fakeUpdates` is the plugin of the [`updates` part](https://github.com/ShivaeDev/platform/tree/main/packages/native#update-the-page-without-a-store-release) together with the pages that the host serves. **It signs them with a key of its own, so let `startPhone` take the declaration, and start with its `app` instead of yours:**
 
 ```ts
 import { fakeUpdates } from "@shivaedev/test-kits/native/adapters/fakeUpdates.ts";
@@ -93,9 +90,8 @@ const updates = yield* fakeUpdates({ app: nativeApp, build: 3 });
 engine.updates = updates;
 engine.phone = yield* installedPhone({
 	app: nativeApp,
-	client: () => connectionActivity(clientModules()),
 	host: host.url,
-	start: (client) => startPhone(client, updates.app),
+	start: () => startPhone(updates.app),
 	system,
 	updates,
 });
@@ -105,4 +101,4 @@ engine.phone = yield* installedPhone({
 
 `hostPublishes(name)` from `phoneSteps` serves a new page, and `restartsIntoNewPage()` loads it after the person restarted the app into it. `updates.running()` then names it. `minimumBuild` reserves a page for newer store builds, and `forged` makes one that no phone may take.
 
-`phoneWaitsForPage()` ends the phone's wait for a new page to start, and is `true` when the phone went back to the page before. Open the app again with `closesAndReopens()` after that. A page counts as started once the app confirms it, so a story about one that never starts gives `start` a render that draws nothing.
+`phoneWaitsForPage()` ends the phone's wait for a new page to start, and is `true` when the phone went back to the page before. Open the app again with `closesAndReopens()` after that. A page counts as started once the app confirms it, so a story about one that never starts gives `start` an entry that draws nothing.

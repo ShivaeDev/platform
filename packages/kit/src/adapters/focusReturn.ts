@@ -2,6 +2,7 @@ import { lastPressed } from "#takesOnePress.ts";
 
 const TAKES_FOCUS = "button, a[href], input, select, textarea";
 const cameFrom = new WeakMap<Element, HTMLElement>();
+const openedAt = new WeakMap<Element, string>();
 let left: HTMLElement | undefined;
 
 function takesFocus(near: Element | null) {
@@ -45,6 +46,7 @@ function startOf(node: HTMLElement) {
 export const focusReturn = {
 	comes(node: HTMLElement) {
 		const start = startOf(node);
+		openedAt.set(node, location.pathname);
 		if (start !== undefined) {
 			cameFrom.set(node, start);
 		}
@@ -57,7 +59,9 @@ export const focusReturn = {
 		requestAnimationFrame(() => {
 			left = undefined;
 			if (isHolding(document.activeElement, start ?? null)) {
-				const next = start?.isConnected ? start : near.map(takesFocus).find((each) => each !== null);
+				const isSamePage = openedAt.get(node) === location.pathname;
+				const beside = isSamePage ? near : [];
+				const next = start?.isConnected ? start : beside.map(takesFocus).find((each) => each !== null);
 				next?.focus({ preventScroll: true });
 			}
 		});

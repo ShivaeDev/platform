@@ -16,12 +16,13 @@ import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDat
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ApnsHosts } from "#server/ApnsHosts.ts";
+import { chooseKind } from "#server/chooseKind.ts";
+import { devicesOf } from "#server/devicesOf.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
 import type { PushMessage } from "#server/PushMessage.ts";
 import { PushStanding } from "#server/PushStanding.ts";
-import { pushCrypto } from "#server/pushCrypto.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushPhones } from "#server/pushPhones.ts";
 import { pushTransportLayer } from "#server/pushTransportLayer.ts";
@@ -169,7 +170,6 @@ export const push = storyKit({
 				}).pipe(
 					Effect.provide(
 						Layer.mergeAll(PushDevices.layer, PushChoices.layer, PushAnswers.layer, PushStanding.layer).pipe(
-							Layer.provide(pushCrypto),
 							Layer.provideMerge(collectRepositoryModels),
 						),
 					),
@@ -194,9 +194,7 @@ export const push = storyKit({
 			},
 			silences: (owner: string, kind: "harvest" | "notes") => {
 				story.tell(`${owner} wants ${kind} without a sound`);
-				return Effect.flatMap(PushChoices, (choices) => choices.choose(owner, kind, { silent: true, wanted: true })).pipe(
-					Effect.provideContext(engine.producer),
-				);
+				return chooseKind(owner, kind, { silent: true, wanted: true }).pipe(Effect.provideContext(engine.producer));
 			},
 			startsDryer: (owner: string) => {
 				story.tell(`the app keeps ${owner} posted on the pears in the dryer`);
@@ -216,7 +214,7 @@ export const push = storyKit({
 			},
 			stillRegistered: (owner: string) =>
 				Effect.gen(function* () {
-					const tokens = new Set((yield* (yield* PushDevices).ofOwner(owner)).map(({ token }) => token));
+					const tokens = new Set((yield* devicesOf(owner)).map(({ token }) => token));
 					return yield* Effect.filter(engine.phoneNames, (phone) => Effect.map(engine.phones.registration(phone), ({ token }) => tokens.has(token)));
 				}).pipe(Effect.provideContext(engine.producer)),
 			tellsOfComment: (owner: string, comment: { readonly author: string; readonly noteId: string }) => {
@@ -242,7 +240,7 @@ export const push = storyKit({
 			},
 			turns: (owner: string, kind: "comments" | "harvest" | "notes", wanted: boolean) => {
 				story.tell(`${owner} turns ${kind} ${wanted ? "on" : "off"}`);
-				return Effect.flatMap(PushChoices, (choices) => choices.choose(owner, kind, { wanted })).pipe(Effect.provideContext(engine.producer));
+				return chooseKind(owner, kind, { wanted }).pipe(Effect.provideContext(engine.producer));
 			},
 			withdrawsHarvest: (owner: string) => {
 				story.tell(`${owner} picked it, and the app takes the reminder back`);

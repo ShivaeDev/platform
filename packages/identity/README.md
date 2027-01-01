@@ -97,7 +97,7 @@ In the browser a [page or a part](https://github.com/ShivaeDev/platform/blob/mai
 **The first owner** comes from a command that you run once. Name the role in `src/server/main.ts` with `admin: Owner.name`, then:
 
 ```sh
-ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' node src/server/main.ts admin
+ADMIN_EMAIL=you@example.com ADMIN_PASSWORD='a-long-unique-password' pnpm admin:create
 ```
 
 Against a database that is not on your machine it also needs the web server's `PUBLIC_URL` and `BETTER_AUTH_SECRET`. An account that exists keeps its password and gets the role, but only if its address is confirmed, because anybody could have signed up with yours.

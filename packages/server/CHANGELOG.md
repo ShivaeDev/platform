@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.88.0 - 2027-01-01
+
+### Changed
+
+- A host starts faster, because it prepares its operations once instead of eight times.
+
+### Breaking
+
+- `servedGroup(group)` returns the group itself and no Effect, `servedGuards(websocket)` returns the Layer of its guards, and `countOperations` is gone because `servedGroup` does its work.
+
+## 0.87.3 - 2027-01-01
+
+### Changed
+
+- The page of a signed-in person asks for its own code at low priority, so the app's start arrives first and runs while the rest still loads. Marginalia's "Today" opens 0.2 seconds earlier on a slow phone.
+
+## 0.87.2 - 2027-01-01
+
+### Changed
+
+- a live answer costs less than half of the processor time it did, measured with 100 pages on one list. Short messages are packed and unpacked at once.
+- The host keeps the keys of every repository, so that the tests can compare them with the database.
+
+## 0.87.1 - 2027-01-01
+
+### Changed
+
+- Every page is compressed on its way to the browser. Until now only scripts and styles were, so a front page with drawings took 160 kB where 36 do.
+
 ## 0.87.0 - 2027-01-01
 
 ### Added

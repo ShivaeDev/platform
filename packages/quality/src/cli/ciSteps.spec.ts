@@ -7,7 +7,7 @@ import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 const BUILD_RUNS = "until grep -q build steps.txt; do sleep 0.02; done";
 
 repositoryStory.it(
-	"quality ci lints while it type-checks and builds, prints each step in turn, and when one failed and one was killed names both and runs no test",
+	"quality ci lints while it type-checks and builds, and when one failed and one was killed prints their output last, names both and runs no test",
 	[repositoryHas(ciApplication({ build: "echo built", lint: `${BUILD_RUNS} && echo linted && exit 3`, typecheck: "kill -9 $$" }))],
 	function* ({ outcome, reads, runs, stderr, stdout }) {
 		yield* runs("ci");
@@ -18,7 +18,7 @@ repositoryStory.it(
 			[
 				"output",
 				() => stdout(),
-				expect.stringMatching(/pnpm run lint`\n[^`]*linted\n[\s\S]*pnpm run typecheck`\n[\s\S]*pnpm run build`\n[^`]*built\n/u),
+				expect.stringMatching(/pnpm run lint`\n[\s\S]*pnpm run typecheck`\n[\s\S]*pnpm run build`\n[^`]*built\n[^`]*linted\n/u),
 			],
 			[
 				"summary",

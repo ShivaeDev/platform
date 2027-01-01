@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/create-app",
-	"version": "0.69.2",
+	"version": "0.69.6",
 	"description": "Tell your agent to run this: a new full app on Platform, with accounts, PostgreSQL, a worker and live lists",
 	"keywords": [
 		"agents",

@@ -2,7 +2,7 @@ import { Context, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import type { SqlClient } from "effect/sql";
 import { expectTypeOf } from "vitest";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { tupleIn } from "#tupleIn.ts";
 
 class Encoding extends Context.Service<Encoding, string>()("@shivaedev/sql/TupleEncoding") {}
@@ -15,7 +15,7 @@ const RunId = Schema.String.pipe(
 class Run extends Model.Class<Run>("TupleRun")({ attempt: Schema.NumberFromString, id: Schema.Int, runId: RunId }) {}
 
 const program = Effect.gen(function* () {
-	const runs = yield* makeRepository(Run, { idColumn: "id", tableName: "runs" });
+	const runs = yield* makeRepository(Run, { idColumn: "id", table: "runs" });
 	const where = { ...tupleIn(Run, ["runId", "attempt"], [["one", 1]], { "attempt": "text", "runId": "text" }), id: { in: [1, 2] } };
 	const found = runs.findMany({ select: ["id"], where });
 	expectTypeOf<Effect.Success<typeof found>>().toEqualTypeOf<Array<{ readonly id: number }>>();

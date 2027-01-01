@@ -9,7 +9,7 @@ When goals conflict, they win in this order:
 1. **Everybody can use it.** Each control has a name, its state and its error in the accessibility tree, and the type refuses a control without its words. Prefer the native element: it brings the phone's own picker and keyboard.
 2. **A mistake doesn't compile.** `wrongUse.typecheck.spec.ts` lists what is refused, such as a question that may be `undefined`, because then the press would run at once, or a press that runs and also opens. Nothing checks this again while the page runs.
 3. **The control is the element.** It returns its `<button>` or its box, and the page chains onto that what Effect UI has. An option that repeats an attribute is a second way to say it.
-4. **It needs only Effect.** Somebody who uses nothing else of Platform can use this, so nothing here imports another package of ours but `icon`. Forms, sessions and notices give their parts to these controls from outside.
+4. **It needs only Effect.** Somebody who uses nothing else of Platform can use this, so nothing here imports another package of ours but `icon`. Forms, sessions and notices give their parts to these controls from outside. `client` draws the corner with the notices, and its looks stand here as `.kit-notices` and `.kit-notice-*`.
 
 ## Where a control remembers
 

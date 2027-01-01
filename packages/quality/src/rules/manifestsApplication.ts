@@ -1,4 +1,4 @@
-import { dirname, posix, relative, resolve, sep } from "node:path";
+import { posix } from "node:path";
 import { Effect, Result } from "effect";
 import { pnpmWorkspaceList } from "#imports/pnpmWorkspaceList.ts";
 import { workspacePackages } from "#imports/workspace.ts";
@@ -6,6 +6,7 @@ import type { FilesystemFailure } from "#inventory/filesystem.ts";
 import { type ManifestReadFailure, readPackageManifest } from "#manifestInventory.ts";
 import { DEPENDENCY_FIELDS, dependencyNames, entryPointsOf, isApplication, PLATFORM } from "#manifests/entryPoints.ts";
 import { describeCopies, duplicateCopies } from "#manifests/lockfileCopies.ts";
+import { nearestWorkspace } from "#nearestWorkspace.ts";
 import type { PackageManifest } from "#PackageManifest.ts";
 import { defineRule, type Finding, type RuleInputs } from "#rule.ts";
 
@@ -15,43 +16,26 @@ const HOIST_KEY = "publicHoistPattern";
 
 const HOIST_LINE = `${HOIST_KEY}: ["${HOISTED}"]`;
 
-function ancestors(root: string, directory: string): readonly string[] {
-	const start = resolve(root, directory);
-	const parent = dirname(start);
-	return parent === start ? [start] : [start, ...ancestors(root, relative(root, parent))];
-}
-
-const nearestWorkspace = Effect.fn("Manifests.nearestWorkspace")(function* (inputs: Pick<RuleInputs, "readText" | "root">, directory: string) {
-	for (const candidate of ancestors(inputs.root, directory)) {
-		const path = posix.join(relative(inputs.root, candidate).split(sep).join("/") || ".", "pnpm-workspace.yaml");
-		const text = yield* inputs.readText(path);
-		if (text !== undefined) {
-			return { path, text };
-		}
-	}
-	return undefined;
-});
-
 const hoistFindings = Effect.fn("Manifests.hoistFindings")(function* (
 	inputs: Pick<RuleInputs, "readText" | "root">,
 	manifestPath: string,
 	directory: string,
 ): Effect.fn.Return<readonly Finding[], FilesystemFailure> {
 	const workspace = yield* nearestWorkspace(inputs, directory);
-	const target = workspace?.path ?? posix.join(directory, "pnpm-workspace.yaml");
+	const target = workspace?.file ?? posix.join(directory, "pnpm-workspace.yaml");
 	const repair = `Add \`${HOIST_LINE}\` to ${target} so the pieces platform brings resolve by their own names.`;
 	if (workspace === undefined) {
 		return [{ file: manifestPath, message: `Depends on "${PLATFORM}" without a pnpm-workspace.yaml. ${repair}`, subject: HOIST_KEY }];
 	}
 	const parsed = pnpmWorkspaceList(workspace.text, HOIST_KEY);
 	if (Result.isFailure(parsed)) {
-		return [{ file: workspace.path, message: `${parsed.failure.message}. Write ${HOIST_LINE}.`, subject: HOIST_KEY }];
+		return [{ file: workspace.file, message: `${parsed.failure.message}. Write ${HOIST_LINE}.`, subject: HOIST_KEY }];
 	}
 	if (parsed.success.includes(HOISTED)) {
 		return [];
 	}
 	return [
-		{ file: manifestPath, message: `Depends on "${PLATFORM}", but ${workspace.path} does not hoist ${HOISTED}. ${repair}`, subject: HOIST_KEY },
+		{ file: manifestPath, message: `Depends on "${PLATFORM}", but ${workspace.file} does not hoist ${HOISTED}. ${repair}`, subject: HOIST_KEY },
 	];
 });
 
@@ -87,7 +71,7 @@ const copyFindings = Effect.fn("Manifests.copyFindings")(function* (
 	directory: string,
 ): Effect.fn.Return<readonly Finding[], FilesystemFailure> {
 	const workspace = yield* nearestWorkspace(inputs, directory);
-	const lockDirectory = workspace === undefined ? directory : posix.dirname(workspace.path);
+	const lockDirectory = workspace === undefined ? directory : posix.dirname(workspace.file);
 	const lockPath = posix.join(lockDirectory, "pnpm-lock.yaml");
 	const text = yield* inputs.readText(lockPath);
 	if (text === undefined) {

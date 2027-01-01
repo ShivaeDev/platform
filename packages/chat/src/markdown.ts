@@ -11,7 +11,7 @@ function piece<M>(h: Html.H<M>, text: string) {
 					const site = siteOf(link);
 					return own.a
 						.attrs({ href: link.url, rel: "noopener noreferrer", target: "_blank" })
-						.children(content, site !== undefined && own.span.class("chat-site").children(` (${site})`));
+						.children(content, site !== undefined && own.bdi.class("chat-site").children(` (${site})`));
 				},
 				Table: (own, _table, head, rows) =>
 					own.div.class("chat-wide").children(own.table.children(own.thead.children(head), own.tbody.children(rows))),

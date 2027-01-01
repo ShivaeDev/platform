@@ -2,7 +2,7 @@ import { Context, DateTime, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
 import { expectTypeOf } from "vitest";
 import { jsonb } from "#jsonb.ts";
-import { makeRepository } from "#repository.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 
 class Prefix extends Context.Service<Prefix, string>()("@shivaedev/sql/partial/Prefix") {}
 const Name = Schema.String.pipe(
@@ -11,7 +11,7 @@ const Name = Schema.String.pipe(
 		encode: SchemaGetter.transformEffect((value) => Effect.map(Prefix, (prefix) => prefix + value)),
 	}),
 );
-class Row extends Model.Class<Row>("Row")({
+const columns = {
 	createdAt: Model.Field({ select: Schema.DateTimeUtcFromDate }),
 	details: jsonb(Schema.Struct({ name: Name })),
 	id: Schema.NumberFromString,
@@ -20,11 +20,15 @@ class Row extends Model.Class<Row>("Row")({
 	owner: Schema.String,
 	sequence: Model.Field({ select: Schema.Int, update: Schema.Int }),
 	updatedAt: Model.DateTimeUpdateFromDate,
+};
+class Row extends Model.Class<Row>("Row")(columns) {}
+class VersionedRow extends Model.Class<VersionedRow>("VersionedRow")({
+	...columns,
 	version: Model.Field({ select: Schema.Int, update: Schema.Int }),
 }) {}
 
 const program = Effect.gen(function* () {
-	const options = { idColumn: "id", tableName: "rows" } as const;
+	const options = { idColumn: "id", table: "rows" } as const;
 	const rows = yield* makeRepository(Row, options);
 	const row = yield* rows.findById(1);
 	rows.update(row);
@@ -67,17 +71,17 @@ const program = Effect.gen(function* () {
 	owned.update({ id: 1, name: "Published" }, { columns: ["name"] });
 	// @ts-expect-error No component of a composite key can be assigned.
 	owned.update(row, { columns: ["owner"] });
-	const versioned = yield* makeRepository(Row, { ...options, versionColumn: "version" });
-	versioned.update(row);
-	versioned.updateVoid(row);
+	const versioned = yield* makeRepository(VersionedRow, options);
+	versioned.update({ ...row, version: 0 });
+	versioned.updateVoid({ ...row, version: 0 });
 	// @ts-expect-error A full update sets the time itself; another time is named in columns.
-	versioned.update({ ...rest, updatedAt });
+	versioned.update({ ...rest, updatedAt, version: 0 });
 	versioned.update({ id: 1, name: "Published", version: 0 }, { columns: ["name"] });
 	versioned.updateVoid({ id: 1, name: "Published", version: 0 }, { columns: ["name"] });
 	// @ts-expect-error Chosen-column versioned writes require an expected version.
 	versioned.update({ id: 1, name: "Published" }, { columns: ["name"] });
 	// @ts-expect-error Version is a predicate, never an assignment.
-	versioned.update(row, { columns: ["version"] });
+	versioned.update({ ...row, version: 0 }, { columns: ["version"] });
 });
 
 expectTypeOf(program).toBeObject();

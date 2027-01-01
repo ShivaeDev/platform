@@ -33,7 +33,7 @@ sqlite3 $DB "SELECT DISTINCT trace_id FROM spans WHERE data ->> '$.attributes.or
 Turn tracing on for each service and deploy again. The [starter's configuration](https://github.com/ShivaeDev/platform/tree/main/examples/starter) does it:
 
 ```ts
-tracing: { enabled: true, autoInstrumentation: false },
+tracing: { autoInstrumentation: false, enabled: true },
 ```
 
 On Railway, set no `OTEL_EXPORTER_OTLP_ENDPOINT` of your own, or it no longer passes its address and key to the app.

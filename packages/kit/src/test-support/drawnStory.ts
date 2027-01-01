@@ -1,6 +1,7 @@
 import { type Duration, Effect, Exit, Layer, Scope } from "effect";
 import { TestClock } from "effect/testing";
 import { BrowserHost } from "effect/ui/html";
+import { vi } from "vitest";
 import { fakeClipboard } from "@shivaedev/test-kits/ui/adapters/fakeClipboard.ts";
 import { fakeMicrophone } from "@shivaedev/test-kits/ui/adapters/fakeMicrophone.ts";
 import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
@@ -13,9 +14,13 @@ import { tapsOf } from "#test/tapsOf.ts";
 import { serverVerbs } from "#test/uses/serverVerbs.ts";
 import { services } from "#test/uses/services.ts";
 
-// Each story draws its own small page and does to it what a person or the server does on some day.
+// Each story draws its own small page and does to it what a person in New York or the server does on some day.
 const story = storyKit({
 	*create() {
+		yield* Effect.acquireRelease(
+			Effect.sync(() => vi.stubEnv("TZ", "America/New_York")),
+			() => Effect.sync(() => vi.unstubAllEnvs()),
+		);
 		const page = yield* Effect.acquireRelease(Scope.make(), (scope) => Scope.close(scope, Exit.void));
 		const root = document.body.appendChild(document.createElement("div"));
 		const clipboard = yield* fakeClipboard;
@@ -43,9 +48,9 @@ const story = storyKit({
 					}
 				}),
 			leaves: () => Effect.andThen(Scope.close(page, Exit.void), painted),
-			passes: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), painted),
 			slides: () => slowClosing,
 			tapsTwice: tapsOf(person),
+			timePasses: (time: Duration.Input) => Effect.andThen(TestClock.adjust(time), painted),
 		};
 	},
 });

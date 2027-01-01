@@ -100,6 +100,10 @@ export const developmentApp = storyKit({
 				.toSorted(),
 		);
 		return {
+			callsTheApp: Effect.fn("DevelopmentStory.callsTheApp")(function* () {
+				const address = new URL("/api/greeting", viteAddress(state.lines));
+				return yield* Effect.promise(() => fetch(address).then((answer) => (answer.ok ? answer.text() : `HTTP ${answer.status}`)));
+			}),
 			compiledCodeFolders: Effect.fn("DevelopmentStory.compiledCodeFolders")(function* () {
 				const fs = yield* FileSystem.FileSystem;
 				return yield* Effect.forEach(["server", "worker"], (kind) =>
@@ -108,6 +112,13 @@ export const developmentApp = storyKit({
 						(folder) => `${kind}: ${folder === "none" ? folder : relative(state.root, dirname(folder))}`,
 					),
 				);
+			}),
+			connects: Effect.fn("DevelopmentStory.connects")(function* () {
+				const { promise, resolve } = Promise.withResolvers<boolean>();
+				const socket = new WebSocket(new URL("/api/live", viteAddress(state.lines)));
+				socket.addEventListener("open", () => resolve(true));
+				socket.addEventListener("error", () => resolve(false));
+				return yield* Effect.promise(() => promise);
 			}),
 			developerStops: Effect.fn("DevelopmentStory.developerStops")(function* () {
 				yield* state.runner.child?.kill("SIGINT") ?? Effect.void;
@@ -144,7 +155,7 @@ export const developmentApp = storyKit({
 				return { serverListens: yield* fs.exists(join(state.root, "listening.txt")) };
 			}),
 			portIsTaken: Effect.fn("DevelopmentStory.portIsTaken")(function* () {
-				const taken = yield* loopbackServer(createServer());
+				const taken = yield* loopbackServer(createServer((_request, response) => response.end("<p>Another page")));
 				const child = yield* run(true, { "WEB_PORT": new URL(taken).port });
 				return yield* child.exitCode;
 			}),
@@ -159,6 +170,10 @@ export const developmentApp = storyKit({
 					yield* writeFiles(state.root, { ".env.local": `PUBLIC_URL=${publicUrl}\n` });
 				}
 				yield* run(worker, {});
+			}),
+			startsTwice: Effect.fn("DevelopmentStory.startsTwice")(function* () {
+				const second = yield* run(false, { "WEB_PORT": new URL(viteAddress(state.lines) ?? "").port });
+				return yield* second.exitCode;
 			}),
 			trustedProxies: () => Effect.sync(() => state.started.map(({ kind, trustedProxy }) => `${kind}: ${trustedProxy}`)),
 			untilHostStarts: (wanted: { readonly client: string; readonly database: string }) =>

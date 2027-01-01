@@ -20,7 +20,7 @@ Open `http://127.0.0.1:5173` and create an account. Mails are printed in the ter
 | `pnpm db:seed`                                     | Makes a demo owner and a demo user, both named in `src/server/seed.ts`                                                                                                          |
 | `pnpm db:setup --fresh`                            | Empties the development database. Stop `pnpm dev` first.                                                                                                                        |
 | `pnpm test`                                        | Runs the stories on their own PostgreSQL databases                                                                                                                              |
-| `pnpm format`                                      | Formats the code and applies fixes                                                                                                                                              |
+| `pnpm format`                                      | Formats the code, applies fixes and lints what is left                                                                                                                          |
 | `pnpm ready`                                       | Runs everything that CI runs                                                                                                                                                    |
 | `pnpm browser-check --page / --as owner@demo.test` | [Pictures](https://github.com/ShivaeDev/platform/tree/main/packages/browser-check#readme) of the running app as a phone and as a computer, and what looks different than before |
 
@@ -51,7 +51,7 @@ Sign in and open `/admin`. It has the people, errors, jobs and sessions of the a
 
 ## Deploy it
 
-[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) goes through the first deploy. `.railway/railway.ts` describes the services, and they need these shared variables:
+[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) goes through the first deploy. `.railway/project.ts` describes the services, and they need these shared variables:
 
 | Shared variable      | Used by     | Value                                                                     |
 | -------------------- | ----------- | ------------------------------------------------------------------------- |
@@ -59,8 +59,6 @@ Sign in and open `/admin`. It has the people, errors, jobs and sessions of the a
 | `EMAIL_FROM`         | worker      | A sender on your Resend domain, such as `Accounts <accounts@example.com>` |
 | `PUBLIC_URL`         | web, worker | The address that people open, such as `https://app.example.com`           |
 | `RESEND_API_KEY`     | worker      | Your Resend API key                                                       |
-
-A process that misses one stops at its start and names it.
 
 ## Keep it up to date
 

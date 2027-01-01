@@ -56,7 +56,7 @@ records.it("a row with a two-part key is announced under the key its reader list
 		["its insert", announcing(entries.insert(entry)), ["entries", `row ["cash","${BEYOND_NUMBER}"]`]],
 		["the page", () => listened(pages.findById(page)), ['row ["1","2"]']],
 		["its insert", announcing(pages.insertVoid({ ...page, name: "Draft" })), ["pages", 'row ["1","2"]']],
-		["its update", announcing(pages.updateVoid({ ...page, lockVersion: 0, name: "Final" })), ["pages", 'row ["1","2"]']],
+		["its update", announcing(pages.updateVoid({ ...page, name: "Final", version: 0 })), ["pages", 'row ["1","2"]']],
 		["its delete", announcing(pages.delete(page, 1)), ["pages", 'row ["1","2"]']],
 		["half a key", () => listened(pages.findMany({ where: { id: 1 } })), ["pages"]],
 	]);

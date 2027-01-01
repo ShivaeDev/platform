@@ -1,6 +1,6 @@
 import { countOf } from "#baseline/compare.ts";
 import type { BaselineEntry } from "#baseline/format.ts";
-import { covers, groupBy, isKnown, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
+import { covers, isKnown, keyOf, type RuleIndex, type Violation } from "#engine/violation.ts";
 
 export interface Adoption {
 	readonly added: number;
@@ -16,7 +16,7 @@ export interface Pruned {
 }
 
 function record(violations: readonly Violation[]): readonly BaselineEntry[] {
-	return [...groupBy(violations, (violation) => keyOf(violation.rule, violation.file)).values()].flatMap((group) => {
+	return [...Map.groupBy(violations, (violation) => keyOf(violation.rule, violation.file)).values()].flatMap((group) => {
 		const first = group[0];
 		if (first === undefined) {
 			return [];

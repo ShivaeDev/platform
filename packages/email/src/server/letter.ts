@@ -22,7 +22,9 @@ export interface Letter {
 	readonly to: string;
 }
 
-export const writeEmail = Effect.fnUntraced(function* ({ action, footer, heading, lines, replyTo, subject, to }: Letter) {
+// A subject is one line, and an app may put something into it that a person typed.
+export const writeEmail = Effect.fnUntraced(function* ({ action, footer, heading, lines, replyTo, subject: typed, to }: Letter) {
+	const subject = typed.replaceAll(/\p{Cc}+/gu, " ");
 	const from = yield* emailSender;
 	const { origin } = yield* publicOrigin;
 	const look = yield* MailLook;

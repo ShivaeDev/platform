@@ -1,7 +1,8 @@
 import { Cause, Option, Predicate } from "effect";
 import { failureKind } from "@shivaedev/contract/failureKind.ts";
 import { isForbidden, isInternalServerError, isNotFound, isTransientFailure } from "@shivaedev/errors/taxonomy.ts";
-import { type ChosenFailure, chosenFailure, messageOf } from "#chosenFailure.ts";
+import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
+import { type ChosenFailure, chosenFailure } from "#chosenFailure.ts";
 import type { FailureChoices } from "#failureChoices.ts";
 import type { UnexpectedWords } from "#ui/toldFailure.ts";
 import { unexpectedFailure } from "#unexpectedFailure.ts";
@@ -23,11 +24,11 @@ function canRetry(error: unknown) {
 	return !isNotFound(error) && (failureKind(error) !== "app" || isTransientFailure(error));
 }
 
-function wordsOf(chosen: ChosenFailure | undefined) {
+function chosenWords(chosen: ChosenFailure | undefined) {
 	if (chosen?._tag === "message") {
 		return chosen.message;
 	}
-	return chosen?._tag === "outcome" ? messageOf(chosen.outcome) : "";
+	return chosen?._tag === "outcome" ? wordsOf(chosen.outcome) : "";
 }
 
 export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices, words: UnexpectedWords): ReadFailure {
@@ -35,7 +36,7 @@ export function readFailure(cause: Cause.Cause<unknown>, choices: FailureChoices
 	const gone = isNotFound(error);
 	const retries = canRetry(error);
 	const chosen = chosenFailure(error, undefined, choices);
-	const refused = wordsOf(chosen) || (failureKind(error) === "framework" ? "" : messageOf(error));
+	const refused = chosenWords(chosen) || (failureKind(error) === "framework" ? "" : wordsOf(error));
 	if (refused !== "") {
 		return { gone, message: refused, outdated: false, retries };
 	}

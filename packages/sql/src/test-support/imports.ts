@@ -1,7 +1,7 @@
 import { Context, Effect, Schema, SchemaGetter } from "effect";
 import { Model } from "effect/schema";
-import { makeRepository } from "#repository.ts";
 import { Generated } from "#test/Generated.ts";
+import { makeRepository } from "#test/makeRepository.ts";
 import { sqlStory } from "#test/sqlStory.ts";
 
 // A codec that needs a service, as an application's own may.
@@ -44,9 +44,9 @@ export function wideRow(id: number) {
 export const imports = sqlStory({
 	name: "imports",
 	repositories: Effect.all({
-		accounts: makeRepository(Account, { conflictColumns: ["key"], tableName: "accounts" }),
-		readings: makeRepository(Reading, { conflictColumns: ["source", "sequence"], idColumn: ["source", "sequence"], tableName: "readings" }),
-		wide: makeRepository(Wide, { tableName: "wide" }),
+		accounts: makeRepository(Account, { conflictColumns: ["key"], table: "accounts" }),
+		readings: makeRepository(Reading, { conflictColumns: ["source", "sequence"], idColumn: ["source", "sequence"], table: "readings" }),
+		wide: makeRepository(Wide, { table: "wide" }),
 	}),
 	tables: `create table accounts (id integer generated always as identity primary key, key text not null unique, email text not null unique,
 			amount text not null, origin text not null);

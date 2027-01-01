@@ -36,7 +36,9 @@ A page gets the `session` in its `view`. A component outside of a page, such as 
 `Button(h, "Sign out", { runs: SignOut.make() })`, with `SignOut` from `@shivaedev/client/ui/SignOut.ts`, signs somebody out. When something else ends the session, such as a page that deletes the account, put `endsSession` from `@shivaedev/client/ui/endsSession.ts` around it. They land on `/` and read your words there:
 
 ```ts
-const remove = (proof: Proof) => endsSession(auth, api.account.delete.run(proof), "Your account is deleted.");
+function remove(proof: Proof) {
+	return endsSession(auth, api.account.delete.run(proof), "Your account is deleted.");
+}
 
 Button(h, "Delete my account", { asks, runs: send(remove, proof), variant: "destructive" });
 ```
@@ -67,6 +69,8 @@ export const ListPage = page("/", {
 });
 ```
 
+`set` and `goTo` do nothing by themselves: a press gives back what should happen. `() => set({ open: true })` works, and `() => { set({ open: true }); }` compiles and does nothing.
+
 `identity` gives a field that starts as `null` or `[]` its type. A field that a slow answer changes takes a function, because somebody may have changed it meanwhile: `set({ added: (before) => [...before, id] })`.
 
 When the state changes what `queries` asks, the last answer stays on the screen until the next one is there, and `refreshing` is true. A part that gets other props shows nothing until it has their answer, so keep what somebody types into a search in the `state` of whatever asks for it. `rested` asks once somebody has stopped typing:
@@ -79,7 +83,7 @@ queries: ({ typed }) => ({ found: typed.length < 2 ? null : rested(api.notes.sea
 
 Who comes back with "back" finds the state as they left it, and a reload starts afresh. What a link should be able to say, such as a filter, belongs into `search` of the address instead.
 
-The state of a part stays when it gets other props, so give it a `key` where it should start afresh. In a list of more than about a hundred rows, a part around each row keeps a change quick, because only that row is drawn again. What a part has to tell the page is an event:
+The state of a part stays when it gets other props, so give it a `key` among them where it should start afresh: `Comment(h, { ...comment, key: comment.id })`. In a list of more than about a hundred rows, a part around each row keeps a change quick, because only that row is drawn again. What a part has to tell the page is an event:
 
 ```ts
 const Event = UiSchema.TaggedEnum({ Picked: { id: Schema.Int } });
@@ -100,11 +104,37 @@ export const Finder = part("Finder", {
 Finder(h, { onEmit: { Picked: ({ id }) => set({ id }) } });
 ```
 
-`starts` runs a command, or changes the state, when the answers are there and again with every new one. Compare with `before`, which is `undefined` at first, or it runs each time:
+`starts` runs a command, or changes the state with `set`, when the answers are there and again with every new one. A change of the part's own `state` does not run it: what a press starts goes into `set` or `runs`. Compare with `before`, which is `undefined` at first, or it runs each time:
 
 ```ts
 starts: ({ note }, before) => note.id !== before?.note.id && send(api.notes.markSeen, { id: note.id }, { silent: true }),
 ```
+
+To put the focus on something, give it a ref and run Effect's `HtmlCommand` after the change that draws it. `Html` and `HtmlCommand` come from `effect/ui/html`, and a ref finds only what the same page or part draws:
+
+```ts
+const Title = Html.ref("Title", "input");
+
+Button(h, "Rename").on("click", set({ renames: true }, HtmlCommand.Focus.make({ ref: Title }))),
+renames && Input(h, "Title").ref(Title),
+```
+
+`HtmlCommand.ScrollIntoView.make({ ref })` scrolls. Once, when the page opens: `starts: (_, before) => before === undefined && HtmlCommand.Focus.make({ ref: Title })`.
+
+### Follow the time and the window
+
+The time and the window are among the `queries` too, and never keep the page waiting:
+
+```ts
+import { AtComputer } from "@shivaedev/client/ui/AtComputer.ts";
+import { now } from "@shivaedev/client/ui/now.ts";
+
+queries: () => ({ computer: AtComputer, round: api.rounds.current.query(), time: now }),
+view: (h, { computer, round, time }) => [h.p(minutesLeft(round.endsAt, time)), computer && Invitation(h)],
+```
+
+- **`now`** is the time in milliseconds and moves on when the minute turns, `everySecond` beside it when the second does. In between it stands still, so what just happened can lie after it. It is for what the screen says: a query with `now` in its input asks the server again at every turn, and the moment when something happened is one to [read at the press](#run-something-of-your-own). "5 minutes ago" is [`Ago`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#all-controls) of the kit. The person's day and whether something is over come from the server, whose queries [follow midnight](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#ask-which-day-it-is-for-them) and [the moment something ends](https://github.com/ShivaeDev/platform/tree/main/packages/changes#when-only-time-changes-the-answer).
+- **`AtComputer`** is true in a wide window with a mouse, where the `computer:` classes apply. A class is enough where only the look changes. Put what comes and goes beside the rest, as `computer && Invitation(h)` does: a form that gets another parent when somebody narrows the window loses what was typed.
 
 ## Send a command
 
@@ -144,12 +174,14 @@ send(api.films.answer, { id, value }, { about: `film-${id}` });
 In place of a contract's command, `send` takes a function that returns an Effect, for what the browser does or for several commands in a row:
 
 ```ts
-const tickAll = ({ ids }: { readonly ids: readonly number[] }) => Effect.forEach(ids, (id) => api.notes.tick.run({ id }));
+function tickAll({ ids }: { readonly ids: readonly number[] }) {
+	return Effect.forEach(ids, (id) => api.notes.tick.run({ id }));
+}
 
 Button(h, "Tick all", { onDone: set({ open: null }), runs: send(tickAll, { ids }) });
 ```
 
-Write it outside the view. Retry runs the whole function again, so let what works only once, such as stopping a recording, return another `send` made of its result: Retry then sends only that one, and `sending` and `coming` count it under its own name. A function that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
+Write it outside the view. Retry runs the whole function again, so let what works only once, such as stopping a recording or reading the moment of the press, return another `send` made of its result: `() => Effect.map(Clock.currentTimeMillis, (at) => send(api.notes.start, { at }))`. Retry then sends only that one, and `sending` and `coming` count it under its own name. A function that fails with `Dismissed` from `@shivaedev/client/ui/Dismissed.ts` says nothing, for somebody who closed a picker without choosing.
 
 ### Show it before the server has it
 
@@ -197,7 +229,7 @@ It starts anew for another person. A form that writes for somebody is made with 
 
 ## A page that is there before JavaScript
 
-`prerendered: true` on a page with `who: "anybody"` is for what everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. It stands outside the `shell`, has no parameter in its address and no `queries`; a part whose query is in `asResult` reads once the page is open. Its `title` and `description` are what a shared link shows. An [invitation](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-preview-of-an-invitation) gets words of its own with `linkPreview`.
+`prerendered: true` on a page with `who: "anybody"` is for what everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. It stands outside the `shell`, has no parameter in its address and no `queries`, and `now` in a part of it says the hour of the build until the app has started; a part whose query is in `asResult` reads once the page is open. Its `title` and `description` are what a shared link shows. An [invitation](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-preview-of-an-invitation) gets words of its own with `linkPreview`.
 
 It stays open, with what somebody typed, when they sign in on it or [become a guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md), and the next visitor gets it empty. Every other page is made anew for the person. A form on a page that stayed keeps no draft over a reload.
 
@@ -205,9 +237,30 @@ Such a page may share its address with one for people who are signed in, such as
 
 ## Change how the app looks around the pages
 
-- **`failure`** and **`loading`** of `sessionApp` draw what could not be read or crashed, and what is on its way, for a page or a part of one. `Failure` and `Loading` of `kit` fit them. Without them it is plain text.
-- **`notices: { place, view }`** is the class of the corner and the look of one notice. Each of its `parts` takes the element that you draw. Copy [`noticeCard.ts`](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/noticeCard.ts) of the starter.
-- **`shell`** stands around every page. It reads `Opening` from `@shivaedev/client/ui/Opening.ts` to show a bar while the next page is on its way, and has `subscriptions: () => [atComputer((wide) => Message.Resized({ wide }))]` from `@shivaedev/client/ui/atComputer.ts` to put its menu beside the page in a wide window with a mouse.
+Failures, loading and notices look like the rest of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme), so an app that imports `@shivaedev/kit/kit.css` says nothing about them. What is different in yours you add:
+
+- **Notices are yours in CSS.** `.kit-notices` is the corner, above a `TabBar` where there is one. One notice is `.kit-notices > .kit-notice`, because `.kit-notice` alone is also every `Notice` on a page. Its `data-type` is `"success"` for a command that worked, `"failure"`, `"newVersion"`, which is the one with Reload, or `"news"` for everything else. `--kit-notice-stays` is the time until it goes. It is missing on a notice that stays, and while a mouse, a finger or the keyboard is in the corner, because the time starts again afterwards. So a bar that runs down from it is `scale: 0 1` by itself and `1 1` where its animation begins.
+
+  ```css
+  /* At the top of a phone, below its header. */
+  @media (width < 40rem) {
+  	.kit-notices {
+  		inset-block: calc(var(--safe-top, 0px) + 4rem) auto;
+  	}
+  }
+  /* Filled. Its buttons take their colors from these too. */
+  .kit-notices > .kit-notice[data-type="newVersion"] {
+  	--card: var(--primary);
+  	--card-foreground: var(--primary-foreground);
+  	--foreground: var(--primary-foreground);
+  	--muted: transparent;
+  	--muted-foreground: var(--primary-foreground);
+  }
+  ```
+
+- **`failure`** and **`loading`** of `sessionApp` draw what could not be read or crashed, and what is on its way. They are the same for every page and part: `loading: (h) => Loading(h, "One moment…")`.
+- **`failureWords`** of `sessionApp` puts other words in place of platform's for a failure that is no refusal. Its `kind` is `"unexpected"` when the server failed, `"unavailable"` when it cannot do its work now, `"connection"` when nobody reached it, and `"unanswered"` when the connection broke and it may have worked; the type `UnexpectedWords` has all of them. `failureWords: ({ kind, message }) => (kind === "unexpected" ? "That is our fault. We are on it." : message)` changes one.
+- **`shell`** stands around every page that somebody signed in opens, but not around a finished one. Copy [the starter's](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/Shell.ts). It names what it follows in `reads`, [`AtComputer`](#follow-the-time-and-the-window) to put the menu beside the page and `Opening` from `@shivaedev/client/ui/Opening.ts` to show a bar while the next page is on its way, and keeps the page in `h.div.key("page")`, or the page starts anew when the menu comes or goes. `atSuccess(() => Message.Worked())` from `@shivaedev/client/ui/atSuccess.ts` hears each command that says it worked, for [the light tap of a phone](https://github.com/ShivaeDev/platform/tree/main/packages/native#tap-and-vibrate).
 - **`Theme`** from `@shivaedev/client/ui/Theme.ts` is what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`. It needs [a line in `index.html`](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark).
 
 You write nothing for a lost connection, for a new version while the page is open, and for where the focus goes when a pressed button disappears. A page that crashes says so in its place and the host hears of it. Only a component of your own leaves its place empty, so give one that may fail a `fallback` where you draw it, or put a `part` around it.

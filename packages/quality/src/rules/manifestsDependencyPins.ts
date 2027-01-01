@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { catalogEntries } from "#catalogEntries.ts";
-import { catalogWorkspace } from "#catalogWorkspace.ts";
 import { manifestFiles, readPackageManifest } from "#manifestInventory.ts";
+import { nearestWorkspace } from "#nearestWorkspace.ts";
 import { defineRule, type Finding } from "#rule.ts";
 
 const SECTIONS = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"] as const;
@@ -37,7 +37,7 @@ function dependencyFinding(
 export const manifestsDependencyPins = defineRule({
 	check: (inputs) =>
 		Effect.gen(function* () {
-			const workspace = yield* catalogWorkspace(inputs);
+			const workspace = (yield* nearestWorkspace(inputs, ".")) ?? { file: "pnpm-workspace.yaml", text: "" };
 			const catalogs = catalogEntries(workspace.text);
 			const findings: Finding[] = catalogs.findings.map((finding) => ({ ...finding, file: workspace.file }));
 			for (const entry of catalogs.entries) {

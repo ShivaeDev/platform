@@ -244,6 +244,11 @@
 			background: var(--background, Canvas);
 			border: 1px solid var(--line);
 			border-radius: 0.375rem;
+
+			&::placeholder {
+				color: var(--quiet);
+				opacity: 1;
+			}
 		}
 		& .table-count {
 			margin-inline-start: auto;
