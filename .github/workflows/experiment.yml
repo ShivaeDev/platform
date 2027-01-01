@@ -1,0 +1,56 @@
+name: Experiment
+on: { push: { branches: [ shivae/project-thread-qhbsba ] } }
+permissions: { contents: read, actions: read }
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - { uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce, with: { node-version: 26, package-manager-cache: false } }
+      - run: |
+          npm install --global pnpm@12.30.1
+          git config --global user.email a@example.com && git config --global user.name a
+          pnpm '--config.minimum-release-age-exclude=@shivaedev/*' create @shivaedev/app app
+          cd app
+          for r in bookmarks recipes books films plants trips; do pnpm '--config.minimum-release-age-exclude=@shivaedev/*' dlx @shivaedev/create-app resource $r; done
+          pnpm format || true
+          git add --all && git commit --quiet --no-verify --message more
+          git clone --quiet . ../clean && tar --create --gzip --file ../app.tgz --directory ../clean .
+      - { uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9, with: { name: app, path: app.tgz } }
+  t:
+    needs: app
+    name: ${{ matrix.runner }} ${{ matrix.way }} ${{ matrix.n }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { n: [ 1 ], way: [ old, background, memory ], runner: [ ubuntu-latest, blacksmith-4vcpu-ubuntu-2404 ] } }
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/app_test
+    steps:
+      - { uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333, with: { name: app } }
+      - run: tar --extract --gzip --file app.tgz && rm app.tgz; nproc; free -m; df -h / /var/lib/docker; docker info | head -40
+      - { uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce, with: { node-version-file: package.json, package-manager-cache: false } }
+      - { uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1, with: { cache: false, install: false, node-version-file: false } }
+      - run: echo "T begin $(date +%s.%N)"
+      - name: Start PostgreSQL
+        run: |
+          start() { docker run --detach --quiet --network host --env POSTGRES_PASSWORD=postgres --env POSTGRES_DB=app_test postgres:18; }
+          memory() {
+            set -e
+            sudo systemctl stop docker.socket docker containerd
+            sudo mount --types tmpfs tmpfs /var/lib/docker
+            sudo mount --types tmpfs tmpfs /var/lib/containerd
+            sudo systemctl start docker
+            start
+          }
+          case ${{ matrix.way }} in
+            old) start ;;
+            background) start > "$RUNNER_TEMP/postgres.log" 2>&1 & ;;
+            memory) memory > "$RUNNER_TEMP/postgres.log" 2>&1 & ;;
+          esac
+      - run: pnpm install --frozen-lockfile
+      - run: |
+          echo "T installed $(date +%s.%N)"
+          until (echo > /dev/tcp/127.0.0.1/5432) 2>/dev/null; do sleep 0.1; done
+          echo "T database $(date +%s.%N)"
+      - run: pnpm ready --coverage
+      - if: always()
+        run: echo "T end $(date +%s.%N)"; cat "$RUNNER_TEMP/postgres.log" || true; free -m; df -h / /var/lib/docker /var/lib/containerd
