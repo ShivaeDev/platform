@@ -90,6 +90,12 @@ for (const [link, address, heading] of [
 	});
 }
 
+shelf.it("a link to a file of the server is the browser's, so her page stays", [opens("/files/tea.txt")], function* ({ ada }) {
+	yield* ada.follows("Save it");
+
+	expect(yield* ada.isAt()).toMatchObject({ address: "/files/tea.txt", heading: "tea.txt" });
+});
+
 shelf.it("a link that crashes takes only itself away", [opens("/crashes/link")], function* ({ ada }) {
 	expect(yield* ada.isAt()).toMatchObject({ heading: "One bad link" });
 });
