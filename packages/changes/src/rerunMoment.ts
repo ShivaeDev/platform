@@ -8,6 +8,9 @@ export function rerunMoment() {
 	return {
 		// A timer may fire a millisecond early, and what ran then would still see the old day.
 		comes: Effect.gen(function* () {
+			if (earliest === Number.POSITIVE_INFINITY) {
+				return yield* Effect.never;
+			}
 			let left = earliest - (yield* Clock.currentTimeMillis);
 			while (left > 0) {
 				yield* Effect.sleep(left);
