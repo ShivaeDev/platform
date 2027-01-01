@@ -198,7 +198,8 @@ export const JoinPage = page("/join/:code", {
 	queries: ({ params }) => ({ invitation: api.flat.invitation.query({ code: params.code }) }),
 	title: "You are invited",
 	view: (h, { goTo, invitation: { name }, params }) =>
-		pageBody(h, `Join ${name}`).children(
+		h.main(
+			h.h1(`Join ${name}`),
 			Button(h, "Join", { onDone: goTo(AppRoute.ShoppingPage.href(), { instead: true }), runs: send(api.flat.join, { code: params.code }) }),
 		),
 	who: "invited",
@@ -275,7 +276,7 @@ When the group does something per day, such as a plan for the week, [a day is a 
 
 ## When somebody is in several groups
 
-- The key of a membership is `(flat_id, user_id)`, and `conflictColumns` names both.
+- The key of a membership is `(flat_id, user_id)`, and both `idColumn` and `conflictColumns` name both. **With `idColumn: "userId"` alone, a new role applies in every group of that person.**
 - The page's address says which group is open, such as `/flats/:flatId`, and every query and command takes that id.
 - An id from the browser proves nothing. In place of `ownFlat()`, each query and each command calls `memberOf` first, and a command calls `waitForFlat(payload.flatId)` before it. `memberOf` gives the id back, so that everything after it uses the one that was checked:
 

@@ -21,7 +21,7 @@ import { app, mappedApp, passwordMember, signedIn } from "#test/app/story.ts";
 const CHAIN = ["projects", "tasks", "comments"] as const;
 const BOTH = ["alice", "bob"];
 const ADVICE =
-	"If others still need the row when this person deletes their account, write Schema.NullOr in the model and ON DELETE SET NULL in the migration. If it goes with them, mark the field with owner from @shivaedev/sql/owner.ts on a model that has a repository";
+	"If others still need the row when this person deletes their account, write Schema.NullOr in the model and ON DELETE SET NULL without NOT NULL in the migration. If it goes with them, mark the field with owner from @shivaedev/sql/owner.ts on a model that has a repository";
 const FORGOTTEN = `Columns refer to a person, but no owned model covers them: public.forgotten.owner_id. ${ADVICE}`;
 const EXPIRED = {
 	answer: "HTTP 404",
@@ -65,14 +65,14 @@ app.it(
 );
 
 app.it(
-	"the coverage check also finds a column that points at an owned table's owner, and tables in another schema, one of them named like a table of auth",
+	"the coverage check also finds a column that points at an owned table's owner, and tables in another schema, one named like a table of auth and one whose column is to become null but refuses it",
 	[reviewedSettings, archivedNotes],
 	function* ({ checksCoverage, gainsRepository }) {
 		yield* outcomes([
 			[
 				"check",
 				() => checksCoverage(),
-				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.notes.user_id, public.reviews.reviewer_id. ${ADVICE}`,
+				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.loans.user_id, archive.notes.user_id, public.reviews.reviewer_id. ${ADVICE}`,
 			],
 		]);
 
@@ -82,7 +82,7 @@ app.it(
 			[
 				"check with the reviews' model",
 				() => checksCoverage(),
-				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.notes.user_id. ${ADVICE}`,
+				`Columns refer to a person, but no owned model covers them: archive.account.user_id, archive.loans.user_id, archive.notes.user_id. ${ADVICE}`,
 			],
 		]);
 	},
