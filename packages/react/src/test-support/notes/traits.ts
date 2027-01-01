@@ -49,9 +49,11 @@ export function opens(person: Person, path: string) {
 	});
 }
 
-export function hasLink(person: Person, token: string, signsIn: "and signs in" | "and does not sign in") {
+const SIGNS_IN = { "and does not sign in": "no", "and signs in": "by itself", "once the password is there": "after the password" } as const;
+
+export function hasLink(person: Person, token: string, signsIn: keyof typeof SIGNS_IN) {
 	return notesApp.trait("server", `${person} has a link by mail that confirms the address ${signsIn}`, ({ host }) =>
-		Effect.sync(() => host.people.mailsLink(token, { person, signsIn: signsIn === "and signs in" })),
+		Effect.sync(() => host.people.mailsLink(token, { person, signsIn: SIGNS_IN[signsIn] })),
 	);
 }
 

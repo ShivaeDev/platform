@@ -8,6 +8,7 @@ import { accountChanges } from "#server/better-auth/adapters/accountChanges.ts";
 import { accountPreferencePlugin } from "#server/better-auth/adapters/accountPreferencePlugin.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
 import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddress.ts";
+import { confirmWithPassword } from "#server/better-auth/adapters/confirmWithPassword.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHooks } from "#server/better-auth/adapters/effectHooks.ts";
 import { emailOptions, waitFor } from "#server/better-auth/adapters/emailOptions.ts";
@@ -18,7 +19,7 @@ import { newAddressLimit } from "#server/better-auth/adapters/newAddressLimit.ts
 import type { GrantStorage } from "#server/better-auth/adapters/oauthGrants.ts";
 import { phoneSignIn } from "#server/better-auth/adapters/phoneSignIn.ts";
 import { providerOptions } from "#server/better-auth/adapters/providerOptions.ts";
-import { refuseOtherPerson } from "#server/better-auth/adapters/refuseOtherPerson.ts";
+import { refuseGuestOverMember } from "#server/better-auth/adapters/refuseGuestOverMember.ts";
 import { roleSeedHooks } from "#server/better-auth/adapters/roleSeedHooks.ts";
 import { signInPolicy } from "#server/better-auth/adapters/signInPolicy.ts";
 import { changeHooks } from "#server/better-auth/changeHooks.ts";
@@ -61,6 +62,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 		options.emailAndPassword,
 		(userId, signal): Promise<void> =>
 			runtime.runHook(() => lostAccess(userId).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie), signal),
+		() => auth.$context,
 	);
 	const guarded: TOptions = {
 		...options,
@@ -74,7 +76,8 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			...(nativeOrigins === undefined ? [] : [bearer({ requireSignature: true }), phoneSignIn(nativeOrigins)]),
 			accountChanges,
 			confirmNewAddress,
-			refuseOtherPerson,
+			confirmWithPassword,
+			refuseGuestOverMember,
 			...(mount.emails === undefined ? [] : [yield* newAddressLimit(waitFor(mount.emails, "ApproveEmailChange"), runtime)]),
 			// The mount's own checks come last, because a hook of the app may refuse a session or hand it to somebody else.
 			databaseHooksPlugin("short-names", shortNames),
@@ -85,7 +88,11 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			databaseHooksPlugin("sign-in-policy", policy?.hooks),
 			databaseHooksPlugin("role-seed", seed && roleSeedHooks(seed, runtime)),
 		],
-		user: { ...options.user, ...(policy && { validateUserInfo: policy.validateUserInfo }) },
+		user: {
+			...options.user,
+			...(options.user?.changeEmail && { changeEmail: { ...options.user.changeEmail, updateEmailWithoutVerification: false } }),
+			...(policy && { validateUserInfo: policy.validateUserInfo }),
+		},
 	};
 	const auth = yield* acquireAuth({
 		...storedRoleOptions(yield* emailOptions(guarded, mount.emails, runtime), storedRole(declaration)),

@@ -130,6 +130,8 @@ A page of your own runs the commands in `makeAuth().actions`:
 - `signUp` answers `{ signedIn: false }` when the person has to confirm their address first.
 - After `changeName` run `session.refresh`, or the app keeps the old name.
 - `changePassword` and `resetPassword` sign out the person's other devices, stop the notifications there and end what their AI clients and personal tokens may do.
+- `confirmEmail` confirms an address only together with the password of its account: where the person is signed in, or in the browser that signed up. Elsewhere it refuses with `SIGN_IN_TO_CONFIRM`. Lead to `/sign-in?returnTo=` and the address of your page then, and `signIn` takes the link along.
+- `resetPassword` confirms the address too. Where nobody had confirmed it before, it also removes the provider accounts that were added until then.
 - A refusal has a `code` from `AuthFailureCode` in `@shivaedev/identity/client/AuthFailureCode.ts` and its own sentence, which stands at the right field.
 
 [A person's data](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md) shows how to hand over what other people still need when an account goes. [A person's day](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md) keeps their time zone.
@@ -166,7 +168,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. To write to people, `addresses` gives their confirmed email addresses in the same way, without guests. Somebody who signed up with the address of a stranger is not in it until the link in the confirmation mail was opened. An app whose `auth` has roles has this service everywhere, in its jobs too.
+It answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. To write to people, `addresses` gives their confirmed email addresses in the same way, without guests. Somebody who signed up with the address of a stranger is not in it, because the link in the mail confirms nothing without the password. An app whose `auth` has roles has this service everywhere, in its jobs too.
 
 ## Start from the last session
 

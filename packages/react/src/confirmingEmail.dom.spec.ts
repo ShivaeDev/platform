@@ -30,6 +30,29 @@ for (const [who, given, address, page] of [
 }
 
 notesApp.it(
+	"alice opens the link on another device, signs in there, and is confirmed on the page it names",
+	[hasMilk, hasLink("alice", "from-the-mail", "once the password is there"), visits("alice", LINK)],
+	function* ({ alice }) {
+		yield* outcomes([
+			["page", () => alice.page(), "Sign in to confirm your email"],
+			[
+				"what happened",
+				() => alice.region("What happened"),
+				"If you don't have an account here, close this page. Changing your email? Sign in with the old one.",
+			],
+		]);
+
+		yield* alice.presses("Sign in");
+		yield* alice.tries("alice");
+
+		yield* outcomes([
+			["address", () => alice.addressInFull(), "/notes/1"],
+			["notices", () => alice.notices(), CONFIRMED],
+		]);
+	},
+);
+
+notesApp.it(
 	"alice approves her new address, reads that the next link waits there, and goes on",
 	[linkConfirms, opens("alice", APPROVAL)],
 	function* ({ alice }) {

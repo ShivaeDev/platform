@@ -40,6 +40,6 @@ On Railway, add both as shared variables first. Then hand them to `web` in `.rai
 | an account has the address, and **nobody ever confirmed it** | are turned away, and read that they have to confirm the address first     |
 | they added this Google account on the account page           | reach the account they added it to, also when the addresses are different |
 
-The third row keeps an account safe from whoever signs up with somebody else's address and waits for them to come.
+The third row keeps an account safe from whoever signs up with somebody else's address and waits for them to come. The owner of the address gets the account with "Forgot your password?", which ends every other way into it.
 
 [A list of who may sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/who-may-sign-in.md) counts for Google too, as `google:` and the number of the Google account.
