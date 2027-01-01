@@ -87,3 +87,21 @@ host.it(
 		]);
 	},
 );
+
+host.it(
+	"an open page still gets its answer when a message packs small and unpacks large, and when it stays large",
+	[],
+	function* ({ opensSocket, socketAnswer, socketSends }) {
+		const repeated = "x".repeat(200_000);
+		const varied = Array.from({ length: 2000 }, (_, line) => line * 7919).join(" ");
+		yield* opensSocket();
+		yield* socketSends("short note");
+		expect(yield* socketAnswer()).toContain("short note");
+
+		yield* socketSends(repeated);
+		expect(yield* socketAnswer()).toContain(repeated);
+
+		yield* socketSends(varied);
+		expect(yield* socketAnswer()).toContain(varied);
+	},
+);
