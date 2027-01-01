@@ -1,4 +1,4 @@
-import { Effect, Layer, Schema, type Scope, Stream } from "effect";
+import { Effect, Layer, type Scope, type Stream } from "effect";
 import { Rpc, RpcGroup, RpcSchema } from "effect/rpc";
 import type { QueryUpdate } from "#queryUpdate.ts";
 import type { QueryReference } from "#serverMetadata.ts";
@@ -34,21 +34,8 @@ export function changesHandlerLayer(
 		if (!(Rpc.isRpc(rpc) && rpc._tag.endsWith(".$changes") && RpcSchema.isStreamSchema(rpc.successSchema))) {
 			continue;
 		}
-		const decode = Schema.decodeUnknownEffect(Schema.toType(rpc.successSchema.success));
 		const handler = build(rpc);
-		layers.push(
-			RpcGroup.make(rpc).toLayerHandler(
-				rpc._tag,
-				Effect.map(
-					Effect.isEffect(handler) ? handler : Effect.succeed(handler),
-					(subscribe) => (payload: { readonly queries: readonly [QueryReference] }, options: Parameters<Rpc.Handler<string>["handler"]>[1]) =>
-						// Every chunk waits for the client's word that the last one arrived, so what belongs together stays in one.
-						subscribe(payload, options).pipe(
-							Stream.mapArrayEffect((updates) => Effect.forEach(updates, (update) => decode(update).pipe(Effect.orDie))),
-						),
-				),
-			),
-		);
+		layers.push(RpcGroup.make(rpc).toLayerHandler(rpc._tag, Effect.isEffect(handler) ? handler : Effect.succeed(handler)));
 	}
 	return Layer.mergeAll(Layer.empty, ...layers);
 }

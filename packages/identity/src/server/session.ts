@@ -11,6 +11,9 @@ import { resolveRole } from "#server/resolveRole.ts";
 import { SessionPolicy } from "#server/SessionPolicy.ts";
 
 export interface Session {
+	// Asks anew whether the session is still open and whose it is, for a stream that outlives the call it began with. Without it the provider is
+	// asked as for a new call.
+	readonly again?: Effect.Effect<Option.Option<Session>, AuthUnavailable>;
 	readonly linkedAccounts?: LinkedAccounts["Service"]["list"];
 	readonly session?: { readonly id: string };
 	readonly user: SessionUserValue;
@@ -40,9 +43,8 @@ const admittedHeaders = Effect.fnUntraced(function* (headers: Headers.Headers, r
 	return request.headers;
 });
 
-export const resolveSession = Effect.fn("Identity.resolveSession")(function* (headers: Headers.Headers, rpc: string) {
-	const { provider, roles } = yield* SessionPolicy;
-	const found = yield* provider.get(yield* admittedHeaders(headers, rpc));
+const withAccess = Effect.fnUntraced(function* (found: Option.Option<Session>) {
+	const { roles } = yield* SessionPolicy;
 	if (Option.isNone(found)) {
 		return found;
 	}
@@ -51,12 +53,21 @@ export const resolveSession = Effect.fn("Identity.resolveSession")(function* (he
 	const session: Session = { ...found.value, user: { ...user, ...access } };
 	return Option.some(session);
 });
+
+export const resolveSession = Effect.fn("Identity.resolveSession")(function* (headers: Headers.Headers, rpc: string) {
+	const { provider } = yield* SessionPolicy;
+	return yield* withAccess(yield* provider.get(yield* admittedHeaders(headers, rpc)));
+});
+
+export const sessionNow = Effect.fn("Identity.sessionNow")(function* ({ again }: Session, headers: Headers.Headers, rpc: string) {
+	return yield* again === undefined ? resolveSession(headers, rpc) : Effect.flatMap(again, withAccess);
+});
+
 export const requireSession = Effect.fnUntraced(function* (headers: Headers.Headers, rpc: string) {
 	const session = yield* resolveSession(headers, rpc);
 	return Option.isSome(session) ? session.value : yield* unauthorized();
 });
 
-// What a session says about its person, for one call.
 export const callerOf = Effect.fnUntraced(function* ({ linkedAccounts = unknownAccounts, session, user }: Session) {
 	const list = yield* Effect.cached(
 		Effect.map(linkedAccounts, (accounts) => accounts.map(({ accountId, providerId }) => ({ accountId, providerId }))),
