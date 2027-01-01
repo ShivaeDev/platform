@@ -17,7 +17,7 @@ For when a screen shows an old value, or you want to know what an open list cost
 
 ## What a change costs
 
-Each open screen that reads the changed data costs one session lookup and one run of the query, as that person. A hundred people with the same list open are a hundred runs. Keep it low with a `bucket`, which leaves everybody else's lists alone, and with a query that is quick. Nothing is sent when the answer is the same, and changes that arrive while a query runs are answered by one more run.
+Each open screen that reads the changed data costs one run of the query, as that person, and their session is looked up again first. Screens that hear of a change together share that lookup. A hundred people with the same list open are a hundred runs. Keep it low with a `bucket`, which leaves everybody else's lists alone, and with a query that is quick. Nothing is sent when the answer is the same, and changes that arrive while a query runs are answered by one more run.
 
 ## When the connection is lost
 

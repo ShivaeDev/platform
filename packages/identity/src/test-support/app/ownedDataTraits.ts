@@ -150,13 +150,14 @@ export const archivedNotes = tables(
 	[],
 	`create schema archive;
 	create table archive.account (user_id text references "user" (id) on delete cascade);
+	create table archive.loans (user_id text not null references "user" (id) on delete set null);
 	create table archive.notes (user_id text references "user" (id) on delete cascade)`,
 );
 
 export const requiredReviewAuthor = tables(
 	"alice wrote a review whose author key becomes null when she goes, but the column refuses null",
 	[],
-	`create table reviews (id serial primary key, author_id text not null references "user" (id) on delete set null);
+	`create table reviews (id serial primary key, author_id text check (author_id is not null) references "user" (id) on delete set null);
 	insert into reviews (author_id) values (:alice)`,
 );
 

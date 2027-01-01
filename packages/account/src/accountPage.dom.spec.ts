@@ -1,7 +1,7 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { account, passwordOf } from "#test/accountStory.ts";
 
-const DOWNLOAD = "Download my dataEverything that is yours, as one file";
+const DOWNLOAD = "Download my dataEverything that goes with your account, as one file";
 
 account.it("alice gives herself another name and reads it on her account page", [], function* ({ fills, opens, presses, rows, untilUpToDate }) {
 	yield* opens("alice", "/account");

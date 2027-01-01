@@ -15,7 +15,7 @@ const guard: RpcMiddleware.RpcMiddleware<OptionalIdentity, IdentityFailures, Ses
 			onSome: (session) => {
 				const { id } = session.user;
 				return effect.pipe(
-					recheckEachUpdate(call.rpc, callerNow(call, id)),
+					recheckEachUpdate(call.rpc, callerNow(call, session)),
 					Effect.provideService(OptionalIdentity, Option.some({ id })),
 					asCaller(session),
 				);

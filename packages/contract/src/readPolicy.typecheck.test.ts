@@ -1,4 +1,5 @@
 import { Context, Effect, type Layer, type Stream } from "effect";
+import type { Digest } from "effect/crypto";
 import type { RpcGroup } from "effect/rpc";
 import { expectTypeOf } from "vitest";
 import { ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
@@ -33,7 +34,7 @@ expectTypeOf<Effect.Services<typeof authorized>>().toEqualTypeOf<Database>();
 
 declare const subscription: QuerySubscription<ServiceUnavailable, Database>;
 const updates = subscribe(subscription, () => Effect.asVoid(Database));
-expectTypeOf<Stream.Services<typeof updates>>().toEqualTypeOf<Database | typeof LiveServer.Identifier>();
+expectTypeOf<Stream.Services<typeof updates>>().toEqualTypeOf<Database | Digest.Digest | typeof LiveServer.Identifier>();
 expectTypeOf<Stream.Error<typeof updates>>().toEqualTypeOf<ServiceUnavailable>();
 
 const validated = validateReadPolicies(Reads);
