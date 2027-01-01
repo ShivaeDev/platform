@@ -29,13 +29,13 @@ function wordsNow(form: FormParts, drawn: Drawn): string {
 	if (saving) {
 		return "Saving…";
 	}
+	if (told !== null && told.what !== "saved") {
+		return wrongWords(form, drawn.names, told);
+	}
 	if (form.overtaken.length > 0) {
 		return overtakenWords({ drawn, form });
 	}
-	if (told === null) {
-		return "";
-	}
-	return told.what === "saved" ? "Saved" : wrongWords(form, drawn.names, told);
+	return told === null ? "" : "Saved";
 }
 
 // The one place a form speaks from, there before it has anything to say. The key makes a screen reader say the same words again.

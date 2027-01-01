@@ -39,6 +39,7 @@ export function lived(moves: readonly Move[]) {
 	// What the form shows while she leaves it alone, and what of it she began to type over or has decided against since.
 	let untouched = server.title;
 	let known = server.title;
+	const own = new Set<string>();
 	const lost: string[] = [];
 	const overwritten: string[] = [];
 	const story = Story.start(Form, propsOf(server));
@@ -66,6 +67,7 @@ export function lived(moves: readonly Move[]) {
 	}
 	const answers: Partial<Record<Move, Answer>> = {
 		"answer lost": (sent) => {
+			own.add(sent.title);
 			isServed(sent);
 			story.fail(SendCommand, Cause.fail("offline"));
 		},
@@ -83,11 +85,11 @@ export function lived(moves: readonly Move[]) {
 	const choices: Partial<Record<Move, () => void>> = {
 		"keeps mine": () => {
 			known = untouched;
-			presses(FormMessage.KeptMine());
+			presses(FormMessage.Chose({ field: "title", whose: "mine" }));
 		},
 		"takes theirs": () => {
 			unsaved = undefined;
-			presses(FormMessage.TookTheirs());
+			presses(FormMessage.Chose({ field: "title", whose: "theirs" }));
 		},
 	};
 	const others: Partial<Record<Move, () => void>> = {
@@ -102,7 +104,7 @@ export function lived(moves: readonly Move[]) {
 		saves: () => {
 			const waited = sentNow() !== undefined;
 			presses(FormMessage.Submitted());
-			if (!waited && sentNow() !== undefined && unsaved !== undefined && known !== untouched) {
+			if (!waited && sentNow() !== undefined && unsaved !== undefined && known !== untouched && !own.has(untouched)) {
 				overwritten.push(untouched);
 			}
 		},

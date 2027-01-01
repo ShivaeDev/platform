@@ -4,7 +4,7 @@ import { isInside } from "#ui/state/Drawn.ts";
 
 const Kept = Schema.Record(Schema.String, Schema.Unknown);
 
-export const TypedOver = Schema.Record(Schema.String, Schema.Number);
+export const TypedOver = Schema.Record(Schema.String, Schema.Array(Schema.Number));
 export const Draft = Schema.Struct({ byHand: Schema.Array(Schema.String), start: Kept, typed: Kept, typedOver: TypedOver });
 export type Draft = typeof Draft.Type;
 

@@ -4,6 +4,7 @@ import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
 import { VisitorEmail } from "@shivaedev/client/ui/VisitorEmail.ts";
 import { fromKept, toKept } from "#ui/drafts/kept.ts";
 import { type Draft, NO_DRAFT, storedDraft, withDraft, withoutSent } from "#ui/drafts/stored.ts";
+import { fieldAt } from "#ui/schema/fieldAt.ts";
 import type { Group, Values } from "#ui/schema/Plan.ts";
 import { isInside } from "#ui/state/Drawn.ts";
 import type { FormState } from "#ui/state/form.ts";
@@ -33,17 +34,19 @@ export function formDrafts(plan: Group, starting: () => Values) {
 	}
 	function draftOf({ byHand, start, submitted, typed, typedOver }: FormState): Draft {
 		const kept = toKept(plan, typed);
+		const fields = new Set(Object.keys(kept).map((path) => fieldAt(plan, path)[0]));
 		if (Object.keys(kept).length === 0) {
 			return NO_DRAFT;
 		}
+		const over = Object.fromEntries(Object.entries(typedOver).filter(([field]) => fields.has(field)));
 		// A made up default, such as an id, must stay the same once a save has gone out with it, or trying again would add a second record. Before
 		// that a second tab makes its own, or the texts of both would be saved under one id.
 		if (!submitted) {
-			return { byHand: byHand.filter((path) => path in kept), start: {}, typed: kept, typedOver };
+			return { byHand: byHand.filter((path) => path in kept), start: {}, typed: kept, typedOver: over };
 		}
 		const fresh = starting();
 		const made = Object.fromEntries(Object.entries(start).filter(([path, value]) => !Equal.equals(value, fresh[path])));
-		return { byHand: byHand.filter((path) => path in kept), start: toKept(plan, made), typed: kept, typedOver };
+		return { byHand: byHand.filter((path) => path in kept), start: toKept(plan, made), typed: kept, typedOver: over };
 	}
 	return {
 		draftOf,

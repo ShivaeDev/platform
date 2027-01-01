@@ -13,9 +13,8 @@ import { type LastSeen, savesWhatIsLeft } from "#ui/saving/savesWhatIsLeft.ts";
 import { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, FormState } from "#ui/state/form.ts";
 import { type FormCommand, formRules } from "#ui/state/formRules.ts";
-import { keptMine, tookTheirs } from "#ui/state/overtaken.ts";
 import { receivedRow, restored, startedOver } from "#ui/state/receiving.ts";
-import { asks, refused, type Step, save, saved } from "#ui/state/saving.ts";
+import { asks, chose, refused, type Step, save, saved } from "#ui/state/saving.ts";
 import { shownForm } from "#ui/state/shownForm.ts";
 import { filled, left, typed } from "#ui/state/typing.ts";
 
@@ -102,6 +101,11 @@ export function formCore(command: FormCommand & Saves) {
 				const step = half === null ? save(rules, $.model, $.props, $.props.drawn.savesItself) : refused($.model, half.field, half.message);
 				return $.set(step.state).run(...commandsOf(step, $.props));
 			},
+			Chose: ($, choice) => {
+				const step = chose(rules, $.model, $.props, choice);
+				const { commands, state } = changed(step.state, $.props, true);
+				return $.set(state).run(...commandsOf(step, $.props), ...commands);
+			},
 			Filled: ($, { fills }) => {
 				const { commands, state } = changed(filled(rules, $.model, $.props, fills), $.props, true);
 				return $.set(state).run(...commands);
@@ -111,7 +115,6 @@ export function formCore(command: FormCommand & Saves) {
 				return $.set(state).run(...commands);
 			},
 			Judged: ($, field) => left(rules, $.model, $.props, field),
-			KeptMine: ($) => $.set(keptMine(rules, $.model, $.props)).run(moveFocus.make({ to: "save" })),
 			Left: ($, { id, path }) => $.run(afterPress.make({ id, path })),
 			ReceivedRow: ($, { before }) => receivedRow(rules, $.model, $.props, before),
 			Refused: ($, { field, message }) => {
@@ -138,7 +141,6 @@ export function formCore(command: FormCommand & Saves) {
 				const { commands, state } = submitted($.model, $.props);
 				return $.set(state).run(...commands);
 			},
-			TookTheirs: ($) => $.set(tookTheirs(rules, $.model, $.props)).run(moveFocus.make({ to: "save" })),
 		},
 	});
 	return { Form, rules, shown: drafts.shown };

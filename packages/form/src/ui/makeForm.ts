@@ -27,6 +27,10 @@ const MOST_FILLS_AT_ONCE = 9;
 const Given = Schema.Struct({ key: Schema.String, says: Schema.Any, values: Schema.Record(Schema.String, Schema.Unknown) });
 const Model = Schema.Struct({ drawn: FormProps.fields.drawn, fills: FormProps.fields.fills, turn: FormProps.fields.turn });
 
+function whatIsDrawn({ names, offers }: Drawn) {
+	return [new Map(names), new Map(offers)];
+}
+
 export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unknown, never> {
 	const { Form: Core, rules, shown } = formCore(command);
 	function draw(h: Drawing["h"] & { readonly props: typeof Given.Type }, drawn: Drawn, parts: Drawing["form"]) {
@@ -55,10 +59,10 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 				onEmit: { Saved: ({ value }) => ViewMessage.Saved({ value }) },
 				props,
 				view: (parts) => {
-					const offered = new Map(drawn.offers);
+					const before = whatIsDrawn(drawn);
 					const first = draw(h, drawn, parts);
-					// What the form reads depends on what the view offers, so a view that offers something else than before draws once more.
-					const { content, drawing } = Equal.equals(offered, drawn.offers) ? first : draw(h, drawn, parts.again());
+					// What the form reads depends on what the view offers, so a view that shows or offers something else than before draws once more.
+					const { content, drawing } = Equal.equals(before, whatIsDrawn(drawn)) ? first : draw(h, drawn, parts.again());
 					for (const path of drawn.names.keys()) {
 						shown.add(path);
 					}

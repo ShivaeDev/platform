@@ -59,6 +59,9 @@ export function formParts(p: Tools, drafts: Values, saving: boolean) {
 		return Equal.equals(drafts[path] ?? null, value);
 	}
 	return {
+		chooses: p.part("button", (button, field: string, whose: "mine" | "theirs") =>
+			button.attr("type", "button").on("click", FormMessage.Chose({ field, whose })),
+		),
 		flag: p.part("input", (box, path: string, sets?: Sets) =>
 			box.checked(drafts[path] === true).on("change", ({ checked }) => changed(path, checked, sets)),
 		),
@@ -77,7 +80,6 @@ export function formParts(p: Tools, drafts: Values, saving: boolean) {
 					{ preventDefault: true },
 				),
 		),
-		keepMine: p.part("button", (button) => button.attr("type", "button").on("click", FormMessage.KeptMine())),
 		moment: p.part("input", (box, path: string, part: "date" | "time", zone: string) => {
 			const shown = typedMoment(drafts[path], zone);
 			return box
@@ -100,6 +102,5 @@ export function formParts(p: Tools, drafts: Values, saving: boolean) {
 			select.value(String(values.findIndex((value) => picks(path, value)))).on("change", ({ value }) => changed(path, values[Number(value)], sets)),
 		),
 		startOver: p.part("button", (button) => button.attr("type", "button").on("click", FormMessage.StartedOver())),
-		takeTheirs: p.part("button", (button) => button.attr("type", "button").on("click", FormMessage.TookTheirs())),
 	};
 }
