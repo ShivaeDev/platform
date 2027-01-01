@@ -1,6 +1,6 @@
-// What fewer screens share waits for them. A lower number makes the first screen fetch more code that only others use, and a higher one leaves
-// more small files, which a phone asks for one by one even when it has them stored.
-const SCREENS_THAT_SHARE = 4;
+// What fewer screens share waits for them. A lower number makes every screen of a large app wait for code that only a few use, and a higher one
+// leaves many small files, which a phone asks for one by one even when it has them stored.
+const SCREENS_THAT_SHARE = 8;
 
 export const scriptGroups = [
 	{ name: "libraries", tags: ["$initial" as const], test: /node_modules/u },
