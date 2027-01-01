@@ -240,7 +240,7 @@ Entries(h, { person: session.user.id });
 Entries(h, { person: params.clientId });
 ```
 
-A part that reads another person's data than before starts anew, so nothing of one client stands under the name of the next. A form that writes for somebody is made with `formFor((person) => api.diary.of(person).write, …)` from `@shivaedev/form/ui/formFor.ts` and drawn with `EntryForm(person)(h, { props })`.
+A part that reads another person's data than before starts anew, so nothing of one client stands under the name of the next. A form that writes for somebody is made with `formFor((person) => api.diary.of(person).write, …)` from `@shivaedev/form/ui/formFor.ts` and drawn with `EntryForm(h, { ...entry, person })`.
 
 ### Send a command
 

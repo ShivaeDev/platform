@@ -15,7 +15,7 @@ const Message = UiSchema.TaggedEnum({ PressedAway: {}, Saved: { id: Schema.Int, 
 export function slate(visitor: ContractClient<typeof Visitor>) {
 	const Words = form(visitor.write, (words, { save }) => [
 		words.text("What you write", { label: "hidden", placeholder: "Write something" }),
-		save("Put it up", "Putting it up…"),
+		save("Put it up"),
 	]);
 	return Html.component({ events: Events, message: Message, model: Schema.Struct({}), name: "Slate", props: Spot }).make({
 		init: () => ({}),
@@ -30,7 +30,7 @@ export function slate(visitor: ContractClient<typeof Visitor>) {
 				.style({ "--x": `${x / 10}%`, "--y": `${y / 10}%` })
 				.onMount(takesFocus())
 				.children(
-					Words(h, { onEmit: { Saved: ({ value }) => Message.Saved({ id: value.id, left: value.left }) }, props: { colour, part, x, y } }),
+					Words(h, { colour, onDone: ({ id, left }) => Message.Saved({ id, left }), part, x, y }),
 					Button(h, "Never mind", { variant: "ghost" }).on("click", Message.PressedAway()),
 				);
 		},

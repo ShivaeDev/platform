@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { coachAccess, Grant } from "#test/apps/access.ts";
 import { forms, holdsSaves, offline, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
@@ -7,7 +8,7 @@ import { form } from "#ui/form.ts";
 const off = { body: "off", food: "off", training: "off", water: "off" } as const;
 const access = shows((server) => {
 	const Form = coachAccess(server.saves(Grant));
-	return (h) => Form(h, { props: { coachId: "c", grants: off } });
+	return (h) => Form(h, { coachId: "c", grants: off });
 });
 
 function grant(changes: Partial<Record<keyof typeof off, string>>) {
@@ -55,14 +56,14 @@ forms.it(
 const Water = Schema.Struct({ id: Schema.Number, ml: Schema.Int, mood: Schema.Literals(["good", "bad"]), note: Schema.String });
 
 const water = shows((server) => {
-	const Form = form(server.saves(Water), (day, { autosave, button }) => [
+	const Form = form(server.saves(Water), (day, { autosave, h, set }) => [
 		day.note("Note"),
 		day.ml("Amount"),
-		button("A glass", { sets: { ml: 250 } }),
+		Button(h, "A glass").on("click", set({ ml: 250 })),
 		day.mood("Mood", { bad: "Bad", good: "Good" }),
 		autosave("Saves by itself"),
 	]);
-	return (h) => Form(h, { props: { id: 1, ml: 100, mood: "good", note: "" } });
+	return (h) => Form(h, { id: 1, ml: 100, mood: "good", note: "" });
 });
 
 forms.it("a text is saved once when she is done with it, and not before", [water], function* ({ got, text, types, writes }) {

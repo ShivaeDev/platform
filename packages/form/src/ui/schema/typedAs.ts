@@ -3,7 +3,7 @@ import { itemsIn, valuesIn } from "#ui/schema/valuesIn.ts";
 
 type Entry = readonly [path: string, draft: unknown];
 
-function typedField(path: string, plan: Plan, value: unknown): readonly Entry[] {
+export function typedField(path: string, plan: Plan, value: unknown): readonly Entry[] {
 	switch (plan.kind) {
 		case "group":
 			return Object.entries(typedAs(plan.fields, valuesIn(value) ?? {}, `${path}.`, true));

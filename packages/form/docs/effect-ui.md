@@ -23,16 +23,17 @@ export const NewExerciseForm = form({ name: "exercises.create", payload: NewExer
 ]);
 ```
 
-`createExercise` is an Effect of your own; the command of a contract goes there as it is. The form is a component, so a page draws it with `NewExerciseForm(h, {})`, and `onEmit: { Saved: ({ value }) => … }` tells the page what the server answered. The controls come from [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme): load its CSS once.
+`createExercise` is an Effect of your own; the command of a contract goes there as it is. A page draws the form as it draws a part, with `NewExerciseForm(h)`. What the page does with the answer is `onDone`, as on a button: `NewExerciseForm(h, { onDone: ({ id }) => set({ picked: id }) })`, or only a message, such as the `close` of a dialog. The controls come from [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme): load its CSS once.
 
 ## Edit a record
 
-Hand the record in as `props`. It may have more fields than the command; only those of the command are sent.
+Hand the record in. It may have more fields than the command; only those of the command are sent.
 
 ```ts
 const EditNote = form(updateNote, (note, { save }) => [note.title("Title"), note.body("Text"), save("Save")]);
 
-EditNote(h, { props: note });
+EditNote(h, note);
+EditNote(h, { ...note, onDone: close });
 ```
 
 A field that is `null` or `undefined` in the record and that the command requires starts empty, such as the stars of a book that nobody has rated.
@@ -41,7 +42,7 @@ When a newer record arrives while somebody types, their fields stay and the othe
 
 A form that starts from a record and asks for a photo has to be told the photo, too, because it would else show none and a save would take it away.
 
-What the form does not ask for has to come from the page, so leaving out `props.id` does not compile. The same holds for a field that the view shows only sometimes. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
+What the form does not ask for has to come from the page, so leaving out `id` does not compile. The same holds for a field that the view shows only sometimes. A new entry leaves out what has a default in the schema, such as an `id`. A choice with a default is still a decision: show it or hand it in.
 
 ## Which control a field gets
 
@@ -60,7 +61,7 @@ What the form does not ask for has to come from the page, so leaving out `props.
 
 "(optional)" and the unit of a check stand behind the label by themselves. Give `null` a word where nothing is an answer: `{ easy: "Easy", null: "Not said" }`. For an id, pass the choices of the page as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`.
 
-Each field takes `hint`, a line of small text, and `label: "hidden"` for words that only a screen reader says. A message for a value that is wrong [comes from the schema](https://github.com/ShivaeDev/platform/tree/main/packages/form#declare-the-form).
+Each field takes `hint`, a line of small text that may be `false` while there is nothing to say, and `label: "hidden"` for words that only a screen reader says. A message for a value that is wrong [comes from the schema](https://github.com/ShivaeDev/platform/tree/main/packages/form#declare-the-form).
 
 ## Ask for one of several cases
 
@@ -78,34 +79,41 @@ Only the chosen case is sent. What somebody typed into another one is there agai
 `field.value` is what the field holds right now, and `undefined` while that is not valid:
 
 ```ts
-form(changeAmount, (item, { hint, save }, { kcalPerGram }: { readonly kcalPerGram: number }) => [
-	item.amount("Amount (g)"),
-	item.amount.value !== undefined && hint(`${Math.round(item.amount.value * kcalPerGram)} kcal`),
+form(changeAmount, (item, { save }, { kcalPerGram }: { readonly kcalPerGram: number }) => [
+	item.amount("Amount (g)", { hint: item.amount.value !== undefined && `${Math.round(item.amount.value * kcalPerGram)} kcal` }),
 	save("Save"),
 ]);
 ```
 
-The third argument is what the view needs from the page. It becomes a prop of the form beside the record.
+The third argument is what the view needs from the page. The page hands it in beside the record: `ChangeAmount(h, { ...item, kcalPerGram })`.
 
-`sets` fills other fields: on a button, `button("50 g", { sets: { amount: 50 } })`, or on a choice, `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`.
+`set` makes the message that fills fields, for a button or a component of your own: `Button(h, "50 g").on("click", set({ amount: 50 }))`. `h` and `set` come from the second argument, as `save` does. `sets` on a field fills others with each change: `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`.
 
 ## Lay it out
 
-`row(…)` puts pieces side by side while they fit, `hint("…")` is a line of small text, and `ui.h` draws anything else. Two forms that ask the same share a view: write it with `viewOf(Fields, (fields, ui) => […])` from `@shivaedev/form/ui/viewOf.ts` and hand it to both.
+`row(…)` puts pieces side by side while they fit, and `h` with the controls of `kit` draws anything else. Two forms that ask the same share a view: write it with `viewOf(Fields, (fields, ui) => […])` from `@shivaedev/form/ui/viewOf.ts` and hand it to both.
 
-For a control of your own, bind each part of it. A field that is drawn without a bound control does not compile:
+`looks` draws each choice your way. A screen reader still says its word:
 
 ```ts
-rating.stars.draw("Your rating", (stars) =>
-	h.div.children(
-		[1, 2, 3, 4, 5].map((each) => stars.pick(h.label.class("star"), each, `${each} stars`).children(each <= (stars.value ?? 0) ? "★" : "☆")),
-	),
-);
+rating.stars("Your rating", { 1: "1 star", 2: "2 stars", 3: "3 stars" }, { looks: (each) => (each <= (rating.stars.value ?? 0) ? "★" : "☆") });
 ```
 
-A picker that is a component of its own goes into `draw` as well, such as [`photoPicker`](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/effect-ui.md): `item.photoId.draw("Photo", photoPicker)`. When you write one, `stars.given((h, { change, texts }) => …)` hands it what stands in the field, and `change` makes the message that puts something else there.
+Where the kit has no control for a field, `draw` takes one of your own, such as [`photoPicker`](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/effect-ui.md): `item.photoId.draw("Photo", photoPicker)`. It is a function that gets the field. `value` is what the field holds, and `set` makes the message that puts something else there, where `null` empties it:
 
-In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift with Enter start a new line.
+```ts
+import type { Own } from "@shivaedev/form/ui/types/ownControl.ts";
+
+function placePicker({ h, set, value }: Own<string | null>) {
+	return PlacePicker(h, { onEmit: { Picked: ({ id }) => set(id) }, picked: value ?? null });
+}
+
+item.placeId.draw("Place", placePicker);
+```
+
+Written for `string | null`, it takes a field that must hold a place and one that may hold none. Put `attributes` on the element that takes the focus, so that a screen reader says what is wrong with it. Where the next value hangs on the one before, `set` takes a function of the texts: `set((now) => [...now, id])`.
+
+In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift with Enter start a new line. A phone's keyboard has no Shift, so there Enter starts the line and the button sends. What is sent while another one is on its way goes out after it.
 
 ## Save it
 
@@ -118,9 +126,36 @@ In a message box, `{ enter: "saves" }` on a text lets Enter send it and Shift wi
 | They leave the page during a save        | The save goes on, and the corner tells them when it failed                                                                                                       |
 | They press twice                         | One save                                                                                                                                                         |
 
-A form with `autosave("Saves by itself")` in place of `save` saves whenever somebody is done with a field, and says how that went.
+`save` takes the look of a button, such as `save("Delete for good", { variant: "destructive" })`, and only its icon with `save("Send", { icon: SendIcon, label: "hidden" })`. A command that asks for no field needs no form: that is a button with `runs`.
+
+`says` tells in the corner what the save did, with the same words as on [`send`](https://github.com/ShivaeDev/platform/tree/main/packages/client#send-a-command), also when the form has gone by then:
+
+```ts
+EditBottle(h, {
+	...bottle,
+	onDone: close,
+	says: ({ name }) => ({ action: { label: "Undo", runs: send(api.water.changeBottle, bottle) }, message: `Updated ${name}` }),
+});
+```
+
+A form with `autosave("Saves by itself")` in place of `save` saves whenever somebody is done with a field, and says how that went. It changes a record that is there, so it does not compile without one. What they have not finished when they leave the page is saved as well.
 
 The notices stand in the corner that `sessionApp` of [`client`](https://github.com/ShivaeDev/platform/tree/main/packages/client#readme) puts on every page, also on a visitor's.
+
+## Write for somebody else
+
+Where a coach writes for a client, `formFor` takes the command of the person, and the page says who that is:
+
+```ts
+const EntryForm = formFor(
+	(person) => api.diary.of(person).write,
+	(entry, { save }) => [entry.title("Title"), save("Save")],
+);
+
+EntryForm(h, { ...entry, person: params.clientId });
+```
+
+Make the form outside the view, as every other one. What was typed for one client stays with that one.
 
 ## Come back to typed text
 
@@ -138,4 +173,4 @@ Under `sessionApp` a form keeps what somebody types on their device, and you wri
 
 The address that a visitor types into a field named `email` goes with them to their next form, so whoever forgot their password need not type it again. It is gone once they reload or sign in.
 
-A record is told from another by its `id`, or by its other ids where it has none. Two forms of one page that save with the same command and show the same fields of the same record share their text, so give each one a `key`.
+A record is told from another by its `id`, or by its other ids and its day where it has none. One that goes by anything else, such as a `slug`, or is one of several on the same day, needs a `key`: `EditTag(h, { ...tag, key: tag.slug })`, or the text for one tag would stand in the next. Two forms of one page that save with the same command and show the same fields of the same record share their text, so give each one a `key`.

@@ -13,7 +13,7 @@ const PlanCode = form(api.plans.import, (plans, { save }) => [
 export function ImportPlans<M>(h: Html.H<M>) {
 	const button = Button(h, "Paste plans", { variant: "outline" });
 	return Dialog(h, "Paste plans", { button, description: "Paste a plan code. Its plans are added; nothing is replaced." }, (close) => [
-		PlanCode(h, { onEmit: { Saved: () => close }, props: {} }),
+		PlanCode(h, { onDone: close }),
 		Button(h, "Cancel", { variant: "ghost" }).on("click", close),
 	]);
 }

@@ -125,7 +125,7 @@ What is no link goes somewhere with `goTo`, such as a form once it has saved, or
 ```ts
 view: (h, { goTo, search }) =>
 	h.main(
-		NewBook(h, { onEmit: { Saved: ({ value }) => goTo(AppRoute.BookPage.href({ params: { bookId: value.id } }), { instead: true }) } }),
+		NewBook(h, { onDone: ({ id }) => goTo(AppRoute.BookPage.href({ params: { bookId: id } }), { instead: true }) }),
 		h.input.value(search.text ?? "").on("input", ({ value }) => goTo(AppRoute.BooksPage.href({ search: { text: value || undefined } }))),
 	),
 ```

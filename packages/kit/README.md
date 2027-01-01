@@ -11,7 +11,7 @@ import { ListRow } from "@shivaedev/kit/ListRow.ts";
 
 function householdRow<M>(h: Html.H<M>, { id, name }: Household) {
 	return Dialog(h, "Household", { button: ListRow(h, name).key(id) }, (close) => [
-		EditHousehold(h, { onEmit: { Saved: () => close }, props: { id, name } }),
+		EditHousehold(h, { id, name, onDone: close }),
 		Button(h, "Leave household", {
 			asks: { description: "To come back you need a new invitation.", title: "Leave the household?" },
 			onDone: close,

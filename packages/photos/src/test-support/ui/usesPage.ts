@@ -93,12 +93,10 @@ export const usesPage = page("/uses", {
 	view: (h, { title }) =>
 		h.main(
 			h.h1(title),
-			h.section.attr("aria-label", "Item").children(ItemForm(h, { props: { id: "1", photoId: DUNE.id, title: "Dune" } })),
-			Dialog(h, "Edit Solaris", { button: Button(h, "Edit") }, () => [
-				ItemForm(h, { key: "sheet", props: { id: "3", photoId: null, title: "Solaris" } }),
-			]),
-			h.section.attr("aria-label", "Composer").children(Composer(h, {})),
-			h.section.attr("aria-label", "Poses").children(PosesForm(h, {})),
+			h.section.attr("aria-label", "Item").children(ItemForm(h, { id: "1", photoId: DUNE.id, title: "Dune" })),
+			Dialog(h, "Edit Solaris", { button: Button(h, "Edit") }, () => [ItemForm(h, { id: "3", key: "sheet", photoId: null, title: "Solaris" })]),
+			h.section.attr("aria-label", "Composer").children(Composer(h)),
+			h.section.attr("aria-label", "Poses").children(PosesForm(h)),
 			h.div.attrs({ "aria-label": "Alien", role: "group" }).children(eveningPhoto(h, { photo: null, title: "Alien" })),
 			h.div.attrs({ "aria-label": "Dune", role: "group" }).children(eveningPhoto(h, { photo: DUNE, title: "Dune" })),
 			h.div.attrs({ "aria-label": "Pack", role: "group" }).children(Pack(h)),

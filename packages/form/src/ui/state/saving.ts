@@ -23,11 +23,11 @@ export function asks(rules: FormRules, props: FormProps, typed: Values): Values 
 	return { ...rules.rowOf(props), typed };
 }
 
-// `alone` is a form that saves by itself: it sends only what changed, and once more when something changed during a save.
+// Who saves during a save sends once more what is new since. `alone` is a form that saves by itself: it sends only what changed.
 export function save(rules: FormRules, state: FormState, props: FormProps, alone: boolean): Step {
 	const { sent, typed } = state;
 	if (sent !== null) {
-		return { state: alone && !Equal.equals(sent.typed, typed) ? { ...state, again: true } : state };
+		return { state: Equal.equals(sent.typed, typed) ? state : { ...state, again: true } };
 	}
 	const now = rules.reading({ ...state, typed: onScreen(props.drawn, state.byHand, typed) }, props);
 	const untouched = rules.reading({ ...state, typed: {} }, props);
@@ -36,6 +36,10 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 	}
 	const tried = { ...state, refused: null, submitted: true, told: null };
 	if (Object.keys(now.wrong).length > 0) {
+		// The second press of a double click meets a form that has just started over.
+		if (state.told?.what === "saved" && Object.keys(typed).length === 0) {
+			return { state: { ...state, told: null } };
+		}
 		return { focus: "wrong", state: { ...tried, told: refusedAgain(state) } };
 	}
 	return {
@@ -62,14 +66,12 @@ export function saved(rules: FormRules, state: FormState, props: FormProps, answ
 		byHand: state.byHand,
 		kept: sent?.newer === false ? rules.savedInto(props, sent.input, answer) : {},
 		opened: state.opened,
-		saved: answer,
 		told: { again: false, id: "", what: "saved" },
 		typed: Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sentText[path]))),
 	};
 	if (again) {
 		return save(rules, next, props, true);
 	}
-	// A form for the next entry starts over at its first field. An edit page stays where the person is.
 	const startsOver = Object.keys(sentText).some((path) => !rules.isGiven(props, path.split(".")[0] ?? ""));
 	return { focus: startsOver && !props.drawn.savesItself ? "first" : undefined, state: next };
 }

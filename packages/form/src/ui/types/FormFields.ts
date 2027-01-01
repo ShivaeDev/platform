@@ -2,21 +2,16 @@ import type { Schema } from "effect";
 import type { View } from "effect/ui";
 import type { CaseFields, CaseNames } from "#ui/types/CaseFields.ts";
 import type { Constant, ElementOf, Fields, Fixed, IsText, Key, KindOf, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
-import type { Choices, IsMoment, IsSecret, Look, MomentField, SecretField, Sets, Typing } from "#ui/types/fieldOptions.ts";
-import type { Bound, Own } from "#ui/types/ownControl.ts";
-import type { Needed } from "#ui/types/PropsOf.ts";
+import type { Choices, IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets, Typing } from "#ui/types/fieldOptions.ts";
+import type { Own } from "#ui/types/ownControl.ts";
+import type { Needed } from "#ui/types/PropsFor.ts";
 import type { Always, Left, Piece, ShownIn, Shows } from "#ui/types/Shows.ts";
-
-// `unknown` is what is left of a control that does not compile, whose own error says why.
-type HasBound<R> = unknown extends R ? true : Bound extends ShownIn<R> ? true : false;
 
 type Draw<P extends string, T, Kind> = <C extends View.Content<never, unknown>>(
 	label: string,
-	draw: (control: Own<T, [Kind] extends [never] ? "text" : Kind>) => C,
+	control: (field: Own<T, [Kind] extends [never] ? "text" : Kind>) => C,
 	look?: Look,
-) => HasBound<View.Requirements<C>> extends true
-	? Piece<P | Exclude<ShownIn<View.Requirements<C>>, Bound>, Exclude<View.Requirements<C>, Shows<string>>>
-	: { readonly "draws nothing a person can use": P };
+) => Piece<P | ShownIn<View.Requirements<C>>, Exclude<View.Requirements<C>, Shows<string>>>;
 
 type Complete<TMissing, TPiece> = [TMissing] extends [never] ? TPiece : { readonly "has no control": TMissing };
 type CaseViews<P extends string, S, C> = {
@@ -32,20 +27,23 @@ type CasesField<P extends string, S extends Fields[string]> = <const C extends R
 	look?: Look,
 ) => Complete<Lacking<P, S, C>, Piece<P, Left<C[Exclude<keyof C, "null">]>>>;
 
+type Empty<S extends Fields[string]> = null extends S["Type"] ? null : Optional<S> extends true ? null : never;
 type Open<S extends Fields[string]> = null extends S["Type"] ? "null" : Optional<S> extends true ? "null" : never;
 
-interface TextField<P extends string, T, All> {
-	(label: string, more?: Typing & Sets<T, All>): Piece<P>;
-	(label: string, choices: Choices<T>, more?: Look & Sets<T, All>): Piece<P>;
-}
+// One signature, because of two an error names only the last, and the pairs that a page makes with `map` would be read as plain arrays.
+type TextField<P extends string, T, All> = (
+	label: string,
+	given?: Choices<T> | (Sets<T, All> & Typing),
+	more?: Look & Looks<T> & Sets<T, All>,
+) => Piece<P>;
 
 type NoControl<P extends string> = (label: "No control fits this by itself: write .draw(label, control)") => Piece<P>;
 
 type ItemsField<P extends string, T> =
 	Fixed<T> extends true
-		? (label: string, words: Readonly<Record<T & Key, string>>, look?: Look) => Piece<P>
+		? (label: string, words: Readonly<Record<T & Key, string>>, look?: Look & Looks<T>) => Piece<P>
 		: [T] extends [Key]
-			? { (label: string, look?: Look): Piece<P>; (label: string, choices: Choices<T>, look?: Look): Piece<P> }
+			? (label: string, given?: Choices<T> | Look, look?: Look & Looks<T>) => Piece<P>
 			: IsMoment<T> extends true
 				? (label: string, choices: Choices<T>, look?: Look) => Piece<P>
 				: NoControl<P>;
@@ -59,7 +57,11 @@ type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]>
 			: IsText<Value<T>> extends true
 				? TextField<P, T, All>
 				: [Value<T>] extends [Key]
-					? (label: string, words: Readonly<Record<Extract<Value<T>, Key> | Open<S>, string>>, more?: Look & Sets<T, All>) => Piece<P>
+					? (
+							label: string,
+							words: Readonly<Record<Extract<Value<T>, Key> | Open<S>, string>>,
+							more?: Look & Looks<Value<T> | Empty<S>> & Sets<T, All>,
+						) => Piece<P>
 					: NoControl<P>;
 
 type Labelled<P extends string, S extends Fields[string], All> = [KindOf<S>] extends [never]

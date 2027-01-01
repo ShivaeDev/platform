@@ -23,6 +23,6 @@ export function receivedRow(rules: FormRules, state: FormState, props: FormProps
 	return { ...next, sent: state.sent && { ...state.sent, newer: true }, typed: rules.unsettled(next, props) };
 }
 
-export function startedOver(rules: FormRules, { kept, opened, saved, sent }: FormState): FormState {
-	return { ...emptyState(rules.starting()), kept, opened, saved, sent };
+export function startedOver(rules: FormRules, { kept, opened, sent }: FormState): FormState {
+	return { ...emptyState(rules.starting()), kept, opened, sent };
 }

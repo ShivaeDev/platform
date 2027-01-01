@@ -1,3 +1,4 @@
+import type { Says } from "@shivaedev/client/ui/says.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 
 interface Offer {
@@ -11,6 +12,7 @@ export interface Drawn {
 	readonly offers: Map<string, Offer>;
 	readonly said: Set<string>;
 	savesItself: boolean;
+	says?: Says<unknown> | undefined;
 }
 
 export function nothingDrawn(): Drawn {

@@ -1,7 +1,9 @@
 import { Effect, type Redacted, Schema } from "effect";
 import type { PageAt } from "@shivaedev/client/ui/needs.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { receivesNoMail } from "@shivaedev/identity/receivesNoMail.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
 import type { Profile } from "#account.ts";
 import { actions, refreshSession } from "#account.ts";
 import { CurrentPassword, NewPassword } from "#settings/fields.ts";
@@ -28,13 +30,11 @@ const PasswordForm = form(changePassword, (own, { h, save }, { email }: Pick<Pro
 	username(h, email),
 	own.currentPassword("Current password", { autocomplete: "current-password" }),
 	own.newPassword("New password", { autocomplete: "new-password" }),
-	save("Change password", "Changing…"),
+	save("Change password"),
 ]);
 
 const PasswordSetting = settingRow<Profile>({
-	content: (h, { email }, { done }) => [
-		PasswordForm(h, { onEmit: { Saved: () => done("Password changed. Your other devices are signed out.") }, props: { email } }),
-	],
+	content: (h, { email }, { done }) => [PasswordForm(h, { email, onDone: done("Password changed. Your other devices are signed out.") })],
 	description: () => "Changing your password signs you out on your other devices.",
 	name: "PasswordSetting",
 	row: () => ({ label: "Password" }),
@@ -43,16 +43,16 @@ const PasswordSetting = settingRow<Profile>({
 
 const requestPasswordReset = {
 	name: "Account.requestPasswordReset",
-	payload: Schema.Struct({ email: Schema.String }),
 	run: (input: { readonly email: string }) => Effect.flatMap(actions, (own) => own.requestPasswordReset.run(input)),
 };
-
-const LinkForm = form(requestPasswordReset, (_, { save }) => [save("Send link", "Sending…")]);
 
 // Somebody who came with a provider gets a password by mail, which shows that the address is theirs.
 const FirstPassword = settingRow<Profile>({
 	content: (h, { email }, { done }) => [
-		LinkForm(h, { onEmit: { Saved: () => done(`We sent a link to ${email}. Open it to choose your password.`) }, props: { email } }),
+		Button(h, "Send link", {
+			onDone: done(`We sent a link to ${email}. Open it to choose your password.`),
+			runs: send(requestPasswordReset, { email }),
+		}),
 	],
 	description: ({ email }) => `We send a link to ${email}. You choose the password there. Then you are signed out everywhere and sign in again.`,
 	name: "FirstPasswordSetting",

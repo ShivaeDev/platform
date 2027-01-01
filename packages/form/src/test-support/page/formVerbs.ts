@@ -65,6 +65,14 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		signsIn: (person: string) => act(`${person} signs in after a reload`, loadsAgain(engine, person)),
 		signsOut: () => act("sign out", Effect.sync(engine.session.drop)),
 		storedDrafts: () => engine.persistence.queue.withPermit(Effect.sync(engine.device.stored)),
+		strikesEnter: (label: string) =>
+			act(
+				`press Enter in ${label}`,
+				Effect.sync(() => {
+					const box = [...openPage(engine).root.querySelectorAll("textarea")].find((each) => computeAccessibleName(each) === label);
+					box?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }));
+				}),
+			),
 		turns: () => act("the page moves on", openPage(engine).turns),
 		types: (label: string, text: string) => then(screen.enter({ label }, text)),
 		waits: (duration: Duration.Input) => act(`wait ${String(duration)}`, TestClock.adjust(duration)),

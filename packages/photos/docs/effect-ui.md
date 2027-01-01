@@ -11,7 +11,7 @@ import { photoPicker } from "@shivaedev/photos/client/ui/photoPicker.ts";
 
 const EntryForm = form(api.diary.save, (entry, { save }) => [entry.text("Today"), entry.photoIds.draw("Photos", photoPicker), save("Save")]);
 
-EntryForm(h, { props: { ...entry, photoIds: entry.photos.map(({ id }) => id) } });
+EntryForm(h, { ...entry, photoIds: entry.photos.map(({ id }) => id) });
 ```
 
 A form that starts from a record has to be told its photos, or it does not compile: it would look as if there were none, and a save would take them away. For one photo that is `photoId: item.photo?.id ?? null`. A new entry leaves the field out, so that the form is empty again after a save.

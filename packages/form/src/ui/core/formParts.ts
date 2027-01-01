@@ -1,13 +1,14 @@
 import { Equal, Redacted } from "effect";
 import type { Component, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import { hasFinger } from "@shivaedev/kit/pressing/hasFinger.ts";
 import { FormMessage } from "#ui/core/FormMessage.ts";
 import { formRef } from "#ui/core/formRef.ts";
 import { typedMoment } from "#ui/schema/moment.ts";
 import type { TextPlan, Values } from "#ui/schema/Plan.ts";
 import { itemsIn } from "#ui/schema/valuesIn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
-import { holds, type ShownForm, toggled } from "#ui/state/shownForm.ts";
+import { holds, toggled } from "#ui/state/shownForm.ts";
 
 type Tools = Component.PartsHelper<FormMessage, FormProps, Html.Elements>;
 type Sets = ((value: unknown) => Values) | undefined;
@@ -44,7 +45,6 @@ function textIn(drafts: Values, { at, path }: TextBox): string {
 
 type Built<Tag extends "input" | "textarea"> = Component.PartBuilder<View.Tags<Html.Elements, FormMessage>[Tag]>;
 
-// A textarea sends its text exactly as an input does. Only their types differ.
 function asInput(box: Built<"input"> | Built<"textarea">): Built<"input">;
 function asInput(box: unknown) {
 	return box;
@@ -54,7 +54,7 @@ function idOf({ at, path }: TextBox) {
 	return at === undefined ? path : `${path}.${at}`;
 }
 
-export function formParts(p: Tools, { drafts, saving }: ShownForm) {
+export function formParts(p: Tools, drafts: Values, saving: boolean) {
 	function picks(path: string, value: unknown) {
 		return Equal.equals(drafts[path] ?? null, value);
 	}
@@ -69,9 +69,11 @@ export function formParts(p: Tools, { drafts, saving }: ShownForm) {
 				.on("blur", FormMessage.Left({ id: idOf(field), path: field.path }))
 				.on("change", FormMessage.Finished())
 				.on("input", ({ value }) => typedInto(field, value))
+				// The keyboard of a phone has no Shift to hold, so its return begins a line, as in every other chat there, and the button saves.
 				.on(
 					"keydown",
-					({ composing, key, shift }) => (field.saves === true && key === "Enter" && !shift && !composing ? FormMessage.Submitted() : undefined),
+					({ composing, key, shift }) =>
+						field.saves === true && key === "Enter" && !shift && !composing && !hasFinger() ? FormMessage.Submitted() : undefined,
 					{ preventDefault: true },
 				),
 		),

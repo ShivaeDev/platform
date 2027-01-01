@@ -15,7 +15,7 @@ export const ${pascal}Page = page("/${name}", {
 			.class("mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:px-6 sm:py-12")
 			.children(
 				h.h1.class("text-3xl font-semibold tracking-tight").children(title),
-				NewItem(h, {}),
+				NewItem(h),
 				items.length === 0
 					? h.p("No items yet.")
 					: h.ul.attr("aria-label", title).children(items.map((item) => h.li.key(\`\${item.id}\`).children(item.title))),

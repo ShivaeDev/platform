@@ -565,8 +565,14 @@
 		animation: kit-gone 0.15s 0.3s both;
 	}
 
+	/* The app draws what stands in it. */
+	.kit-look {
+		position: relative;
+		cursor: pointer;
+	}
+
 	:is(.kit-checkbox, .kit-switch):focus-visible,
-	.kit-choice:has(:focus-visible) {
+	:is(.kit-choice, .kit-look):has(:focus-visible) {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}

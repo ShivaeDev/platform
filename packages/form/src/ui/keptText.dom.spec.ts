@@ -10,7 +10,7 @@ const one = { body: "", id: 1, title: "One" };
 // The page opens the note once, and after it has moved on somebody else has changed its text.
 const note = shows((server) => {
 	const Form = form(server.saves(Row), (row, { save }) => [row.title("Title"), row.body("Body"), save("Save")]);
-	return (h, turn) => Form(h, { props: { ...one, body: turn === 0 ? "" : "Theirs" } });
+	return (h, turn) => Form(h, { ...one, body: turn === 0 ? "" : "Theirs" });
 });
 const BEFORE = "This is your text from before.";
 
@@ -69,7 +69,7 @@ forms.it("text that she left for more than a week is gone", [note], function* ({
 // Moving on closes the sheet, and moving on again opens it.
 const sheet = shows((server) => {
 	const Form = form(server.saves(Row), (row, { save }) => [row.title("Title"), row.body("Body"), save("Save")]);
-	return (h, turn) => h.div(turn % 2 === 0 && Form(h, { props: one }));
+	return (h, turn) => h.div(turn % 2 === 0 && Form(h, one));
 });
 
 forms.it(
@@ -93,7 +93,7 @@ forms.it(
 		offline,
 		shows((server) => {
 			const Form = newExercise(server.command(NewExercise, (input): Exercise => ({ ...input, version: 1 })));
-			return (h) => Form(h, {});
+			return (h) => Form(h);
 		}),
 	],
 	function* ({ comesBack, got, picks, presses, reloads, storedDrafts, types, value }) {
@@ -120,7 +120,7 @@ const plate = shows((server) => {
 		dish.size.value === "large" && dish.also("Also"),
 		save("Save"),
 	]);
-	return (h) => Form(h, { props: { also: "salt" } });
+	return (h) => Form(h, { also: "salt" });
 });
 
 forms.it(
@@ -146,7 +146,7 @@ forms.it(
 		shows((server) => {
 			const Title = form(server.saves(Row), (row, { save }) => [row.title("Title"), save("Save title")]);
 			const Body = form(server.saves(Row), (row, { save }) => [row.body("Body"), save("Save body")]);
-			return (h) => h.div(Title(h, { key: "title", props: one }), Body(h, { key: "body", props: one }));
+			return (h) => h.div(Title(h, { ...one, key: "title" }), Body(h, { ...one, key: "body" }));
 		}),
 	],
 	function* ({ presses, reloads, types, value }) {
@@ -178,7 +178,7 @@ forms.it(
 				day.sets("Sets"),
 				save("Save"),
 			]);
-			return (h, turn) => h.div(turn === 0 ? Old(h, {}) : New(h, {}));
+			return (h, turn) => h.div(turn === 0 ? Old(h) : New(h));
 		}),
 	],
 	function* ({ picked, turns, types, value }) {
@@ -206,7 +206,7 @@ forms.it(
 				account.accessToken("Token"),
 				save("Save"),
 			]);
-			return (h) => Form(h, {});
+			return (h) => Form(h);
 		}),
 	],
 	function* ({ storedDrafts, types }) {
@@ -233,7 +233,7 @@ forms.it(
 				save("Sign in"),
 			]);
 			const Forgot = form(server.saves(Schema.Struct({ email: Schema.String })), (own, { save }) => [own.email("Your email"), save("Send link")]);
-			return (h, turn) => h.div(turn === 0 ? Enters(h, {}) : Forgot(h, {}));
+			return (h, turn) => h.div(turn === 0 ? Enters(h) : Forgot(h));
 		}),
 	],
 	function* ({ got, presses, storedDrafts, text, turns, types, value }) {

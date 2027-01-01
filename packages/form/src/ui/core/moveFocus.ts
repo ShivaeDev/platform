@@ -19,9 +19,24 @@ function focusFirst(form: unknown) {
 	(picked ?? first)?.focus();
 }
 
-// After a refused save the focus goes to the first field that is wrong, and a form that starts over takes the next entry from its first field.
+// A group that cannot say itself that it is wrong, such as a picker of the app's own, gets the focus on its first control.
+function focusWrongGroup(form: unknown) {
+	if (typeof HTMLElement === "undefined" || !(form instanceof HTMLElement)) {
+		return false;
+	}
+	const first = form.querySelector('[aria-invalid="true"], fieldset[data-wrong]');
+	const control =
+		first?.matches("[data-wrong]:not(:has([aria-invalid]))") === true ? first.querySelector<HTMLElement>("button, input, textarea, select") : null;
+	control?.focus();
+	return control !== null;
+}
+
+const drawnForm = Renderer.Refs.use((refs) => refs.lookup(formRef));
+
 export const moveFocus = Command.make("Form.moveFocus", { args: { to: Schema.Literals(["first", "wrong"]) }, mode: "switch" }, ({ to }) =>
 	to === "wrong"
-		? FormFocusInvalid.make({ ref: formRef }).effect
-		: Renderer.Refs.use((refs) => refs.lookup(formRef)).pipe(Effect.map(Option.map(focusFirst)), Effect.as(Component.noop)),
+		? Effect.flatMap(drawnForm, (form) =>
+				Option.exists(form, focusWrongGroup) ? Effect.succeed(Component.noop) : FormFocusInvalid.make({ ref: formRef }).effect,
+			)
+		: drawnForm.pipe(Effect.map(Option.map(focusFirst)), Effect.as(Component.noop)),
 );

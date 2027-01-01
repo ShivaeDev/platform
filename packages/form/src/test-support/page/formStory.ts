@@ -1,4 +1,5 @@
 import { Clock, Effect, Semaphore } from "effect";
+import { vi } from "vitest";
 import { type DraftPersistence, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -61,3 +62,14 @@ export const crashes = kit.trait("server", "every save crashes", ({ server }) =>
 export function refuses(field: string, message: string) {
 	return kit.trait("server", `the server refuses the ${field}: ${message}`, ({ server }) => server.fails(server.refusal(field, message)));
 }
+
+export const onPhone = kit.trait("server", "she writes with a finger", () =>
+	Effect.acquireRelease(
+		Effect.sync(() => {
+			const all = globalThis.matchMedia("all");
+			const none = globalThis.matchMedia("not all");
+			return vi.spyOn(globalThis, "matchMedia").mockImplementation((query) => (query === "(pointer: coarse)" ? all : none));
+		}),
+		(mocked) => Effect.sync(() => mocked.mockRestore()),
+	),
+);

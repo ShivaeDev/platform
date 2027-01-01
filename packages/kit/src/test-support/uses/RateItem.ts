@@ -8,7 +8,7 @@ import { api } from "#test/uses/api.ts";
 const Rating = form(api.verdicts.rate, (rating, { save }) => [
 	rating.stars("Stars", { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5" }),
 	rating.note("Your note", { placeholder: "What stayed with you?" }),
-	save("Save rating", "Saving…"),
+	save("Save rating"),
 ]);
 
 interface Rated {
@@ -21,7 +21,7 @@ interface Rated {
 export function RateItem<M>(h: Html.H<M>, { itemId, partner, revealed, title }: Rated) {
 	const description = revealed ? `${partner} sees your change straight away.` : `Only you see it until ${partner} rates it too.`;
 	return Dialog(h, `How was ${title}?`, { button: Button(h, "Rate it"), description }, (close) => [
-		Rating(h, { onEmit: { Saved: () => close }, props: { itemId } }),
+		Rating(h, { itemId, onDone: close }),
 		Button(h, "Not now", { variant: "outline" }).on("click", close),
 	]);
 }

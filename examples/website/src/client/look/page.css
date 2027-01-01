@@ -187,12 +187,13 @@ nav > b {
 .mirror .creature {
 	block-size: 110px;
 }
-.swatches {
+.swatches .kit-choices {
 	display: grid;
 	grid-template-columns: repeat(10, 26px);
 	gap: 7px;
 }
-.swatches label {
+.swatches span {
+	display: block;
 	aspect-ratio: 1;
 	cursor: pointer;
 	border-radius: 50%;
@@ -207,11 +208,11 @@ nav > b {
 	cursor: pointer;
 	border-radius: 9px;
 }
-.swatches label:has(:checked) {
+.swatches :checked + span {
 	outline: 3px solid var(--foreground);
 	outline-offset: 2px;
 }
-.looks {
+.looks .kit-choices {
 	display: grid;
 	grid-template-columns: repeat(5, 62px);
 	gap: 2px 4px;
@@ -230,7 +231,7 @@ nav > b {
 .looks label:has(:focus-visible) {
 	outline: 2px solid var(--ring);
 }
-.swatches label:has(:focus-visible) {
+.swatches :focus-visible + span {
 	outline-color: var(--ring);
 }
 @media (width < 900px) {

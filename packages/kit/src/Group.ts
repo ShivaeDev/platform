@@ -28,7 +28,9 @@ export function Group<M, R = never>(
 				.class("kit-field")
 				.attrs({
 					"aria-describedby": attributes["aria-describedby"],
-					...(one ? { "aria-invalid": attributes["aria-invalid"], "aria-required": required ? "true" : undefined, role: "radiogroup" } : {}),
+					...(one
+						? { "aria-invalid": attributes["aria-invalid"], "aria-required": required ? "true" : undefined, role: "radiogroup" }
+						: { "data-wrong": attributes["aria-invalid"] }),
 				})
 				.children(h.legend.class(label === "hidden" ? "kit-hidden" : "kit-label").children(words), box, drawn),
 		);

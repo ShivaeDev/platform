@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { expect } from "vitest";
+import { Button } from "@shivaedev/kit/Button.ts";
 import { type Exercise, NewExercise, newExercise } from "#test/apps/exercise.ts";
 import { crashes, forms, holdsSaves, offline, refuses, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
@@ -9,7 +10,7 @@ forms.it(
 	[
 		shows((server) => {
 			const Form = newExercise(server.command(NewExercise, (input): Exercise => ({ ...input, version: 1 })));
-			return (h) => Form(h, {});
+			return (h) => Form(h);
 		}),
 	],
 	function* ({ focused, got, picks, presses, types, value }) {
@@ -39,7 +40,7 @@ const Row = Schema.Struct({ id: Schema.Number, title: Schema.Trim.check(Schema.i
 // A page with the sheet of a record. Moving on closes the sheet, and moving on again opens it.
 const sheet = shows((server) => {
 	const Form = form(server.saves(Row), (row, { save }) => [row.title("Title"), save("Save")]);
-	return (h, turn) => h.div(turn % 2 === 0 && Form(h, { props: { id: 1, title: "One" } }));
+	return (h, turn) => h.div(turn % 2 === 0 && Form(h, { id: 1, title: "One" }));
 });
 
 forms.it("a double tap saves once, and a tap a second later saves again", [sheet], function* ({ got, presses, waits }) {
@@ -64,7 +65,7 @@ forms.it(
 		yield* turns();
 		expect(said()).toBe("Saving…");
 
-		yield* presses("Saving…");
+		yield* presses("Save");
 		yield* answers();
 
 		expect(got()).toStrictEqual([{ id: 1, title: "Mine" }]);
@@ -97,12 +98,12 @@ const Invitation = Schema.Struct({ email: Schema.NonEmptyString, listId: Schema.
 
 // A page of invitations. Moving on shows the next list with the same form.
 const invitation = shows((server) => {
-	const Form = form(server.saves(Invitation), (person, { button, save }) => [
+	const Form = form(server.saves(Invitation), (person, { h, save, set }) => [
 		person.email("Email"),
-		button("Bea", { sets: { email: "bea@b.test" } }),
+		Button(h, "Bea").on("click", set({ email: "bea@b.test" })),
 		save("Invite"),
 	]);
-	return (h, turn) => Form(h, { props: { listId: `list ${turn}` } });
+	return (h, turn) => Form(h, { listId: `list ${turn}` });
 });
 
 forms.it(
@@ -138,5 +139,25 @@ forms.it(
 		expect(notice()).toContain("Already invited");
 		expect(invalid()).toStrictEqual([]);
 		expect(value({ label: "Email" })).toBe("bea@b.test");
+	},
+);
+
+forms.it(
+	"a save tells in the corner what it did, also when she has closed the sheet before the answer",
+	[
+		holdsSaves,
+		shows((server) => {
+			const Bottle = form(server.saves(Schema.Struct({ name: Schema.NonEmptyString })), (bottle, { save }) => [bottle.name("Name"), save("Save")]);
+			return (h, turn) => (turn === 0 ? Bottle(h, { says: ({ name }) => `Saved ${name}` }) : h.p("Closed"));
+		}),
+	],
+	function* ({ answers, notice, presses, turns, types }) {
+		yield* types("Name", "Teapot");
+		yield* presses("Save");
+		yield* turns();
+		expect(notice()).toBe("");
+
+		yield* answers();
+		expect(notice()).toContain("Saved Teapot");
 	},
 );
