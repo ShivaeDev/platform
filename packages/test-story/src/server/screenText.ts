@@ -1,14 +1,15 @@
-import { isRendered } from "#server/screenAccessibility.ts";
+import { type ScreenStyles, screenStyles } from "#server/screenStyles.ts";
 
 const blockDisplays = new Set(["block", "flow-root", "flex", "grid", "list-item", "table", "table-row", "table-caption"]);
 
 // The words of an element as a person reads them, on one line.
-export function screenWords(element: HTMLElement): string {
-	return screenText(element).replace(/\s+/gu, " ").trim();
+export function screenWords(element: HTMLElement, styles?: ScreenStyles): string {
+	return screenTextWithout(element, undefined, styles).replace(/\s+/gu, " ").trim();
 }
 
 export function deepestWith(elements: readonly HTMLElement[], wanted: (words: string) => boolean): HTMLElement[] {
-	const found = elements.filter((element) => isRendered(element) && wanted(screenWords(element)));
+	const styles = screenStyles();
+	const found = elements.filter((element) => styles.isRendered(element) && wanted(screenWords(element, styles)));
 	return found.filter((element) => !found.some((other) => element !== other && element.contains(other)));
 }
 
@@ -16,7 +17,7 @@ export function screenText(root: HTMLElement): string {
 	return screenTextWithout(root, undefined);
 }
 
-export function screenTextWithout(root: HTMLElement, leftOut: string | undefined): string {
+export function screenTextWithout(root: HTMLElement, leftOut: string | undefined, { isRendered, styleOf } = screenStyles()): string {
 	let text = "";
 	let boundary = false;
 	function append(node: Node) {
@@ -42,7 +43,7 @@ export function screenTextWithout(root: HTMLElement, leftOut: string | undefined
 			return;
 		}
 		const rendered = node instanceof HTMLElement && isRendered(node);
-		const block = rendered && blockDisplays.has(getComputedStyle(node).display);
+		const block = rendered && blockDisplays.has(styleOf(node).display);
 		if (block || (rendered && node.tagName === "BR")) {
 			boundary = true;
 		}

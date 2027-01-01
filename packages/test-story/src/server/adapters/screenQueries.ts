@@ -63,6 +63,9 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 	function deepest(wanted: (words: string) => boolean) {
 		return deepestWith([root(), ...query("*")], wanted);
 	}
+	function withText(text: string | RegExp) {
+		return deepest((each) => matchesText(each, text));
+	}
 	return {
 		dialogElement: (target: string | ScreenRoleTarget) => {
 			const matches = screenDialogs(root()).filter((dialog) => {
@@ -129,9 +132,8 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 			});
 		},
 		textElement: (text: string | RegExp) => {
-			const matches = deepest((each) => matchesText(each, text));
-			const found = matches[0];
-			if (matches.length !== 1 || found === undefined) {
+			const matches = withText(text);
+			if (matches.length !== 1 || matches[0] === undefined) {
 				throw missed({
 					count: matches.length,
 					onScreen: () => {
@@ -141,7 +143,8 @@ export function screenQueries(root: () => HTMLElement, dialogs: boolean) {
 					target: `text ${text instanceof RegExp ? String(text) : JSON.stringify(text)}`,
 				});
 			}
-			return found;
+			return matches[0];
 		},
+		withText,
 	};
 }

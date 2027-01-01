@@ -88,7 +88,9 @@ export function screenWaits(options: Options, elements: ReturnType<typeof screen
 			const name = typeof text === "string" ? JSON.stringify(text) : String(text);
 			return wait(
 				`find text ${name}`,
-				attempt(() => elements.textElement(text)),
+				attempt(() => elements.withText(text)).pipe(
+					Effect.flatMap(([found, ...others]) => (found === undefined || others.length > 0 ? Effect.fail(undefined) : Effect.succeed(found))),
+				),
 				settings.timeout,
 				(limit, stillBusy) => {
 					const unfinished = `The screen did not finish waiting for text ${name} within ${limit}ms.`;

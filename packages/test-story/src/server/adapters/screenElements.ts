@@ -104,5 +104,6 @@ export function screenElements(root: () => HTMLElement, dialogs = true) {
 		},
 		text: screenText,
 		textElement: queries.textElement,
+		withText: queries.withText,
 	};
 }
