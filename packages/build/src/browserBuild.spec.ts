@@ -54,27 +54,16 @@ project.it(
 );
 
 project.it(
-	"vite build puts a brotli copy beside each script for the host to send, and none into an installed app",
+	"vite build puts beside the website's scripts a brotli copy of each for the host to send and a map to the app's source files without their text, and neither into an installed app",
 	[notesApplication, browserPage],
-	function* ({ brotliCopies, builds }) {
+	function* ({ brotliCopies, builds, mappedSources }) {
 		yield* outcomes([
 			["vite build", () => builds(), "built"],
 			["its copies", () => brotliCopies(), ["the same file"]],
+			["its maps", () => mappedSources(), { sources: expect.arrayContaining(["src/client.ts"]), text: "left out" }],
 			["the installed app's build", () => builds("native"), "built"],
-			["its copies", () => brotliCopies(), ["none"]],
-		]);
-	},
-);
-
-project.it(
-	"vite build leaves a map to the app's source files beside the app's script, without their text, and none for libraries or in an installed app",
-	[notesApplication, browserPage],
-	function* ({ builds, mappedSources }) {
-		yield* outcomes([
-			["vite build", () => builds(), "built"],
-			["the maps", () => mappedSources(), { sources: expect.arrayContaining(["src/client.ts"]), text: "left out" }],
-			["the installed app's build", () => builds("native"), "built"],
-			["its maps", () => mappedSources(), { sources: [], text: "left out" }],
+			["the installed app's copies", () => brotliCopies(), ["none"]],
+			["the installed app's maps", () => mappedSources(), { sources: [], text: "left out" }],
 		]);
 	},
 );

@@ -40,7 +40,7 @@ app.it(
 );
 
 app.it(
-	"without a confirmation dana is in at once, and each refusal at the door has its own code",
+	"without a confirmation dana is in at once, whoever is refused at the door reads why, and once alice has signed out her session is gone and she can no longer change her name",
 	[passwordMember("alice", "bob")],
 	function* ({ changesName, leavesInTheApp, signsIn, signsUp, storedSessions }) {
 		yield* outcomes([
