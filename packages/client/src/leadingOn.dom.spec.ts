@@ -26,6 +26,12 @@ uses.it("deleting without an active changeset makes one and leads back", [opens(
 	]);
 });
 
+uses.it("a page that leads on does so again when she comes back to it by a link", [opens("/spaces")], function* ({ ada }) {
+	yield* outcomes([["the address", ada.at, "/front"]]);
+	yield* ada.follows("Spaces");
+	yield* outcomes([["the address again", ada.at, "/front"]]);
+});
+
 uses.it("what was made opens on its own page and is said to be new", [opens("/new-day")], function* ({ ada }) {
 	yield* ada.presses("Upper");
 	yield* outcomes([
