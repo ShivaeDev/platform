@@ -68,7 +68,7 @@ function stored(key: string, value?: string) {
 
 function keep(key: string, addresses: readonly string[], { code, person }: StartedPage) {
 	const root = document.getElementById("root");
-	if (root === null || root.querySelector("dialog[open]") !== null) {
+	if (root === null || root.querySelector("dialog[open], [data-shown-once]") !== null) {
 		return;
 	}
 	if (!stored(key, JSON.stringify({ addresses, code, html: drawnBy(root), person }))) {

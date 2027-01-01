@@ -113,12 +113,24 @@ export const consentStory = storyKit({
 		}),
 		focused: () => focusNow,
 		hasPassword: () => givePassword(host, "Ada", PASSWORD),
+		keptInTheBrowser: () => Effect.sync(() => JSON.stringify({ ...localStorage })),
 		leavesAndReturns: Effect.fnUntraced(function* () {
 			story.tell("Ada goes to another page of the app and comes back with Back");
 			const page = yield* Effect.fromNullishOr(state.page);
 			yield* page.leavesAndReturns;
 			return page.text();
 		}),
+		leavesTheBrowser: () => {
+			story.tell("Ada switches to another program");
+			return Effect.acquireRelease(
+				Effect.sync(() => {
+					const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+					document.dispatchEvent(new Event("visibilitychange"));
+					return hidden;
+				}),
+				(hidden) => Effect.sync(() => hidden.mockRestore()),
+			);
+		},
 		makesAnotherToken: (name: string) => {
 			story.tell(`Ada stays on the page and makes one for ${name}`);
 			return namesToken(state, name);
