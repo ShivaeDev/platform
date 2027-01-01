@@ -6,7 +6,7 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { ${pascal} } from "#generated/modules/${name}/${pascal}.ts";
 import type { Fields } from "#modules/${name}/model.ts";
-import { startHost } from "#test-support/host.ts";
+import { startHost } from "#test-support/startHost.ts";
 import { postgres } from "#test-support/postgres.ts";
 
 export const app = storyKit({

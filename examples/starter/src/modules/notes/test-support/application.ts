@@ -5,8 +5,8 @@ import { fakeHttpService } from "@shivaedev/test-story/server/fakeHttpService.ts
 import { routeOutbound } from "@shivaedev/test-story/server/routeOutbound.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { notesRequests } from "#modules/notes/test-support/requests.ts";
-import { startHost, startWorker } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
+import { startHost } from "#test-support/startHost.ts";
 
 export const app = storyKit({
 	...postgres,
@@ -16,16 +16,20 @@ export const app = storyKit({
 		});
 		yield* routeOutbound({ "jsonplaceholder.typicode.com": sourceApi.url });
 		const mail = yield* inbox();
-		const host = yield* startHost();
-		const visitor = yield* notesRequests(yield* host.visitor());
+		const host = yield* startHost({ replacements: mail.mailerLayer });
+		const visitor = yield* notesRequests(yield* host.visitor(), host.jobs);
 		return { host, mail, people: new Map([["visitor", visitor]]), sourceApi };
 	},
 	inspect: ({ host, people }) => ({ baseUrl: host.baseUrl, people: [...people.keys()] }),
 	name: "app",
 	stages: ["accounts", "source"],
-	verbs: ({ mail, people, sourceApi }, story) => {
+	verbs: ({ host, mail, people, sourceApi }, story) => {
 		sourceApi.narrate(story.tell);
 		return {
+			appFinishesJobs: () => {
+				story.tell("the app finishes every job that waits");
+				return host.jobs.runUntilIdle();
+			},
 			emailsTo: (name: string) =>
 				Effect.map(mail.emails(), (emails) => emails.filter(({ to }) => to === `${name}@app.test`).map(({ subject, text }) => ({ subject, text }))),
 			notesOf: (name: string) => {
@@ -36,18 +40,13 @@ export const app = storyKit({
 				return requests(name, story.tell);
 			},
 			sourceRequests: () => Effect.sync(() => sourceApi.requests.map(({ method, path }) => `${method} ${path}`)),
-			workerFinishesJobs: Effect.fn("NotesStory.workerFinishesJobs")(function* () {
-				story.tell("the worker starts and finishes every job that waits");
-				const worker = yield* startWorker({ replacements: mail.mailerLayer });
-				yield* worker.jobs.runUntilIdle();
-			}),
 		};
 	},
 });
 
 export function signedIn(name: string) {
 	return app.trait("accounts", `${name} is signed in`, function* ({ host, people }) {
-		people.set(name, yield* notesRequests(yield* host.signedIn(name)));
+		people.set(name, yield* notesRequests(yield* host.signedIn(name), host.jobs));
 	});
 }
 

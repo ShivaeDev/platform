@@ -5,8 +5,8 @@ import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { AppAccess } from "#AppAccess.ts";
-import { startHost } from "#test-support/host.ts";
 import { postgres } from "#test-support/postgres.ts";
+import { startHost } from "#test-support/startHost.ts";
 
 const pages = { jobs: JobsPage.contract, users: UsersPage.contract };
 

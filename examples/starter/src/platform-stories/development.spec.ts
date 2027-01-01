@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { development } from "#platform-stories/test-support/development.ts";
@@ -12,7 +13,7 @@ development.it(
 		const note = yield* alicesNotes.create("A note through the development server");
 
 		yield* outcomes([
-			["her open list", () => herList.nextList(), [note]],
+			["her open list", () => Effect.map(herList.nextList(), (notes) => notes.map(({ id }) => id)), [note.id]],
 			["/admin/notes", () => servedPage("/admin/notes"), "the app, with hot reload"],
 		]);
 	},

@@ -6,11 +6,11 @@ import { TestClock } from "effect/testing";
 import { start } from "@shivaedev/server/adapters/start.ts";
 import { workerHost } from "@shivaedev/server/workerHost.ts";
 import { hostTime } from "@shivaedev/test-kits/host/time.ts";
-import { app } from "#server/app.ts";
+import { app } from "#platform-stories/test-support/with-worker/app.ts";
 
 const PassTime = Schema.fromJsonString(Schema.Struct({ poll: Schema.Boolean, seconds: Schema.Number }));
 
-// The process starts as the app's worker does, on a clock that the story moves.
+// The process starts as the worker of an app does, on a clock that the story moves.
 start(
 	Layer.unwrap(
 		Effect.gen(function* () {

@@ -1,6 +1,6 @@
 # Your first app
 
-At the end of this page a notes app runs on your machine, with accounts, a database, a background worker and lists that update by themselves, and you have changed it.
+At the end of this page a notes app runs on your machine, with accounts, a database, background jobs and lists that update by themselves, and you have changed it.
 
 You need Node 24 or newer, pnpm, and either Docker or [PostgreSQL 18 on port 55432](../../local-postgres/README.md#what-the-machine-needs).
 
@@ -12,15 +12,15 @@ cd my-app
 pnpm dev
 ```
 
-The first command writes the app, installs it and makes the first commit. The last one prepares the databases, applies the migrations, and starts the server, the worker and the browser build. It keeps running and picks up every file you save, a new migration too.
+The first command writes the app, installs it and makes the first commit. The last one prepares the databases, applies the migrations, and starts the server and the browser build. It keeps running and picks up every file you save, a new migration too.
 
 pnpm holds back versions that are younger than a day, so shortly after a release this makes an older app. `pnpm '--config.minimum-release-age-exclude=@shivaedev/*' create @shivaedev/app my-app` takes the newest, and still waits for the packages of others.
 
 ## Use it
 
-Open `http://127.0.0.1:5173`. Create an account with any name, email address and password. No mail leaves your machine: the worker writes it to the terminal.
+Open `http://127.0.0.1:5173`. Create an account with any name, email address and password. No mail leaves your machine: the app writes it to the terminal.
 
-You land on the start page of the app. Choose Notes in the menu and add "Buy milk". A moment later the note says that it has two words. The worker counted them in a job, and the page received the number without a reload.
+You land on the start page of the app. Choose Notes in the menu and add "Buy milk". A moment later the note says that it has two words. The server counted them in a job, and the page received the number without a reload.
 
 Now open the same address in a second window beside the first, and add "Call Ben" in one of them. The note appears in both.
 
@@ -69,7 +69,7 @@ The tests start the real server on a clean PostgreSQL database and use the app t
 | `src/client/`       | The frame around every page, the menu, the account page and the public pages.       |
 | `src/generated/`    | The browser's client, written from your modules. Never edit it.                     |
 | `src/test-support/` | What the stories of all modules share.                                              |
-| `.railway/`         | The web server, the worker and the database in production.                          |
+| `.railway/`         | The web server and the database in production.                                      |
 
 ## Next
 
@@ -77,4 +77,4 @@ The tests start the real server on a clean PostgreSQL database and use the app t
 
 ## Deploy
 
-The app is ready for [Railway](https://railway.com): `.railway/project.ts` describes the web server, the worker and the database. [Put your app on Railway](../../deploy/docs/first-deploy.md) goes through it once, from an empty project to the first account.
+The app is ready for [Railway](https://railway.com): `.railway/project.ts` describes the web server and the database. [Put your app on Railway](../../deploy/docs/first-deploy.md) goes through it once, from an empty project to the first account.

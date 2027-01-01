@@ -13,7 +13,7 @@ noteStatistics.it(
 
 		yield* outcomes([
 			["page", admin.heading, "Note statistics"],
-			["statistics", admin.statistics, ["Notes: 2", "Pending counts: 2", "Words: 0"]],
+			["statistics", admin.statistics, ["Notes: 2", "Pending counts: 0", "Words: 5"]],
 		]);
 	},
 );
