@@ -2,13 +2,13 @@ import type { Html } from "effect/ui/html";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { IconButton } from "@shivaedev/kit/IconButton.ts";
 import { Popover } from "@shivaedev/kit/Popover.ts";
-import { type Bucket, rim } from "#client/bucket.ts";
-import { INK } from "#client/ink.ts";
-import { palette, toolIcon } from "#client/tools/icon.ts";
-import { type Held, isChalk, isWiper, type Tool } from "#client/tools/toolbox.ts";
-import { CHALKS, COLOURS, STRENGTHS, WIPERS } from "#modules/chalk/shapes.ts";
+import { CHALK_COLOURS } from "#client/chalkColours.ts";
+import { type TokenBucket, tokenRing } from "#client/tokenBucket.ts";
+import { paletteIcon, toolIcon } from "#client/tools/icon.ts";
+import { isDrawingTool, isWipingTool, type Tool, type ToolInHand } from "#client/tools/toolbox.ts";
+import { COLOURS, DRAWING_TOOLS, STRENGTHS, WIPING_TOOLS } from "#modules/chalk/shapes.ts";
 
-const NAMES: Record<Tool, string> = {
+const TOOL_NAMES: Record<Tool, string> = {
 	chalk: "Chalk",
 	drop: "Drop",
 	pencil: "Pencil",
@@ -18,87 +18,99 @@ const NAMES: Record<Tool, string> = {
 	stars: "Dust",
 	wiper: "Wiper",
 };
-const SIZES = { 1: 7, 2: 14, 3: 23 };
-const STRONG = { 1: "Light", 2: "Medium", 3: "Strong" };
+const STRENGTH_NAMES = { 1: "Light", 2: "Medium", 3: "Strong" };
+const STRENGTH_DOT_PX = { 1: 7, 2: 14, 3: 23 };
 
-function dot<M>(h: Html.H<M>) {
+type HandChanged<M> = (hand: ToolInHand) => M;
+
+// The stylesheet draws this icon: a dot of colour, or a wiper.
+function plainIcon<M>(h: Html.H<M>) {
 	return h.i;
 }
 
-function takes(hand: Held, tool: Tool): Held {
-	const isAlike = isChalk(tool) === isChalk(hand.tool) && hand.tool !== "none";
-	const usual = tool === "wiper" ? 1 : 2;
-	return { ...hand, last: tool, strength: isAlike && tool !== "wiper" ? hand.strength : usual, tool };
+function selectTool(hand: ToolInHand, tool: Tool): ToolInHand {
+	if (tool === "wiper") {
+		return { ...hand, lastTool: tool, strength: 1, tool };
+	}
+	const isSameKind = hand.tool !== "none" && isDrawingTool(tool) === isDrawingTool(hand.tool);
+	return { ...hand, lastTool: tool, strength: isSameKind ? hand.strength : 2, tool };
 }
 
-function colours<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M) {
+function selectColour(hand: ToolInHand, colour: ToolInHand["colour"]): ToolInHand {
+	return { ...(isWipingTool(hand.tool) ? selectTool(hand, "chalk") : hand), colour };
+}
+
+function toolChoices<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandChanged<M>) {
+	return h.div.class("tool-choices").children(
+		[...DRAWING_TOOLS, ...WIPING_TOOLS].map((tool) =>
+			Button(h, TOOL_NAMES[tool], { icon: (icon) => toolIcon(icon, tool), variant: "ghost" })
+				.key(tool)
+				.attr("aria-pressed", `${hand.tool === tool}`)
+				.on("click", handChanged(selectTool(hand, tool))),
+		),
+	);
+}
+
+function colourChoices<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandChanged<M>) {
 	return h.div
 		.key("colours")
-		.class("colours", isWiper(hand.tool) && "idle")
+		.class("colour-choices", isWipingTool(hand.tool) && "is-unused")
 		.attrs({ "aria-label": "Colour", role: "group" })
 		.children(
 			COLOURS.map((colour) =>
-				IconButton(h, colour, { icon: dot })
+				IconButton(h, colour, { icon: plainIcon })
 					.key(colour)
 					.attr("aria-pressed", `${hand.colour === colour}`)
-					.style({ "--ink": INK[colour] })
-					.on("click", takesUp(isWiper(hand.tool) ? { colour, last: "chalk", strength: 2, tool: "chalk" } : { ...hand, colour })),
+					.style({ "--chalk-colour": CHALK_COLOURS[colour] })
+					.on("click", handChanged(selectColour(hand, colour))),
 			),
 		);
 }
 
-function strengths<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M) {
+function strengthChoices<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandChanged<M>) {
+	const isWiper = hand.tool === "wiper";
 	return h.div
 		.key("strengths")
-		.class("strengths", hand.tool === "wiper" && "felts")
+		.class("strength-choices", isWiper && "is-for-wiper")
 		.attrs({ "aria-label": "Strength", role: "group" })
 		.children(
 			STRENGTHS.map((strength) =>
-				IconButton(h, STRONG[strength], { icon: dot })
+				IconButton(h, STRENGTH_NAMES[strength], { icon: plainIcon })
 					.key(`${strength}`)
 					.attr("aria-pressed", `${hand.strength === strength}`)
-					.style(hand.tool === "wiper" ? { "--felt": `${strength / 3}` } : { "--size": `${SIZES[strength]}px` })
-					.on("click", takesUp({ ...hand, strength })),
+					.style(isWiper ? { "--wiper-opacity": `${strength / STRENGTHS.length}` } : { "--dot-size": `${STRENGTH_DOT_PX[strength]}px` })
+					.on("click", handChanged({ ...hand, strength })),
 			),
 		);
 }
 
-// Everything to draw and to wipe with.
-function box<M>(h: Html.H<M>, hand: Held, takesUp: (hand: Held) => M) {
+function toolbox<M>(h: Html.H<M>, hand: ToolInHand, handChanged: HandChanged<M>) {
 	return h.div
 		.class("toolbox")
-		.style({ "--chalk": INK[hand.colour] })
-		.children(
-			h.div.class("pots").children(
-				[...CHALKS, ...WIPERS].map((tool) =>
-					Button(h, NAMES[tool], { icon: (icon) => toolIcon(icon, tool), variant: "ghost" })
-						.key(tool)
-						.attr("aria-pressed", `${hand.tool === tool}`)
-						.on("click", takesUp(takes(hand, tool))),
-				),
-			),
-			colours(h, hand, takesUp),
-			strengths(h, hand, takesUp),
-		);
+		.style({ "--chalk-colour": CHALK_COLOURS[hand.colour] })
+		.children(toolChoices(h, hand, handChanged), colourChoices(h, hand, handChanged), strengthChoices(h, hand, handChanged));
 }
 
-// One button for the thumb. The tool lies down again at a second press, and then a finger scrolls the page. Its rim is the bucket of tokens.
-export function toolbar<M>(h: Html.H<M>, hand: Held, bucket: typeof Bucket.Type, takesUp: (hand: Held) => M) {
+// The round draw button, and while a tool is in hand a smaller one that opens the toolbox. Pressing the draw button again puts the tool down, so that
+// a finger scrolls the page instead of drawing. The ring around it shows how many more saves the visitor's rate limit allows.
+export function toolbar<M>(h: Html.H<M>, hand: ToolInHand, bucket: typeof TokenBucket.Type, handChanged: HandChanged<M>) {
 	const isHolding = hand.tool !== "none";
 	return h.div
 		.key("toolbar")
-		.class("toolbar", isHolding && "holding")
-		.style({ "--chalk": INK[hand.colour] })
+		.class("toolbar")
 		.children(
 			isHolding
-				&& Popover(h, "Tools", { button: IconButton(h, "Other tools and colours", { icon: palette }).key("more").class("more") }, () =>
-					box(h, hand, takesUp),
+				&& Popover(
+					h,
+					"Tools",
+					{ button: IconButton(h, "Other tools and colours", { icon: paletteIcon }).key("open-toolbox").class("open-toolbox-button") },
+					() => toolbox(h, hand, handChanged),
 				),
-			Button(h, isHolding ? "done" : "draw", { icon: (icon) => toolIcon(icon, hand.last), variant: "ghost" })
-				.key("round")
-				.class("round", bucket.isEmpty && "dry")
+			Button(h, isHolding ? "done" : "draw", { icon: (icon) => toolIcon(icon, hand.lastTool), variant: "ghost" })
+				.key("draw")
+				.class("draw-button", bucket.isEmpty && "is-out-of-tokens")
 				.attr("aria-pressed", `${isHolding}`)
-				.on("click", takesUp({ ...hand, tool: isHolding ? "none" : hand.last })),
-			rim(h, bucket),
+				.on("click", handChanged({ ...hand, tool: isHolding ? "none" : hand.lastTool })),
+			tokenRing(h, bucket),
 		);
 }

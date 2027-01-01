@@ -1,0 +1,236 @@
+/* The creatures, the little flying avatars of the visitors, and the janitor, who sweeps old chalk away. First how their parts move, except in the form where a
+   visitor picks a look (.look-options). Then how they fly in to write a text (.writing-creature, which contains .creature-over-text with the creature and its name), to draw, wipe or sweep
+   along a path (.moving-creature), and to draw a line again in the replay (.line-following-creature). The ts files set how long each of them takes. */
+.creature {
+	overflow: visible;
+	transform-origin: 46% 88%;
+}
+.creature-wings {
+	transform-origin: 42px 32px;
+	animation: flap-wings 0.16s infinite alternate ease-in-out;
+}
+.is-resting .creature-wings {
+	animation-duration: 1.1s;
+}
+.is-asleep .creature-wings {
+	animation-duration: 2.4s;
+}
+@keyframes flap-wings {
+	to {
+		transform: scaleY(0.5) rotate(8deg);
+	}
+}
+.creature-eyes {
+	transform-origin: 31px 32px;
+	animation: blink-eyes 5.3s infinite;
+}
+@keyframes blink-eyes {
+	0%,
+	95%,
+	100% {
+		transform: none;
+	}
+	97.5% {
+		transform: scaleY(0.12);
+	}
+}
+.creature-propeller {
+	transform-origin: 33.5px 4px;
+	animation: spin-propeller 1.2s linear infinite;
+}
+:is(.is-asleep, .is-resting) .creature-propeller {
+	animation-duration: 7s;
+}
+@keyframes spin-propeller {
+	50% {
+		transform: scaleX(-1);
+	}
+}
+.look-options .creature * {
+	animation: none;
+}
+
+.writing-creature {
+	position: absolute;
+	inset-block: 0 1.4em;
+	inset-inline-start: 0;
+	z-index: 5;
+	inline-size: calc(var(--letter-count) * 0.45em);
+	pointer-events: none;
+	animation:
+		glide-in 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) backwards,
+		glide-away 0.9s calc(0.9s + var(--writing-duration) + 0.2s) ease-in forwards;
+}
+.writing-creature > div {
+	block-size: 100%;
+	animation:
+		dive-in 0.9s cubic-bezier(0.5, -0.6, 0.6, 1) backwards,
+		climb-away 0.9s calc(0.9s + var(--writing-duration) + 0.2s) ease-out forwards;
+}
+.creature-over-text {
+	position: absolute;
+	animation:
+		move-across-line calc(var(--writing-duration) / var(--line-count)) 0.9s linear var(--line-count) both,
+		move-down-lines var(--writing-duration) 0.9s steps(max(2, var(--line-count)), jump-none) both;
+}
+.creature-over-text .creature {
+	display: block;
+	block-size: 72px;
+	margin-block: -62px 0;
+	margin-inline: -6px 0;
+}
+.creature-over-text > span {
+	position: absolute;
+	inset-block-start: -82px;
+	inset-inline-start: 34px;
+	padding-block: 0;
+	padding-inline: 7px;
+	font-family: Page, sans-serif;
+	font-size: 12px;
+	font-weight: 650;
+	color: var(--foreground);
+	white-space: nowrap;
+	background: #1a2023cc;
+	border-radius: 5px;
+	translate: -50%;
+}
+@keyframes glide-in {
+	from {
+		transform: translateX(-60vw);
+	}
+}
+@keyframes dive-in {
+	from {
+		transform: translateY(-45vh) rotate(-14deg);
+	}
+}
+@keyframes glide-away {
+	to {
+		visibility: hidden;
+		transform: translateX(80vw);
+	}
+}
+@keyframes climb-away {
+	to {
+		transform: translateY(-55vh) rotate(-20deg);
+	}
+}
+@keyframes move-across-line {
+	from {
+		inset-inline-start: 0;
+	}
+	to {
+		inset-inline-start: 100%;
+	}
+}
+@keyframes move-down-lines {
+	from {
+		inset-block-start: 12px;
+	}
+	to {
+		inset-block-start: calc(100% - 4px);
+	}
+}
+
+/* It is at rest once its line or path is finished, and flies away 2.5s later. A line that is never finished loses its creature after 60s. Resting needs a
+   keyframe name of its own, because the delay only starts again when the name changes. */
+.moving-creature {
+	position: absolute;
+	z-index: 5;
+	pointer-events: none;
+	transition:
+		inset-block-start 0.15s,
+		inset-inline-start 0.15s;
+	animation: fly-in 0.45s cubic-bezier(0.2, 0.7, 0.3, 1) backwards;
+}
+.moving-creature > div {
+	position: absolute;
+	animation: fly-away 0.9s 60s ease-in forwards;
+}
+.moving-creature > .is-resting {
+	animation: fly-away-rested 0.9s 2.5s ease-in forwards;
+}
+.path-area {
+	display: block;
+	inline-size: 100cqw;
+	overflow: visible;
+}
+.path-follower {
+	transition: offset-distance 0.5s linear;
+	offset-distance: var(--path-length);
+	offset-rotate: 0deg;
+	@starting-style {
+		offset-distance: 0;
+	}
+}
+.is-sweeping .path-follower {
+	transition-duration: 2s;
+}
+.path-follower > g {
+	transform: scale(1.8);
+}
+.moving-creature text {
+	font:
+		650 13px Page,
+		sans-serif;
+	fill: var(--foreground);
+	stroke: #1a2023;
+	stroke-width: 4px;
+	stroke-linejoin: round;
+	paint-order: stroke;
+}
+.line-following-creature {
+	position: absolute;
+	inset-block-start: 0;
+	z-index: 5;
+	animation:
+		appear 0.5s calc(var(--start-delay) - 0.5s) backwards,
+		fade-out 0.5s calc(var(--start-delay) + var(--line-duration) + 0.2s) forwards;
+}
+.line-following-creature > svg {
+	display: block;
+	overflow: visible;
+}
+.line-following-creature > svg > g {
+	animation: follow-path var(--line-duration) var(--start-delay) linear both;
+	offset-rotate: 0deg;
+}
+.line-following-creature > svg > g > g {
+	transform: scale(var(--line-creature-scale));
+}
+@keyframes fly-in {
+	from {
+		opacity: 0;
+		transform: translate(-24px, -40px);
+	}
+}
+@keyframes fly-away {
+	to {
+		visibility: hidden;
+		transform: translate(70vw, -60vh) rotate(-14deg);
+	}
+}
+@keyframes fly-away-rested {
+	to {
+		visibility: hidden;
+		transform: translate(70vw, -60vh) rotate(-14deg);
+	}
+}
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes fade-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes follow-path {
+	from {
+		offset-distance: 0%;
+	}
+	to {
+		offset-distance: 100%;
+	}
+}

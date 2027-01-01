@@ -2,54 +2,65 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { anyone } from "@shivaedev/sql/anyone.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
-import { JANITOR_COMES_AFTER_SECONDS } from "#modules/chalk/janitor.ts";
 import type { Note } from "#modules/chalk/model.ts";
-import { isFine } from "#modules/chalk/server/isFine.ts";
-import { LineRows, NoteRows } from "#modules/chalk/server/repositories.ts";
+import { NOTE_LIFETIME_SECONDS } from "#modules/chalk/noteLifetime.ts";
+import { isAllowedText } from "#modules/chalk/server/isAllowedText.ts";
+import { LineRepository, NoteRepository } from "#modules/chalk/server/repositories.ts";
 
 const NoteId = Schema.Struct({ id: Schema.Int });
-export const Check = defineQueue({ name: "check", schema: NoteId });
-// Words go at once. A line goes up to the piece that the job is for.
-export const Sweep = defineQueue({ name: "sweep", schema: Schema.Struct({ ...NoteId.fields, pieces: Schema.optional(Schema.Int) }) });
+const Sweep = Schema.Struct({ ...NoteId.fields, pieceCount: Schema.optional(Schema.Int) });
 
-const decide = Effect.fn("Chalk.decide")(function* ({ id, text, userId }: Note) {
-	const rows = yield* NoteRows;
-	if (isFine(text ?? "")) {
-		yield* rows.update({ id, liveAt: yield* DateTime.now, stage: "live", userId }, { columns: ["liveAt", "stage"] });
-		yield* Sweep.enqueue({ id }, { startAfter: JANITOR_COMES_AFTER_SECONDS });
+export const CheckTextQueue = defineQueue({ name: "check", schema: NoteId });
+export const SweepNoteQueue = defineQueue({ name: "sweep", schema: Sweep });
+
+const publishOrRefuse = Effect.fn("Chalk.publishOrRefuse")(function* ({ id, text, userId }: Note) {
+	const notes = yield* NoteRepository;
+	const decidedAt = yield* DateTime.now;
+	if (isAllowedText(text ?? "")) {
+		yield* notes.update({ id, liveAt: decidedAt, stage: "live", userId }, { columns: ["liveAt", "stage"] });
+		yield* SweepNoteQueue.enqueue({ id }, { startAfter: NOTE_LIFETIME_SECONDS });
 	} else {
-		yield* rows.update({ endedAt: yield* DateTime.now, id, stage: "refused", userId }, { columns: ["endedAt", "stage"] });
+		yield* notes.update({ endedAt: decidedAt, id, stage: "refused", userId }, { columns: ["endedAt", "stage"] });
 	}
 }, transact());
 
-export const check = Check.handle(
-	Effect.fn("Chalk.check")(function* ({ id }) {
-		const rows = yield* NoteRows;
-		const note = yield* rows.findOne({ where: { id, stage: { in: ["waiting", "checking"] }, userId: anyone } });
+// Checks a text that a visitor wrote before others can read it. "checking" is saved on its own first, because the page shows each stage live.
+export const checkText = CheckTextQueue.handle(
+	Effect.fn("Chalk.checkText")(function* ({ id }) {
+		const notes = yield* NoteRepository;
+		const note = yield* notes.findOne({ where: { id, stage: { in: ["waiting", "checking"] }, userId: anyone } });
 		if (Option.isSome(note)) {
-			yield* rows.update({ checkedAt: yield* DateTime.now, id, stage: "checking", userId: note.value.userId }, { columns: ["checkedAt", "stage"] });
-			yield* decide(note.value);
+			const { userId } = note.value;
+			yield* notes.update({ checkedAt: yield* DateTime.now, id, stage: "checking", userId }, { columns: ["checkedAt", "stage"] });
+			yield* publishOrRefuse(note.value);
 		}
 	}),
 );
 
-const takes = Effect.fn("Chalk.takes")(function* (noteId: number, pieces: number) {
-	const lines = yield* LineRows;
+const sweepPieces = Effect.fn("Chalk.sweepPieces")(function* (noteId: number, pieceCount: number) {
+	const lines = yield* LineRepository;
 	const line = yield* lines.findOne({ where: { noteId } });
 	if (Option.isNone(line)) {
-		return true;
+		return { isLineSwept: true };
 	}
-	const swept = Math.max(pieces, line.value.swept);
-	yield* lines.update({ noteId, swept, updatedAt: yield* DateTime.now }, { columns: ["swept", "updatedAt"] });
-	return swept >= line.value.strokes.length;
+	const sweptPieces = Math.max(pieceCount, line.value.sweptPieces);
+	yield* lines.update({ noteId, sweptPieces, updatedAt: yield* DateTime.now }, { columns: ["sweptPieces", "updatedAt"] });
+	return { isLineSwept: sweptPieces >= line.value.pieces.length };
 });
 
-export const sweep = Sweep.handle(
-	Effect.fn("Chalk.sweep")(function* ({ id, pieces }) {
-		const rows = yield* NoteRows;
-		const note = yield* rows.findOne({ where: { id, stage: { in: ["drawing", "live"] }, userId: anyone } });
-		if (Option.isSome(note) && (pieces === undefined || (yield* takes(id, pieces)))) {
-			yield* rows.update({ endedAt: yield* DateTime.now, id, stage: "swept", userId: note.value.userId }, { columns: ["endedAt", "stage"] });
+// The janitor, who removes chalk 15 minutes after it was drawn. A text has one job without a `pieceCount` and goes as a whole. A line has a job
+// for each piece that was saved of it: the job removes the first `pieceCount` pieces, and the note ends with the last one.
+export const sweepNote = SweepNoteQueue.handle(
+	Effect.fn("Chalk.sweepNote")(function* ({ id, pieceCount }) {
+		const notes = yield* NoteRepository;
+		const note = yield* notes.findOne({ where: { id, stage: { in: ["drawing", "live"] }, userId: anyone } });
+		if (Option.isNone(note)) {
+			return;
+		}
+		const isWholeNoteSwept = pieceCount === undefined || (yield* sweepPieces(id, pieceCount)).isLineSwept;
+		if (isWholeNoteSwept) {
+			const { userId } = note.value;
+			yield* notes.update({ endedAt: yield* DateTime.now, id, stage: "swept", userId }, { columns: ["endedAt", "stage"] });
 		}
 	}, transact()),
 );

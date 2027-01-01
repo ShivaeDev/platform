@@ -1,38 +1,41 @@
-const made = new Map<string, HTMLCanvasElement>();
+const SPRITE_SIZE_STEP_PX = 16;
+const canvasesByKey = new Map<string, HTMLCanvasElement>();
 
-function sized(canvas: HTMLCanvasElement, width: number, height: number) {
+function setCanvasSize(canvas: HTMLCanvasElement, width: number, height: number) {
 	canvas.width = Math.max(1, Math.ceil(width));
 	canvas.height = Math.max(1, Math.ceil(height));
+}
+
+// A picture that is painted once for its key and then copied many times, such as a cloud of spray. Callers put the size in the key and
+// round it with `roundUpToSpriteSize`, so that lines of nearly the same size share a picture.
+export function cachedCanvas(key: string, width: number, height: number, paint: (context: CanvasRenderingContext2D) => void) {
+	const cached = canvasesByKey.get(key);
+	if (cached !== undefined) {
+		return cached;
+	}
+	const canvas = document.createElement("canvas");
+	setCanvasSize(canvas, width, height);
+	const context = canvas.getContext("2d");
+	if (context !== null) {
+		paint(context);
+	}
+	canvasesByKey.set(key, canvas);
 	return canvas;
 }
 
-// Something that is painted once and laid down often, such as a cloud of spray.
-export function stamp(key: string, width: number, height: number, paints: (brush: CanvasRenderingContext2D) => void) {
-	const known = made.get(key);
-	if (known !== undefined) {
-		return known;
-	}
-	const canvas = sized(document.createElement("canvas"), width, height);
-	const brush = canvas.getContext("2d");
-	if (brush !== null) {
-		paints(brush);
-	}
-	made.set(key, canvas);
-	return canvas;
-}
-
-// An empty canvas to work on for a moment. It only grows, because a new size costs more than wiping it.
-export function scratch(name: string, width: number, height: number) {
-	const canvas = made.get(name) ?? document.createElement("canvas");
-	made.set(name, canvas);
+// An empty canvas for an intermediate step, valid until the next call with the same key. It may be larger than asked for, because
+// clearing a canvas costs less than resizing it.
+export function scratchContext(key: string, width: number, height: number) {
+	const canvas = canvasesByKey.get(key) ?? document.createElement("canvas");
+	canvasesByKey.set(key, canvas);
 	if (canvas.width < width || canvas.height < height) {
-		sized(canvas, Math.max(width, canvas.width), Math.max(height, canvas.height));
+		setCanvasSize(canvas, Math.max(width, canvas.width), Math.max(height, canvas.height));
 	}
-	const brush = canvas.getContext("2d");
-	brush?.reset();
-	return brush;
+	const context = canvas.getContext("2d");
+	context?.reset();
+	return context;
 }
 
-export function cellOf(size: number) {
-	return Math.ceil(size / 16) * 16;
+export function roundUpToSpriteSize(sizePx: number) {
+	return Math.ceil(sizePx / SPRITE_SIZE_STEP_PX) * SPRITE_SIZE_STEP_PX;
 }

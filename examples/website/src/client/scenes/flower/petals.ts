@@ -1,64 +1,79 @@
-import type { Held } from "#client/tools/toolbox.ts";
-import { MOST_PETAL_POINTS, MOST_PETALS, type Petals } from "#modules/chalk/Flower.ts";
+import { MAX_PETALS, MAX_POINTS_PER_PETAL, type Petals } from "#modules/chalk/Flower.ts";
 
+// A visitor draws a flower inside a ring. All lengths and coordinates here are thousandths of the ring's radius, and [0, 0] is its centre. A petal is
+// one stroke of the visitor, closed or open, and the page shows every petal six times around the centre.
 export type Point = readonly [number, number];
 export type Petal = (typeof Petals.Type)[number];
 
-const RIM = 1120;
-const APART = 14;
-const A_LINE = 70;
+export const EYE_RADIUS = "170";
+const FLOWER_RADIUS = 1120;
+const MIN_POINT_DISTANCE = 14;
+const MAX_TAP_MOVEMENT = 70;
+const CENTRE_TAP_RADIUS = 120;
+const MIN_TAPPED_PETAL_LENGTH = 620;
+const MAX_TAPPED_PETAL_LENGTH = 1000;
+const TAPPED_PETAL_STEPS = 40;
+const MIN_CLOSED_PETAL_LENGTH = 160;
+const MAX_GAP_OF_CLOSED_PETAL = 0.75;
 
-function reach(point: Point, from: Point) {
-	return Math.hypot(point[0] - from[0], point[1] - from[1]);
+function distanceBetween(first: Point, second: Point) {
+	return Math.hypot(first[0] - second[0], first[1] - second[1]);
 }
 
-// Chalk stays on the flower: a line that wants out runs along the rim.
-export function onFlower(x: number, y: number): Point {
-	const over = Math.max(1, Math.hypot(x, y) / RIM);
-	return [Math.round(x / over), Math.round(y / over)];
+// The nearest point on the flower: outside of it, chalk follows the edge.
+export function toFlowerPoint(x: number, y: number): Point {
+	const radiiFromCentre = Math.max(1, Math.hypot(x, y) / FLOWER_RADIUS);
+	return [Math.round(x / radiiFromCentre), Math.round(y / radiiFromCentre)];
 }
 
 export function isClosed(points: readonly Point[]) {
-	const [first, last] = [points[0], points.at(-1)];
-	if (first === undefined || last === undefined) {
+	const [start, end] = [points[0], points.at(-1)];
+	if (start === undefined || end === undefined) {
 		return false;
 	}
-	const far = Math.max(...points.map((point) => reach(point, first)));
-	return far > 160 && reach(last, first) < far * 0.75;
+	const length = Math.max(...points.map((point) => distanceBetween(point, start)));
+	return length > MIN_CLOSED_PETAL_LENGTH && distanceBetween(end, start) < length * MAX_GAP_OF_CLOSED_PETAL;
 }
 
 export function petalTowards([x, y]: Point): readonly Point[] {
-	const tapped = Math.hypot(x, y);
-	const way = tapped < 120 ? -Math.PI / 2 : Math.atan2(y, x);
-	const long = Math.min(1000, Math.max(620, tapped * 1.25));
-	return Array.from({ length: 41 }, (_, index) => {
-		const turn = (index / 40) * Math.PI * 2;
-		const along = long * (0.56 - 0.44 * Math.cos(turn));
-		const aside = 0.27 * long * Math.sin(turn) * (0.75 + (0.5 * along) / long);
-		return onFlower(along * Math.cos(way) - aside * Math.sin(way), along * Math.sin(way) + aside * Math.cos(way));
+	const tapDistance = Math.hypot(x, y);
+	const direction = tapDistance < CENTRE_TAP_RADIUS ? -Math.PI / 2 : Math.atan2(y, x);
+	const length = Math.min(MAX_TAPPED_PETAL_LENGTH, Math.max(MIN_TAPPED_PETAL_LENGTH, tapDistance * 1.25));
+	return Array.from({ length: TAPPED_PETAL_STEPS + 1 }, (_, step) => {
+		const angle = (step / TAPPED_PETAL_STEPS) * Math.PI * 2;
+		const lengthwise = length * (0.56 - 0.44 * Math.cos(angle));
+		const sideways = 0.27 * length * Math.sin(angle) * (0.75 + (0.5 * lengthwise) / length);
+		return toFlowerPoint(
+			lengthwise * Math.cos(direction) - sideways * Math.sin(direction),
+			lengthwise * Math.sin(direction) + sideways * Math.cos(direction),
+		);
 	});
 }
 
-export function begun(petals: readonly Petal[], colour: Held["colour"], at: Point): readonly Petal[] {
-	return [...petals.slice(1 - MOST_PETALS), { colour, points: [at, at] }];
+export function startPetal(petals: readonly Petal[], colour: Petal["colour"], at: Point): readonly Petal[] {
+	const petalsToKeep = petals.slice(-(MAX_PETALS - 1));
+	return [...petalsToKeep, { colour, points: [at, at] }];
 }
 
-// A line that has all the points that can be saved goes on with every second one of them.
-export function longer(petals: readonly Petal[], at: Point): readonly Petal[] {
+function withoutEverySecondPoint(points: readonly Point[]) {
+	return points.filter((_, index) => index % 2 === 0);
+}
+
+export function extendLastPetal(petals: readonly Petal[], at: Point): readonly Petal[] {
 	const petal = petals.at(-1);
-	const last = petal?.points.at(-1);
-	if (petal === undefined || last === undefined || reach(at, last) < APART) {
+	const end = petal?.points.at(-1);
+	if (petal === undefined || end === undefined || distanceBetween(at, end) < MIN_POINT_DISTANCE) {
 		return petals;
 	}
-	const points = petal.points.length < MOST_PETAL_POINTS ? petal.points : petal.points.filter((_, index) => index % 2 === 0);
+	const points = petal.points.length < MAX_POINTS_PER_PETAL ? petal.points : withoutEverySecondPoint(petal.points);
 	return [...petals.slice(0, -1), { ...petal, points: [...points, at] }];
 }
 
-export function finished(petals: readonly Petal[]): readonly Petal[] {
+export function turnTapIntoPetal(petals: readonly Petal[]): readonly Petal[] {
 	const petal = petals.at(-1);
-	const first = petal?.points[0];
-	if (petal === undefined || first === undefined || petal.points.some((point) => reach(point, first) > A_LINE)) {
+	const start = petal?.points[0];
+	if (petal === undefined || start === undefined || petal.points.some((point) => distanceBetween(point, start) > MAX_TAP_MOVEMENT)) {
 		return petals;
 	}
-	return [...petals.slice(0, -1), { ...petal, points: petalTowards(first) }];
+	return [...petals.slice(0, -1), { ...petal, points: petalTowards(start) }];
 }

@@ -1,13 +1,18 @@
 import { Schema } from "effect";
-import { COLOURS, Face } from "#modules/chalk/shapes.ts";
+import { COLOURS, PublicCreature } from "#modules/chalk/shapes.ts";
 
-// A stroke of a flower, in thousandths of the radius of the ring that it is drawn in. The page shows each one six times around the middle.
-const InRing = Schema.Int.check(Schema.isBetween({ maximum: 1200, minimum: -1200 }));
-export const MOST_PETALS = 24;
-export const MOST_PETAL_POINTS = 160;
+export const MAX_PETALS = 24;
+export const MAX_POINTS_PER_PETAL = 160;
+
+const PetalCoordinate = Schema.Int.check(Schema.isBetween({ maximum: 1200, minimum: -1200 }));
+const PetalPoint = Schema.Tuple([PetalCoordinate, PetalCoordinate]);
 const Petal = Schema.Struct({
 	colour: Schema.Literals(COLOURS),
-	points: Schema.Array(Schema.Tuple([InRing, InRing])).check(Schema.isMinLength(2), Schema.isMaxLength(MOST_PETAL_POINTS)),
+	points: Schema.Array(PetalPoint).check(Schema.isMinLength(2), Schema.isMaxLength(MAX_POINTS_PER_PETAL)),
 });
-export const Petals = Schema.Array(Petal).check(Schema.isMinLength(1), Schema.isMaxLength(MOST_PETALS));
-export const Flower = Schema.Struct({ by: Face, petals: Petals });
+export const Petals = Schema.Array(Petal).check(Schema.isMinLength(1), Schema.isMaxLength(MAX_PETALS));
+
+// A flower that a visitor drew, with the creature that stands for them. Each petal is one line from the visitor's hand, and the page repeats it six
+// times around the middle. Its points are x and y from the middle, in thousandths of the radius of the ring that the page shows to draw in, and a
+// petal may reach a little over that ring.
+export const Flower = Schema.Struct({ creature: PublicCreature, petals: Petals });

@@ -18,4 +18,4 @@ Every package here comes with it. Add none of them to your `package.json`: two e
 
 ## Upgrade
 
-`pnpm dlx @shivaedev/create-app@latest update` takes the new versions in any app and lists only the breaking changes that are about something the app uses, with its files. So start with the command and not with the changelogs.
+`pnpm dlx @shivaedev/create-app@latest update` takes the new versions in any app and lists only the breaking changes that are about something the app uses, with its files. So start with the command, and not with the changelogs or a full test run: CI has tested your last commit.

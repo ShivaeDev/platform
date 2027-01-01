@@ -1,0 +1,45 @@
+/* The visitor's creature in place of the mouse pointer. followPointer.ts moves the whole box so that its top left corner is where the mouse points,
+   and what is in it is placed around that corner: the creature so that the tip of its tool is there, the ring and the wiper centred on it. */
+.own-creature {
+	position: fixed;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: 14;
+	pointer-events: none;
+	transition: opacity 0.15s;
+	will-change: translate;
+}
+.own-creature[data-pointer-over="nothing"] {
+	opacity: 0;
+}
+.own-creature > * {
+	position: absolute;
+}
+.own-creature .creature {
+	inset-block-start: var(--creature-top);
+	inset-inline-start: var(--creature-left);
+	block-size: var(--creature-height);
+}
+.tool-width-ring {
+	inline-size: calc(var(--sheet-width) * var(--fraction-of-sheet));
+	aspect-ratio: 1;
+	border: 1.5px solid #eef0ec88;
+	border-radius: 50%;
+	translate: -50% -50%;
+}
+.wiper-picture {
+	inset-block-start: -14px;
+	inset-inline-start: -24px;
+}
+.own-creature .out-of-tokens-notice {
+	inset-block-end: 54px;
+	inset-inline-start: 18px;
+	padding-block: 2px;
+	padding-inline: 9px;
+	font-size: 13px;
+	font-weight: 650;
+	white-space: nowrap;
+	background: #1a2023e6;
+	border-radius: 6px;
+	translate: -50%;
+}
