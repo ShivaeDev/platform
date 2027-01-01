@@ -6,6 +6,7 @@ import { type ComponentType, type ReactNode, useEffect } from "react";
 import { returnPath } from "@shivaedev/client/returnPath.ts";
 import { ConfirmEmail } from "#client/account/ConfirmEmail.tsx";
 import { useConfirmation } from "#client/account/useConfirmation.ts";
+import { SIGN_IN } from "#client/invitedPage.ts";
 import type { RegisteredSession, SessionAuth } from "#client/module.ts";
 import { useAuth } from "#client/useAuth.ts";
 import { useOwnerRegistry } from "#client/useOwnerRegistry.ts";
@@ -24,13 +25,17 @@ interface ConfirmEmailScreenProps {
 	readonly session: RegisteredSession | undefined;
 }
 
-type Stage = "approved" | "checking" | "confirmed" | "foreign" | "spent" | "unanswered";
+type Stage = "approved" | "checking" | "confirmed" | "foreign" | "signIn" | "spent" | "unanswered";
 
 const WORDS: Readonly<Record<Stage, { readonly description: string; readonly title: string }>> = {
 	approved: { description: "Now open the link we sent to your new address.", title: "Change approved" },
 	checking: { description: "One moment.", title: "Confirming your email…" },
 	confirmed: { description: "One moment.", title: "Confirming your email…" },
 	foreign: { description: "Sign out of this account first. Then open the link again.", title: "This link is for another account" },
+	signIn: {
+		description: "If you didn't create an account here, close this page. Nothing happens then.",
+		title: "Sign in to confirm your email",
+	},
 	spent: { description: "This link has expired or was already used.", title: "This link doesn't work anymore" },
 	unanswered: { description: "The server did not answer. Your link still works.", title: "We couldn't confirm your email" },
 };
@@ -40,6 +45,7 @@ const decodeUnconfirmed = Schema.decodeUnknownOption(
 );
 
 const isForAnotherAccount = Schema.is(Schema.Struct({ code: Schema.Literal("INVALID_USER") }));
+const needsSignIn = Schema.is(Schema.Struct({ code: Schema.Literal("SIGN_IN_TO_CONFIRM") }));
 
 function stageOf(result: AsyncResult.AsyncResult<unknown, unknown>, token: string, approves: boolean): Stage {
 	if (token === "") {
@@ -54,6 +60,9 @@ function stageOf(result: AsyncResult.AsyncResult<unknown, unknown>, token: strin
 	const failure = Cause.findErrorOption(result.cause);
 	if (Option.exists(failure, isForAnotherAccount)) {
 		return "foreign";
+	}
+	if (Option.exists(failure, needsSignIn)) {
+		return "signIn";
 	}
 	const again = Option.exists(failure, Predicate.or(Predicate.isTagged("AuthUnavailable"), Predicate.isTagged("TooManyRequests")));
 	return again ? "unanswered" : "spent";
@@ -72,7 +81,7 @@ function Confirmation({ frame: Frame, search, session }: ConfirmEmailScreenProps
 	const { history } = useRouter();
 	const next = returnPath(callback, window.location.href);
 	const approves = step === "approve";
-	const { confirm: handleRetry, result } = useConfirmation({ approves, session, token });
+	const { confirm: handleRetry, forget, result } = useConfirmation({ approves, session, token });
 	const stage = stageOf(result, token, approves);
 	useEffect(() => {
 		if (stage === "confirmed") {
@@ -82,11 +91,16 @@ function Confirmation({ frame: Frame, search, session }: ConfirmEmailScreenProps
 	function handleContinue() {
 		history.replace(next);
 	}
+	function handleSignIn() {
+		forget();
+		history.push(`${SIGN_IN}?${new URLSearchParams({ returnTo: history.location.href })}`);
+	}
 	const ways: Readonly<Record<Stage, ReactNode>> = {
 		approved: <Way onPress={handleContinue}>Continue</Way>,
 		checking: null,
 		confirmed: null,
 		foreign: <Way onPress={handleContinue}>Continue</Way>,
+		signIn: <Way onPress={handleSignIn}>Sign in</Way>,
 		spent: <Spent next={next} onContinue={handleContinue} session={session} />,
 		unanswered: <Way onPress={handleRetry}>Try again</Way>,
 	};

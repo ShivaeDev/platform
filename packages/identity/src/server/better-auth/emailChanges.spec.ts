@@ -54,7 +54,13 @@ app.it(
 			["bob asks", () => clientChangesEmail("bob"), "accepted"],
 			["bob approves", () => opensLink("ApproveEmailChange"), goesOn],
 			["the address", () => storedEmails(), ["bob@example.test"]],
-			["bob confirms", () => opensLink("ConfirmNewAddress"), goesOn],
+			[
+				"the new link where nobody is signed in",
+				() => opensLink("ConfirmNewAddress"),
+				{ body: expect.stringContaining("sign_in_to_confirm"), status: 401 },
+			],
+			["the address", () => storedEmails(), ["bob@example.test"]],
+			["bob confirms", () => opensLink("ConfirmNewAddress", { cookie: "bob" }), goesOn],
 			["the address", () => storedEmails(), ["bob-new@example.test"]],
 		]);
 	},
@@ -67,7 +73,7 @@ app.it(
 		yield* outcomes([
 			["alice asks", () => clientChangesEmail("alice"), "accepted"],
 			["before", () => sees({ cookie: "alice" }), { user: { email: "alice@example.test", emailVerified: false } }],
-			["the link", () => opensLink("ConfirmNewAddress"), { body: "", location: "/settings", status: 302 }],
+			["the link", () => opensLink("ConfirmNewAddress", { cookie: "alice" }), { body: "", location: "/settings", status: 302 }],
 			["after", () => sees({ cookie: "alice" }), { user: { email: "alice-new@example.test", emailVerified: true } }],
 		]);
 	},
@@ -82,12 +88,12 @@ app.it(
 		yield* timePasses("5 minutes");
 		yield* outcomes([
 			["alice changes her password", () => changesPassword({ cookie: "alice" }, NEW_PASSWORD), "accepted"],
-			["the older link", () => opensLink("ConfirmNewAddress"), spent],
+			["the older link", () => opensLink("ConfirmNewAddress", { cookie: "the browser that changed it" }), spent],
 		]);
 
 		yield* timePasses("5 minutes");
 		yield* changesEmail({ cookie: "the browser that changed it" }, NEW_PASSWORD);
-		yield* opensLink("ConfirmNewAddress");
+		yield* opensLink("ConfirmNewAddress", { cookie: "the browser that changed it" });
 
 		expect(yield* storedEmails()).toStrictEqual(["new@example.test"]);
 	},
@@ -121,7 +127,7 @@ app.it(
 
 		yield* outcomes([["corrected later", () => asksForEmail("bob", "ApproveEmailChange", { newAddress: "bobby" }), "accepted"]]);
 		yield* opensLink("ApproveEmailChange");
-		yield* opensLink("ConfirmNewAddress");
+		yield* opensLink("ConfirmNewAddress", { cookie: "bob" });
 
 		yield* outcomes([
 			["the address", () => storedEmails(), ["bobby@example.test"]],

@@ -6,6 +6,7 @@ export const SignedOutPage = Schema.Literals([
 	"ConfirmEmail",
 	"ConfirmEmailApproved",
 	"ConfirmEmailForeign",
+	"ConfirmEmailSignIn",
 	"ConfirmEmailSpent",
 	"ConfirmEmailUnanswered",
 	"ForgotPassword",

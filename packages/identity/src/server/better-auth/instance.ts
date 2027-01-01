@@ -8,6 +8,7 @@ import { accountChanges } from "#server/better-auth/adapters/accountChanges.ts";
 import { accountPreferencePlugin } from "#server/better-auth/adapters/accountPreferencePlugin.ts";
 import { acquireAuth } from "#server/better-auth/adapters/acquire.ts";
 import { confirmNewAddress } from "#server/better-auth/adapters/confirmNewAddress.ts";
+import { confirmWithPassword } from "#server/better-auth/adapters/confirmWithPassword.ts";
 import { betterAuthDatabase } from "#server/better-auth/adapters/database.ts";
 import { effectHooks } from "#server/better-auth/adapters/effectHooks.ts";
 import { emailOptions, waitFor } from "#server/better-auth/adapters/emailOptions.ts";
@@ -61,6 +62,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 		options.emailAndPassword,
 		(userId, signal): Promise<void> =>
 			runtime.runHook(() => lostAccess(userId).pipe(Effect.provideService(SqlClient.SqlClient, sql), Effect.orDie), signal),
+		() => auth.$context,
 	);
 	const guarded: TOptions = {
 		...options,
@@ -74,6 +76,7 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 			...(nativeOrigins === undefined ? [] : [bearer({ requireSignature: true }), phoneSignIn(nativeOrigins)]),
 			accountChanges,
 			confirmNewAddress,
+			confirmWithPassword,
 			refuseOtherPerson,
 			...(mount.emails === undefined ? [] : [yield* newAddressLimit(waitFor(mount.emails, "ApproveEmailChange"), runtime)]),
 			// The mount's own checks come last, because a hook of the app may refuse a session or hand it to somebody else.

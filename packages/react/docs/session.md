@@ -95,7 +95,7 @@ import { confirmEmailPage } from "@shivaedev/react/client/confirmEmailPage.ts";
 export const appModules = [...modules, confirmEmailPage({ frame: AuthPage })] as const;
 ```
 
-It confirms the address, goes on to the `callbackURL` in the link, or to `/`, and shows the notice "Email confirmed" there. If the page needs a session and she has none, she signs in first. When she approves a change at her old address, the page says that the next link is at the new one. A link for another account than the one that is signed in changes nothing and says so. A spent link offers her a new one if she is signed in and not confirmed yet, and a server that does not answer offers another try.
+It confirms the address, goes on to the `callbackURL` in the link, or to `/`, and shows the notice "Email confirmed" there. When she approves a change at her old address, the page says that the next link is at the new one. Where nobody is signed in, the page asks her to sign in first, unless she signed up in this browser. It leads to `/sign-in` with itself as `returnTo`. A link for another account than the one that is signed in changes nothing and says so. A spent link offers her a new one if she is signed in and not confirmed yet, and a server that does not answer offers another try.
 
 ## The account page
 

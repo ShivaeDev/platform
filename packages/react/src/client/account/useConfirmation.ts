@@ -46,6 +46,9 @@ export function useConfirmation({ approves, session, token }: ConfirmationOption
 		const confirming = confirmEmail?.run({ token }) ?? Effect.die(new Error("The app's auth has no confirmEmail"));
 		registry.set(confirmation, Effect.andThen(confirming, approves ? Effect.void : landing));
 	}
+	function forget() {
+		registry.set(confirmation, Atom.Reset);
+	}
 	const latest = useLatestCallback(() => confirm());
 	useEffect(() => {
 		const asked = registry.get(confirmation);
@@ -53,5 +56,5 @@ export function useConfirmation({ approves, session, token }: ConfirmationOption
 			latest();
 		}
 	}, [confirmation, latest, registry, token]);
-	return { confirm, result };
+	return { confirm, forget, result };
 }

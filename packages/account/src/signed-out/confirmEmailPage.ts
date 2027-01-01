@@ -16,6 +16,7 @@ const WORDS = {
 	checking: ["ConfirmEmail", "Confirming your email…", "One moment."],
 	confirmed: ["ConfirmEmail", "Confirming your email…", "One moment."],
 	foreign: ["ConfirmEmailForeign", "This link is for another account", "Sign out of this account first. Then open the link again."],
+	signIn: ["ConfirmEmailSignIn", "Sign in to confirm your email", "If you didn't create an account here, close this page. Nothing happens then."],
 	spent: ["ConfirmEmailSpent", "This link doesn't work anymore", "This link has expired or was already used."],
 	unanswered: ["ConfirmEmailUnanswered", "We couldn't confirm your email", "Check your connection and try again. Your link still works."],
 } as const;
@@ -26,6 +27,12 @@ function confirms({ step, token = "" }: { readonly step?: string; readonly token
 		{ approves: step === "approve", token },
 		{ says: ({ stage }) => (stage === "confirmed" ? "Email confirmed" : undefined) },
 	);
+}
+
+// The sign-in page leads back here, and by then the link has what it was missing.
+function signInFor(link: Readonly<Record<string, string | undefined>>) {
+	const search = new URLSearchParams(Object.entries(link).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])));
+	return `${accountRoutes.SignIn.path}?${new URLSearchParams({ returnTo: `${accountRoutes.ConfirmEmail.path}?${search}` })}`;
 }
 
 export function confirmEmailPage(Screen: SignedOutPart) {
@@ -54,6 +61,7 @@ export function confirmEmailPage(Screen: SignedOutPart) {
 						.children(
 							email !== null && ConfirmationNote(h, { props: { email, next: returnTo } }),
 							stage === "unanswered" && Button(h, "Try again", { onDone: (again) => set({ answer: again }), runs: confirms(link) }),
+							stage === "signIn" && Button(h, "Sign in").on("click", goTo(signInFor({ "callbackURL": wanted, step: link.step, token: link.token }))),
 							goesOn && Button(h, "Continue").on("click", goTo(returnTo)),
 						),
 				},
