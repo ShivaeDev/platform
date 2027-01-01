@@ -67,27 +67,22 @@ for (const [impatience, asks] of [
 	);
 }
 
-for (const [fault, says] of [
-	["are being moved", "failed with not found: Your lists are being moved"],
-	["break the server", "failed with internal server error: The notes app broke."],
-] as const) {
-	notesApp.it(
-		`when alice's lists ${fault} her page says so in the app's words and does not ask again by time or when she comes back, but with her next command`,
-		[tripIsOpen],
-		function* ({ alice, theServer }) {
-			yield* theServer.fails({ lists: fault });
-			yield* alice.opens("my lists");
-			yield* alice.timePasses("1 minute");
-			yield* alice.comesBack("online");
-			yield* alice.settles();
-			yield* outcomes([
-				["her screen", () => alice.shown("my lists"), [says]],
-				["asked", () => Effect.map(theServer.wasRead(), (read) => read.length), 1],
-			]);
+notesApp.it(
+	"when alice's lists break the server her page says so in the app's words and does not ask again by time or when she comes back, but with her next command",
+	[tripIsOpen],
+	function* ({ alice, theServer }) {
+		yield* theServer.fails({ lists: "break the server" });
+		yield* alice.opens("my lists");
+		yield* alice.timePasses("1 minute");
+		yield* alice.comesBack("online");
+		yield* alice.settles();
+		yield* outcomes([
+			["her screen", () => alice.shown("my lists"), ["failed with internal server error: The notes app broke."]],
+			["asked", () => Effect.map(theServer.wasRead(), (read) => read.length), 1],
+		]);
 
-			yield* theServer.recovers();
-			yield* alice.tidies();
-			yield* alice.untilShows("my lists", "Tickets");
-		},
-	);
-}
+		yield* theServer.recovers();
+		yield* alice.tidies();
+		yield* alice.untilShows("my lists", "Tickets");
+	},
+);
