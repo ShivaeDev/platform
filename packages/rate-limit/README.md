@@ -1,6 +1,6 @@
 # @shivaedev/rate-limit
 
-Let a person do something ten times a minute and refuse the eleventh. The counts live in the app's PostgreSQL database, so all its servers share them.
+Let a person do something about ten times a minute, and refuse what is more. The counts live in the app's PostgreSQL database, so all its servers share them.
 
 ```ts
 import { command } from "@shivaedev/contract/operation.ts";
@@ -17,7 +17,7 @@ export const Create = command("create", {
 });
 ```
 
-Ten calls get through at once, and after them one every six seconds. A refused call costs nothing. Put the action and the person into the key, so that each has a budget of its own.
+Ten calls get through at once, and after them one every six seconds. So nearly twenty can pass in the first minute. **When somebody asks for "never more than five a day", count their rows of that day instead.** A refused call costs nothing. Put the action and the person into the key, so that each has a budget of its own.
 
 ## Count before the transaction
 

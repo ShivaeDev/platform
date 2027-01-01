@@ -138,7 +138,7 @@ Button(h, "Delete", {
 **Retry can also bring an older answer back,** when somebody has given another one meanwhile. `about` says what both are about, and the later one then takes the place of the first. A box or a choice of `kit` does this by itself:
 
 ```ts
-send(api.films.answer, { id, value }, { about: id });
+send(api.films.answer, { id, value }, { about: `film-${id}` });
 ```
 
 ### Run something of your own
