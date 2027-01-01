@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.4 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/environment` from 0.5.0 to 0.6.0.
+- Update `@shivaedev/quality` from 0.126.0 to 0.126.1.
+
 ## 0.38.3 - 2027-01-01
 
 ### Changed

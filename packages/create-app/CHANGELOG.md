@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.6 - 2027-01-01
+
+### Fixed
+
+- An update moves an app from a preview of a library, such as `8.0.0-rc.1`, to its release `8.0.0`.
+
 ## 0.69.5 - 2027-01-01
 
 ### Changed

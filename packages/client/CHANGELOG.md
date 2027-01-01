@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.0 - 2027-01-01
+
+### Breaking
+
+- `mountIn` of an app takes the key of a second app as its second argument, in place of an object. A test kit that hands over `onOpen` or `onConnect` provides `PageWatch` of `@shivaedev/client/ui/PageWatch.ts` to the Layer that `mountIn` returns. The type `Watch` is gone from `ui/sessionApp.ts`, and an app whose phone stories were its only reason to take an `onConnect` drops it.
+
 ## 0.11.0 - 2027-01-01
 
 ### Added

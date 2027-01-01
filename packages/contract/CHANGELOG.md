@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.0 - 2027-01-01
+
+### Breaking
+
+- Remove `prependMiddleware.ts` and `guardCommands`. A host that you compose yourself gets its guarded operations from `servedGroup` of `@shivaedev/server/servedGroup.ts`.
+
 ## 0.91.1 - 2027-01-01
 
 ### Changed
