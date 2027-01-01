@@ -16,6 +16,8 @@ export const requireOwners = Effect.fn("TestKits.requireOwners")(function* () {
 	const owned = yield* (yield* RepositoryModels).owned;
 	const tables = new Set(owned.map(({ table }) => table));
 	const names = new Set(owned.map(({ owner }) => owner.column));
+	// A table with one row for each person may call the person id, as every other table calls its own rows.
+	names.delete("id");
 	const loose = yield* readSql(PersonColumn)`
 		select array_to_string(parse_ident(part.attrelid::regclass::text), '.') as "table", part.attname::text as "column"
 		from pg_catalog.pg_attribute part
