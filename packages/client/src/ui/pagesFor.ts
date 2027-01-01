@@ -17,7 +17,8 @@ export function pagesFor(named: AnyPages, takesOver: boolean) {
 		return visitors in pages && !installedPage() ? visitors : undefined;
 	}
 	return {
-		meanwhile: (tag: string) => (takesOver ? visitorsHave(tag) : undefined),
+		// Only what is finished and does nothing by itself: a page behind a mailed link would do its work twice.
+		meanwhile: (tag: string) => visitorsHave(tag) ?? (pages[tag]?.prerendered === true ? tag : undefined),
 		pageAt: (tag: string, now: Visitor) => {
 			const isVisitor = now._tag === "SignedOut" || (now._tag === "Unknown" && takesOver);
 			const as = (isVisitor ? visitorsHave(tag) : undefined) ?? tag;

@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { trusted } from "#adapters/trusted.ts";
 import { type FieldNotes, fieldNotes } from "#fieldNotes.ts";
+import type { Icon } from "#Icon.ts";
 import type { MenuItem } from "#menu/rowsOf.ts";
 import { idOf } from "#naming/idOf.ts";
 import type { Turning } from "#pressing/Pressing.ts";
@@ -8,7 +9,7 @@ import { pressed } from "#pressing/pressed.ts";
 import type { Unless } from "#pressing/pressedButton.ts";
 import type { Settled } from "#pressing/Settled.ts";
 
-export type BoxOptions<M, A, R> = FieldNotes & Turning<M, A, R>;
+export type BoxOptions<M, A, R> = FieldNotes & Turning<M, A, R> & { readonly icon?: Icon | false | null | undefined };
 
 export type MarkedBox<M, R, A = never> = Html.VoidElement<
 	M,
@@ -27,7 +28,7 @@ function payload(checked: boolean): Html.InputPayload {
 export function markedBox<M, A, R>(
 	h: Html.H<M>,
 	words: string,
-	{ error, hint, ...press }: BoxOptions<M, A, R>,
+	{ error, hint, icon, ...press }: BoxOptions<M, A, R>,
 	look: "kit-checkbox" | "kit-switch",
 ): MarkedBox<M, R, A> {
 	const drawn = h.input
@@ -44,7 +45,9 @@ export function markedBox<M, A, R>(
 					const shown = wants === undefined ? box : box.checked(wants);
 					// The box changes before anybody hears of it, so one that is off has to be held back.
 					const held = attributes["aria-disabled"] === "true" ? shown.on("click", () => undefined, { preventDefault: "always" }) : shown;
-					const line = h.label.class("kit-check").children(handler === undefined ? held : held.on("change", handler), h.span(words));
+					const line = h.label
+						.class("kit-check")
+						.children(handler === undefined ? held : held.on("change", handler), h.span(icon ? icon(h) : undefined, words));
 					return notes.drawn.length === 0 ? line : h.div.class("kit-field").children(line, notes.drawn);
 				},
 				element,

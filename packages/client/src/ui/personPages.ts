@@ -65,21 +65,21 @@ export function personPages(
 	});
 	const GuardedFrame = guarded("GuardedFrame", Schema.Struct(Shown), look, (h, props, guard) => Frame(h, { ...guard, props }));
 	const Person = Html.component({
+		events: Known,
 		message: Known,
-		model: Schema.Struct({ ready: Schema.Boolean }),
+		model: Schema.Null,
 		name: "Person",
-		props: Schema.Struct({ ...Shown, session: RememberedSession, visit: Schema.Int }),
-		slots: ["meanwhile"],
+		props: Schema.Struct({ ...Shown, isReady: Schema.Boolean, session: RememberedSession, visit: Schema.Int }),
 	}).make({
-		init: ($) => $.set({ ready: false }).run(Ready.make()),
-		update: ($) => $.set({ ready: true }),
-		view: (h, { ready }) => {
-			const { as, href, page, path, route } = h.props;
-			return ready
+		init: ($) => $.set(null).run(Ready.make()),
+		update: ($, message) => $.emit(message),
+		view: (h) => {
+			const { as, href, isReady, page, path, route } = h.props;
+			return isReady
 				? h.div
 						.attr("style", "display:contents")
 						.children(SkipLink(h, {}), GuardedFrame(h, { props: { as, href, page, path, route } }), Corner(h, {}))
-				: h.div.attr("style", "display:contents").children(h.slots.meanwhile);
+				: h.div.attr("style", "display:contents");
 		},
 	});
 	const WithSession = Component.provide(Person, [

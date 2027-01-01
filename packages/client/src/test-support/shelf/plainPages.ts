@@ -4,6 +4,7 @@ import { Returning, ShelfRoute, Words } from "#test/shelf/Route.ts";
 import { page } from "#ui/page.ts";
 
 export const plainPages = {
+	AboutPage: page("/about", { prerendered: true, title: "About us", view: (h, { title }) => h.main(h.h1(title)), who: "anybody" }),
 	DayPage: page("/days/:day", {
 		params: { day: Schema.DateFromString },
 		title: ({ params }) => `Read on ${params.day.toISOString().slice(0, 10)}`,

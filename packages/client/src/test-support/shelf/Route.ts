@@ -13,6 +13,7 @@ interface Where {
 export const ShelfRoute = Router.navigable(
 	Route.union(
 		{
+			AboutPage: Route.make("/about"),
 			BookPage: Route.make("/books/:name", { params: { name: Schema.String } }),
 			BooksPage: Route.make("/books", { search: { open: Words } }),
 			CrashingFramePage: Route.make("/crashes/frame"),
