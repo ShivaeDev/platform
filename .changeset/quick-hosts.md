@@ -3,13 +3,14 @@
 "@shivaedev/server": minor
 "@shivaedev/errors": patch
 "@shivaedev/identity": patch
-"@shivaedev/test-kits": patch
+"@shivaedev/test-kits": minor
 ---
 
 ### Breaking
 
 - `@shivaedev/contract`: Remove `prependMiddleware.ts` and `guardCommands`. A host that you compose yourself gets its guarded operations from `servedGroup` of `@shivaedev/server/servedGroup.ts`.
 - `@shivaedev/server`: `servedGroup(group)` returns the group itself and no Effect, `servedGuards(websocket)` returns the Layer of its guards, and `countOperations` is gone because `servedGroup` does its work.
+- `@shivaedev/test-kits`: `liveHost` of `contract/liveMemoryProtocol.ts` returns the group and its handlers and no Effect. Where a test kit wrote `Layer.unwrap(Effect.map(liveHost(…), (host) => …))`, it writes `const host = liveHost(…)`.
 
 ### Changed
 
