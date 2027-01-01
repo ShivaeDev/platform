@@ -1,10 +1,11 @@
-import { Effect } from "effect";
+import { type Duration, Effect } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { Person } from "#test/shelf/people.ts";
 import { adaVerbs } from "#test/uses/adaVerbs.ts";
 import { appVerbs } from "#test/uses/appVerbs.ts";
 import { host } from "#test/uses/host/host.ts";
 import { openUses } from "#test/uses/open.ts";
+import { sleeps } from "#test/uses/sleeps.ts";
 
 export const uses = storyKit({
 	create: () => openUses,
@@ -19,6 +20,7 @@ export const uses = storyKit({
 			theDevice: {
 				holds: (person: Person | null) => Effect.andThen(Effect.ignore(engine.holds(person)), ada.settles()),
 				leaves: (person: Person | null) => Effect.andThen(Effect.ignore(engine.holds(person)), ada.looks()),
+				sleeps: (time: Duration.Input) => Effect.andThen(sleeps(time), ada.looks()),
 			},
 			theServer: {
 				...host.verbs,

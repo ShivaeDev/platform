@@ -3,8 +3,8 @@ import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { AnswersShown, Doing, Reading, Started, StartedNeeds } from "#ui/AnswersShown.ts";
 import type { SetOrGoTo } from "#ui/Asks.ts";
-import type { Queries } from "#ui/answers.ts";
 import { answersView } from "#ui/answersView.ts";
+import { atomsOf, type Queries } from "#ui/atomsOf.ts";
 import { audienceOf, type Who } from "#ui/audienceOf.ts";
 import type { PageAt } from "#ui/needs.ts";
 import type { Drawing } from "#ui/oneElement.ts";
@@ -87,7 +87,7 @@ export function page(path: string, definition: AnyDefinition): Page<AnyAt> & { r
 		view = () => "",
 		who = "signedIn",
 	} = definition;
-	const queriesOf = queries && (({ params, search, ...held }: AnyAt) => queries({ ...state, ...held, params, search }));
+	const queriesOf = queries && (({ params, search, ...held }: AnyAt) => atomsOf(queries({ ...state, ...held, params, search })));
 	const Answers = answersView({
 		description,
 		events: Schema.Never,

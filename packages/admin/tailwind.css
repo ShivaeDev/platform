@@ -28,6 +28,8 @@
 }
 
 @custom-variant dark (&:is(.dark *));
+/* A wide window with a mouse. AtComputer in @shivaedev/client asks the same. */
+@custom-variant computer (@media (width >= 64rem) and (pointer: fine));
 @custom-variant data-horizontal (&[data-orientation="horizontal"]);
 @custom-variant data-vertical (&[data-orientation="vertical"]);
 

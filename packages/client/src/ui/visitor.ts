@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Option } from "effect";
+import { Clock, Context, Effect, Layer, Option } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -7,6 +7,7 @@ import type { AuthSession } from "#authSession.ts";
 import { deviceStorage } from "#deviceStorage.ts";
 import type { Visitor } from "#ui/decide.ts";
 import { type LookOfReads, lookOfReads } from "#ui/look.ts";
+import { pageClock } from "#ui/rested.ts";
 import { type Running, runningApp } from "#ui/runningApp.ts";
 import { NOBODY_YET, type Seated, seatOf } from "#ui/seatOf.ts";
 
@@ -54,6 +55,7 @@ export function pageRegistry(device: Layer.Layer<never>, look: LookOfReads, app:
 				(open) => Effect.sync(() => open.dispose()),
 			);
 			registry.set(deviceStorage, device);
+			registry.set(pageClock, yield* Clock.Clock);
 			registry.set(lookOfReads, look);
 			registry.set(runningApp, app);
 			return Context.make(AtomRegistry.AtomRegistry, registry).pipe(Context.add(PageRegistry, registry));

@@ -1,7 +1,6 @@
 import { Schema } from "effect";
-import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { atComputer } from "@shivaedev/client/ui/atComputer.ts";
+import { AtComputer } from "@shivaedev/client/ui/AtComputer.ts";
 import { Here } from "@shivaedev/client/ui/Here.ts";
 import { Opening } from "@shivaedev/client/ui/Opening.ts";
 import { MenuIcon } from "@shivaedev/icon/MenuIcon.ts";
@@ -9,8 +8,6 @@ import { Button } from "@shivaedev/kit/Button.ts";
 import { Dialog } from "@shivaedev/kit/Dialog.ts";
 import { MainMenu } from "#client/MainMenu.ts";
 import { ThemePicker } from "#client/ThemePicker.ts";
-
-const Message = UiSchema.TaggedEnum({ Resized: { computer: Schema.Boolean } });
 
 function phoneHeader<M>(h: Html.H<M>) {
 	return h.header
@@ -21,20 +18,20 @@ function phoneHeader<M>(h: Html.H<M>) {
 }
 
 export const Shell = Html.component({
-	message: Message,
-	model: Schema.Struct({ computer: Schema.Boolean }),
+	message: Schema.Never,
+	model: Schema.Null,
 	name: "Shell",
-	reads: { here: Here, opening: Opening },
+	reads: { computer: AtComputer, here: Here, opening: Opening },
 	slots: ["page"],
 }).make({
-	init: () => ({ computer: false }),
-	subscriptions: () => [atComputer((computer) => Message.Resized({ computer }))],
-	update: (_, { computer }) => ({ computer }),
-	view: (h, { computer }) => {
+	init: () => null,
+	update: ($) => $.model,
+	view: (h) => {
+		const { computer, here, opening } = h.reads;
 		// The admin area brings a menu of its own.
-		const isAdmin = h.reads.here.path.startsWith("/admin");
+		const isAdmin = here.path.startsWith("/admin");
 		return h.div.children(
-			h.reads.opening && h.div.class("bg-primary fixed inset-x-0 top-(--safe-top) z-20 h-0.5 motion-safe:animate-pulse"),
+			opening && h.div.class("bg-primary fixed inset-x-0 top-(--safe-top) z-20 h-0.5 motion-safe:animate-pulse"),
 			!(computer || isAdmin) && phoneHeader(h),
 			computer
 				&& !isAdmin
