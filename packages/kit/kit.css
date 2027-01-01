@@ -424,8 +424,9 @@
 		font-size: 0.875rem;
 		outline: none;
 
+		/* On a phone also as high as two lines of words, which most first days need there. */
 		@media (pointer: coarse) {
-			min-block-size: 23.625rem;
+			min-block-size: 24.875rem;
 		}
 
 		& table {
