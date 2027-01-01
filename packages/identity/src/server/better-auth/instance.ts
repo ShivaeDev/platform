@@ -1,8 +1,8 @@
 import type { BetterAuthOptions } from "better-auth";
 import { bearer } from "better-auth/plugins/bearer";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { SqlClient } from "effect/sql";
-import { accountPreferencesStore } from "#server/account-preferences/store.ts";
+import { AccountPreferencesStore } from "#server/account-preferences/service.ts";
 import { accessEnds } from "#server/better-auth/accessEnds.ts";
 import { accountChanges } from "#server/better-auth/adapters/accountChanges.ts";
 import { accountPreferencePlugin } from "#server/better-auth/adapters/accountPreferencePlugin.ts";
@@ -52,7 +52,8 @@ export const betterAuthInstance = Effect.fnUntraced(function* <const TOptions ex
 	const gate = mount.signIn && (yield* signInGate(mount.signIn, storage));
 	const policy = gate && signInPolicy(gate, runtime, options.user?.validateUserInfo);
 	const seed = mount.roleSeed && (yield* mount.roleSeed);
-	const remember = mount.accountPreferences === true ? yield* rememberVisitor.pipe(Effect.provide(accountPreferencesStore)) : undefined;
+	const preferences = Option.getOrUndefined(yield* Effect.serviceOption(AccountPreferencesStore));
+	const remember = preferences && (yield* rememberVisitor.pipe(Effect.provideService(AccountPreferencesStore, preferences)));
 	const sql = yield* SqlClient.SqlClient;
 	const lostAccess = accessEnds(declaration.options, storage);
 	const endAccess = endAccessOnNewPassword(

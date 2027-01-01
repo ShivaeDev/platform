@@ -12,6 +12,7 @@ import { site } from "#test/site.ts";
 const PEOPLE = {
 	alice: { password: "alice-has-a-long-password" },
 	ben: { emailVerified: false, password: "ben-has-a-long-password" },
+	erin: { timezone: "Pacific/Kiritimati" },
 	grace: { providerAccounts: [{ accountId: "grace", providerId: "google" }] },
 };
 type Person = keyof typeof PEOPLE | "a visitor" | "another visitor";

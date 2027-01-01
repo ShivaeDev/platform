@@ -7,6 +7,7 @@ const identity = [
 	folders("packages/identity/src/client"),
 	files(
 		"packages/identity/src/PermissionSession.ts",
+		"packages/identity/src/accountPreferenceHeaders.ts",
 		"packages/identity/src/authRefusal.ts",
 		"packages/identity/src/signInOffers.ts",
 		"packages/identity/src/signInOnPhone.ts",

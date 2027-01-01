@@ -1,6 +1,6 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { livesIn } from "#test/app/preferenceTraits.ts";
-import { app, capturesPreferences, deviceIn, passwordMember, signedIn } from "#test/app/story.ts";
+import { app, deviceIn, passwordMember, signedIn } from "#test/app/story.ts";
 
 const DEFAULTS = { dayStart: "00:00", locale: "en", pastZones: [], timezone: "UTC", units: "metric" } as const;
 const CHOSEN = { locale: "de-DE", timezone: "Europe/Berlin", units: "imperial" } as const;
@@ -8,7 +8,7 @@ const REFUSED = "failed with unauthorized";
 
 app.it(
 	"alice's first sign-in from the phone app passes its auth preflight and stores the phone's timezone and locale, and bob keeps the defaults",
-	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordMember("alice", "bob")],
+	[deviceIn("Asia/Tokyo"), passwordMember("alice", "bob")],
 	function* ({ deviceLocale, preferencesOf, shellPreflight, shellSignsIn }) {
 		const locale = deviceLocale();
 		yield* outcomes([["alice, before", () => preferencesOf({ cookie: "alice" }), DEFAULTS]]);
@@ -29,7 +29,7 @@ app.it(
 
 app.it(
 	"a sign-in that sent no timezone is made up for when the app first reads the session",
-	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordMember("alice")],
+	[deviceIn("Asia/Tokyo"), passwordMember("alice")],
 	function* ({ deviceLocale, preferencesOf, shellChecksSession, shellHolds }) {
 		const locale = deviceLocale();
 		shellHolds("alice");
@@ -44,7 +44,7 @@ app.it(
 
 app.it(
 	"what alice chose stays through her next sign-in and the next session read",
-	[capturesPreferences, deviceIn("Asia/Tokyo"), passwordMember("alice"), livesIn({ alice: "America/New_York" })],
+	[deviceIn("Asia/Tokyo"), passwordMember("alice"), livesIn({ alice: "America/New_York" })],
 	function* ({ preferencesOf, savesPreferences, shellChecksSession, shellSignsIn }) {
 		yield* outcomes([
 			["alice saves", () => savesPreferences({ cookie: "alice" }, CHOSEN), "saved"],

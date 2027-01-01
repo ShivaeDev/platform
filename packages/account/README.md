@@ -87,6 +87,8 @@ To replace a single page, write your own below the spread: `SignIn: MySignInPage
 
 `UnconfirmedNote(h)` asks somebody to confirm their address and shows nothing once they have. `AccountSection` contains it. Put it in the menu as well to ask on every other page.
 
+`TimeZoneNote(h)` is for an app that [keeps the time zone of each person](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md). When their device is in another one, because they have moved or signed up on a computer with a wrong clock, it says so and has a button to use the new one. Otherwise it shows nothing. Give `connect` the `AccountPreferences` contract beside `Account`, and put the note on the account page or above the days.
+
 `Button(h, "Sign out", { runs: SignOut.make() })` signs somebody out, and says so when that did not work. `SignOut` comes from `@shivaedev/client/ui/SignOut.ts`.
 
 An app where people change nothing but their password shows that row alone instead of an `AccountSection`:

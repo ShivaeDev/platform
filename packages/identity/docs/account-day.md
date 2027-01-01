@@ -14,20 +14,7 @@ import type { AppModule } from "@shivaedev/server/AppModule.ts";
 export const preferencesRegistration = accountPreferences() satisfies AppModule;
 ```
 
-To take the time zone and the language from the browser or phone, at the first sign-in or the next time a page opens, turn it on in both places:
-
-```ts
-const mounted = yield* betterAuthMount(AppAuth, { accountPreferences: true });
-```
-
-```ts
-import { preferencesPlugin } from "@shivaedev/identity/client/preferencesPlugin.ts";
-import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
-
-const auth = makeAuth({ plugins: [preferencesPlugin()] });
-```
-
-What a person has already stays: a sign-in from a hotel does not move their days. A settings page reads and changes the three values with `get` and `set` of the contract in `@shivaedev/identity/generated/AccountPreferences.ts`. Somebody without any has `UTC`, `en` and `metric`.
+The time zone and the language then come from the browser or phone, at the first sign-in or the next time a page opens. What a person has already stays: a sign-in from a hotel does not move their days. On Effect UI, [`TimeZoneNote`](https://github.com/ShivaeDev/platform/tree/main/packages/account#the-menu-and-the-account-page) offers the new zone to somebody who has moved. A settings page reads and changes the three values with `get` and `set` of the contract in `@shivaedev/identity/generated/AccountPreferences.ts`. Somebody without any has `UTC`, `en` and `metric`.
 
 ## When they travel
 
@@ -108,7 +95,7 @@ export const preferencesRegistration = accountPreferences({ dayStart: "04:00" })
 
 ## Let midnight pass in a story
 
-Give the screen's kit the verb `timePasses: page.host.timePasses`, where `page` is what `appScreen` returned. A story starts at noon UTC, and alice, who has saved no zone, lives by UTC:
+Give the screen's kit the verb `timePasses: page.host.timePasses`, where `page` is what `appScreen` returned. A story starts at noon UTC, and alice lives by UTC, whatever the zone of your computer. `host.signedIn("alice", { timezone: "Asia/Tokyo" })` lets her live elsewhere:
 
 ```ts
 yield* ticksToday();

@@ -19,7 +19,6 @@ import { providerFailure } from "#server/providerFailure.ts";
 import type { TrustedOriginsOptions } from "#server/trustedOrigins.ts";
 
 export interface BetterAuthMountOptions<E = never, R = never> {
-	readonly accountPreferences?: boolean;
 	readonly databaseHooks?: BetterAuthDatabaseHooks<R> | undefined;
 	readonly emails?: BetterAuthEmails<R> | undefined;
 	readonly origin?: TrustedOriginsOptions | undefined;

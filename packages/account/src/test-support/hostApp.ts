@@ -4,6 +4,7 @@ import { authEmailQueue } from "@shivaedev/email/server/authEmailQueue.ts";
 import type { MailLook } from "@shivaedev/email/server/MailLook.ts";
 import { mailerLayer } from "@shivaedev/email/server/mailerLayer.ts";
 import { Account } from "@shivaedev/identity/Account.ts";
+import { accountPreferences } from "@shivaedev/identity/server/accountPreferences.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
 import { migrateBetterAuth } from "@shivaedev/identity/server/better-auth/migrate.ts";
 import { betterAuthMount } from "@shivaedev/identity/server/better-auth/mount.ts";
@@ -36,6 +37,7 @@ export const hostApp = {
 		{ migrations: { loader: Migrator.fromRecord({ "0001_accounts": Effect.scoped(migrateBetterAuth(auth)) }) } },
 		mails.registration,
 		{ module: Account },
+		accountPreferences(),
 	]),
 } satisfies AppDescription;
 
