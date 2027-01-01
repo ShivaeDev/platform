@@ -1,8 +1,8 @@
 import { Effect } from "effect";
 import { type CallExpression, isArrayLiteralExpression, isCallExpression, isFunctionLike } from "typescript/ast";
+import { lineOf } from "#compiler/nodes.ts";
 import { askSymbols } from "#compiler/symbols.ts";
 import { importGraph } from "#imports/graph.ts";
-import { lineOf } from "#imports/sites.ts";
 import { packageOf } from "#imports/workspace.ts";
 import { suggestedName } from "#naming/suggestedName.ts";
 import { type TestName, testName } from "#naming/testName.ts";

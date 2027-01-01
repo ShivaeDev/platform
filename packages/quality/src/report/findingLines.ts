@@ -1,4 +1,4 @@
-import { groupBy, type Violation } from "#engine/violation.ts";
+import type { Violation } from "#engine/violation.ts";
 
 // The first sentence of a message says what is wrong in one place. The repair after it is often the same everywhere.
 function repairOf({ message }: Violation): string {
@@ -13,7 +13,7 @@ function ranges(lines: readonly number[]): string {
 
 // Findings that say the same about one file are one entry.
 function places(violations: readonly Violation[], said: (violation: Violation) => string): readonly string[] {
-	return [...groupBy(violations, (violation) => `${violation.file}\u0000${said(violation)}`).values()].flatMap((same) => {
+	return [...Map.groupBy(violations, (violation) => `${violation.file}\u0000${said(violation)}`).values()].flatMap((same) => {
 		const [first] = same;
 		if (first === undefined) {
 			return [];
@@ -25,7 +25,7 @@ function places(violations: readonly Violation[], said: (violation: Violation) =
 }
 
 export function findingLines(violations: readonly Violation[]): readonly string[] {
-	return [...groupBy(violations, repairOf).entries()].flatMap(([repair, alike]) => {
+	return [...Map.groupBy(violations, repairOf).entries()].flatMap(([repair, alike]) => {
 		const messages = new Set(alike.map(({ message }) => message));
 		const [shared] = messages;
 		if (alike.length === 1 || (repair === "" && messages.size > 1)) {

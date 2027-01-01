@@ -4,9 +4,14 @@ import {
 	isJSDocSignature,
 	type Node,
 	type SignatureDeclaration,
+	type SourceFile,
 	SyntaxKind,
 } from "typescript/ast";
 import type { IntersectionType, Signature, Type, Symbol as TypeScriptSymbol, UnionType } from "typescript/sync";
+
+export function lineOf(tree: SourceFile, node: Node): number {
+	return tree.getLineAndCharacterOfPosition(node.getStart(tree)).line + 1;
+}
 
 export function isFunctionLike(node: Node): node is SignatureDeclaration {
 	return isFunctionLikeOrJsDoc(node) && !isJSDocSignature(node);

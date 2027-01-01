@@ -1,6 +1,8 @@
 import { posix } from "node:path";
 import { Effect, Order, PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
+import { ruleOptions } from "#config/ruleOptions.ts";
+import { foldersAbove } from "#naming/foldersAbove.ts";
 import { nativeNames } from "#naming/nativeNames.ts";
 import { packageLayout } from "#naming/packageLayout.ts";
 import { KEBAB, PASCAL, sameWord } from "#naming/words.ts";
@@ -15,13 +17,7 @@ const FolderNamesOptions = Schema.Struct({
 });
 
 function foldersIn(files: readonly string[]): readonly string[] {
-	const folders = new Set<string>();
-	for (const file of files) {
-		for (let folder = posix.dirname(file); folder !== "."; folder = posix.dirname(folder)) {
-			folders.add(folder);
-		}
-	}
-	return [...folders].sort(Order.String);
+	return [...new Set(files.flatMap((file) => foldersAbove(file)))].sort(Order.String);
 }
 
 function stemsIn(files: readonly string[]): ReadonlySet<string> {
@@ -101,6 +97,6 @@ export const folderNames = defineRule({
 	description:
 		"Folders cannot be named internal. A trailing run of a package's folder path joined with hyphens matches its unscoped name, with each segment singular or plural. A module folder is named after its main file, a content folder in snake_case and every other folder in kebab-case. This rule's content option in quality.config.ts lists the content.",
 	id: "files/folder-names",
-	options: Schema.toStandardSchemaV1(FolderNamesOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
+	options: ruleOptions(FolderNamesOptions),
 	validate: validateGlobs,
 });

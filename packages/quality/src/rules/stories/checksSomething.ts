@@ -13,9 +13,9 @@ import {
 	SyntaxKind,
 } from "typescript/ast";
 import type { Checker } from "typescript/sync";
+import { lineOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
 import { type Trace, trace } from "#compiler/trace.ts";
-import { lineOf } from "#imports/sites.ts";
 import { isTestCode, testName } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
 import { checkSubject } from "#rules/stories/checkSubject.ts";

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { isCallExpression, isPropertyAssignment, isStringLiteralLikeNode, type Node } from "typescript/ast";
+import { lineOf } from "#compiler/nodes.ts";
 import { Compiler } from "#compiler/service.ts";
-import { lineOf } from "#imports/sites.ts";
 import { isTestCode } from "#naming/testName.ts";
 import { defineRule } from "#rule.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";

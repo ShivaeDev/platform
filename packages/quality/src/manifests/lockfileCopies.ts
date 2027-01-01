@@ -1,7 +1,7 @@
-import { Data, Result, Schema, SchemaIssue } from "effect";
+import { Data, Result, Schema } from "effect";
 import { Yaml } from "effect/encoding";
+import { issuesOf } from "#decoded.ts";
 import { directDependencies, edge, Lockfile, reachedSnapshots, resolution } from "#manifests/lockfileGraph.ts";
-import { describeIssue } from "#standardSchema.ts";
 
 export class LockfileFailure extends Data.TaggedError("LockfileFailure")<{
 	readonly cause?: unknown;
@@ -17,8 +17,6 @@ export interface DuplicateCopies {
 	readonly copies: readonly ResolvedCopy[];
 	readonly name: string;
 }
-
-const formatIssue = SchemaIssue.makeFormatterStandardSchemaV1();
 
 function failure(path: string, problem: string, cause?: unknown): LockfileFailure {
 	return new LockfileFailure({ cause, message: `${path}: ${problem}` });
@@ -63,7 +61,7 @@ export function duplicateCopies(
 	return Result.gen(function* () {
 		const documents = yield* Result.mapError(Yaml.parseAll(withPlainKeys(text)), (error) => failure(path, error.message, error));
 		const lockfile = yield* Result.mapError(Schema.decodeUnknownResult(Lockfile, { errors: "all" })(documents.at(-1) ?? null), (error) =>
-			failure(path, `expected pnpm's lockfile layout (${formatIssue(error.issue).issues.map(describeIssue).join("; ")})`, error),
+			failure(path, `expected pnpm's lockfile layout (${issuesOf(error).join("; ")})`, error),
 		);
 		return lockfile === null ? [] : duplicates(lockfile, importer, scope);
 	});

@@ -14,7 +14,7 @@ import {
 import type { Checker } from "typescript/sync";
 import { declarationsOf, isFunctionLike } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
-import { packageNameOf } from "#imports/packageName.ts";
+import { ownPackage, packageNameOf } from "#imports/packageName.ts";
 import { boundaryReference, importedModule } from "#rules/effect/boundaryReference.ts";
 import { rootName } from "#rules/stories/rootName.ts";
 import { serviceProperty } from "#serviceAssemblySyntax.ts";
@@ -36,11 +36,7 @@ function callbackOf(node: CallExpression): Node | undefined {
 }
 
 function ownSpecifier(specifier: string, workspace: ReadonlySet<string>): boolean {
-	if (/^[.#/]/u.test(specifier)) {
-		return true;
-	}
-	const name = packageNameOf(specifier);
-	return name === "effect" || name.startsWith("@effect/") || name.startsWith("@shivaedev/") || workspace.has(name);
+	return /^[.#/]/u.test(specifier) || ownPackage(packageNameOf(specifier), workspace);
 }
 
 function ownImport(callback: Node, workspace: ReadonlySet<string>): boolean {

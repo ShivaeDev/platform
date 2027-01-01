@@ -1,5 +1,6 @@
 import { Effect, type FileSystem, Schema } from "effect";
 import { asciiFindings } from "#asciiFindings.ts";
+import { ruleOptions } from "#config/ruleOptions.ts";
 import { defineRule } from "#rule.ts";
 
 const ForbiddenCharacter = Schema.Struct({
@@ -19,7 +20,7 @@ export const ascii = defineRule<"files/ascii", unknown, AsciiOptionsValue, FileS
 	check: asciiFindings,
 	description: "Chosen text files contain only ASCII characters or avoid the configured forbidden characters. No files are selected by default.",
 	id: "files/ascii",
-	options: Schema.toStandardSchemaV1(AsciiOptionsSchema, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
+	options: ruleOptions(AsciiOptionsSchema),
 	validate: ({ options }) =>
 		(options.forbidden ?? []).flatMap((entry, index) => {
 			const path = `forbidden[${index}]`;

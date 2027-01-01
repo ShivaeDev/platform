@@ -1,6 +1,6 @@
 import { Console, Effect } from "effect";
 import type { BaselineEntry } from "#baseline/format.ts";
-import { covers, groupBy } from "#engine/violation.ts";
+import { covers } from "#engine/violation.ts";
 import { plural } from "#report/plural.ts";
 
 export const reportBaselineWrite = Effect.fn("Cli.reportBaselineWrite")(function* (
@@ -15,7 +15,7 @@ export const reportBaselineWrite = Effect.fn("Cli.reportBaselineWrite")(function
 		"Then, for rules new since the previous baseline, review each recorded case and judge whether the rule reads the code correctly. Report any misread to Platform with the file, lines and what Quality would need instead of leaving it as debt.",
 	);
 	yield* Console.log("Recorded findings by rule:");
-	for (const [rule, entries] of [...groupBy(recorded, (entry) => entry.rule)].sort(([left], [right]) => left.localeCompare(right))) {
+	for (const [rule, entries] of [...Map.groupBy(recorded, (entry) => entry.rule)].sort(([left], [right]) => left.localeCompare(right))) {
 		const count = entries.reduce((total, entry) => total + entry.count, 0);
 		const added = previousRules.has(rule) ? "" : " (new since previous baseline)";
 		yield* Console.log(`  ${rule}: ${plural(count, "finding", "findings")}${added}`);

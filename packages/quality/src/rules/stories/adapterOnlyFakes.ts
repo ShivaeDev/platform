@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { isCallExpression, isStringLiteralLikeNode, type Node } from "typescript/ast";
+import { lineOf } from "#compiler/nodes.ts";
 import { fakeReferences } from "#imports/fakeReferences.ts";
 import { importTargets } from "#imports/targets.ts";
 import { isTestCode } from "#naming/testName.ts";
@@ -28,16 +29,13 @@ export const adapterOnlyFakes = defineRule({
 			if (source === undefined) {
 				continue;
 			}
-			const syntax = source;
-			function line(node: Node): number {
-				return syntax.getLineAndCharacterOfPosition(node.getStart(syntax)).line + 1;
-			}
+			const tree = source;
 			function visit(node: Node): void {
 				if (isCallExpression(node) && calledName(node) === "vi.mock") {
 					const argument = node.arguments[0];
 					const name = argument !== undefined && isCallExpression(argument) ? argument.arguments[0] : argument;
 					if (name !== undefined && isStringLiteralLikeNode(name)) {
-						mocks.push({ from: file.path, line: line(node), specifier: name.text });
+						mocks.push({ from: file.path, line: lineOf(tree, node), specifier: name.text });
 					}
 				}
 				node.forEachChild(visit);
@@ -46,7 +44,7 @@ export const adapterOnlyFakes = defineRule({
 			for (const node of fakeReplacements(source, references)) {
 				const target = references.owner(node, true);
 				if (target !== undefined && internal(target)) {
-					findings.push({ file: file.path, line: line(node), message: message(target) });
+					findings.push({ file: file.path, line: lineOf(tree, node), message: message(target) });
 				}
 			}
 		}

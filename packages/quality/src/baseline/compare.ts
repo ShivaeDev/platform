@@ -1,5 +1,5 @@
 import type { BaselineEntry } from "#baseline/format.ts";
-import { groupBy, halfSkipped, isKnown, keyOf, type RuleIndex, skipped, type Violation } from "#engine/violation.ts";
+import { halfSkipped, isKnown, keyOf, type RuleIndex, skipped, type Violation } from "#engine/violation.ts";
 
 export interface Regression {
 	readonly count: number;
@@ -24,7 +24,7 @@ export function countOf(violations: readonly Violation[]): number {
 }
 
 export function applyBaseline(violations: readonly Violation[], entries: readonly BaselineEntry[], rules: RuleIndex): BaselineCheck {
-	const groups = groupBy(violations, (violation) => keyOf(violation.rule, violation.file));
+	const groups = Map.groupBy(violations, (violation) => keyOf(violation.rule, violation.file));
 	const covered = new Set<string>();
 	const regressions: Regression[] = [];
 	const stale: StaleBaselineEntry[] = [];
