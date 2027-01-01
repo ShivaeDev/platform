@@ -14,34 +14,29 @@ import { paintChalk } from "#client/painting/paintChalk.ts";
 import { isDrawingTool, ToolInHand } from "#client/tools/toolbox.ts";
 import { trackChalkPointer } from "#client/trackChalkPointer.ts";
 import type { Visitor } from "#generated/modules/chalk/Visitor.ts";
-import { type LineUpdate, SHEETS, type WIPING_TOOLS } from "#modules/chalk/shapes.ts";
+import { type LineUpdate, SHEETS } from "#modules/chalk/shapes.ts";
 
 const MAX_TIME_BEFORE_DOT = "3 seconds";
 
-// `NotesMade` tells the page which notes are the visitor's own. A drawn line is a note too, and it is announced twice: first by the time at which it
-// began, in milliseconds, and after its first save by the id that the server gave it. `SliceSpent` tells how many slices are left in the visitor's
-// bucket, which is their rate limit: it holds tokens of 8 slices, and every save costs one slice.
-const Events = UiSchema.TaggedEnum({ NotesMade: { noteKeys: Schema.Array(Schema.Number) }, SliceSpent: { slicesLeft: Schema.Int } });
+// `NotesMade` tells the page which notes are the visitor's own. A drawn line is a note too. Until its first
+// save returns an id, the page knows it by the time at which it began, in milliseconds. `SavesLeftChanged` tells what remains of the visitor's rate limit.
+const Events = UiSchema.TaggedEnum({ NotesMade: { noteKeys: Schema.Array(Schema.Number) }, SavesLeftChanged: { savesLeft: Schema.Int } });
 const Message = UiSchema.TaggedEnum({
 	ChalkTouched: { touch: Schema.Any },
 	LinesRefused: {},
-	LinesSaved: { noteIds: Schema.Array(Schema.Int), slicesLeft: Schema.Int },
+	LinesSaved: { noteIds: Schema.Array(Schema.Int), savesLeft: Schema.Int },
 	NoteEditorClosed: {},
 	PieceDurationPassed: {},
-	TextSaved: { id: Schema.Int, slicesLeft: Schema.Int },
+	TextSaved: { id: Schema.Int, savesLeft: Schema.Int },
 	TimeToDotPassed: {},
 });
 
-function erasesChalk(tool: (typeof WIPING_TOOLS)[number]) {
-	return tool !== "drop";
-}
-
 // Lets the visitor draw on one sheet, a region of the page, or tap it to write. A line shows at once on the canvas here and is saved in pieces, each
 // with the points of half a second, until the board that everybody reads shows it. The visitor's wiper and wet finger erase such a line here too;
-// water drops only lie on top of chalk. For three seconds after a line, a tap close to it is the dot of an i. An empty bucket (`isBucketEmpty`) ends
+// water drops only lie on top of chalk. A tap opens the form to write, but for three seconds after a line a tap close to it is the dot of an i. A used up rate limit ends
 // every line at the last piece that was sent.
 export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
-	const NoteEditor = noteEditor(visitor);
+	const renderNoteEditor = noteEditor(visitor);
 	function saveLines(lines: readonly (typeof LineUpdate.Type)[]) {
 		return send(visitor.drawLines, { lines }).pipe(
 			Command.match({ onFailure: () => Message.LinesRefused(), onSuccess: (saved) => Message.LinesSaved(saved) }),
@@ -53,9 +48,9 @@ export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
 		model: DrawingState,
 		name: "DrawingLayer",
 		props: Schema.Struct({
-			finishedOwnNoteIds: Schema.Array(Schema.Int),
 			hand: ToolInHand,
-			isBucketEmpty: Schema.Boolean,
+			isRateLimitUsedUp: Schema.Boolean,
+			ownNoteIdsOnBoard: Schema.Array(Schema.Int),
 			ownWiperPaths: OwnWiperPaths,
 			serverClockOffsetMs: Schema.Number,
 			sheet: Schema.Literals(SHEETS),
@@ -69,59 +64,56 @@ export function drawingLayer(visitor: ContractClient<typeof Visitor>) {
 		],
 		update: {
 			ChalkTouched: ($, { touch }) => {
-				const { hand, isBucketEmpty, serverClockOffsetMs, sheet } = $.props;
+				const { hand, isRateLimitUsedUp, serverClockOffsetMs, sheet } = $.props;
 				const { colour, strength, tool } = hand;
 				if (!isDrawingTool(tool)) {
 					return $.model;
 				}
 				const at = DateTime.add(touch.at, { milliseconds: serverClockOffsetMs });
-				const drawing = applyTouch($.model, { colour, isBucketEmpty, sheet, strength, tool }, { ...touch, at });
-				if (isBucketEmpty) {
+				const drawing = applyTouch($.model, { colour, isRateLimitUsedUp, sheet, strength, tool }, { ...touch, at });
+				if (isRateLimitUsedUp) {
 					return drawing;
 				}
 				if (touch.phase === "down") {
 					return $.set(drawing).emit(Events.NotesMade({ noteKeys: [at.epochMilliseconds] }));
 				}
 				const save = touch.phase === "up" ? nextLineSave(drawing) : undefined;
-				return save === undefined ? drawing : $.set({ ...drawing, piecesBeingSaved: save.piecesBeingSaved }).run(saveLines(save.lines));
+				return save === undefined ? drawing : $.set(save.drawing).run(saveLines(save.lines));
 			},
 			LinesRefused: ($) => $.set(dropRefusedLines($.model)),
-			LinesSaved: ($, { noteIds, slicesLeft }) => {
-				const drawing = applyLinesSaved($.model, noteIds, $.props.finishedOwnNoteIds);
-				const updated = $.set(slicesLeft === 0 ? endLinesAtLastSentPiece(drawing) : drawing).emit(Events.SliceSpent({ slicesLeft }));
-				const newNoteIds = noteIds.filter((id) => !$.model.lines.some((line) => line.noteId === id));
-				return newNoteIds.length === 0 ? updated : updated.emit(Events.NotesMade({ noteKeys: newNoteIds }));
+			LinesSaved: ($, { noteIds, savesLeft }) => {
+				const drawing = applyLinesSaved($.model, noteIds, $.props.ownNoteIdsOnBoard);
+				return $.set(savesLeft === 0 ? endLinesAtLastSentPiece(drawing) : drawing).emit(
+					Events.NotesMade({ noteKeys: noteIds }),
+					Events.SavesLeftChanged({ savesLeft }),
+				);
 			},
 			NoteEditorClosed: ($) => $.evolve({ noteEditorPlacement: null }),
 			PieceDurationPassed: ($) => {
-				if ($.props.isBucketEmpty) {
+				if ($.props.isRateLimitUsedUp) {
 					return endLinesAtLastSentPiece($.model);
 				}
 				const save = nextLineSave($.model);
-				return save === undefined ? $.model : $.evolve({ piecesBeingSaved: save.piecesBeingSaved }).run(saveLines(save.lines));
+				return save === undefined ? $.model : $.set(save.drawing).run(saveLines(save.lines));
 			},
-			TextSaved: ($, { id, slicesLeft }) =>
-				$.evolve({ noteEditorPlacement: null })
-					.emit(Events.NotesMade({ noteKeys: [id] }))
-					.emit(Events.SliceSpent({ slicesLeft })),
+			TextSaved: ($, { id, savesLeft }) =>
+				$.evolve({ noteEditorPlacement: null }).emit(Events.NotesMade({ noteKeys: [id] }), Events.SavesLeftChanged({ savesLeft })),
 			TimeToDotPassed: ($) => $.evolve({ canDotLastLine: false }),
 		},
 		view: (h, { lines, noteEditorPlacement }) => {
-			const { hand, ownWiperPaths, finishedOwnNoteIds, sheet } = h.props;
-			const linesNotYetOnBoard = lines.filter(({ noteId }) => noteId === null || !finishedOwnNoteIds.includes(noteId));
+			const { hand, ownWiperPaths, ownNoteIdsOnBoard, sheet } = h.props;
+			const linesNotYetOnBoard = lines.filter(({ noteId }) => noteId === null || !ownNoteIdsOnBoard.includes(noteId));
 			const linesToPaint = linesNotYetOnBoard.filter(({ points }) => points.length > 1);
-			const erasingPaths = linesToPaint.length === 0 ? [] : ownWiperPaths.filter((path) => path.sheet === sheet && erasesChalk(path.tool));
+			const erasingPaths = linesToPaint.length === 0 ? [] : ownWiperPaths.filter((path) => path.sheet === sheet && path.tool !== "drop");
 			const marks = marksFromOwnLines(linesToPaint, erasingPaths);
-			return h.div.class("drawing-layer").children(
-				isDrawingTool(hand.tool) && h.span.key("pointer").onMount(trackChalkPointer().pipe(Mount.map((touch) => Message.ChalkTouched({ touch })))),
-				h.canvas.key("lines").class("line-canvas").attr("aria-hidden", "true").onMount(paintChalk({ marks })),
-				noteEditorPlacement !== null
-					&& NoteEditor(h, {
-						key: `${noteEditorPlacement.x} ${noteEditorPlacement.y}`,
-						onEmit: { Closed: () => Message.NoteEditorClosed(), TextSaved: ({ id, slicesLeft }) => Message.TextSaved({ id, slicesLeft }) },
-						props: noteEditorPlacement,
-					}),
-			);
+			return h.div
+				.class("drawing-layer")
+				.children(
+					isDrawingTool(hand.tool) && h.span.key("pointer").onMount(trackChalkPointer().pipe(Mount.map((touch) => Message.ChalkTouched({ touch })))),
+					h.canvas.key("lines").class("line-canvas").attr("aria-hidden", "true").onMount(paintChalk({ marks })),
+					noteEditorPlacement !== null
+						&& renderNoteEditor(h, noteEditorPlacement, { onClose: Message.NoteEditorClosed(), onSaved: (saved) => Message.TextSaved(saved) }),
+				);
 		},
 	});
 }

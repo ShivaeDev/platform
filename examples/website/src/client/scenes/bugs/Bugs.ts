@@ -9,18 +9,18 @@ import { beetle, beetleInGarden } from "#client/scenes/bugs/beetle.ts";
 import { daisy } from "#client/scenes/bugs/daisy.ts";
 import { fixNote } from "#client/scenes/bugs/fixNote.ts";
 import { flytrap } from "#client/scenes/bugs/flytrap.ts";
-import { AGENT_X, BUG_SIGNS, Garden, GROUND_Y } from "#client/scenes/bugs/Garden.ts";
+import { AGENT_X, Garden, GROUND_Y } from "#client/scenes/bugs/Garden.ts";
 import { fittedText } from "#client/scenes/fittedText.ts";
 import { sheetFrame } from "#client/sheetFrame.ts";
 
 const Message = UiSchema.TaggedEnum({
 	FramePassed: { seconds: Schema.Number },
-	PressedMoreBugs: {},
-	PressedSendQuality: {},
+	PressedButton: {},
 	ReducedMotionChanged: { isMotionReduced: Schema.Boolean },
 	VisibilityChanged: { isVisible: Schema.Boolean },
 });
 
+const BITE_FLASH_SECONDS = 0.17;
 const MAX_FRAME_SECONDS = 0.04;
 const STAR_CORNERS = 18;
 const STAR_PATH = `M${Array.from({ length: STAR_CORNERS }, (_, index) => {
@@ -48,8 +48,7 @@ function headline<M>(h: Html.H<M>, hasTrapBitten: boolean) {
 }
 
 function stage<M>(h: Html.H<M>, garden: Garden, order: typeof AppOrder.Type) {
-	const { biteCount, biteFlashes, bugs, time } = garden;
-	const fixNoteSign = garden.fixNote === null ? undefined : BUG_SIGNS[garden.fixNote.signIndex];
+	const { biteCount, bugs, lastBite, time } = garden;
 	const appLabel = fittedText(h, isOwnWish(order) ? appName(order) : "your app", { maxFontSize: 15, maxWidth: 112 });
 	return h.svg
 		.class(biteCount > 0 && (biteCount % 2 === 1 ? "is-jolted-by-odd-bite" : "is-jolted-by-even-bite"))
@@ -68,20 +67,14 @@ function stage<M>(h: Html.H<M>, garden: Garden, order: typeof AppOrder.Type) {
 			h.lazy(agentAtLaptop),
 			flytrap(h, garden),
 			h.g.key("bugs").children(bugs.map((bug) => beetleInGarden(h, bug, time))),
-			h.g.key("bite-flashes").children(
-				biteFlashes.map(({ key, x, y }) =>
-					h.path
-						.key(`${key}`)
-						.class("bite-flash")
-						.attrs({ d: STAR_PATH, transform: `translate(${x} ${y})` }),
-				),
-			),
-			fixNoteSign !== undefined && h.g.key(`fix-note-${garden.fixNote?.shownAt}`).children(h.lazy(fixNote, fixNoteSign)),
+			lastBite !== null
+				&& time - lastBite.at < BITE_FLASH_SECONDS
+				&& h.path
+					.key(`bite-flash-${biteCount}`)
+					.class("bite-flash")
+					.attrs({ d: STAR_PATH, transform: `translate(${lastBite.x} ${lastBite.y})` }),
+			garden.fixNote !== null && h.g.key(`fix-note-${garden.fixNoteCount}`).children(h.lazy(fixNote, garden.fixNote.sign)),
 		);
-}
-
-function showPressResult(garden: Garden, isMotionReduced: boolean) {
-	return isMotionReduced ? fastForwardGarden(garden, 3) : garden;
 }
 
 // The scene of the page that explains Quality, Platform's package of code checks. Bugs that an agent writes eat a flower, which is the visitor's app,
@@ -101,8 +94,11 @@ export const Bugs = Html.component({
 	],
 	update: {
 		FramePassed: ($, { seconds }) => $.evolve({ garden: (garden) => advanceGarden(garden, seconds) }),
-		PressedMoreBugs: ($) => $.evolve({ garden: (garden) => showPressResult(addBugWave(garden), $.model.isMotionReduced) }),
-		PressedSendQuality: ($) => $.evolve({ garden: (garden) => showPressResult(sendTrap(garden), $.model.isMotionReduced) }),
+		PressedButton: ($) => {
+			const { garden, isMotionReduced } = $.model;
+			const changedGarden = garden.biteCount > 0 ? addBugWave(garden) : sendTrap(garden);
+			return $.evolve({ garden: isMotionReduced ? fastForwardGarden(changedGarden, 3) : changedGarden });
+		},
 		// The garden never moves for these visitors, so they start with a picture in which the bugs are already busy.
 		ReducedMotionChanged: ($, { isMotionReduced }) =>
 			$.evolve({
@@ -118,7 +114,7 @@ export const Bugs = Html.component({
 				headline(h, hasTrapBitten),
 				Button(h, hasTrapBitten ? "More bugs" : "Send in Quality")
 					.class("bugs-button", !hasTrapBitten && "is-calling")
-					.on("click", hasTrapBitten ? Message.PressedMoreBugs() : Message.PressedSendQuality()),
+					.on("click", Message.PressedButton()),
 			),
 			sheetFrame(h, "bugs-stage")
 				.onMount(HtmlMount.OnScreen({ threshold: 0.35 }).pipe(Mount.map((isVisible) => Message.VisibilityChanged({ isVisible }))))

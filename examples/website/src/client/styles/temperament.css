@@ -1,4 +1,5 @@
-/* How a creature flies, rests and sleeps, by its temperament. Only transforms, because the browser animates them without painting the page again. */
+/* How a creature flies and rests, by its temperament. Only two creatures ever sleep, the janitor and the one on the page for a wrong address, and both
+   are calm. Everything here is a transform, because the browser animates those without painting the page again. */
 .is-calm.is-flying {
 	animation: calm-flying 2.6s infinite ease-in-out;
 }
@@ -30,15 +31,13 @@
 		transform: translateY(12%) scale(1.1, 0.86);
 		animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
 	}
-	14% {
+	14%,
+	86% {
 		transform: translateY(5%) scale(0.95, 1.07);
 	}
 	50% {
 		transform: translateY(-26%);
 		animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3);
-	}
-	86% {
-		transform: translateY(5%) scale(0.95, 1.07);
 	}
 }
 .is-bouncy.is-resting {
@@ -61,14 +60,6 @@
 	}
 	81% {
 		transform: translateY(-11%);
-	}
-}
-.is-bouncy.is-asleep {
-	animation: bouncy-sleeping 2s infinite ease-in-out;
-}
-@keyframes bouncy-sleeping {
-	50% {
-		transform: scale(1.1, 0.84);
 	}
 }
 
@@ -112,18 +103,6 @@
 		transform: translateY(-3%) rotate(12deg);
 	}
 }
-.is-loopy.is-asleep {
-	animation: loopy-sleeping 3.6s infinite ease-in-out;
-}
-@keyframes loopy-sleeping {
-	0%,
-	100% {
-		transform: rotate(174deg);
-	}
-	50% {
-		transform: rotate(186deg);
-	}
-}
 
 .is-lazy.is-flying {
 	animation: lazy-flying 3.6s infinite;
@@ -149,18 +128,6 @@
 	}
 	60% {
 		transform: rotate(17deg) scaleY(0.96);
-	}
-}
-.is-lazy.is-asleep {
-	animation: lazy-sleeping 4s infinite ease-in-out;
-}
-@keyframes lazy-sleeping {
-	0%,
-	100% {
-		transform: translate(29%, -15%) rotate(-82deg);
-	}
-	50% {
-		transform: translate(29%, -15%) rotate(-82deg) scale(0.93, 1.03);
 	}
 }
 
@@ -189,9 +156,7 @@
 	animation: jumpy-resting 4s infinite;
 }
 @keyframes jumpy-resting {
-	0%,
-	38%,
-	100% {
+	38% {
 		transform: none;
 	}
 	40%,
@@ -204,28 +169,5 @@
 	}
 	90% {
 		transform: translateY(-9%);
-	}
-}
-.is-jumpy.is-asleep {
-	animation: jumpy-sleeping 3.4s infinite;
-}
-@keyframes jumpy-sleeping {
-	0%,
-	100% {
-		transform: scaleY(0.93);
-	}
-	40% {
-		transform: none;
-	}
-	70% {
-		transform: scaleY(0.93);
-	}
-	73%,
-	79% {
-		transform: scaleY(0.93) translateX(-2%);
-	}
-	76%,
-	82% {
-		transform: scaleY(0.93) translateX(2%);
 	}
 }

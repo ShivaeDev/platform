@@ -11,7 +11,6 @@ export const RingTouch = Schema.Struct({
 const TOUCH_AREA_WIDTH = 2500;
 
 function listenToPointer(touchArea: HTMLElement, signal: AbortSignal, report: (touch: typeof RingTouch.Type) => void) {
-	let isDown = false;
 	function reportTouch(phase: (typeof RingTouch.Type)["phase"], { clientX, clientY }: PointerEvent) {
 		const { height, left, top, width } = touchArea.getBoundingClientRect();
 		const x = ((clientX - left) / width - 0.5) * TOUCH_AREA_WIDTH;
@@ -20,22 +19,19 @@ function listenToPointer(touchArea: HTMLElement, signal: AbortSignal, report: (t
 	}
 	function pressPointer(event: PointerEvent) {
 		if (event.button === 0) {
-			isDown = true;
 			touchArea.setPointerCapture(event.pointerId);
 			reportTouch("down", event);
 		}
 	}
 	function movePointer(event: PointerEvent) {
-		if (!isDown) {
-			return;
-		}
-		for (const current of coalescedEvents(event)) {
-			reportTouch("move", current);
+		if (touchArea.hasPointerCapture(event.pointerId)) {
+			for (const current of coalescedEvents(event)) {
+				reportTouch("move", current);
+			}
 		}
 	}
 	function liftPointer(event: PointerEvent) {
-		if (isDown) {
-			isDown = false;
+		if (touchArea.hasPointerCapture(event.pointerId)) {
 			reportTouch("up", event);
 		}
 	}

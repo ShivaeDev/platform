@@ -1,15 +1,10 @@
 /* The scene in which bugs eat a daisy, the visitor's app, until the trap eats them: a flytrap plant that stands for Platform's package Quality.
    The garden's positions are set in TypeScript for each frame. CSS animates only what moves in place. Lengths inside the SVG are in its units. */
 .bugs {
-	grid-template-columns: var(--drawing-column-width) var(--words-width);
 	background: linear-gradient(#2a3d61, #1f2f4d);
 }
-.bugs-words {
-	grid-area: 1 / 2;
-	margin-block-start: calc(var(--drawing-column-width) * 0.06);
-}
 .bugs-stage {
-	grid-area: 1 / 1;
+	grid-area: stage;
 	align-self: end;
 }
 .headline-bug {
@@ -42,9 +37,7 @@
 	animation: none;
 }
 @keyframes beckon {
-	0%,
-	70%,
-	100% {
+	70% {
 		transform: none;
 	}
 	80% {
@@ -134,7 +127,7 @@
 	fill: #6d9140;
 }
 .trap-rosette {
-	animation: pop-open 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+	animation: pop-in 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .earth-crumb {
 	fill: #80603f;
@@ -187,7 +180,7 @@
 	}
 }
 .fix-note {
-	animation: pop-open 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+	animation: pop-in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .fix-note .fix-note-problem {
 	font-size: 12.5px;
@@ -199,21 +192,12 @@
 	font-weight: 800;
 }
 
-@keyframes pop-open {
-	from {
-		transform: scale(0);
-	}
-}
-
-@media (width < 900px) {
+@media (width >= 900px) {
 	.bugs {
-		grid-template-columns: var(--drawing-column-width);
+		grid-template-areas: "stage words";
+		grid-template-columns: var(--drawing-column-width) var(--words-width);
 	}
 	.bugs-words {
-		grid-area: 1 / 1;
-		margin: 0;
-	}
-	.bugs-stage {
-		grid-area: 2 / 1;
+		margin-block-start: calc(var(--drawing-column-width) * 0.06);
 	}
 }

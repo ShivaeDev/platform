@@ -5,7 +5,8 @@ const FLOWER_PLACEMENT = "translate(41 12) rotate(12)";
 const BOW_TILT = "rotate(10 37 12)";
 const PETAL_ANGLES = [0, 72, 144, 216, 288];
 
-const HAT_SHAPES: Record<(typeof HATS)[number], readonly Shape[]> = {
+// What a creature wears on its head, in the units of the viewBox in creature.ts.
+export const HAT_SHAPES: Record<(typeof HATS)[number], readonly Shape[]> = {
 	beanie: [
 		filledShape("M22.5 16C22 5 28 2 33.5 2S46 5 45 16Z", "#d9574f"),
 		outlinedShape("M28 3.5Q26 8 26.5 14M33.7 2V14M39.5 3.3Q41.5 8 41 14", "#a83c37", 1.5),
@@ -64,8 +65,3 @@ const HAT_SHAPES: Record<(typeof HATS)[number], readonly Shape[]> = {
 		filledShape("M25.3 14.5Q34 17 42.7 14.4L42 11.3Q34 13.7 27.3 11.5Z", "#ffcf4a"),
 	],
 };
-
-// What a creature wears on its head, in the units of the viewBox in creature.ts.
-export function hatShapes(hat: (typeof HATS)[number]) {
-	return HAT_SHAPES[hat];
-}

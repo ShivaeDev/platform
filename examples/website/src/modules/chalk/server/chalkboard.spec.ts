@@ -5,7 +5,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { chalkboard, guest } from "#modules/chalk/test-support/chalkboard.ts";
 
 // Visitors write and draw in chalk over the website together. A guest may do so and has a creature, a little avatar; the stranger only looks.
-// runDueJobs does what is due by then: the check of new texts, and the janitor, who removes ("sweeps") each piece of chalk 15 minutes after it was
+// `runDueJobs` does what is due by then: the check of new texts, and the janitor, who removes ("sweeps") each piece of chalk 15 minutes after it was
 // drawn. Lines are given by the x of their points. They are drawn with blue spray of strength 3, and the wiper smudges with strength 2, on the sheet
 // "ask-words". A removed note stays in the answer for a few seconds, so that browsers can show how it disappears.
 const UNTIL_REMOVED_NOTE_IS_GONE = "10 seconds";
@@ -36,7 +36,7 @@ chalkboard.it("a stranger never reads an advert, on the chalkboard or as the nam
 });
 
 chalkboard.it(
-	"a note that bob wipes away leaves the chalkboard, and the strangerSeesLastDay of the last day does not show it either",
+	"a note that bob wipes away leaves the chalkboard, and the replay of the last day does not show it either",
 	[guest("alice"), guest("bob")],
 	function* ({ runDueJobs, passes, strangerSeesLastDay, strangerSees, wipes, writes }) {
 		yield* writes("alice", "something ugly");
@@ -54,7 +54,7 @@ chalkboard.it(
 );
 
 chalkboard.it(
-	"the janitor removes a text after 15 minutes, and the strangerSeesLastDay of the last day still shows it",
+	"the janitor removes a text after 15 minutes, and the replay of the last day still shows it",
 	[guest("alice")],
 	function* ({ runDueJobs, passes, strangerSeesLastDay, strangerSees, writes }) {
 		yield* writes("alice", "hello");
@@ -160,18 +160,15 @@ chalkboard.it(
 	function* ({ runDueJobs, smudges, strangerSees, strangerSeesWiperPaths, writes }) {
 		yield* writes("alice", "hello world");
 		yield* runDueJobs();
-		yield* smudges("bob", [
-			[500, 500],
-			[600, 500],
-		]);
-		const longerPath = [
+		const path = [
 			[500, 500],
 			[600, 500],
 			[700, 500],
 		] as const;
+		yield* smudges("bob", path.slice(0, 2));
 
-		yield* smudges("bob", longerPath);
-		yield* smudges("bob", longerPath);
+		yield* smudges("bob", path);
+		yield* smudges("bob", path);
 
 		yield* outcomes([
 			["the wiper paths", strangerSeesWiperPaths, ["smudge 2 on ask-words, 3 points long"]],
@@ -209,13 +206,7 @@ chalkboard.it(
 	[guest("alice")],
 	function* ({ draws, strangerSees }) {
 		const pointCounts = Arr.range(2, 61);
-		yield* Effect.forEach(pointCounts, (pointCount) =>
-			draws(
-				"alice",
-				Arr.makeBy(pointCount, (x) => x),
-				{ done: true },
-			),
-		);
+		yield* Effect.forEach(pointCounts, (pointCount) => draws("alice", Arr.range(1, pointCount), { done: true }));
 
 		expect(yield* strangerSees()).toStrictEqual(pointCounts.map((pointCount) => `a line of ${pointCount} points: live`).toReversed());
 	},

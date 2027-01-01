@@ -23,8 +23,8 @@ export const QueryRate = Html.component({
 		SecondPassed: ($) => {
 			const { lastTotal, queriesPerSecond } = $.model;
 			const { sqlStatementCount } = $.props;
-			const isFirstTotal = lastTotal === 0;
-			return { lastTotal: sqlStatementCount, queriesPerSecond: [...queriesPerSecond.slice(1), isFirstTotal ? 0 : sqlStatementCount - lastTotal] };
+			const newQueries = lastTotal === 0 ? 0 : sqlStatementCount - lastTotal;
+			return { lastTotal: sqlStatementCount, queriesPerSecond: [...queriesPerSecond.slice(1), newQueries] };
 		},
 	},
 	view: (h, { queriesPerSecond }) => {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.58.2 - 2027-01-01
+
+### Changed
+
+- Update `@shivaedev/client` from 0.7.0 to 0.8.0.
+- Update `@shivaedev/contract` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/identity` from 0.87.0 to 0.87.1.
+- Update `@shivaedev/kit` from 0.6.0 to 0.7.0.
+- Update `@shivaedev/mcp` from 0.28.1 to 0.28.2.
+- Update `@shivaedev/react` from 0.109.1 to 0.109.2.
+- Update `@shivaedev/table` from 0.3.2 to 0.3.3.
+
 ## 0.58.1 - 2027-01-01
 
 ### Changed

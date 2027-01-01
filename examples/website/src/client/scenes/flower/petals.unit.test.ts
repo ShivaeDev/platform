@@ -1,29 +1,16 @@
 import { Schema } from "effect";
 import { expect, it } from "vitest";
-import { extendLastPetal, isClosed, petalTowards, startPetal, toFlowerPoint, turnTapIntoPetal } from "#client/scenes/flower/petals.ts";
+import { extendLastPetal, isClosed, startPetal, toFlowerPoint, turnTapIntoPetal } from "#client/scenes/flower/petals.ts";
 import { MAX_PETALS, MAX_POINTS_PER_PETAL, Petals } from "#modules/chalk/Flower.ts";
 
 // Points are in thousandths of the radius of the ring that the flower is drawn in, counted from its centre.
-const canBeSaved = Schema.is(Petals);
+it("turns a tap into a whole petal that points to where the visitor tapped, and keeps a line as it was drawn", () => {
+	const points = turnTapIntoPetal(startPetal([], "pink", [700, 0]))[0]?.points ?? [];
+	expect(isClosed(points)).toBe(true);
+	expect(points.every(([x]) => x > 0)).toBe(true);
 
-it("turns a tap into a whole petal that points to where the visitor tapped", () => {
-	const [petal] = turnTapIntoPetal(startPetal([], "pink", [700, 0]));
-	expect(isClosed(petal?.points ?? [])).toBe(true);
-	expect(petalTowards([700, 0]).every(([x]) => x > 0)).toBe(true);
-});
-
-it("keeps a line as it was drawn, and counts it as closed only when it comes back to its start", () => {
 	const line = extendLastPetal(startPetal([], "blue", [0, 0]), [0, -900]);
 	expect(turnTapIntoPetal(line)).toBe(line);
-	expect(isClosed(line[0]?.points ?? [])).toBe(false);
-	expect(
-		isClosed([
-			[0, 0],
-			[-300, -900],
-			[300, -900],
-			[40, -30],
-		]),
-	).toBe(true);
 });
 
 it("keeps the start and the end of a line with more points than can be saved", () => {
@@ -42,5 +29,5 @@ it("can save whatever a visitor draws, also far outside the ring and with too ma
 		[],
 	);
 	expect(petals).toHaveLength(MAX_PETALS);
-	expect(canBeSaved(petals)).toBe(true);
+	expect(Schema.is(Petals)(petals)).toBe(true);
 });

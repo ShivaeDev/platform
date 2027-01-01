@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.89.1 - 2027-01-01
+
+### Fixed
+
+- On Effect UI, a notice in the corner no longer hides a phone app's tab bar or keeps Android's back from leaving the page.
+- A list that comes in a shape that an old page cannot read counts as failed, no longer as a lost connection. A stream of your own that starts without a connection waits for one.
+
 ## 0.89.0 - 2027-01-01
 
 ### Added

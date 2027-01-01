@@ -1,8 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { creature } from "#client/creature/creature.ts";
 import { art } from "#client/scenes/art.ts";
-import { EYE_RADIUS } from "#client/scenes/flower/petals.ts";
-import { repeatedPetals } from "#client/scenes/flower/repeatedPetals.ts";
+import { smallFlower } from "#client/scenes/flower/repeatedPetals.ts";
 import type { Flower } from "#modules/chalk/Flower.ts";
 import type { PublicCreature } from "#modules/chalk/shapes.ts";
 
@@ -19,18 +18,13 @@ export function standingCreature<M>(h: Html.H<M>, look: typeof PublicCreature.Ty
 	return creature(h, look).attrs({ ...CREATURE_SIZE, x: `${x - CREATURE_FEET.x}`, y: `${GROUND_Y - CREATURE_FEET.y}` });
 }
 
-function plantedFlower<M>(
-	h: Html.H<M>,
-	{ creature: neighbour, petals }: typeof Flower.Type,
-	{ creatureX, flowerTransform, side }: (typeof STEMS)[number],
-) {
-	return h.g.key(`${neighbour.id}`).children(
-		h.g
+function plantedFlower<M>(h: Html.H<M>, flower: typeof Flower.Type, { creatureX, flowerTransform, side }: (typeof STEMS)[number]) {
+	return h.g.key(`${flower.creature.id}`).children(
+		smallFlower(h, flower.petals)
 			.attr("transform", flowerTransform)
-			.class("flower-petals", "chalk-grain", side === "right" && "is-newest")
-			.children(repeatedPetals(h, petals), h.circle.class("flower-centre").attr("r", EYE_RADIUS)),
+			.class(side === "right" && "is-newest"),
 		h.g.class("neighbour-creature").children(
-			standingCreature(h, neighbour, creatureX),
+			standingCreature(h, flower.creature, creatureX),
 			art(h, "heart")
 				.attr("transform", `translate(${creatureX} ${GROUND_Y - 56})`)
 				.class("neighbour-heart"),

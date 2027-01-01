@@ -1,7 +1,7 @@
 /* The page is a column of scenes: first `.ask`, below it `.bugs`, then `.flower`. This is the layout they share: words in one column and a drawing in
-the other, standing on ground that is as wide as the page. Words and drawing each lie on a `.sheet`, which is 376 units wide, so everything on it scales
-together and text breaks at the same words on every screen. The sheets with the visitors' chalk (`.chalk-sheet`) lie over `.scene-content` in the same
-grid cells.
+the other, standing on ground that is as wide as the page. Words and drawing each lie on a `.sheet`, which is 376 units wide, so everything on it
+scales together and text breaks at the same words on every screen. A sheet is in the area `words` unless its scene puts it elsewhere. The sheets with
+the visitors' chalk (`.chalk-sheet`) lie over `.scene-content` in the same grid cells.
 Each column has a limit in vw, so that both fit beside each other, and one that follows from the height, so that a scene fits into the window below the
 top bar. 74px is the scene's padding, 1.01 the width of a drawing divided by its height, and 0.86 the width of the words divided by that of the drawing.
 A scene can make its drawing narrower than the column, and the ground reaches `--ground-height-units` up into it. `.edge` is the soil of the scene above.
@@ -59,7 +59,7 @@ the place where they type it. `.kit-button` is a button of Platform's interface 
 
 	position: relative;
 	display: grid;
-	grid-template-rows: auto;
+	grid-template-areas: "words stage";
 	grid-template-columns: var(--words-width) var(--drawing-column-width);
 	column-gap: var(--column-gap);
 	align-content: end;
@@ -78,6 +78,7 @@ the place where they type it. `.kit-button` is a button of Platform's interface 
 	--sheet-unit: calc(100cqw / 376);
 
 	position: relative;
+	grid-area: words;
 	min-block-size: 0;
 	aspect-ratio: 376 / var(--sheet-height-units);
 	container-type: inline-size;
@@ -239,7 +240,9 @@ the place where they type it. `.kit-button` is a button of Platform's interface 
 	.scene {
 		--space-below-drawing: 30px;
 
-		grid-template-rows: auto auto;
+		grid-template-areas:
+			"words"
+			"stage";
 		grid-template-columns: var(--drawing-column-width);
 		row-gap: 14px;
 		padding-block-start: 30px;

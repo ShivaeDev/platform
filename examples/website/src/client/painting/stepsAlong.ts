@@ -1,4 +1,4 @@
-import { distanceBetween } from "#client/pathMath.ts";
+import { distanceBetween, pointBetween } from "#client/pathMath.ts";
 
 type Point = readonly [number, number];
 
@@ -20,7 +20,8 @@ export function stepsAlong(points: readonly Point[], spacing: number, { from, to
 		const segmentEnd = segmentStart + segmentLength;
 		for (; index * spacing <= Math.min(to, segmentEnd); index += 1) {
 			const fraction = segmentLength === 0 ? 0 : (index * spacing - segmentStart) / segmentLength;
-			steps.push({ index, x: previous[0] + (point[0] - previous[0]) * fraction, y: previous[1] + (point[1] - previous[1]) * fraction });
+			const [x, y] = pointBetween(previous, point, fraction);
+			steps.push({ index, x, y });
 		}
 		segmentStart = segmentEnd;
 	}

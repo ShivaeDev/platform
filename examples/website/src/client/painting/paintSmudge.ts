@@ -1,4 +1,4 @@
-import { cachedCanvas, scratchContext } from "#client/painting/canvases.ts";
+import { cachedCanvas, scratchCanvas } from "#client/painting/canvases.ts";
 import type { Mark } from "#client/painting/marks.ts";
 import type { VisibleRange } from "#client/painting/paintMark.ts";
 import { randomFraction, seedFromFirstPoint } from "#client/painting/random.ts";
@@ -33,42 +33,37 @@ function copiedArea({ height, left, top, width }: Mark["box"]) {
 	const areaTop = Math.floor(top / COPY_ORIGIN_STEP) * COPY_ORIGIN_STEP;
 	const heightPx = Math.ceil((top + height - areaTop) / UNITS_PER_PIXEL);
 	const widthPx = Math.ceil((left + width - areaLeft) / UNITS_PER_PIXEL);
-	return { height: heightPx * UNITS_PER_PIXEL, heightPx, left: areaLeft, top: areaTop, width: widthPx * UNITS_PER_PIXEL, widthPx };
+	return { heightPx, left: areaLeft, top: areaTop, widthPx };
 }
 
-function blurredCopy(context: CanvasRenderingContext2D, { height, heightPx, left, top, width, widthPx }: ReturnType<typeof copiedArea>) {
-	const { a: scaleX, d: scaleY, e: originX, f: originY } = context.getTransform();
+function blurredCopy(context: CanvasRenderingContext2D, { heightPx, left, top, widthPx }: ReturnType<typeof copiedArea>, scale: number) {
+	const { e: originX, f: originY } = context.getTransform();
 	const [doubleWidth, doubleHeight] = [widthPx * 2, heightPx * 2];
-	const halfway = scratchContext("smudge halfway", doubleWidth, doubleHeight);
-	const copy = scratchContext("smudge copy", widthPx, heightPx);
-	if (halfway === null || copy === null) {
-		return null;
-	}
-	const source = [scaleX * left + originX, scaleY * top + originY, scaleX * width, scaleY * height] as const;
-	halfway.drawImage(context.canvas, ...source, 0, 0, doubleWidth, doubleHeight);
-	copy.drawImage(halfway.canvas, 0, 0, doubleWidth, doubleHeight, 0, 0, widthPx, heightPx);
-	return copy.canvas;
+	const sourcePerPixel = scale * UNITS_PER_PIXEL;
+	const source = [scale * left + originX, scale * top + originY, sourcePerPixel * widthPx, sourcePerPixel * heightPx] as const;
+	const halfway = scratchCanvas("smudge halfway", doubleWidth, doubleHeight, (target) => {
+		target.drawImage(context.canvas, ...source, 0, 0, doubleWidth, doubleHeight);
+	});
+	return scratchCanvas("smudge copy", widthPx, heightPx, (target) => {
+		target.drawImage(halfway, 0, 0, doubleWidth, doubleHeight, 0, 0, widthPx, heightPx);
+	});
 }
 
 function pickUpChalk(chalk: HTMLCanvasElement, sources: readonly DabPosition[], fingertip: HTMLCanvasElement) {
 	const dabSize = fingertip.width;
 	const rowWidth = dabSize * sources.length;
-	const dabsInRow = scratchContext("smudge dabs", rowWidth, dabSize);
-	const fingertips = dabsInRow?.createPattern(fingertip, "repeat");
-	if (!(dabsInRow && fingertips)) {
-		return null;
-	}
-	for (const [index, [left, top]] of sources.entries()) {
-		dabsInRow.drawImage(chalk, left, top, dabSize, dabSize, index * dabSize, 0, dabSize, dabSize);
-	}
-	dabsInRow.globalCompositeOperation = "destination-in";
-	dabsInRow.fillStyle = fingertips;
-	dabsInRow.fillRect(0, 0, rowWidth, dabSize);
-	return dabsInRow.canvas;
+	return scratchCanvas("smudge dabs", rowWidth, dabSize, (row) => {
+		for (const [index, [left, top]] of sources.entries()) {
+			row.drawImage(chalk, left, top, dabSize, dabSize, index * dabSize, 0, dabSize, dabSize);
+		}
+		row.globalCompositeOperation = "destination-in";
+		row.fillStyle = row.createPattern(fingertip, "repeat") ?? "#000";
+		row.fillRect(0, 0, rowWidth, dabSize);
+	});
 }
 
 // A wet finger that drags chalk along its path. Each dab replaces a part of the chalk under it with chalk from a little further back.
-export function paintSmudge(context: CanvasRenderingContext2D, { box, points, strength, width }: Mark, { to }: VisibleRange) {
+export function paintSmudge(context: CanvasRenderingContext2D, { box, points, strength, width }: Mark, { scale, to }: VisibleRange) {
 	const area = copiedArea(box);
 	const { dabAlpha, dragInWidths, smudgeAlpha } = SMUDGE_BY_STRENGTH[strength];
 	const fingertip = softFingertip(Math.ceil(width / UNITS_PER_PIXEL) + 2);
@@ -81,25 +76,27 @@ export function paintSmudge(context: CanvasRenderingContext2D, { box, points, st
 		const dabsBack = Math.round((randomFraction(seed, index) * dragInWidths) / DAB_SPACING_IN_WIDTHS);
 		return dabs[Math.max(0, index - dabsBack)] ?? dab;
 	});
-	const chalk = blurredCopy(context, area);
-	const pickedUp = chalk && pickUpChalk(chalk, sources, fingertip);
-	const smudged = scratchContext("smudged chalk", area.widthPx, area.heightPx);
-	const touched = scratchContext("smudge touched", area.widthPx, area.heightPx);
-	if (!(pickedUp && smudged && touched)) {
-		return;
-	}
-	smudged.globalAlpha = dabAlpha;
-	touched.globalAlpha = dabAlpha;
-	for (const [index, [left, top]] of dabs.entries()) {
-		smudged.globalCompositeOperation = "destination-out";
-		smudged.drawImage(fingertip, left, top);
-		smudged.globalCompositeOperation = "lighter";
-		smudged.drawImage(pickedUp, index * dabSize, 0, dabSize, dabSize, left, top, dabSize, dabSize);
-		touched.drawImage(fingertip, left, top);
-	}
+	const pickedUp = pickUpChalk(blurredCopy(context, area, scale), sources, fingertip);
+	const touched = scratchCanvas("smudge touched", area.widthPx, area.heightPx, (target) => {
+		target.globalAlpha = dabAlpha;
+		for (const [left, top] of dabs) {
+			target.drawImage(fingertip, left, top);
+		}
+	});
+	const smudged = scratchCanvas("smudged chalk", area.widthPx, area.heightPx, (target) => {
+		target.globalAlpha = dabAlpha;
+		for (const [index, [left, top]] of dabs.entries()) {
+			target.globalCompositeOperation = "destination-out";
+			target.drawImage(fingertip, left, top);
+			target.globalCompositeOperation = "lighter";
+			target.drawImage(pickedUp, index * dabSize, 0, dabSize, dabSize, left, top, dabSize, dabSize);
+		}
+	});
+	context.translate(area.left, area.top);
+	context.scale(UNITS_PER_PIXEL, UNITS_PER_PIXEL);
 	context.globalCompositeOperation = "destination-out";
-	context.drawImage(touched.canvas, 0, 0, area.widthPx, area.heightPx, area.left, area.top, area.width, area.height);
+	context.drawImage(touched, 0, 0);
 	context.globalCompositeOperation = "lighter";
 	context.globalAlpha = smudgeAlpha;
-	context.drawImage(smudged.canvas, 0, 0, area.widthPx, area.heightPx, area.left, area.top, area.width, area.height);
+	context.drawImage(smudged, 0, 0);
 }

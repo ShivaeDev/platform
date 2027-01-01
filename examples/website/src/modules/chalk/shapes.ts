@@ -48,9 +48,6 @@ export const STRENGTHS = [1, 2, 3] as const;
 
 export const MAX_PIECES_PER_LINE = 400;
 export const MAX_LINES_PER_SAVE = 40;
-const MAX_POINTS_PER_PIECE_OR_PATH = 500;
-const MAX_TEXT_LENGTH = 90;
-const MAX_CREATURE_NAME_LENGTH = 14;
 
 const Colour = Schema.Literals(COLOURS);
 const Sheet = Schema.Literals(SHEETS);
@@ -61,7 +58,7 @@ export const CreatureLook = Schema.Struct({
 	colour: Colour,
 	face: Schema.Literals(FACES),
 	hat: Schema.Literals(HATS),
-	name: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_CREATURE_NAME_LENGTH)),
+	name: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(14)),
 	temperament: Schema.Literals(TEMPERAMENTS),
 	wings: Schema.Literals(WINGS),
 });
@@ -72,12 +69,12 @@ export const Placement = Schema.Struct({ colour: Colour, sheet: Sheet, x: NotePo
 export const Brush = Schema.Struct({ strength: Strength, tool: Schema.Literals(DRAWING_TOOLS) });
 
 const PointCoordinate = Schema.Int.check(Schema.isBetween({ maximum: 30_000, minimum: -30_000 }));
-const Points = Schema.Array(Schema.Tuple([PointCoordinate, PointCoordinate])).check(Schema.isMaxLength(MAX_POINTS_PER_PIECE_OR_PATH));
+const Points = Schema.Array(Schema.Tuple([PointCoordinate, PointCoordinate])).check(Schema.isMaxLength(500));
 export const Pieces = Schema.Array(Points).check(Schema.isMaxLength(MAX_PIECES_PER_LINE));
 
 export const NewText = Schema.Struct({
 	...Placement.fields,
-	text: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(MAX_TEXT_LENGTH)),
+	text: Schema.Trim.check(Schema.isMinLength(1), Schema.isMaxLength(90)),
 });
 
 const NoteIdOrNullForNewLine = Schema.NullOr(Schema.Int);
@@ -102,11 +99,10 @@ export const WiperPath = Schema.Struct({
 	strength: Strength,
 	tool: Schema.Literals(WIPING_TOOLS),
 });
-const MAX_NOTES_PER_SAVE = 200;
-const MAX_WIPER_PATHS_PER_SAVE = 40;
+
 export const WipeUpdate = Schema.Struct({
-	wipedNoteIds: Schema.Array(Schema.Int).check(Schema.isMaxLength(MAX_NOTES_PER_SAVE)),
-	wiperPaths: Schema.Array(WiperPath).check(Schema.isMaxLength(MAX_WIPER_PATHS_PER_SAVE)),
+	wipedNoteIds: Schema.Array(Schema.Int).check(Schema.isMaxLength(200)),
+	wiperPaths: Schema.Array(WiperPath).check(Schema.isMaxLength(40)),
 });
 
 export const SavedWiperPath = Schema.Struct({ ...WiperPath.fields, creature: PublicCreature, savedAt: Schema.DateTimeUtcFromString });
@@ -133,11 +129,6 @@ export const PublicNote = Schema.Struct({
 	text: Schema.NullOr(Schema.String),
 });
 
-const ServerTimeInEpochMs = Schema.Number;
-const SqlStatementsSinceServerStart = Schema.Number;
-
 export const LinesInProgress = Schema.Struct({
-	answeredAtMs: ServerTimeInEpochMs,
 	lines: Schema.Array(Schema.Struct({ noteId: Schema.Int, pieces: Pieces, sweptPieces: Schema.Int, updatedAt: Schema.DateTimeUtcFromString })),
-	sqlStatementCount: SqlStatementsSinceServerStart,
 });

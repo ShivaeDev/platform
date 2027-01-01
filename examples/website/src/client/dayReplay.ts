@@ -4,17 +4,12 @@ import { Html } from "effect/ui/html";
 import { part } from "@shivaedev/client/ui/part.ts";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
-import { groupPathsByNote, type WiperPathsByNote } from "#client/wiperPathsByNote.ts";
+import type { BoardChalk } from "#client/sheetRenderer.ts";
+import { groupPathsByNote } from "#client/wiperPathsByNote.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 import { PublicNote, SavedWiperPath } from "#modules/chalk/shapes.ts";
 
-type Note = typeof PublicNote.Type;
-
-interface Frame {
-	readonly notes: readonly Note[];
-	readonly wiperPaths: readonly (typeof SavedWiperPath.Type)[];
-	readonly wiperPathsByNote: WiperPathsByNote;
-}
+type Frame = Pick<BoardChalk<never>, "notes" | "wiperPaths" | "wiperPathsByNote">;
 
 // A frame is only passed on inside this browser tab, never sent or stored, so its contents need no check.
 export const ReplayFrame = Schema.declare((value): value is Frame => typeof value === "object");
@@ -24,21 +19,10 @@ const Message = UiSchema.TaggedEnum({ PressedStop: {}, Ticked: {} });
 const TIME_PER_CHANGE = "700 millis";
 const HOLD_LAST_CHANGE_TICKS = 5;
 
-interface NoteChange {
-	readonly at: number;
-	readonly note: Note;
-}
-
-function noteChanges(notes: readonly Note[]): readonly NoteChange[] {
-	const changes = notes.flatMap((note): NoteChange[] => {
-		const appeared = { at: note.createdAt.epochMilliseconds, note: { ...note, stage: "live" as const } };
-		return note.endedAt === null ? [appeared] : [appeared, { at: note.endedAt.epochMilliseconds, note }];
-	});
-	return changes.toSorted((first, second) => first.at - second.at);
-}
-
-function notesAfterChanges(changes: readonly NoteChange[]) {
-	return [...new Map(changes.map(({ note }) => [note.id, note])).values()];
+function noteChanges(notes: readonly (typeof PublicNote.Type)[]) {
+	const appeared = notes.map((note) => ({ at: note.createdAt.epochMilliseconds, note: { ...note, stage: "live" as const } }));
+	const removed = notes.flatMap((note) => (note.endedAt === null ? [] : [{ at: note.endedAt.epochMilliseconds, note }]));
+	return [...appeared, ...removed].toSorted((first, second) => first.at - second.at);
 }
 
 const timeOfDay = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
@@ -61,11 +45,8 @@ const ReplayPlayer = Html.component({
 			if (tickCount > changes.length + HOLD_LAST_CHANGE_TICKS) {
 				return $.emit(Events.ReplayEnded());
 			}
-			const frame = {
-				notes: notesAfterChanges(changes.slice(0, tickCount)),
-				wiperPaths,
-				wiperPathsByNote: groupPathsByNote(notes, wiperPaths),
-			};
+			const notesById = new Map(changes.slice(0, tickCount).map(({ note }) => [note.id, note]));
+			const frame = { notes: [...notesById.values()], wiperPaths, wiperPathsByNote: groupPathsByNote(notes, wiperPaths) };
 			return $.set({ tickCount }).emit(Events.FrameShown({ frame }));
 		},
 	},

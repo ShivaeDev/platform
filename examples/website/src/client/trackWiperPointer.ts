@@ -24,11 +24,12 @@ type TouchWithoutTime = Omit<WiperTouch, "at">;
 const WIPER_RADIUS_PX = 24;
 const MAX_STEP_PX = 12;
 
-function stepsBetween(from: ClientPoint, to: ClientPoint): ClientPoint[] {
-	const [fromX, fromY] = from;
-	const [distanceX, distanceY] = [to[0] - fromX, to[1] - fromY];
-	const steps = Math.max(1, Math.ceil(distanceBetween(from, to) / MAX_STEP_PX));
-	return Array.from({ length: steps }, (_, index) => [fromX + (distanceX * (index + 1)) / steps, fromY + (distanceY * (index + 1)) / steps]);
+function stepsBetween([fromX, fromY]: ClientPoint, [toX, toY]: ClientPoint): ClientPoint[] {
+	const stepCount = Math.max(1, Math.ceil(distanceBetween([fromX, fromY], [toX, toY]) / MAX_STEP_PX));
+	return Array.from({ length: stepCount }, (_, index) => {
+		const fraction = (index + 1) / stepCount;
+		return [fromX + (toX - fromX) * fraction, fromY + (toY - fromY) * fraction];
+	});
 }
 
 function isUnderWiper({ bottom, left, right, top }: DOMRect, [x, y]: ClientPoint) {
@@ -39,7 +40,7 @@ function toSheetPoint([clientX, clientY]: ClientPoint, { left, top, width }: DOM
 	return [((clientX - left) / width) * 1000, ((clientY - top) / width) * 1000];
 }
 
-function letterCentres(words: SVGSVGElement, sheetBox: DOMRect): SheetPoint[] {
+function letterCentres(words: SVGSVGElement, sheetBox: DOMRect) {
 	const wordsBox = words.getBoundingClientRect();
 	const scale = wordsBox.width / words.viewBox.baseVal.width;
 	return [...words.querySelectorAll("text")].flatMap((textRow) =>
@@ -48,10 +49,6 @@ function letterCentres(words: SVGSVGElement, sheetBox: DOMRect): SheetPoint[] {
 			return toSheetPoint([wordsBox.left + (x + width / 2) * scale, wordsBox.top + (y + height / 2) * scale], sheetBox);
 		}),
 	);
-}
-
-function noteIdOf(words: SVGSVGElement) {
-	return Number(words.closest<HTMLElement>("[data-note]")?.dataset.note);
 }
 
 function touchAt(sheetElement: HTMLElement, point: ClientPoint): TouchWithoutTime | undefined {
@@ -64,8 +61,12 @@ function touchAt(sheetElement: HTMLElement, point: ClientPoint): TouchWithoutTim
 	const touchedWords = [...sheetElement.querySelectorAll<SVGSVGElement>(".chalk-letters")].filter((words) =>
 		isUnderWiper(words.getBoundingClientRect(), point),
 	);
+	function withNoteId(words: SVGSVGElement) {
+		const noteId = Number(words.closest<HTMLElement>("[data-note]")?.dataset.note);
+		return [noteId, letterCentres(words, sheetBox)] as const;
+	}
 	return {
-		letterCentresByNote: new Map(touchedWords.map((words) => [noteIdOf(words), letterCentres(words, sheetBox)])),
+		letterCentresByNote: new Map(touchedWords.map(withNoteId)),
 		sheet,
 		size: Math.round((2 * WIPER_RADIUS_PX * 1000) / sheetBox.width),
 		x: Math.round(x),
@@ -84,11 +85,11 @@ function listenToPointer(chalkboard: HTMLElement, signal: AbortSignal, report: (
 		if (lastPoint === undefined || sheetElement === undefined) {
 			return;
 		}
-		const points = stepsBetween(lastPoint, [event.clientX, event.clientY]);
-		lastPoint = [event.clientX, event.clientY];
-		for (const point of points) {
-			report(touchAt(sheetElement, point));
+		const point = [event.clientX, event.clientY] as const;
+		for (const step of stepsBetween(lastPoint, point)) {
+			report(touchAt(sheetElement, step));
 		}
+		lastPoint = point;
 	}
 	function pressWiper(event: PointerEvent) {
 		const { button, clientX, clientY, pointerId, target } = event;
