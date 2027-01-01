@@ -2,7 +2,7 @@ import type { CreatureLook, LineUpdate, WipeUpdate } from "#modules/chalk/shapes
 
 // The distinct values of one choice, sorted and joined, so that a save with several lines or paths stays one low-cardinality value.
 function distinct(values: readonly (number | string)[]): string {
-	return [...new Set(values.map(String))].sort().join(" ");
+	return [...new Set(values.map(String))].sort((left, right) => left.localeCompare(right)).join(" ");
 }
 
 // What a visitor's command did, as span attributes that RailQL can group by: tools, colours, sheets, strengths and counts. Never the text a visitor
