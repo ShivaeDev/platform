@@ -30,8 +30,9 @@ function wayTo(url: string): readonly Import[] {
 
 function refusal(url: string, way: readonly Import[]): string {
 	const files = [...way.map((step) => shown(step.importer)).reverse(), shown(url)];
-	// Nobody can edit a generated file, so the import to change is the one that leads into it.
-	const { importer, specifier } = way.find((step) => !/\/(?:generated|node_modules)\//u.test(step.importer)) ?? { importer: url, specifier: url };
+	// The app may always import its pages, so the import to change is the kit's, and nobody can edit a generated file.
+	const { importer, specifier } = way.find((step) => step.importer.includes("/test-support/"))
+		?? way.find((step) => !/\/(?:generated|node_modules)\//u.test(step.importer)) ?? { importer: url, specifier: url };
 	const source = shown(importer);
 	return `${source} imports ${specifier}, which needs a page, and this test runs without one. Put .dom in the test's name, such as total.dom.spec.ts. If stories without a page use ${source} too, load the file when a story opens the page: await import(${JSON.stringify(specifier)}).${files.length > 2 ? `\nThe way there: ${files.join(" > ")}` : ""}`;
 }
