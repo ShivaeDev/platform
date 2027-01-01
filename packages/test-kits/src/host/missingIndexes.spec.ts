@@ -24,3 +24,11 @@ ownedRows.it(
 		expect(yield* missingIndexes()).toBe("none");
 	},
 );
+
+ownedRows.it(
+	"the queue's own tables are left alone in an app that keeps them in a schema of another name",
+	[table("alter schema pgboss rename to shop_jobs")],
+	function* ({ missingIndexes }) {
+		expect(yield* missingIndexes()).toBe("none");
+	},
+);
