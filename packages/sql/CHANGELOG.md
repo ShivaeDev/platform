@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.80.1 - 2027-01-01
+
+### Changed
+
+- A migration that the database knows under another name says that the database belongs to another app or branch, and how to give this one its own.
+
 ## 0.80.0 - 2027-01-01
 
 ### Breaking
