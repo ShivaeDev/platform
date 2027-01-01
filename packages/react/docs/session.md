@@ -12,9 +12,10 @@ import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 export const { actions, client, session } = makeAuth();
 ```
 
-- `plugins` takes Better Auth plugins that add something to every request, such as [`preferencesPlugin()`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md). For a plugin with calls of its own, such as a sign-in as a guest, make a client with `createAuthClient` beside it.
 - `credential` is the login that an [installed app](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone) stores.
 - `fetch` sends the requests in a story.
+
+For a Better Auth plugin with calls of its own, such as a sign-in as a guest, make a client with `createAuthClient` beside it.
 
 For sign-in with GitHub or another provider, add an action that calls the client:
 

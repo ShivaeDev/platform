@@ -89,7 +89,6 @@ export function configured(line: string, change: SettingsChange) {
 }
 
 export const withoutPhoneApp = configured("the app has no phone app, so it declares no native origins", { nativeOrigins: undefined });
-export const capturesPreferences = configured("the app captures account preferences at sign-in", { mount: { accountPreferences: true } });
 export const originRequired = configured("the app refuses a caller that sends no Origin", { missingOrigin: "reject" });
 
 export function siblingOrigins(allow: readonly string[]) {
