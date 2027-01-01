@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { Effect, PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
+import { ruleOptions } from "#config/ruleOptions.ts";
 import { nativeNames } from "#naming/nativeNames.ts";
 import { CAMEL, KEBAB } from "#naming/words.ts";
 import { defineRule, type Finding } from "#rule.ts";
@@ -112,6 +113,6 @@ export const otherNames = defineRule({
 	description:
 		"Documents, data, assets and GritQL files are kebab-case, a stylesheet that one component imports is named after it, a Prisma schema is camelCase and content is snake_case. This rule's content option in quality.config.ts lists the content.",
 	id: "files/other-names",
-	options: Schema.toStandardSchemaV1(OtherNamesOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
+	options: ruleOptions(OtherNamesOptions),
 	validate: validateGlobs,
 });

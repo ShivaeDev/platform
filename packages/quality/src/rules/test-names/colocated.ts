@@ -1,6 +1,7 @@
 import { posix } from "node:path";
 import { PathFilter, Schema } from "effect";
 import { GlobDeclarations, gitignoreGlobs, globPatterns, validateGlobs } from "#config/globs.ts";
+import { ruleOptions } from "#config/ruleOptions.ts";
 import { isTestCode, testName } from "#naming/testName.ts";
 import { defineRule, type Finding } from "#rule.ts";
 
@@ -38,6 +39,6 @@ export const testsColocated = defineRule({
 	description:
 		"A test sits beside the code it covers, at its module root or directly beside its module folder. Outside declared suites, __tests__ is always a test folder; test, tests and spec are test folders only when their directly contained checked files are all tests or test support. Shared test support belongs in test-support/.",
 	id: "tests/colocated",
-	options: Schema.toStandardSchemaV1(TestsColocatedOptions, { parseOptions: { errors: "all", onExcessProperty: "error" } }),
+	options: ruleOptions(TestsColocatedOptions),
 	validate: validateGlobs,
 });

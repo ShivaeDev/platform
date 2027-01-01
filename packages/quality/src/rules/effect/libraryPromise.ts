@@ -1,7 +1,7 @@
 import { findAncestor, isExternalModule, isModuleDeclaration, isParenthesizedExpression, isStringLiteral, type Node } from "typescript/ast";
 import type { Checker, NodeHandle, Program, Type } from "typescript/sync";
 import { typeOf } from "#compiler/symbols.ts";
-import { nameAt } from "#imports/packageName.ts";
+import { nameAt, ownPackage } from "#imports/packageName.ts";
 
 export const INSTALLED = "/node_modules/";
 
@@ -31,7 +31,7 @@ export function libraryDeclared(program: Program, workspace: ReadonlySet<string>
 	function library(path: string): boolean {
 		const at = path.lastIndexOf(INSTALLED);
 		const name = at === -1 ? undefined : nameAt(path.slice(at + INSTALLED.length));
-		return name !== undefined && !(name === "effect" || name.startsWith("@effect/") || name.startsWith("@shivaedev/") || workspace.has(name));
+		return name !== undefined && !ownPackage(name, workspace);
 	}
 	function declared(handle: NodeHandle): boolean {
 		const declaration = handle.resolve();

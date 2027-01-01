@@ -1,7 +1,7 @@
 import { basename } from "node:path";
 import { memoize } from "effect/Function";
 import { isIdentifier, isPropertyAccessExpression, type SourceFile as Tree } from "typescript/ast";
-import { lineOf } from "#imports/sites.ts";
+import { lineOf } from "#compiler/nodes.ts";
 import { importBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 

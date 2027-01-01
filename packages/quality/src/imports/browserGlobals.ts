@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { type Identifier, isIdentifier, isPropertyAccessExpression, isTypeNode, type Node } from "typescript/ast";
-import { SymbolFlags, type Symbol as TypeScriptSymbol } from "typescript/sync";
+import { SymbolFlags } from "typescript/sync";
+import { declaredAt } from "#compiler/nodes.ts";
 import { findingAt, type ProgramFile } from "#compiler/programFiles.ts";
 import { Compiler } from "#compiler/service.ts";
 import type { SourceFile } from "#rule.ts";
@@ -37,10 +38,6 @@ function readsIn(file: ProgramFile, globals: ReadonlySet<string>): readonly Read
 	return reads;
 }
 
-function declaredByDom(symbol: TypeScriptSymbol | undefined): boolean {
-	return symbol?.declarations.some(({ path }) => DOM.test(path)) ?? false;
-}
-
 export const browserGlobals = Effect.fn("Imports.browserGlobals")(function* (sources: readonly SourceFile[]) {
 	const compiler = yield* Compiler;
 	const { compiled, files } = yield* compiler.moduleProgram(sources, "browser");
@@ -49,11 +46,11 @@ export const browserGlobals = Effect.fn("Imports.browserGlobals")(function* (sou
 		return [];
 	}
 	const inScope = compiled.checker.getSymbolsInScope(first.tree, SymbolFlags.Value);
-	const globals = new Set(inScope.flatMap((symbol) => (declaredByDom(symbol) && !PORTABLE.has(symbol.name) ? [symbol.name] : [])));
+	const globals = new Set(inScope.flatMap((symbol) => (declaredAt(symbol, DOM) && !PORTABLE.has(symbol.name) ? [symbol.name] : [])));
 	const reads = files.flatMap((file) => readsIn(file, globals));
 	const symbols = compiled.checker.getSymbolAtLocation(reads.map(({ node }) => node));
 	return reads.flatMap(({ file, node }, index) =>
-		declaredByDom(symbols[index])
+		declaredAt(symbols[index], DOM)
 			? [
 					{
 						...findingAt(

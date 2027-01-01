@@ -1,6 +1,6 @@
 import { isImportDeclaration, isNamedImports, type SourceFile as Tree } from "typescript/ast";
+import { lineOf } from "#compiler/nodes.ts";
 import type { ImportEdge } from "#imports/graph.ts";
-import { lineOf } from "#imports/sites.ts";
 import { HTTP_ENGINES } from "#rules/stories/engineOf.ts";
 
 const PURE_NET = new Set(["BlockList", "isIP"]);

@@ -5,7 +5,7 @@ import type { PackageProgram } from "#compiler/packageProgram.ts";
 import { askProperties, constraintOf, propertyOf, typeOf, typesOf } from "#compiler/symbols.ts";
 import { nonEmptyContext } from "#nonEmptyContext.ts";
 import { serviceKey } from "#rules/effect/serviceKey.ts";
-import { shapeOwner } from "#rules/effect/serviceShape.ts";
+import { serviceShape } from "#rules/effect/serviceShape.ts";
 import { valueType } from "#valueType.ts";
 
 const SERVICE = "~effect/Context/Service";
@@ -26,7 +26,7 @@ export function serviceTypes(compiled: PackageProgram) {
 			if (symbol === undefined) {
 				return false;
 			}
-			return declarationsOf(symbol).some((declaration) => shapeOwner(declaration) !== undefined) || serviceKey(checker, symbol);
+			return declarationsOf(symbol).some(serviceShape) || serviceKey(checker, symbol);
 		});
 	}
 	function computation(type: Type): boolean {

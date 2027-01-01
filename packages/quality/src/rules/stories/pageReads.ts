@@ -1,7 +1,7 @@
 import { isIdentifier, isPropertyAccessExpression, type SourceFile as Tree } from "typescript/ast";
 import type { Checker } from "typescript/sync";
+import { lineOf } from "#compiler/nodes.ts";
 import { symbolAt } from "#compiler/symbols.ts";
-import { lineOf } from "#imports/sites.ts";
 import { nodesWhere } from "#rules/stories/syntax.ts";
 
 const LIBRARY = /(?:^|\/)lib\.[\w.-]+\.d\.ts$/u;

@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { lineOf } from "#compiler/nodes.ts";
 import { Compiler } from "#compiler/service.ts";
 import { importGraph } from "#imports/graph.ts";
 import { packageOf } from "#imports/workspace.ts";
@@ -15,10 +16,7 @@ export const duplicateFunction = defineRule({
 		const trees = yield* compiler.sourceTrees(inputs.sources.filter(({ path }) => !MIGRATIONS.test(path)));
 		const copies = functionCopies(new Map([...trees].map(([{ path }, tree]) => [path, tree])), (file) => packageOf(packages, file)?.directory ?? "");
 		return copies.flatMap((places) => {
-			const lines = places.map(({ file, tree, written }) => ({
-				file,
-				line: tree.getLineAndCharacterOfPosition(written.getStart(tree)).line + 1,
-			}));
+			const lines = places.map(({ file, tree, written }) => ({ file, line: lineOf(tree, written) }));
 			const [first] = lines;
 			return first === undefined
 				? []
