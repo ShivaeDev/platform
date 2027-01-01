@@ -1,6 +1,7 @@
 import { Data, Effect, FileSystem, Option, Path, Schema } from "effect";
 import { HttpBody, HttpServerResponse } from "effect/http";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
+import { withScripts } from "#withScripts.ts";
 
 const Manifest = Schema.fromJsonString(
 	Schema.Struct({
@@ -28,10 +29,6 @@ function addressesOf(path: string): RegExp {
 	}
 	const segments = path.split("/").map((segment) => (/^:|\$/u.test(segment) ? "[^/]+" : RegExp.escape(segment)));
 	return new RegExp(`^${segments.join("/")}$`, "u");
-}
-
-function withScripts(html: string, scripts: readonly string[]): string {
-	return html.replace(/<\/head>/iu, (end) => `${scripts.map((file) => `<link rel="modulepreload" crossorigin href="${file}">`).join("")}${end}`);
 }
 
 function openParts(path: string): number {
