@@ -125,7 +125,9 @@ export const authEmails = storyKit({
 			}),
 		opensLink: ({ subject, token }: { readonly subject: string; readonly token: string | null }) => {
 			story.tell(`the page that alice opens from "${subject}" confirms its token`);
-			return Effect.promise(() => fetch(`${started(engine).baseUrl}/api/auth/verify-email?token=${token}`)).pipe(Effect.flatMap(answer));
+			return Effect.promise(() => fetch(`${started(engine).baseUrl}/api/auth/verify-email?token=${token}`, { headers: engine.headers })).pipe(
+				Effect.flatMap(answer),
+			);
 		},
 		request: (kind: Requested) => {
 			story.tell(`alice requests ${kind}`);

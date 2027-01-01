@@ -11,26 +11,46 @@ const CONFIRMED = [
 	"Delete account",
 ];
 
-for (const [reader, where] of [
-	["ben", "where he is signed in"],
-	["a visitor", "of another device, which signs him in"],
-] as const) {
-	account.it(
-		`ben opens the link from his mail in a browser ${where}, and reads on the page he came from that he is confirmed`,
-		[],
-		function* ({ address, mailedLink, notices, opens, presses, rows }) {
-			yield* opens("ben", "/account");
-			yield* presses("Send confirmation link");
-			yield* opens(reader, yield* mailedLink());
+account.it(
+	"ben opens the link from his mail where he is signed in, and reads on the page he came from that he is confirmed",
+	[],
+	function* ({ address, mailedLink, notices, opens, presses, rows }) {
+		yield* opens("ben", "/account");
+		yield* presses("Send confirmation link");
+		yield* opens("ben", yield* mailedLink());
 
-			yield* outcomes([
-				["address", () => address(), "/account"],
-				["notice", () => notices(), ["Email confirmed"]],
-				["rows", () => rows(), CONFIRMED],
-			]);
-		},
-	);
-}
+		yield* outcomes([
+			["address", () => address(), "/account"],
+			["notice", () => notices(), ["Email confirmed"]],
+			["rows", () => rows(), CONFIRMED],
+		]);
+	},
+);
+
+account.it(
+	"on another device ben signs in first, and then reads there that he is confirmed",
+	[],
+	function* ({ address, fills, heading, mailedLink, notes, notices, opens, presses, rows }) {
+		yield* opens("ben", "/account");
+		yield* presses("Send confirmation link");
+		yield* opens("a visitor", yield* mailedLink());
+		yield* outcomes([
+			["page", () => heading(), "Sign in to confirm your email"],
+			["words", () => notes(), ["If you don't have an account here, close this page. Changing your email? Sign in with the old one."]],
+		]);
+
+		yield* presses("Sign in");
+		yield* fills("Email", "ben@app.test");
+		yield* fills("Password", passwordOf("ben"));
+		yield* presses("Sign in");
+
+		yield* outcomes([
+			["address", () => address(), "/account"],
+			["notice", () => notices(), ["Email confirmed"]],
+			["rows", () => rows(), CONFIRMED],
+		]);
+	},
+);
 
 account.it(
 	"alice approves her new address, reads that the next link waits there, and that one changes it",

@@ -28,6 +28,9 @@ export const ownDatabase = defineAuth({ options: { database: undefined } });
 // @ts-expect-error A new password ends every session, since a thief may hold one.
 export const keptSessions = defineAuth({ options: { emailAndPassword: { enabled: true, revokeSessionsOnPasswordReset: false } } });
 
+// @ts-expect-error An address changes only through the link that was sent to it.
+export const unprovenAddress = defineAuth({ options: { user: { changeEmail: { enabled: true, updateEmailWithoutVerification: true } } } });
+
 // @ts-expect-error A cached session would outlive its revocation.
 export const cachedSessions = defineAuth({ options: { session: { cookieCache: { enabled: false } } } });
 

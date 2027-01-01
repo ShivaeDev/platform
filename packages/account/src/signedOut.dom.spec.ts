@@ -119,7 +119,7 @@ confirmedOnly.it(
 			["spoken", () => spoken(), "We sent a link to carol@app.test. Open it to finish your account."],
 			["way on, when she opens the mail on her phone", () => links(), ["Sign in"]],
 		]);
-		yield* opens("another visitor", yield* mailedLink());
+		yield* opens("a visitor", yield* mailedLink());
 		yield* outcomes([["address", () => address(), "/account"]]);
 	},
 );
@@ -166,6 +166,10 @@ confirmedOnly.it(
 
 		yield* presses("Send another link");
 		yield* opens("another visitor", yield* mailedLink());
+		yield* presses("Sign in");
+		yield* fills("Email", "dora@app.test");
+		yield* fills("Password", "dora-has-a-long-password");
+		yield* presses("Sign in");
 		yield* outcomes([["address", () => address(), "/account"]]);
 	},
 );

@@ -17,7 +17,7 @@ const Confirmation = Schema.Struct({ token: Schema.String });
 
 interface MailedLink {
 	readonly person: Person;
-	readonly signsIn: boolean;
+	readonly signsIn: "after the password" | "by itself" | "no";
 }
 
 interface Session {
@@ -78,12 +78,15 @@ export const people = Effect.fnUntraced(function* ({ through }: StoreFaults) {
 		if (link !== undefined && Option.exists(current(headers), ({ user }) => user.id !== link.person)) {
 			return HttpServerResponse.text("INVALID_USER", { status: 401 });
 		}
+		if (link?.signsIn === "after the password" && Option.isNone(current(headers))) {
+			return HttpServerResponse.text("SIGN_IN_TO_CONFIRM", { status: 401 });
+		}
 		links.delete(token);
 		if (link === undefined) {
 			return HttpServerResponse.text("INVALID_TOKEN", { status: 401 });
 		}
 		unconfirmed.delete(link.person);
-		return link.signsIn ? keeps(signsIn(link.person).value) : HttpServerResponse.empty();
+		return link.signsIn === "by itself" ? keeps(signsIn(link.person).value) : HttpServerResponse.empty();
 	}
 	function answers(call: AccountCall, answer: (headers: Headers.Headers) => HttpServerResponse.HttpServerResponse) {
 		return Effect.flatMap(HttpServerRequest.HttpServerRequest, ({ headers }) =>

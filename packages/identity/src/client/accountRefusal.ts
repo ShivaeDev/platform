@@ -66,6 +66,8 @@ function sentence({ cause, code }: AuthFailure, { code: codeField, email, newPas
 			return new PreconditionFailed({ message: "This account has no password to change." });
 		case "SIGN_IN_REFUSED":
 			return new Forbidden({ message: "This account may not sign in here." });
+		case "SIGN_IN_TO_CONFIRM":
+			return new PreconditionFailed({ message: "Sign in to confirm your email address." });
 		case "RATE_LIMITED":
 			return new TooManyRequests({ message: "Too many attempts. Wait a moment and try again." });
 		default:

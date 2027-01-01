@@ -43,17 +43,24 @@ app.it(
 );
 
 app.it(
-	"bob asks to have alice's address, and she presses the link: her first code makes the account hers alone",
-	[mailsCodes(), passwordMember("bob")],
-	function* ({ asksForCode, changesEmail, opensLink, sees, usesCode, waysToSignIn }) {
-		yield* changesEmail({ cookie: "bob" }, undefined);
-		yield* opensLink("ApproveEmailChange", { cookie: "bob" });
-		yield* opensLink("ConfirmNewAddress");
-		yield* asksForCode("new");
+	"alice opens the link to her new address on her phone, where a code to the old one lets her in first",
+	[mailsCodes()],
+	function* ({ asksForCode, changesEmail, opensLink, storedEmails, usesCode }) {
+		yield* asksForCode("alice");
+		yield* usesCode("alice", { calls: "Alice" });
+		yield* changesEmail({ cookie: "alice" }, undefined);
+		yield* opensLink("ApproveEmailChange", { cookie: "alice" });
+		yield* asksForCode("alice", "her phone");
 		yield* outcomes([
-			["her code", () => usesCode("new"), "bob's account"],
-			["bob", () => sees({ cookie: "bob" }), "failed with unauthorized"],
-			["what he could sign in with", () => waysToSignIn("new"), []],
+			[
+				"the link, signed out",
+				() => opensLink("ConfirmNewAddress"),
+				expect.objectContaining({ body: expect.stringContaining("sign_in_to_confirm") }),
+			],
+			["the address", () => storedEmails(), ["alice@example.test"]],
+			["a code on her phone", () => usesCode("alice", { as: "her phone", from: "her phone" }), "alice's account"],
+			["the link again", () => opensLink("ConfirmNewAddress", { cookie: "her phone" }), expect.objectContaining({ status: 302 })],
+			["the address", () => storedEmails(), ["new@example.test"]],
 		]);
 	},
 );

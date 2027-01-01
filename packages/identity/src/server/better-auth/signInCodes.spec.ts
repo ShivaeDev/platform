@@ -104,10 +104,9 @@ app.it(
 		yield* asksForCode("alice");
 		const older = codeOf("alice");
 		yield* asksForCode("alice");
-		yield* outcomes([
-			["the older one", () => usesCode("alice", { code: older }), WRONG],
-			["the newest", () => usesCode("alice"), "alice's account"],
-		]);
+		yield* outcomes([["the older one", () => usesCode("alice", { code: older }), WRONG]]);
+		yield* timePasses("9 minutes");
+		yield* outcomes([["the newest, nine minutes later", () => usesCode("alice"), "alice's account"]]);
 	},
 );
 

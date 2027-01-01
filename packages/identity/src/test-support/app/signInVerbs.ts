@@ -8,6 +8,8 @@ import { type Callers, requestHeaders, stored } from "#test/app/callers.ts";
 import { authRequest } from "#test/app/clients.ts";
 import { signInThroughGitHub } from "#test/app/gitHub.ts";
 import { startHost } from "#test/app/host.ts";
+import { keepsSignUp } from "#test/app/keepsSignUp.ts";
+import { latestToken } from "#test/app/latestToken.ts";
 import { MEMBER_HEADER } from "#test/app/membership.ts";
 import { emailOf } from "#test/app/people.ts";
 import type { AppSettings } from "#test/app/settings.ts";
@@ -24,6 +26,7 @@ interface Attempt {
 	readonly members?: readonly string[];
 	readonly on?: "the second server";
 	readonly password?: string;
+	readonly with?: "the link that waits";
 }
 
 function nameOf(email: string) {
@@ -64,7 +67,7 @@ export function signInVerbs({ auth, host, idOf, state }: Callers) {
 			return "signed in";
 		}),
 		losesImageColumn: () => stored((storage) => storage.omitImageColumn),
-		passwordSignIn: Effect.fnUntraced(function* (name: string, { from, members, on, password = CURRENT_PASSWORD }: Attempt = {}) {
+		passwordSignIn: Effect.fnUntraced(function* (name: string, { from, members, on, password = CURRENT_PASSWORD, with: waiting }: Attempt = {}) {
 			const server = on === undefined ? host : (state.secondHost ?? host);
 			const headers = {
 				origin: server.baseUrl,
@@ -72,7 +75,11 @@ export function signInVerbs({ auth, host, idOf, state }: Callers) {
 				...(members === undefined ? {} : { [MEMBER_HEADER]: members.join(",") }),
 				...from,
 			};
-			const { body, status } = yield* authRequest(server, "sign-in/email", headers, { email: emailOf(name), password });
+			const { body, status } = yield* authRequest(server, "sign-in/email", headers, {
+				...(waiting === undefined ? {} : { confirmationToken: latestToken(state, "ConfirmAccount") }),
+				email: emailOf(name),
+				password,
+			});
 			return answerWords(status, body, "signed in");
 		}),
 		postsToAuth: (bytes: number) =>
@@ -103,7 +110,8 @@ export function signInVerbs({ auth, host, idOf, state }: Callers) {
 		},
 		sessionHolders: () => Effect.map(sessions, (all) => [...new Set(all.map(({ email }) => nameOf(email)))]),
 		signUp: Effect.fnUntraced(function* (name: string, fields: Readonly<Record<string, string>> = {}) {
-			const { body, status } = yield* auth("sign-up/email", page, { ...fields, email: emailOf(name), name, password: CURRENT_PASSWORD });
+			const { body, headers, status } = yield* auth("sign-up/email", page, { ...fields, email: emailOf(name), name, password: CURRENT_PASSWORD });
+			keepsSignUp(state, name, headers);
 			return answerWords(status, body, "signed up");
 		}),
 		startsWith: ({ env = {}, ...change }: Partial<Omit<AppSettings, "env">> & { readonly env?: Readonly<Record<string, string | undefined>> }) =>

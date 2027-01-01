@@ -6,7 +6,8 @@ import { SqlClient } from "effect/sql";
 import { isSqlError, type SqlError } from "effect/sql/SqlError";
 import { runtimeMode } from "@shivaedev/environment/deployment.ts";
 import { ASK_CODE_PATH, AskCode, type CodeTicket, USE_CODE_PATH, UseCode } from "#mailedCode.ts";
-import { type EndAccess, handOver, needsHandOver } from "#server/better-auth/adapters/handOver.ts";
+import { endAddressChanges } from "#server/better-auth/adapters/confirmNewAddress.ts";
+import { handToOwner, isPassword } from "#server/better-auth/adapters/handToOwner.ts";
 import { broken, type HookFailure, type hookRuntime } from "#server/better-auth/adapters/hookRuntime.ts";
 import type { BetterAuthEmails } from "#server/better-auth/emails.ts";
 import { codeRefusals, countCode, issueCode, MAILS_CODES, takeCode, tryCode } from "#server/better-auth/signInCode.ts";
@@ -14,7 +15,7 @@ import type { tables } from "#server/better-auth/tables.ts";
 
 interface CodeSettings<R> {
 	readonly deliver: BetterAuthEmails<R>["deliver"];
-	readonly endAccess: EndAccess;
+	readonly endAccess: (userId: string, signal: AbortSignal | undefined) => Promise<void>;
 	readonly names: ReturnType<typeof tables>;
 	readonly runHook: Effect.Success<ReturnType<typeof hookRuntime<R>>>["runHook"];
 	readonly signUp: boolean;
@@ -29,8 +30,7 @@ function wasHereCookie({ context }: GenericEndpointContext) {
 
 export const mailedCodes = Effect.fnUntraced(function* <R>({ deliver, endAccess, names, runHook, signUp }: CodeSettings<R>) {
 	const sql = yield* SqlClient.SqlClient;
-	// Whoever builds the app signs in to their own machine with one address all day.
-	const counted = (yield* runtimeMode) !== "development";
+	const testsAllDay = (yield* runtimeMode) === "development";
 
 	function run<A>({ request }: Pick<GenericEndpointContext, "request">, effect: Effect.Effect<A, HookFailure | SqlError, R | SqlClient.SqlClient>) {
 		return runHook(() => effect.pipe(Effect.catchIf(isSqlError, Effect.die)), request?.signal);
@@ -47,7 +47,7 @@ export const mailedCodes = Effect.fnUntraced(function* <R>({ deliver, endAccess,
 			const [ticket] = await run(
 				ctx,
 				Effect.gen(function* () {
-					if (counted) {
+					if (!testsAllDay) {
 						yield* countCode(email, network, wasHere);
 					}
 					const issued = yield* issueCode(names, email);
@@ -82,7 +82,13 @@ export const mailedCodes = Effect.fnUntraced(function* <R>({ deliver, endAccess,
 				typeof person === "string"
 					? await internalAdapter.createUser({ email, emailVerified: true, name: person }, { method: "email-otp" })
 					: person.user;
-			const user = needsHandOver(found, known?.accounts) ? await handOver(ctx, found.id, endAccess) : found;
+			// An old app let a click on a link confirm an address for whoever made the account, and a password is from that time.
+			const mayBeTaken = !found.emailVerified || known?.accounts.some(isPassword) === true;
+			if (mayBeTaken) {
+				await endAddressChanges(ctx, found.id);
+				await endAccess(found.id, ctx.request?.signal);
+			}
+			const user = mayBeTaken ? await handToOwner(ctx.context, found.id, "code") : found;
 			const session = await internalAdapter.createSession(user.id);
 			await setSessionCookie(ctx, { session, user });
 			const { attributes, name: cookie } = wasHereCookie(ctx);
