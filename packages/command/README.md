@@ -42,9 +42,3 @@ yield* Deferred.await(ready);
 **Closing the scope waits until the program has ended.** For one that may ignore the signal, `forceKillAfter: "5 seconds"` ends it by force.
 
 To talk with a Node program of your own while it runs, pass a stream of text as `channel`. The program opens its end with `new Socket({ fd: 3 })` from `node:net`, and `running.channel` gives the lines that it writes back.
-
-## Install
-
-```sh
-pnpm add @shivaedev/command effect @effect/platform-node
-```

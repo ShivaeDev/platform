@@ -79,8 +79,6 @@ Effect.runFork(start);
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
 - **`openWithRetry` keeps the app running.** When the phone's storage does not answer, the person gets a button to try again.
 
-An app that did not come from `create-app` also imports `@shivaedev/native/safe-area.css` in its stylesheet and says `viewport-fit=cover` in `index.html`.
-
 An app that is still drawn with React follows [Native on React](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/react.md) in place of this section.
 
 ## Connect the host
@@ -235,8 +233,6 @@ pnpm shivaedev-native release android --build 8 --version 1.2.0
 
 Stories run your real app on `installedPhone` from [`@shivaedev/test-kits`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md), which fakes only the phone's plugins. How the app looks, whether a password manager offers the login and what the system does with a notification show only on a real phone, so look at the app on one before you release it.
 
-## Install
+## What your computer needs
 
-An application on `@shivaedev/platform` already has this package. Do not add Capacitor yourself, because the projects fit one version of it: `pnpm shivaedev-native sync` adds everything that is missing to `package.json` and `pnpm-workspace.yaml`. Commit both.
-
-Building needs JDK 21 and the Android SDK, or Xcode 27 on a Mac.
+JDK 21 and the Android SDK, or Xcode 27 on a Mac. Do not add Capacitor yourself, because the projects fit one version of it: `pnpm shivaedev-native sync` adds everything that is missing to `package.json` and `pnpm-workspace.yaml`. Commit both.

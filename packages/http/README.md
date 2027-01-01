@@ -160,6 +160,8 @@ const libraryRoute = httpRoute(
 
 The body has the same limit as above. `client` is the caller's address. Take it from there and not from a header such as `X-Forwarded-For`, which anybody can send: `fetchRoute` believes those only from your proxy. Another route gets the same address from `clientAddress` in `@shivaedev/http/server/clientAddress.ts`, given the settings in `HostClientAddress` beside it.
 
+An operation has no `client`. It asks `visitorAddress` from `server/visitorAddress.ts`, which is the address as text, such as for [the key of a rate limit](https://github.com/ShivaeDev/platform/tree/main/packages/rate-limit#limit-people-without-an-account).
+
 ## Answer with an agent
 
 `agentRoute` makes a handler of an agent of `effect/ai`. The agent speaks AG-UI, and its answer streams:
@@ -175,9 +177,3 @@ export const help = httpRoute("POST", "/api/help", "signedIn", agentRoute(agent)
 ```
 
 A tool that names `SessionUser` in its `dependencies` finds who asks. [`@shivaedev/chat`](https://github.com/ShivaeDev/platform/tree/main/packages/chat#readme) is the conversation on the page.
-
-## Install
-
-```sh
-pnpm add @shivaedev/http effect
-```

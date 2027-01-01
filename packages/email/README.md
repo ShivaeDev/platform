@@ -27,7 +27,7 @@ export const invitationsRegistration = Invitation.registration satisfies AppModu
 
 **A call that mails an address from the browser needs a limit,** such as [`rateLimit`](https://github.com/ShivaeDev/platform/tree/main/packages/rate-limit#readme) for each person, and words of your own. With text from the sender in it, everybody with an account can send spam in your app's name.
 
-The exported registration is all the wiring: `pnpm generate` finds it. An app from `create-app` already has everything else. In your own app, the [description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) needs `jobs`, with [`mailerLayer`](#choose-the-mailer-by-environment) in its `services`.
+The exported registration is all the wiring: `pnpm generate` finds it by `satisfies AppModule`, and leaves it out without a word when those are missing. The app's [description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) has `jobs`, with [`mailerLayer`](#choose-the-mailer-by-environment) in its `services`.
 
 ## Write the mail
 
@@ -40,7 +40,7 @@ The function may read your services, for example to look up a name. Every mail i
 
 Let a [schedule](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#run-something-at-fixed-times) look once a day for what is due tomorrow, and enqueue a mail for each. A mail that you enqueue weeks ahead with `startAfter` goes out even when the date has changed or the thing is done.
 
-- Give the schedule the `tz` of your users and work out "tomorrow" in the same zone. When people live in different zones, run it every hour and write only to those for whom it is nine in the morning. [`AccountClock`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#ask-which-day-it-is-for-them) says which day it is for somebody.
+- Give the schedule the `tz` of your users and work out "tomorrow" in the same zone. When people live in different zones, run it every hour and write to those for whom it is nine or later. Keep the date you reminded them of in a column and set it in the same run, so that each gets one mail. Who writes only at nine misses a date that was set at noon. [`AccountClock`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#ask-which-day-it-is-for-them) says which day it is for somebody.
 - Take the addresses from `addresses(userIds)` of `UserDirectory`, which leaves out guests and people who have left.
 - End the whole run with `.pipe(transact())` from `@shivaedev/sql/transact.ts`. Then all mails of a morning are enqueued together or not at all, and a second try sends none of them twice.
 
@@ -99,11 +99,3 @@ A second try never sends a mail twice within a day, because Resend recognises th
 ## Test it
 
 `inbox()` from `@shivaedev/test-kits` stands in for Resend, and a story [reads the mail and follows its link](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#email-delivery).
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Any other adds it with:
-
-```sh
-pnpm add @shivaedev/email effect
-```

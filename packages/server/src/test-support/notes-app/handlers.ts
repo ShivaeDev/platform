@@ -1,6 +1,7 @@
 import { Deferred, Effect, Layer, Ref, Stream } from "effect";
 import { SqlClient } from "effect/sql";
 import { recordRead } from "@shivaedev/changes/readRecorder.ts";
+import { visitorAddress } from "@shivaedev/http/server/visitorAddress.ts";
 import { Identity, SessionUser } from "@shivaedev/identity/identity.ts";
 import { Subject } from "@shivaedev/identity/subject.ts";
 import { makeRepository } from "@shivaedev/sql/repository.ts";
@@ -96,6 +97,7 @@ const visits = Layer.unwrap(
 );
 
 const unguarded = Unguarded.application.toLayer({
+	"unguarded.address": () => visitorAddress,
 	"unguarded.everything": () =>
 		Effect.gen(function* () {
 			(yield* Ledger).push("every note was read");

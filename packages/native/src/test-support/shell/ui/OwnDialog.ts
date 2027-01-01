@@ -21,6 +21,7 @@ export const OwnDialog = Html.component({
 		closed: Schema.optional(Schema.Literals(["display", "inert", "opacity", "visibility"])),
 		ignoresEscape: Schema.optional(Schema.Boolean),
 		label: Schema.String,
+		leavesPageUsable: Schema.optional(Schema.Boolean),
 		role: Schema.Literals(["alertdialog", "dialog"]),
 	}),
 }).make({
@@ -31,11 +32,18 @@ export const OwnDialog = Html.component({
 			: [],
 	update: { Closed: ($) => $.set({ open: false }), Opened: ($) => $.set({ open: true }) },
 	view: (h, { open }) => {
-		const { button, closed, label, role } = h.props;
+		const { button, closed, label, leavesPageUsable, role } = h.props;
 		const hides = open || closed === undefined ? {} : CLOSED[closed];
 		return h.div(
 			h.button.attr("type", "button").on("click", Message.Opened()).children(button),
-			(open || closed !== undefined) && h.div.attrs({ "aria-label": label, "data-open": `${open}`, role, ...hides }),
+			(open || closed !== undefined)
+				&& h.div.attrs({
+					"aria-label": label,
+					"aria-modal": leavesPageUsable === true ? "false" : undefined,
+					"data-open": `${open}`,
+					role,
+					...hides,
+				}),
 		);
 	},
 });

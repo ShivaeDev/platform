@@ -1,6 +1,6 @@
 # @shivaedev/rate-limit
 
-Let a person do something ten times a minute and refuse the eleventh. The counts live in the app's PostgreSQL database, so all its servers share them.
+Let a person do something about ten times a minute, and refuse what is more. The counts live in the app's PostgreSQL database, so all its servers share them.
 
 ```ts
 import { command } from "@shivaedev/contract/operation.ts";
@@ -17,7 +17,19 @@ export const Create = command("create", {
 });
 ```
 
-Ten calls get through at once, and after them one every six seconds. A refused call costs nothing. Put the action and the person into the key, so that each has a budget of its own.
+Ten calls get through at once, and after them one every six seconds. So nearly twenty can pass in the first minute. **When somebody asks for "never more than five a day", count their rows of that day instead.** A refused call costs nothing. Put the action and the person into the key, so that each has a budget of its own.
+
+## Limit people without an account
+
+An operation for anybody has no person to put into the key. Take the address that the call comes from:
+
+```ts
+import { visitorAddress } from "@shivaedev/http/server/visitorAddress.ts";
+
+yield* rateLimit({ key: `party.answer:${yield* visitorAddress}`, per: 20, window: "1 hour" });
+```
+
+A whole household or office has one address, so leave room for all of them. A single key for everybody, such as `"party.answer"`, would let one stranger use up the budget and lock the others out.
 
 ## Count before the transaction
 
@@ -40,11 +52,3 @@ The host of `@shivaedev/server` creates it. A database that is migrated without 
 ## Test it
 
 The budget follows Effect's clock, so a story gives it back with `TestClock.adjust`.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one adds it with:
-
-```sh
-pnpm add @shivaedev/rate-limit @shivaedev/errors @shivaedev/sql effect
-```

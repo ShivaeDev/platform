@@ -1,6 +1,6 @@
 # The wire format
 
-For whoever writes the phone's side without `@shivaedev/native`.
+What this package sends and `@shivaedev/native` reads, for whoever changes one of them.
 
 ## The sealed text
 

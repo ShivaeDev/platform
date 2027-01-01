@@ -14,7 +14,7 @@ const IndexIssue = defineQueue({ name: "index-issue", schema: Schema.Struct({ nu
 const IssueEvent = Schema.Struct({ issue: Schema.Struct({ number: Schema.Number }) });
 
 export const webhooks = webhookRoute({
-	basePath: "/webhooks",
+	basePath: "/api/webhooks",
 	sources: {
 		github: githubSource({
 			key: Config.Redacted("GITHUB_WEBHOOK_SECRET"),
@@ -26,7 +26,7 @@ export const webhooks = webhookRoute({
 });
 ```
 
-This answers `POST /webhooks/github`. `issues` is GitHub's name for the event, and the Schema names only the fields you use. The work itself is an ordinary [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme).
+This answers `POST /api/webhooks/github`. `issues` is GitHub's name for the event, and the Schema names only the fields you use. The work itself is an ordinary [job](https://github.com/ShivaeDev/platform/tree/main/packages/jobs#readme).
 
 ## Add it to the app
 
@@ -94,7 +94,7 @@ Give the source a `strategy`: how to check the signature, and which headers hold
 ```ts
 import { Mac } from "effect/crypto";
 import * as Base64 from "effect/encoding/Base64";
-import type { WebhookSource, WebhookStrategy } from "@shivaedev/webhooks/server/registration.ts";
+import type { WebhookStrategy } from "@shivaedev/webhooks/server/registration.ts";
 import { WebhookUnauthorized } from "@shivaedev/webhooks/server/WebhookUnauthorized.ts";
 
 const shopStrategy: WebhookStrategy<Mac.Mac> = {
@@ -110,7 +110,7 @@ const shopStrategy: WebhookStrategy<Mac.Mac> = {
 		}).pipe(Effect.mapError(() => new WebhookUnauthorized())),
 };
 
-export const shop: WebhookSource<Mac.Mac> = {
+export const shop = {
 	key: Config.Redacted("SHOP_WEBHOOK_SECRET"),
 	strategy: shopStrategy,
 	events: { order: webhookEvent(OrderEvent, ({ id }) => [SendReceipt.enqueue({ orderId: id })]) },
@@ -130,7 +130,7 @@ import { FetchHttpClient } from "effect/http";
 import { deliverWebhook } from "@shivaedev/test-kits/webhooks/deliver.ts";
 
 const response = yield* deliverWebhook({
-	url: `${appUrl}/webhooks/github`,
+	url: `${appUrl}/api/webhooks/github`,
 	source: sources.github,
 	body: JSON.stringify({ issue: { number: 42 } }),
 	headers: { "x-github-delivery": "delivery-1", "x-github-event": "issues" },
@@ -138,11 +138,3 @@ const response = yield* deliverWebhook({
 ```
 
 For another sender, pass `sign`, a function from the body and the key to the headers.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. A library adds it with:
-
-```sh
-pnpm add @shivaedev/webhooks effect
-```

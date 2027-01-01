@@ -32,11 +32,3 @@ pnpm exec shivaedev-skills check
 It fails when a copy was edited, is missing, or comes from another version than the installed one. Put it into your lint or CI. Quality leaves the copies alone, and another formatter should too, because a reformatted copy counts as edited.
 
 **After a merge conflict in `.shivaedev-skills.json`,** the record of what was copied, delete that file and the shared folders beside it, then run `sync`.
-
-## Install
-
-New apps have it already. Elsewhere:
-
-```sh
-pnpm add --save-dev @shivaedev/skills @effect/platform-node @effect/platform-node-shared effect
-```

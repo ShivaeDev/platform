@@ -181,6 +181,8 @@ export const Remove = command("remove", {
 });
 ```
 
+Deleting an account takes away the membership but never calls `Remove`, so the flat of somebody who lived alone would stay. Do the same work in an [`accountHandOver`](../../identity/docs/personal-data.md#hand-over-what-others-still-need).
+
 Here everybody may remove everybody, which suits a flat. A club wants somebody who decides: add a `role` to the member, and check it in this command.
 
 ## 6. The screens that people forget

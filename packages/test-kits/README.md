@@ -61,7 +61,7 @@ The database, the port and the secret of the sign-in are set. Add the settings o
 yield* startedHost(app, web, { behindProxy: true, env: { TRUSTED_PROXY: undefined } });
 ```
 
-`replacements` stands in for what the app must not reach, such as another service. An app that runs its jobs in a worker starts it the same way:
+`replacements` stands in for what the app must not reach, such as another service. An app that runs its jobs in a worker, as a new app does, starts it the same way:
 
 ```ts
 import { startedWorker } from "@shivaedev/test-kits/host/startedWorker.ts";
@@ -69,6 +69,8 @@ import { startedWorker } from "@shivaedev/test-kits/host/startedWorker.ts";
 const worker = yield* startedWorker(app, { replacements: mail.mailerLayer });
 yield* worker.jobs.runUntilIdle();
 ```
+
+**With a worker, let time pass with `worker.timePasses("1 day")`.** `host.timePasses` moves the clock but runs no job there, and says nothing.
 
 `runUntilIdle` runs what is due, retries included, and [fails when a job crashed](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md). A web server that does the jobs itself has the same in `host.jobs`. Both also have `logs`, and `context` with their services.
 
@@ -82,11 +84,12 @@ For an app with [`@shivaedev/photos`](https://github.com/ShivaeDev/platform/tree
 
 ```ts
 const picker = yield* photoPicker; // in create
-yield* picker.chooses([samplePhoto], "Add photos"); // on the page, by the field's label
+yield* picker.gives([samplePhoto]); // the next picker that opens has this photo in it
+yield* screen.click({ name: "Add photos", role: "button" }); // on the page
 const photoId = yield* sentPhoto(alice); // sent already, to put into a command
 ```
 
-They come from `picker.ts`, `sample.ts` and `sent.ts` in `@shivaedev/test-kits/photos/`. The host gets the bytes that were chosen, so a story can tell two photos apart, and an empty `Uint8Array` is a file that the browser cannot read.
+`photoPicker` needs a page, so a kit that uses it has its stories in `*.dom.spec.ts` files. They come from `picker.ts`, `sample.ts` and `sent.ts` in `@shivaedev/test-kits/photos/`. The host gets the bytes that were chosen, so a story can tell two photos apart, and an empty `Uint8Array` is a file that the browser cannot read.
 
 ## Encrypted columns
 
@@ -95,13 +98,3 @@ A story that itself writes or reads `encrypted(...)` columns needs `columnKeyTes
 ## Published change keys
 
 `body.pipe(expectPublished(keys))` from `@shivaedev/test-kits/sql/testing.ts` checks which [keys](https://github.com/ShivaeDev/platform/blob/main/packages/changes/README.md) the body announced, in any order. Put it around the code that commits, because what was rolled back does not count.
-
-## Install
-
-An app made with create-app has it. Elsewhere:
-
-```sh
-pnpm add --save-dev @shivaedev/test-kits effect
-```
-
-The runtime packages a kit works with are peers, such as Better Auth for sign-in. [Phones](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/phones.md) also need `@shivaedev/native`, `@effect/platform-node`, `@capacitor/core` and `@aparajita/capacitor-secure-storage`, and the plugin of each optional part the app has.

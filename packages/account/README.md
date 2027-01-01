@@ -96,9 +96,3 @@ List(h, "Your sign-in").children(PasswordRow(h));
 A link to your account page that ends with `#delete-account` opens the dialog to delete the account. Google Play asks for a page that leads there.
 
 [A guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) sees neither `AccountSection` nor `DataSection`. They count as signed in, so `/sign-up` sends them away until they have signed out.
-
-## Install
-
-```sh
-pnpm add @shivaedev/account @shivaedev/client @shivaedev/identity @shivaedev/kit better-auth effect
-```

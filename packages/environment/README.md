@@ -27,7 +27,7 @@ const inviteLink = Effect.gen(function* () {
 });
 ```
 
-`origin` comes from `PUBLIC_URL`, without its path. A deployment that has none does not start. On your machine it is `http://127.0.0.1:5173`, and `configured` is `false`.
+`origin` comes from `PUBLIC_URL`, without its path. A deployment that has none does not start. On your machine it is `http://127.0.0.1:5173`, and `configured` is `false`. Inside an operation write `yield* Effect.orDie(publicOrigin)`, because a person can do nothing about a wrong setting.
 
 ## Test what a deployment does
 
@@ -38,12 +38,4 @@ import { ConfigProvider, Effect } from "effect";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
 
 const deployed = Effect.provideService(ProcessConfigProvider, ConfigProvider.fromUnknown({ "NODE_ENV": "production" }));
-```
-
-## Install
-
-An app has it from `@shivaedev/platform`. Elsewhere:
-
-```sh
-pnpm add @shivaedev/environment effect
 ```

@@ -11,8 +11,6 @@ The log does not say how long a call took. Its trace does, with every step and t
 
 `notes.$changes` itself lasts as long as the page is open and arrives when the page is closed, marked as interrupted. That is normal.
 
-If the app runs outside Railway and sends its traces nowhere yet, name a [collector](#somewhere-else), start the app again and wait until it is slow again.
-
 ## On your machine
 
 `pnpm dev` writes traces to a file that any SQLite viewer opens, and `pnpm start` does not. The file holds the last five runs. These are the slowest steps, and what happened around one of them:
@@ -39,19 +37,6 @@ tracing: { enabled: true, autoInstrumentation: false },
 ```
 
 On Railway, set no `OTEL_EXPORTER_OTLP_ENDPOINT` of your own, or it no longer passes its address and key to the app.
-
-## Somewhere else
-
-**Without a collector, a deployed app keeps no traces, and nothing says so.** Name any service or program that takes OTLP over HTTP, such as Jaeger or Grafana Tempo:
-
-| Variable                      | What to put there                                                       |
-| ----------------------------- | ----------------------------------------------------------------------- |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | The collector's address, without `/v1/traces`                           |
-| `OTEL_EXPORTER_OTLP_HEADERS`  | Its key, such as `authorization=Bearer%20…`, with the value URL-encoded |
-| `OTEL_SERVICE_NAME`           | The name you want to see, one for each process                          |
-| `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/json`, if it does not read `http/protobuf`                        |
-
-The variables that are for traces alone, such as `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, do nothing, and neither does gRPC.
 
 ## What a trace hides
 

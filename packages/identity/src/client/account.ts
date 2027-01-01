@@ -4,6 +4,7 @@ import { accountCommand } from "#client/accountCommand.ts";
 import { type AuthActionResult, authCall } from "#client/adapters/authCall.ts";
 import { continuedSignIn } from "#client/adapters/continuedSignIn.ts";
 import { replacesSession } from "#client/adapters/sessionReplacement.ts";
+import { startGuest } from "#client/startGuest.ts";
 import { SIGN_IN_OFFERS_PATH, SignInOffers } from "#signInOffers.ts";
 
 type Route<TInput, A = unknown> = (input: TInput, options: { readonly signal: AbortSignal }) => Promise<AuthActionResult<A, object>>;
@@ -15,7 +16,10 @@ interface ProviderSignIn {
 }
 
 export interface AccountRoutes {
-	readonly $fetch: (path: string, options: { readonly method: "GET"; readonly signal: AbortSignal }) => Promise<AuthActionResult<unknown, object>>;
+	readonly $fetch: (
+		path: string,
+		options: { readonly body?: object; readonly method: "GET" | "POST"; readonly signal: AbortSignal },
+	) => Promise<AuthActionResult<unknown, object>>;
 	readonly changeEmail: Route<{ readonly "callbackURL"?: string; readonly newEmail: string; readonly password: string }>;
 	readonly changePassword: Route<{ currentPassword: string; newPassword: string }>;
 	readonly linkSocial: Route<ProviderSignIn & { readonly password?: string }>;
@@ -43,6 +47,7 @@ const EmailAddress = Schema.String.check(Schema.isPattern(/\S@\S/u, { message: "
 const PersonName = Schema.String.check(Schema.isNonEmpty({ message: "Enter your name." }));
 const providerSignIn = { "callbackURL": Schema.String, "errorCallbackURL": Schema.String, provider: Schema.String };
 const nextPage = { "callbackURL": Schema.optionalKey(Schema.String) };
+
 export function accountClient(client: AccountRoutes) {
 	const signUp = accountCommand(
 		"signUp",
@@ -133,6 +138,7 @@ export function accountClient(client: AccountRoutes) {
 			...signUp,
 			run: (input: Parameters<typeof signUp.run>[0]) => Effect.map(signUp.run(input), (created) => ({ signedIn: created?.token !== null })),
 		},
+		startGuest: startGuest(client),
 	};
 }
 

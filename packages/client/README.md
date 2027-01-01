@@ -138,7 +138,7 @@ Button(h, "Delete", {
 **Retry can also bring an older answer back,** when somebody has given another one meanwhile. `about` says what both are about, and the later one then takes the place of the first. A box or a choice of `kit` does this by itself:
 
 ```ts
-send(api.films.answer, { id, value }, { about: id });
+send(api.films.answer, { id, value }, { about: `film-${id}` });
 ```
 
 ### Run something of your own
@@ -201,7 +201,9 @@ It starts anew for another person. A form that writes for somebody is made with 
 
 `prerendered: true` on a page with `who: "anybody"` is for what everybody may read, such as "about us". The build writes it as finished HTML, so it shows at once and a search engine finds it. It stands outside the `shell`, has no parameter in its address and no `queries`; a part whose query is in `asResult` reads once the page is open. Its `title` and `description` are what a shared link shows. An [invitation](https://github.com/ShivaeDev/platform/tree/main/packages/build#the-preview-of-an-invitation) gets words of its own with `linkPreview`.
 
-Such a page may share its address with one for people who are signed in, such as `/`. The pages are written when [`src/client/prerender.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) exports them, as it does in a new app.
+It stays open, with what somebody typed, when they sign in on it or [become a guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md), and the next visitor gets it empty. Every other page is made anew for the person. A form on a page that stayed keeps no draft over a reload.
+
+Such a page may share its address with one for people who are signed in, such as `/`, and then they get that one. The pages are written when [`src/client/prerender.ts`](https://github.com/ShivaeDev/platform/tree/main/packages/build#prerendered-marketing-pages) exports them, as it does in a new app.
 
 ## Change how the app looks around the pages
 
@@ -211,13 +213,3 @@ Such a page may share its address with one for people who are signed in, such as
 - **`Theme`** from `@shivaedev/client/ui/Theme.ts` is what a person chose: `"light"`, `"dark"` or `"system"`. A component reads it with `reads: { theme: Theme }` and changes it with `$.run(Theme.set("dark"))`. It needs [a line in `index.html`](https://github.com/ShivaeDev/platform/tree/main/packages/build#light-and-dark).
 
 You write nothing for a lost connection, for a new version while the page is open, and for where the focus goes when a pressed button disappears. A page that crashes says so in its place and the host hears of it. Only a component of your own leaves its place empty, so give one that may fail a `fallback` where you draw it, or put a `part` around it.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one adds it with:
-
-```sh
-pnpm add @shivaedev/client effect better-auth
-```
-
-Leave `better-auth` out when you bring a sign-in of your own.

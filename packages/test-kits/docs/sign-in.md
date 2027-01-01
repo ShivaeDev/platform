@@ -4,7 +4,7 @@ For someone whose story starts with a person who is already signed in, or is abo
 
 ## Start signed in
 
-A story that starts the whole app writes [`host.signedIn("alice")`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app), with the same options as here. On another host, `mintUser` takes the application's own auth declaration and returns `alice@app.test`, signed in with the declaration's default role:
+A story that starts the whole app writes [`host.signedIn("alice")`](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/README.md#the-running-app), with the same options as here. In a kit that does not start the whole app, `mintUser` takes the application's own auth declaration and returns `alice@app.test`, signed in with the declaration's default role:
 
 ```ts
 import { AUTH_TEST_SECRET, mintUser } from "@shivaedev/test-kits/identity/adapters/betterAuth.ts";

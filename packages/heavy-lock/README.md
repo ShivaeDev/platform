@@ -42,10 +42,6 @@ const program = withHeavyLock(build, { command: "pnpm build" }).pipe(Effect.prov
 
 **Pass `held.env` to every program that you start,** or a wrapped script in it waits for you forever. `command` is what the others read while they wait.
 
-## Install
+## On Alpine
 
-```sh
-pnpm add --save-dev @shivaedev/heavy-lock @effect/platform-node @effect/platform-node-shared effect
-```
-
-It needs `ps`. On Alpine, install `procps`.
+It needs `ps`, so install `procps`.

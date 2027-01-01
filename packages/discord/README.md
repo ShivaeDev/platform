@@ -59,9 +59,3 @@ One process holds one connection. There is no sharding for a bot that is in thou
 ## Test it
 
 `fakeDiscord` from `@shivaedev/test-kits/discord/fake.ts` is a Discord on your machine, with servers, channels and messages, that your real bot talks to. [Its guide](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/discord.md) shows how somebody writes to the bot, and how the connection breaks.
-
-## Install
-
-```sh
-pnpm add @shivaedev/discord effect
-```

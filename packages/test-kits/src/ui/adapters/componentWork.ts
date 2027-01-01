@@ -73,11 +73,15 @@ export const componentWork = Effect.gen(function* () {
 			outer.enabled ? MessageLog.fanoutAll([outer, { enabled: true, record }]) : { enabled: true, record },
 		),
 	);
-	return {
-		act: async (action: () => Promise<void>) => {
-			await action();
+	function actWith(act: (action: () => Promise<void>) => PromiseLike<void>) {
+		return async (action: () => Promise<void>) => {
+			await act(action);
 			await Effect.runPromise(nothingLeft);
-		},
+		};
+	}
+	return {
+		act: actWith((action) => action()),
+		actWith,
 		busyOr: (isElseBusy: () => boolean, answers: Answers = NONE_HELD) => {
 			const now = Effect.map(answers.held, (held) => {
 				const sends = [...running.values()].filter((name) => name === AWAITS_ANSWER).length;

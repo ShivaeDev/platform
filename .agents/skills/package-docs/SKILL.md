@@ -19,7 +19,9 @@ The reader of a README has the package's source, its types, the compiler and the
 
 1. **What it is for,** in two or three sentences, and the smallest example that is complete.
 2. **One heading per job,** named by what somebody wants: "Answer a button", "Find out why a message did not arrive". Under it the lines they copy, and then what they have to decide.
-3. **How to test it,** and last how to install it.
+3. **How to test it.** An app from create-app has every package that Platform brings, so only the others say how to install them.
+
+**Show the one way.** Write for an app from create-app on Railway. No page and no sentence says how to do without a part, or how to bring another one. Where the package allows that, take it out of the package.
 
 **A warning is usually a bug.** Before you write "do not" or "this does not", ask whether the package could do the right thing or make the wrong one impossible. If it could, fix or report that. What is left are the few surprises that cost data, money or a night: put each in bold, beside the step it belongs to, with what happens and what to do.
 
@@ -32,5 +34,5 @@ The reader of a README has the package's source, its types, the compiler and the
 ## Form
 
 - npm shows the README without the repository around it, and an app has it in `node_modules`. Link with `https://github.com/ShivaeDev/platform/...`, also to the package's own `docs/`.
-- Name packages without versions, in install commands too.
+- Name packages without versions.
 - Keep each paragraph on one line in the source.

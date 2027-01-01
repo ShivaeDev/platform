@@ -205,13 +205,3 @@ const visitor = yield* host.visitor();
 ```
 
 [test-kits](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) shows how to change its settings and how to put it behind a proxy.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one adds it with:
-
-```sh
-pnpm add @shivaedev/server @effect/platform-node @effect/sql-pg effect
-```
-
-It needs Node.js 24 or later.

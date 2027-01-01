@@ -83,7 +83,3 @@ const refused = problemResponse(new UnsupportedMediaType({ message: "JSON only" 
 ```
 
 The message of `ServiceUnavailable`, `AuthUnavailable` and `InternalServerError` stays out of the answer.
-
-## Install
-
-An application on `@shivaedev/platform` already has it. Another one runs `pnpm add @shivaedev/errors effect`. Every module runs in the browser and on the server.
