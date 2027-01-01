@@ -155,3 +155,7 @@ export function without(setting: string) {
 		state.options = { ...state.options, env: { [setting]: undefined } };
 	});
 }
+
+export function table(statement: string) {
+	return letters.trait("configured", statement, () => SqlClient.SqlClient.use((sql) => sql.unsafe(statement)));
+}

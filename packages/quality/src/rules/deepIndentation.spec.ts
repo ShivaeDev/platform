@@ -11,7 +11,7 @@ ${SEVEN}allowed
 ${SEVEN}\ttooDeep // reported: Indentation is 8+ tabs deep. Extract a named function, component or constant.
 ${SEVEN}\t\tdeeper // reported
 `,
-	"src/drawn.ts": `import { page } from "@shivaedev/client/ui/page.ts";
+	"src/drawn.ts": `const list = h.ul.children(rows);
 ${SEVEN}\t\t\t\tallowed
 ${SEVEN}\t\t\t\t\ttooDeep // reported: Indentation is 12+ tabs deep.
 `,
@@ -20,7 +20,7 @@ ${SEVEN}\t\t\t\t\ttooDeep // reported: Indentation is 12+ tabs deep.
 };
 
 ruleStory.it(
-	"a line is reported from eight tabs on, or from twelve where a page is drawn, but never in a declaration file",
+	"a line is reported from eight tabs on, or from twelve where elements are drawn, but never in a declaration file",
 	[repositoryShows(NESTED)],
 	function* ({ check, marked }) {
 		yield* check(maxDepth);

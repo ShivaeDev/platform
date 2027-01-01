@@ -1,8 +1,8 @@
 import { Effect, Schema } from "effect";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Command, Mount, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { send } from "@shivaedev/client/ui/send.ts";
+import { startGuest } from "@shivaedev/client/ui/startGuest.ts";
 import { backoff } from "@shivaedev/errors/backoff.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
 import type { Api } from "#client/Api.ts";
@@ -50,11 +50,11 @@ function applyTouch(petals: readonly Petal[], colour: Petal["colour"], { at, pha
 
 // The flower scene. The visitor draws a flower in a ring, and a short pause saves ("plants") it. The picture then shows that this logged them in and
 // saved their flower, and a moment later the headline reveals that they have just used Platform. Somebody who returns continues with their flower.
-// Every session on this site is a guest session, so `becomeGuest` starts one for a visitor who has none yet. Saving is retried for a few minutes, in
-// case they draw while offline.
-export function flowerPlot({ visitor }: Api, becomeGuest: Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>) {
-	function saveFlower({ isGuest, petals }: { readonly isGuest: boolean; readonly petals: typeof Petals.Type }) {
-		return Effect.andThen(isGuest ? Effect.void : becomeGuest, visitor.plantFlower.run({ petals })).pipe(
+// Only somebody with a session can save, so `startGuest` first gives a visitor who has none yet a guest session. Saving is retried for a few minutes,
+// in case they draw while offline.
+export function flowerPlot({ visitor }: Api) {
+	function saveFlower({ petals }: { readonly petals: typeof Petals.Type }) {
+		return Effect.andThen(startGuest(), visitor.plantFlower.run({ petals })).pipe(
 			Effect.retry({ schedule: backoff("1 second", "15 seconds"), times: 20 }),
 		);
 	}
@@ -70,7 +70,7 @@ export function flowerPlot({ visitor }: Api, becomeGuest: Effect.Effect<unknown,
 			strokeCount: Schema.Int,
 		}),
 		name: "FlowerPlot",
-		props: Schema.Struct({ colour: Schema.Literals(COLOURS), isGuest: Schema.Boolean, order: AppOrder, savedFlowers: SavedFlowers }),
+		props: Schema.Struct({ colour: Schema.Literals(COLOURS), order: AppOrder, savedFlowers: SavedFlowers }),
 	}).make({
 		init: () => ({ hasUnsavedStroke: false, isDrawing: false, isSaving: false, petals: null, stage: "empty", strokeCount: 0 }),
 		subscriptions: ({ model }) => [
@@ -85,7 +85,7 @@ export function flowerPlot({ visitor }: Api, becomeGuest: Effect.Effect<unknown,
 				$.evolve({ isSaving: false, stage: (stage) => (stage === "blooming" ? "planted" : stage) }).emit(Events.FlowerPlanted({ savesLeft })),
 			PausedDrawing: ($) =>
 				$.evolve({ hasUnsavedStroke: false, isSaving: true, stage: (stage) => (stage === "empty" ? "blooming" : stage) }).run(
-					send(saveFlower, { isGuest: $.props.isGuest, petals: petalsToShow($.model.petals, $.props.savedFlowers) }).pipe(
+					send(saveFlower, { petals: petalsToShow($.model.petals, $.props.savedFlowers) }).pipe(
 						Command.match({ onFailure: () => Message.SaveFailed(), onSuccess: Message.FlowerSaved }),
 					),
 				),

@@ -87,8 +87,8 @@ export const localRpcGuard = Effect.fnUntraced(function* <E, R>(
 	trustedProxy?: string,
 ) {
 	const request = yield* HttpServerRequest.HttpServerRequest;
-	const policy = Option.getOrUndefined(yield* Effect.serviceOption(SessionPolicy));
-	const refused = yield* refusedTransport(trustedProxy, [...(policy?.nativeOrigins ?? []), ...(policy?.origin.trustedOrigins ?? [])]);
+	const { nativeOrigins = [], origin } = yield* SessionPolicy;
+	const refused = yield* refusedTransport(trustedProxy, [...nativeOrigins, ...(origin.trustedOrigins ?? [])]);
 	if (Option.isSome(refused)) {
 		return refused.value;
 	}

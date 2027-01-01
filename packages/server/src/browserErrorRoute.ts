@@ -23,8 +23,8 @@ class BrowserError extends Error {
 	override readonly [ErrorReporter.severity] = "Error";
 }
 
-const receiveReport = Effect.fnUntraced(function* (policy: Option.Option<SessionPolicy["Service"]>, assets: AssetOptions | undefined) {
-	const userId = yield* reporter(policy);
+const receiveReport = Effect.fnUntraced(function* (assets: AssetOptions | undefined) {
+	const userId = yield* reporter;
 	const { id, kind, message, stack, url } = yield* HttpServerRequest.schemaBodyJson(BrowserErrorReport).pipe(
 		Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.kibibytes(16)),
 		Effect.mapError(() => new BadRequest({ message: "The body is not a browser error report" })),
@@ -50,21 +50,18 @@ const receiveReport = Effect.fnUntraced(function* (policy: Option.Option<Session
 });
 
 // The sign-in page breaks too, so a report needs no session.
-const reporter = Effect.fnUntraced(function* (policy: Option.Option<SessionPolicy["Service"]>) {
-	if (Option.isNone(policy)) {
-		return undefined;
-	}
+const reporter = Effect.gen(function* () {
 	const { headers } = yield* HttpServerRequest.HttpServerRequest;
-	const session = yield* resolveSession(headers, "$browserError").pipe(Effect.provideService(SessionPolicy, policy.value));
+	const session = yield* resolveSession(headers, "$browserError");
 	return Option.getOrUndefined(session)?.user.id;
 });
 
 export function browserErrorRoute(assets: AssetOptions | undefined) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
-			const policy = yield* Effect.serviceOption(SessionPolicy);
+			const policy = yield* SessionPolicy;
 			const admitted = yield* browserAdmission("errors", 20);
-			yield* router.add("POST", "/_platform/errors", admitted(receiveReport(policy, assets)));
+			yield* router.add("POST", "/_platform/errors", admitted(Effect.provideService(receiveReport(assets), SessionPolicy, policy)));
 		}),
 	).pipe(Layer.provide(browserRateLimiter));
 }

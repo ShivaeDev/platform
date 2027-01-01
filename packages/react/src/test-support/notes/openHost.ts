@@ -4,7 +4,7 @@ import * as NetAddress from "effect/net/NetAddress";
 import { moduleHandlers } from "@shivaedev/contract/moduleHandlers.ts";
 import { BoundaryWording } from "@shivaedev/errors/BoundaryWording.ts";
 import { authenticatedUserLayer } from "@shivaedev/identity/server/authenticatedUserLayer.ts";
-import { appHost } from "@shivaedev/server/appHost.ts";
+import { bareHost } from "@shivaedev/server/test-support/bareHost.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { builtPages } from "#test/notes/builtPages.ts";
@@ -32,7 +32,7 @@ export const openHost = Effect.gen(function* () {
 	const listens = Effect.fnUntraced(function* (build: string, on: number, forgets: readonly Forgettable[] = []) {
 		yield* site.builds(build);
 		const services = yield* Layer.build(
-			appHost({
+			bareHost({
 				assets: { root: site.root },
 				config: { gracefulShutdownTimeout: "100 millis", maxBodySize: BODY_LIMIT, port: on },
 				group: Notes.omit(...forgets).merge(Diary, Me),

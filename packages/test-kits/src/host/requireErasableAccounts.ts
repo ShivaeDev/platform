@@ -1,0 +1,23 @@
+import { type Context, Deferred, Effect, Layer } from "effect";
+import { accountData } from "@shivaedev/identity/server/better-auth/accountData.ts";
+import type { AuthDeclaration } from "@shivaedev/identity/server/better-auth/define.ts";
+import { RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+
+// Fits an id column of text and one of uuid, and belongs to nobody.
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+
+// Deletes the account of nobody once the host is up, so a table that would hold up every deletion and every copy of an account's data stops
+// the tests instead. The host's repositories report their models to a collector of its own, which only a Layer built beside them can read.
+export function requireErasableAccounts<A, E, R>(auth: AuthDeclaration, hostWith: (collector: Layer.Layer<never>) => Layer.Layer<A, E, R>) {
+	return Layer.unwrap(
+		Effect.gen(function* () {
+			const collected = yield* Deferred.make<Context.Service.Shape<typeof RepositoryModels>>();
+			const collector = Layer.effectDiscard(Effect.flatMap(RepositoryModels, (models) => Deferred.succeed(collected, models)));
+			const erased = Effect.gen(function* () {
+				const models = yield* Deferred.await(collected);
+				yield* accountData(auth).eraseOwnedRows(NOBODY).pipe(Effect.provideService(RepositoryModels, models));
+			}).pipe(Effect.orDie, Effect.withSpan("TestKits.requireErasableAccounts"));
+			return Layer.effectDiscard(erased).pipe(Layer.provideMerge(hostWith(collector)));
+		}),
+	);
+}

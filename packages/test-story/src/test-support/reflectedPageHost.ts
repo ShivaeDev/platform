@@ -4,8 +4,8 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { contract } from "@shivaedev/contract/contract.ts";
 import { LiveServer } from "@shivaedev/contract/live-server/service.ts";
 import { command, query } from "@shivaedev/contract/operation.ts";
-import { appHost } from "@shivaedev/server/appHost.ts";
 import { rpcHandlers } from "@shivaedev/server/rpcHandlers.ts";
+import { bareHost } from "@shivaedev/server/test-support/bareHost.ts";
 
 const PAGE = { _tag: "Item", collection: "reflected-pages", id: 1 } as const;
 
@@ -20,7 +20,7 @@ export const reflectedPageHost = Effect.gen(function* () {
 	const reactivity = yield* Reactivity.make;
 	const live = yield* Layer.build(LiveServer.layer).pipe(Effect.provideService(Reactivity.Reactivity, reactivity));
 	const services = yield* Layer.build(
-		appHost({
+		bareHost({
 			config: { port: 0 },
 			group: ReflectedPage,
 			handlers: rpcHandlers(ReflectedPage.application, {
@@ -38,7 +38,6 @@ export const reflectedPageHost = Effect.gen(function* () {
 						page.title = title;
 					}),
 			}),
-			policy: "loopback",
 			services: Layer.merge(Layer.succeedContext(live), Layer.succeed(Reactivity.Reactivity, reactivity)),
 		}),
 	);

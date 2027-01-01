@@ -9,6 +9,7 @@ import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import type { DeclaredOptions } from "#server/better-auth/define.ts";
 import { migrateBetterAuth } from "#server/better-auth/migrate.ts";
 import { betterAuthMount } from "#server/better-auth/mount.ts";
+import { SessionPolicy } from "#server/SessionPolicy.ts";
 import { storyClock, withIdentityDatabase } from "#test/clock.ts";
 import { hostRequestLimit } from "#test/hostRequestLimit.ts";
 import { postgres, testDatabase } from "#test/postgres.ts";
@@ -47,7 +48,10 @@ const startApp = Effect.fnUntraced(function* (offer: Offer) {
 			),
 		),
 	);
-	const app = HttpRouter.toWebHandler(Layer.merge(mounted.routes, hostRequestLimit).pipe(Layer.provide(NodeCrypto.layer)), { disableLogger: true });
+	const app = HttpRouter.toWebHandler(
+		Layer.merge(mounted.routes, hostRequestLimit).pipe(Layer.provide([NodeCrypto.layer, Layer.succeed(SessionPolicy, mounted.sessions)])),
+		{ disableLogger: true },
+	);
 	yield* Effect.addFinalizer(() => Effect.promise(() => app.dispose()));
 	return { addresses: addressesOf(mounted.auth.api), handler: app.handler };
 });

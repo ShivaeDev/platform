@@ -9,11 +9,8 @@ export const askedByVisitor = Effect.fn("Server.askedByVisitor")(function* () {
 	if (request.headers.cookie === undefined || request.headers.cookie === "") {
 		return true;
 	}
-	const policy = yield* Effect.serviceOption(SessionPolicy);
-	if (Option.isNone(policy)) {
-		return true;
-	}
-	return yield* policy.value.provider.get(request.headers).pipe(
+	const { provider } = yield* SessionPolicy;
+	return yield* provider.get(request.headers).pipe(
 		Effect.map(Option.isNone),
 		Effect.catchTag("AuthUnavailable", () => Effect.succeed(false)),
 	);

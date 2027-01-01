@@ -41,8 +41,6 @@ For **sign-in with Google**, write `providers: ["google"]` in `defineAuth` and [
 
 An app on a phone signs in through [`native`](https://github.com/ShivaeDev/platform/tree/main/packages/native#connect-the-host).
 
-An app that has no jobs has to remove expired sessions itself, with `sweepExpiredSessions(AppAuth)` from `@shivaedev/identity/server/better-auth/sweepExpiredSessions.ts`.
-
 ## Ask who is calling
 
 | The module declares              | Its operations read          | Who gets in                               |
@@ -158,7 +156,7 @@ import { owner } from "@shivaedev/sql/owner.ts";
 userId: owner(Schema.String),
 ```
 
-The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion and every copy,** and only the log names it. So check it in a story, as the [starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) does.
+The mark says that the row is the person's: it goes when they delete their account, and it is in the copy of their data. For a row that others keep, such as "last changed by", leave the mark out and use a nullable column with `on delete set null`. **A column that has neither stops every account deletion and every copy,** and only the log names it. The tests of your app name it before that, as soon as one of them [starts the app](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app).
 
 To show who wrote something, ask for the names instead of reading the user table:
 
@@ -168,7 +166,7 @@ import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 const authors = yield* (yield* UserDirectory).names(notes.map((note) => note.userId));
 ```
 
-It answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. To write to people, `addresses` gives their email addresses in the same way, without guests. An app whose `auth` has roles has this service everywhere, in its jobs too.
+It answers a `Map` from id to name. Whoever deleted their account is not in it, so choose what your screen says then: `authors.get(note.userId) ?? "Somebody who left"`. To write to people, `addresses` gives their confirmed email addresses in the same way, without guests. Somebody who signed up with the address of a stranger is not in it until the link in the confirmation mail was opened. An app whose `auth` has roles has this service everywhere, in its jobs too.
 
 ## Start from the last session
 
@@ -184,7 +182,7 @@ node src/server/main.ts auth-migration > src/server/migrations/0006_auth_roles.t
 pnpm migrate
 ```
 
-Never edit an older one: it has run in production. Until the new one has run, the web server does not start. The same [story](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) tells you before you deploy which columns are missing.
+Never edit an older one: it has run in production. Until the new one has run, the web server does not start. Your tests stop at a missing column and name it, so you learn of it before you deploy.
 
 ## When sign-in fails
 
@@ -202,8 +200,6 @@ When your server answers on two addresses, such as `example.com` and `www.exampl
 ## When you need more
 
 - [Let strangers try your app](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) without an address or a password
-- [Without Better Auth or without the app host](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/own-host.md)
-- [Keep the auth tables you have](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/existing-users.md)
 - [Let people see and disconnect their AI clients](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app), or [give a program a token](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/personal-tokens.md)
 
 ## Test it

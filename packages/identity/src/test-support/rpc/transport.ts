@@ -2,6 +2,7 @@ import { Effect, Option } from "effect";
 import { HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { RpcSerialization } from "effect/rpc";
+import { nobody } from "@shivaedev/server/test-support/nobody.ts";
 import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { localRpcGuard } from "#server/adapters/local.ts";
@@ -29,7 +30,7 @@ const guard = Effect.fnUntraced(function* (address: string | undefined, host: st
 			calls += 1;
 			return HttpServerResponse.empty();
 		}),
-	).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, request), Effect.provide(RpcSerialization.layerNdjson));
+	).pipe(Effect.provideService(HttpServerRequest.HttpServerRequest, request), Effect.provide([RpcSerialization.layerNdjson, nobody]));
 	return answerOf(calls, response.status);
 });
 

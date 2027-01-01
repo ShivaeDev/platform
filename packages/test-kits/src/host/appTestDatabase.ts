@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { assertBetterAuthSchema } from "@shivaedev/identity/server/better-auth/assertSchema.ts";
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts";
 import { clientOptions } from "@shivaedev/sql/clientOptions.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
@@ -17,7 +18,7 @@ export function appTestDatabase<const TApp extends AppDescription>(app: TApp) {
 		clock: storyStart,
 		layer: makePostgresTestLayer({
 			...clientOptions({ url: runIf.url }),
-			initialize: (url) => Effect.andThen(storyMigration(app, url), requireIndexes()),
+			initialize: (url) => Effect.andThen(storyMigration(app, url), Effect.andThen(assertBetterAuthSchema(app.auth), requireIndexes())),
 		}),
 		runIf,
 	};

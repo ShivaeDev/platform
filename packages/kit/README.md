@@ -103,6 +103,8 @@ List(h, "Account", { description: "Only you see this." }).children(
 
 Give each row a key, which is text: ``h.li.key(`${id}`)``. Where nothing in a row tells its buttons from those of the next, neither their words nor an id in their command, give the button one too, or an open dialog can move to another row.
 
+A dialog is known by its title and the words of its button. Where both hold a name that can change, as in ``Dialog(h, list.name, { button: IconButton(h, `${list.name}, options`, …) }, …)``, give the button `.key(list.id)`, or the open dialog closes when somebody else renames the list.
+
 Rows that somebody puts in order are a `SortableList`. Your own data goes in, and `runs` or `onPick` gets all of it back in the new order. Send the whole order, because several quick moves are saved as one:
 
 ```ts

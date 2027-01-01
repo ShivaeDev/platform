@@ -8,5 +8,5 @@ const WAITING_USES = 10_000;
 export const WaitingUses = Context.Reference<Queue.Queue<Use> | undefined>("@shivaedev/server/WaitingUses", { defaultValue: () => undefined });
 
 export function waitingUses({ auth }: AppDescription) {
-	return auth?.roles === undefined ? Layer.empty : Layer.effect(WaitingUses, Queue.dropping<Use>(WAITING_USES));
+	return auth.roles === undefined ? Layer.empty : Layer.effect(WaitingUses, Queue.dropping<Use>(WAITING_USES));
 }

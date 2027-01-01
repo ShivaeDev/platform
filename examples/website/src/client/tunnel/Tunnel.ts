@@ -33,8 +33,9 @@ export const Tunnel = Html.component({
 		const { boardData, rateLimit, lastSaveDelayMs, ownNoteKeys, serverClockOffsetMs } = h.props;
 		const notes = notesWithSavedPieces(boardData);
 		const crawlers = crawlersFromNotes(notes, ownNoteKeys);
+		const sweptNoteCount = notes.filter(({ stage }) => stage === "swept").length;
 		const sweptPieceCount = notes.reduce((sum, { sweptPieces = 0 }) => sum + sweptPieces, 0);
-		const removalCount = sweptPieceCount + notes.filter(({ stage }) => stage === "swept").length;
+		const janitorSwingKey = sweptPieceCount + sweptNoteCount;
 		return h.div.class("scene-content").children(
 			sheetFrame(h, "tunnel-words").children(
 				h.h2("It all gets swept."),
@@ -47,8 +48,8 @@ export const Tunnel = Html.component({
 					.onMount(paintTunnel({ crawlers, fastForwardPresses, serverClockOffsetMs })),
 				// A new key makes a new element, so the janitor swings his wiper each time that he takes something.
 				h.div
-					.key(`${removalCount}`)
-					.class("janitor", removalCount > 0 && "is-sweeping")
+					.key(`${janitorSwingKey}`)
+					.class("janitor", janitorSwingKey > 0 && "is-sweeping")
 					.children(creature(h, JANITOR, { holding: "wiper", pose: crawlers.length === 0 ? "asleep" : "resting" })),
 			),
 			h.div.class("tunnel-details").children(

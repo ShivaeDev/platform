@@ -21,7 +21,7 @@ const REFUSED = [
 	{ line: "export const handlers = Notes.toLayer(Notes.of({ list }));", message: HANDLERS, path: "src/server/handlers.ts" },
 	{
 		line: 'export const cors = HttpMiddleware.cors({ allowedOrigins: ["*"] });',
-		message: "Delete it: appHost answers CORS",
+		message: "Delete it: webHost answers CORS",
 		path: "src/server/cors.ts",
 	},
 	{ line: 'const mode = Config.String("NODE_ENV");', message: "Yield isDeployment from @shivaedev/environment/deployment.ts", path: "src/mode.ts" },

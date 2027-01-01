@@ -8,7 +8,8 @@ export type LiveNote = Note & { readonly sweptPieces?: number };
 const AnswerStats = Schema.Struct({ answeredAtMs: Schema.Number, newestSaveAtMs: Schema.Number, sqlStatementCount: Schema.Number });
 type AnswerStats = typeof AnswerStats.Type;
 
-// What this window has read of the chalkboard so far, from several live queries; `hasLoaded` says that all of them have answered. A note is one text
+// What this window has read of the chalkboard so far, from several live queries; `hasLoaded` says that all of them have answered. While
+// `isFull`, more people are here than the server can keep up to date, and this window reads nothing until somebody leaves. A note is one text
 // or one drawn line in chalk. Its `stage` is "drawing" until a line is finished, then "live", and "swept" or "wiped" once it was removed. `lines`
 // adds to notes what changes while they are drawn or removed: a piece is what was drawn in half a second, and `sweptPieces` counts the oldest pieces,
 // still in `pieces`, that the janitor has removed, a job on the server that cleans up old chalk. A wiper path is one stroke of an eraser.
@@ -18,6 +19,7 @@ export const BoardData = Schema.toType(
 	Schema.Struct({
 		answerStats: Schema.Array(AnswerStats),
 		hasLoaded: Schema.Boolean,
+		isFull: Schema.Boolean,
 		lines: LinesInProgress.fields.lines,
 		notes: Schema.Array(PublicNote),
 		wiperPaths: Schema.Array(SavedWiperPath),
@@ -45,7 +47,8 @@ export function notesWithSavedPieces({ lines, notes }: Pick<BoardData, "lines" |
 }
 
 // A window recognises its own notes by two kinds of keys: the time at which it began a line, which it knows at once, and the id that the server gives
-// the note later. While the visitor draws, the page shows the line straight from their pointer and hides the saved copy, which lags behind.
+// the note later. A time in milliseconds is far larger than any id, so both fit in one list. While the visitor draws, the page shows the line
+// straight from their pointer and hides the saved copy, which lags behind.
 export function isOwnNote(ownNoteKeys: readonly number[]) {
 	return ({ createdAt, id }: Pick<Note, "createdAt" | "id">) => ownNoteKeys.includes(id) || ownNoteKeys.includes(createdAt.epochMilliseconds);
 }

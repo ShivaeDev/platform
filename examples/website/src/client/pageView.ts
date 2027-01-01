@@ -1,5 +1,3 @@
-import type { Effect } from "effect";
-import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Mount } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Api } from "#client/Api.ts";
@@ -24,22 +22,26 @@ import { topBar } from "#client/topBar.ts";
 import { trackWiperPointer } from "#client/trackWiperPointer.ts";
 import { Tunnel } from "#client/tunnel/Tunnel.ts";
 
-// Everything on the page. A stranger sees the scenes. Drawing the flower makes them a guest and opens the secret below it. Once they have found the
-// secret, they also see everybody's chalk, the tools to draw with and who else is here. The app that they put together in the first scene, the `order`,
-// shows up in the later ones.
-export function pageView({ board, visitor }: Api, becomeGuest: Effect.Effect<unknown, unknown, AtomRegistry.AtomRegistry>) {
+function canDrawNow({ isReplaying, secretStage }: typeof State.Type, { isFull }: BoardData) {
+	return secretStage === "found" && !isReplaying && !isFull;
+}
+
+// Everything on the page. A stranger sees the scenes. Drawing the flower makes them a guest, and when their session arrives, the secret opens below
+// it. Once they have scrolled down and found the secret, they also see everybody's chalk, the tools to draw with and who else is here. The app that
+// they put together in the first scene, the `order`, shows up in the later ones. The page is made of sheets, regions that show the chalk drawn on
+// them and take new chalk.
+export function pageView({ board, visitor }: Api) {
 	const VisitorTools = visitorTools(visitor);
 	const DayReplay = dayReplay(board);
 	const DrawingLayer = drawingLayer(visitor);
-	const Flowerbed = flowerbed({ board, visitor }, becomeGuest);
+	const Flowerbed = flowerbed({ board, visitor });
 	const SecretContent = secretContent(board);
 	const PeopleOnline = peopleOnline(board);
 	return (h: Html.H<typeof Message.Type>, model: typeof State.Type, boardData: BoardData) => {
 		const { hand, isReplaying, lastSaveDelayMs, order, ownNoteKeys, ownWiperPaths, rateLimit, secretStage, serverClockOffsetMs } = model;
-		const isGuest = ["opening", "open", "found"].includes(secretStage);
 		const isSecretOpen = ["open", "found"].includes(secretStage);
 		const isSecretFound = secretStage === "found";
-		const canDraw = isSecretFound && !isReplaying;
+		const canDraw = canDrawNow(model, boardData);
 		const tool = canDraw ? hand.tool : "none";
 		const { ownNoteIdsOnBoard, chalk } = chalkToShow(model, boardData, tool === "wiper" ? Message.PressedWipe : undefined);
 		const renderSheet = sheetRenderer(
@@ -57,13 +59,13 @@ export function pageView({ board, visitor }: Api, becomeGuest: Effect.Effect<unk
 			? {
 					peopleOnline: PeopleOnline(h),
 					replay: { isOn: isReplaying, onPress: Message.PressedReplay() },
-					visitorTools: VisitorTools(h, { hand: { ...hand, tool }, onEmit: { ToolChanged: Message.ToolChanged }, rateLimit }),
+					visitorTools: !boardData.isFull && VisitorTools(h, { hand: { ...hand, tool }, onEmit: { ToolChanged: Message.ToolChanged }, rateLimit }),
 				}
 			: undefined;
 		const scenes = sections(h, {
 			ask: Ask(h, { onEmit: { AppOrdered: Message.AppOrdered }, props: { order } }),
 			bugs: Bugs(h, { props: { order } }),
-			flower: Flowerbed(h, { colour: hand.colour, isGuest, onEmit: { FlowerPlanted: Message.SavesLeftChanged }, order }),
+			flower: Flowerbed(h, { colour: hand.colour, onEmit: { FlowerPlanted: Message.SavesLeftChanged }, order }),
 			renderSheet,
 		});
 		const secret =

@@ -2,11 +2,11 @@ import { Duration, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 import { SAVES_IN_FULL_BUCKET, SAVES_PER_TOKEN, SAVES_REFILLED_PER_SECOND } from "#modules/chalk/saves.ts";
 
-// The visitor's rate limit, drawn as a bucket of tokens. Each token is cut into 8 slices like a pizza: a save takes one, and they grow back.
-// This is the state right after the last save, as the server answered it. CSS animates the refill from there.
+// The visitor's rate limit, drawn as a bucket of tokens and, around the chalk button, as a ring. Each token is cut into 8 slices like a pizza: a save
+// takes one, and they grow back. This is the state right after the last save, as the server answered it. CSS animates the refill from there.
 export const RateLimit = Schema.Struct({ isUsedUp: Schema.Boolean, saveCount: Schema.Int, savesLeft: Schema.Int });
 
-export const TIME_UNTIL_SAVING_IS_POSSIBLE = Duration.seconds(SAVES_PER_TOKEN / SAVES_REFILLED_PER_SECOND);
+export const WAIT_AFTER_BUCKET_IS_EMPTY = Duration.seconds(SAVES_PER_TOKEN / SAVES_REFILLED_PER_SECOND);
 const BUCKET_TOKENS = SAVES_IN_FULL_BUCKET / SAVES_PER_TOKEN;
 const CUTS_BETWEEN_SLICES = "M10 0V20M0 10H20M3 3L17 17M17 3L3 17";
 
@@ -23,19 +23,20 @@ function cssRefillTime(saves: number) {
 function tokensInBucket<M>(h: Html.H<M>, savesLeft: number) {
 	return Array.from({ length: BUCKET_TOKENS }, (_, index) => {
 		const savesWhenWhole = (index + 1) * SAVES_PER_TOKEN;
-		const savesWhenNextTokenStarts = Math.min(SAVES_IN_FULL_BUCKET, savesWhenWhole + 1);
-		return h.i.key(`${index}`).style({ "--time-until-in-bucket": cssRefillTime(savesWhenNextTokenStarts - savesLeft) });
+		const savesWhenItDropsIn = Math.min(SAVES_IN_FULL_BUCKET, savesWhenWhole + 1);
+		return h.i.key(`${index}`).style({ "--time-until-in-bucket": cssRefillTime(savesWhenItDropsIn - savesLeft) });
 	});
 }
 
 function growingToken<M>(h: Html.H<M>, savesLeft: number) {
 	const tokenNumber = Math.max(1, Math.ceil(savesLeft / SAVES_PER_TOKEN));
 	const slicesOfToken = savesLeft - (tokenNumber - 1) * SAVES_PER_TOKEN;
+	const slicesGrownBack = slicesOfToken - 1;
 	return h.svg
 		.class("growing-token")
 		.attr("viewBox", "0 0 20 20")
 		.style({
-			"--growth-delay": cssRefillTime(1 - slicesOfToken),
+			"--growth-delay": cssRefillTime(-slicesGrownBack),
 			"--time-until-full": cssRefillTime(SAVES_IN_FULL_BUCKET - savesLeft),
 			"--token-refill-time": cssRefillTime(SAVES_PER_TOKEN),
 			"--tokens-to-grow": `${BUCKET_TOKENS - tokenNumber + 1}`,
@@ -44,7 +45,7 @@ function growingToken<M>(h: Html.H<M>, savesLeft: number) {
 }
 
 // The token next to the bucket is the one that loses slices and grows them back. Once the next one begins to grow, it drops into the bucket.
-// A delay below zero starts a CSS animation partway, at the slices that are there already.
+// A delay below zero starts a CSS animation partway, at the slices that are there already; it begins with one slice.
 // `saveCount` is the key, so that each save starts the animations over.
 export function tokenBucket<M>(h: Html.H<M>, { isUsedUp, saveCount, savesLeft }: typeof RateLimit.Type) {
 	return h.div

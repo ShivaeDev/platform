@@ -62,7 +62,7 @@ deploys.it("two migrations that took the same number are told apart before anyth
 		[
 			"the deploy",
 			() => deploy(renumbered, { components: [never] }),
-			'failed with bad state migration: Migration 2 is recorded as "add_two" but loaded as "add_paper"',
+			'failed with bad state migration: Migration 2 is recorded as "add_two" but loaded as "add_paper". The database belongs to another app or branch: give this one a DATABASE_URL of its own, or empty a local one with pnpm db:setup --fresh',
 		],
 		["the component's table", () => sql`select to_regclass('never') as name`, [{ name: null }]],
 		["orders", () => sql`select name from orders`, [{ name: "two" }, { name: "three" }]],

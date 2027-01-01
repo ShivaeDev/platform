@@ -61,6 +61,17 @@ app.it(
 );
 
 app.it(
+	"a name of a million characters is cut, so that a list with alice in it stays small",
+	[passwordMember("alice")],
+	function* ({ changesName, namesOf }) {
+		yield* outcomes([
+			["the change", () => changesName({ cookie: "alice" }, ` Alice ${"a".repeat(1_000_000)}`), "accepted"],
+			["her name", () => namesOf("alice"), [`Alice ${"a".repeat(94)}`]],
+		]);
+	},
+);
+
+app.it(
 	"alice, who is not on the list of the app, reads that she may not sign in",
 	[allowedList("github:1"), passwordMember("alice")],
 	function* ({ signsIn }) {

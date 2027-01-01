@@ -39,7 +39,8 @@ export const userDirectoryReads = Effect.fnUntraced(function* <TRole extends str
 				Effect.map((rows) => new Set(rows.map(({ id }) => id))),
 			),
 		addresses: (ids: Iterable<string>) =>
-			read(Addressed)`select id, ${sql(user.email)} as email from ${sql(user.table)} where ${people} and ${sql.in("id", [...ids])}`.pipe(
+			read(Addressed)`select id, ${sql(user.email)} as email from ${sql(user.table)}
+				where ${people} and ${sql(user.emailVerified)} and ${sql.in("id", [...ids])}`.pipe(
 				Effect.map((rows) => new Map(rows.map(({ email, id }) => [id, email]))),
 			),
 		list: Effect.fn("UserDirectory.list")(function* (input: typeof UserListInput.Type) {

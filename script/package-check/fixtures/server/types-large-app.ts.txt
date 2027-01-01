@@ -1,7 +1,8 @@
+import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts"
 import type { AppDescription } from "@shivaedev/server/AppDescription.ts"
 import { modules } from "./types-large-modules.js"
 
 // The compiler gives up on a statement after five million steps, and the host of a large app then becomes `any`. The largest app has
 // 25 modules and 223 operations, these are 70 and 700. This file comes before the modules, so that this one statement has to work out
 // their types, as it does in an app when many checkers share the files. A failure here means that each operation costs far more again.
-export const app = { database: {}, modules } satisfies AppDescription
+export const app = { auth: defineAuth({ options: {} }), database: {}, jobs: { runIn: "web" }, modules } satisfies AppDescription

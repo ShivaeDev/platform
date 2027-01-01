@@ -158,6 +158,13 @@ uses.it("two names typed over a slow network both stand in the list at once", [o
 	]);
 });
 
+uses.it("what a function of the app sends stands in the list at once", [opens("/adding")], function* ({ ada, theServer }) {
+	yield* theServer.holds("shopping.add");
+	yield* ada.pressesOnly("Add Bread");
+	expect(yield* ada.finds("Add Bread", "Bread")).toStrictEqual(["Bread"]);
+	yield* theServer.letsGo("shopping.add");
+});
+
 uses.it("a name that was not saved goes back into the field", [opens("/adding")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("shopping.add", new NotFound({ message: "The list is gone." }));
 	yield* ada.typesOnly("Add to the list", "Flour");

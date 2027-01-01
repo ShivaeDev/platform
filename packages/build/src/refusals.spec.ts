@@ -27,6 +27,10 @@ const REFUSALS = {
 		'yield* new Doomed({ message: "doomed" }); return 1;',
 		`run fails with Doomed (Doomed), which is declared in ${OPERATIONS}, the operation's own file; move the class to a module the operation imports, such as the module's model file`,
 	],
+	failsOnSetting: [
+		'return yield* Config.String("SHOP_NAME");',
+		"run fails with ConfigError, and a person can do nothing about a wrong setting; read it with Effect.orDie, such as yield* Effect.orDie(publicOrigin)",
+	],
 	failsTwice: [
 		"yield* Math.random() > 0.5 ? new Worn({ size: 1 }) : new WornDraft({ page: 1 }); return 1;",
 		"run fails with two classes tagged Worn, from src/modules/refused/brands.ts and src/modules/refused/model.ts; raise one of them",
@@ -171,7 +175,7 @@ const REFUSALS = {
 
 const COMPILE_ERRORS = [
 	`${OPERATIONS}:7: error TS2305: Module '"#modules/refused/model.ts"' has no exported member 'soldOut'.`,
-	`${OPERATIONS}:81: error TS2769: No overload matches this call.
+	`${OPERATIONS}:87: error TS2769: No overload matches this call.
   The last overload gave the following error.
     Argument of type '{ run(): Generator<Effect.Effect<void, never, never>, any, any>; }' is not assignable to parameter of type 'RunQueryDeclaration<"returnsAny", Void, Effect<void, never, never>, any, NoPolicy, never>'.`,
 	"src/modules/refused/model.ts:3: error TS1294: This syntax is not allowed when 'erasableSyntaxOnly' is enabled.",

@@ -10,7 +10,7 @@ import { logRecorder } from "@shivaedev/test-story/server/logRecorder.ts";
 import { AUTH_TEST_SECRET } from "#identity/adapters/betterAuth.ts";
 import { makePgBossTesting, testRetryPolicy } from "#jobs/testing.ts";
 
-export type StoryApp = AppDescription & { readonly auth?: AuthDeclaration };
+export type StoryApp = AppDescription & { readonly auth: AuthDeclaration };
 
 export interface StoryProcessOptions {
 	readonly env?: Readonly<Record<string, string | undefined>>;
@@ -24,7 +24,7 @@ export function storyApp<const TApp extends AppDescription>(app: TApp, replaceme
 	return {
 		...app,
 		database: { ...app.database, maxConnections: STORY_CONNECTIONS },
-		...(app.jobs === undefined ? {} : { jobs: { ...app.jobs, maxConnections: STORY_CONNECTIONS } }),
+		jobs: { ...app.jobs, maxConnections: STORY_CONNECTIONS },
 		replacements: Layer.mergeAll(Layer.empty, app.replacements ?? Layer.empty, replacements),
 	};
 }
@@ -62,9 +62,7 @@ export const storyProcess = Effect.fnUntraced(function* <A, E, R>(
 		process.pipe(Layer.provide([Layer.succeed(JobsClientFactory, jobs.clientFactory), environment]), Layer.provideMerge(recorded)),
 	);
 	const timePasses = Effect.fnUntraced(function* (duration: Duration.Input) {
-		if (auth !== undefined) {
-			yield* sessionsLast(auth, duration);
-		}
+		yield* sessionsLast(auth, duration);
 		yield* inStory ? jobs.timePasses(duration) : TestClock.adjust(duration);
 	});
 	return { context, jobs, logs, timePasses, untilLogged };

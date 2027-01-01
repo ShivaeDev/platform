@@ -28,6 +28,11 @@ export interface Heard {
 	readonly words: string;
 }
 
+export interface OnItsWay {
+	readonly command: string;
+	readonly input: unknown;
+}
+
 export interface SendWay<TInput = unknown, A = unknown> {
 	// What it is about: the row that an app names, or else the box or choice that somebody pressed. The next one about the same takes the place of
 	// one that could not be sent.
@@ -45,12 +50,9 @@ export interface SendWay<TInput = unknown, A = unknown> {
 	readonly leadsTo?: (() => object | undefined) | undefined;
 	readonly news?: Notice | null | undefined;
 	readonly retries: boolean;
-	readonly run: (input: TInput) => Effect.Effect<unknown, unknown, SendServices>;
+	readonly run: (input: TInput, alsoSends: (next: OnItsWay) => void) => Effect.Effect<unknown, unknown, SendServices>;
 	readonly says: ((value: A, input: TInput) => Notice | undefined) | undefined;
 	readonly succeeds?: ((value: A) => void) | undefined;
 }
 
-export interface Sending extends SendWay {
-	readonly command: string;
-	readonly input: unknown;
-}
+export interface Sending extends OnItsWay, SendWay {}

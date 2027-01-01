@@ -7,7 +7,7 @@ import { linkPreview } from "#linkPreview.ts";
 const FORWARDING = ["cf-connecting-ip", "forwarded", "x-forwarded-for", "x-real-ip"];
 
 // The app's own routes beside its calls: an export, and the API it had before, which is written for the Fetch API.
-export function siteRoutes(ledger: string[], oldApi: HttpRouter.PathInput) {
+export function siteRoutes(ledger: string[]) {
 	return Layer.mergeAll(
 		HttpRouter.add(
 			"*",
@@ -36,7 +36,7 @@ export function siteRoutes(ledger: string[], oldApi: HttpRouter.PathInput) {
 		HttpRouter.add("GET", "/.well-known/assetlinks.json", HttpServerResponse.text("the statements of the Android app")),
 		HttpRouter.add(
 			"*",
-			oldApi,
+			"/old-api",
 			fetchRoute((request, client) =>
 				Effect.promise(async () => {
 					const text = await request.text();

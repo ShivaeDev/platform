@@ -2,10 +2,12 @@ import type { Effect } from "effect";
 import { Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
-import { UiSchema } from "effect/ui";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { type Router, UiSchema, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
 import { asResult } from "#ui/asResult.ts";
+import type { GoTo } from "#ui/GoTo.ts";
 import { page } from "#ui/page.ts";
 import { part } from "#ui/part.ts";
 import { send } from "#ui/send.ts";
@@ -83,3 +85,8 @@ part("K", {
 	queries: () => ({ note: asResult(note(1)) }),
 	view: (h, values) => h.p(AsyncResult.getOrElse(values.note, () => ({ title: "Not yet" })).title),
 });
+
+const Alone = part("Alone", { view: (h) => h.p("") });
+export function alone(h: Html.H<never>): View.Content<never, AtomRegistry.AtomRegistry | GoTo | Router.Services> {
+	return Alone(h);
+}

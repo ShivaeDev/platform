@@ -50,14 +50,6 @@ export const publishedServedByFake = notesApp.trait("configured", "a test's fake
 	modules.published = publishedByFake;
 });
 
-export const withoutSessions = notesApp.trait("configured", "the app has no sessions", (app) => {
-	app.without = "sessions";
-});
-
-export const withoutDatabase = notesApp.trait("configured", "the app has no database", (app) => {
-	app.without = "a database";
-});
-
 export const throughProxy = notesApp.trait("configured", "the app reaches its database over a connection that can break", function* (app) {
 	app.proxy = yield* disconnectProxy(Redacted.value(app.database.url));
 	app.env.DATABASE_URL = app.proxy.url;
@@ -94,15 +86,10 @@ export const servesSite = notesApp.trait(
 		app.site = {
 			aliasHosts: ["notes.example.", "www.notes.example"],
 			assets: { root: yield* siteFiles },
-			routes: siteRoutes(app.ledger, "/old-api"),
+			routes: siteRoutes(app.ledger),
 		};
 	},
 );
-
-export const servesOldApiOnly = notesApp.trait("configured", "the app serves its old API at /rpc and no calls yet", (app) => {
-	app.site = { routes: siteRoutes(app.ledger, "/rpc") };
-	app.without = "calls";
-});
 
 export function bodyLimit(bytes: number) {
 	return notesApp.trait("configured", `the app takes bodies of ${bytes} bytes at most`, (app) => {
@@ -115,10 +102,6 @@ export function clientIpHeader(name: string) {
 		env.AUTH_CLIENT_IP_HEADER = name;
 	});
 }
-
-export const onEveryAddress = notesApp.trait("configured", "the app listens on every address of its machine", ({ env }) => {
-	env.HOST = "0.0.0.0";
-});
 
 export function wrote(person: string, text: string) {
 	return notesApp.trait("open", `${person} wrote the note "${text}"`, () =>

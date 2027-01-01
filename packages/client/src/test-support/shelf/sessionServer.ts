@@ -5,6 +5,7 @@ import { sessionOf } from "#test/shelf/people.ts";
 export interface SignedIn {
 	answers?: () => void;
 	as: VerifiedSession | null;
+	readonly guestsAskedFor: string[];
 	isSilent: boolean;
 	// How often it fails to say who a new guest is.
 	misses: number;
@@ -17,6 +18,7 @@ export function sessionServer(signedIn: SignedIn): typeof globalThis.fetch {
 	return (input) => {
 		if (String(input).endsWith("/sign-in/anonymous")) {
 			signedIn.as = sessionOf("Guest", false);
+			signedIn.guestsAskedFor.push(signedIn.as.user.name);
 			signedIn.isSilent = false;
 			// Whatever waits for a next turn gets it, as with an answer from the network.
 			return Effect.runPromise(Effect.as(Effect.yieldNow, answer()));

@@ -4,7 +4,8 @@ import { UiAtom } from "effect/ui";
 import { trusted } from "#adapters/trusted.ts";
 import { covers } from "#ui/covers.ts";
 import { type AnySendable, idOf } from "#ui/Sendable.ts";
-import { type Sent, sentNow } from "#ui/sentNow.ts";
+import type { OnItsWay } from "#ui/Sending.ts";
+import { sentNow } from "#ui/sentNow.ts";
 
 export type IsSending = <TInput>(command: AnySendable<TInput>, input?: Partial<TInput>) => boolean;
 type Rows<TInput> = TInput extends { readonly id: infer I } ? readonly { readonly id: I }[] : "the command takes no id to tell its rows by";
@@ -14,7 +15,7 @@ function idIn(value: unknown) {
 	return Predicate.hasProperty(value, "id") ? value.id : undefined;
 }
 
-function sameInputs(one: readonly Sent[], other: readonly Sent[]) {
+function sameInputs(one: readonly OnItsWay[], other: readonly OnItsWay[]) {
 	return one.length === other.length && one.every((sent, at) => sent === other[at]);
 }
 
@@ -22,9 +23,9 @@ function sameInputs(one: readonly Sent[], other: readonly Sent[]) {
 // of these answers changes: hundreds of rows may ask, and a command concerns one.
 export class Sendings {
 	#asked: (() => boolean)[] = [];
-	readonly #sent: () => readonly Sent[];
+	readonly #sent: () => readonly OnItsWay[];
 
-	constructor(sent: () => readonly Sent[]) {
+	constructor(sent: () => readonly OnItsWay[]) {
 		this.#sent = sent;
 	}
 

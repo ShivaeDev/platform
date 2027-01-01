@@ -30,7 +30,9 @@ schemaMigrations.it(
 
 		yield* declareUserFields({ nickname: { required: false, type: "string" } });
 
-		expect(yield* checkSchema("member")).toBe("Auth schema needs a new migration:\ncolumn user.nickname\ncolumn user.role requires DEFAULT 'member'");
+		expect(yield* checkSchema("member")).toBe(
+			"The sign-in tables need a new migration, which `node src/server/main.ts auth-migration` writes:\ncolumn user.nickname\ncolumn user.role requires DEFAULT 'member'",
+		);
 		yield* savesAuthMigration("0003_members", "member");
 		yield* migrate();
 		yield* outcomes([
@@ -60,7 +62,7 @@ schemaMigrations.it(
 		});
 
 		expect(yield* checkSchema()).toBe(
-			`Auth schema needs a new migration:
+			`The sign-in tables need a new migration, which \`node src/server/main.ts auth-migration\` writes:
 column user.age requires type number (found text)
 column user.bio requires DROP NOT NULL
 column user.nickname requires NOT NULL`,
@@ -92,6 +94,8 @@ schemaMigrations.it(
 		yield* loses('column "User"."emailVerified"');
 		yield* loses('table "Verification"');
 
-		expect(yield* checkSchema()).toMatch(/^Auth schema needs a new migration:\ntable Verification \([^\n]*\ncolumn User\.emailVerified$/u);
+		expect(yield* checkSchema()).toMatch(
+			/^The sign-in tables need a new migration, which `node src\/server\/main\.ts auth-migration` writes:\ntable Verification \([^\n]*\ncolumn User\.emailVerified$/u,
+		);
 	},
 );

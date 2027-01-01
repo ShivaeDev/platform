@@ -35,6 +35,7 @@ import { SecureRandom } from "effect/crypto";
 import { Reactivity } from "effect/reactivity";
 import { SqlClient } from "effect/sql";
 import { defineService } from "@shivaedev/service/defineService.ts";
+import { handOver } from "#server/household-hand-over/handOver.ts";
 
 export const HouseholdHandOver = defineService({
 	id: "app/HouseholdHandOver",
@@ -43,10 +44,12 @@ export const HouseholdHandOver = defineService({
 });
 ```
 
-`handOver(userId)` is its only method. It runs in the same transaction as the deletion. When it fails, everything is as it was, the person can still sign in, and the log has the reason. It runs too when somebody with `DeleteUsers` deletes the person in the admin area.
+`handOver(userId)` is its only method, in `handOver.ts` beside `service.ts`: `export const handOver = Effect.fn("HouseholdHandOver.handOver")(…)`. It runs in the same transaction as the deletion. When it fails, everything is as it was, the person can still sign in, and the log has the reason. It runs too when somebody with `DeleteUsers` deletes the person in the admin area.
 
 ## Know that no column is forgotten
 
-`accountData(AppAuth).check` from `@shivaedev/identity/server/better-auth/accountData.ts` names each column that points at a person and has neither an owner mark nor `on delete set null`. Every copy and every deletion runs it first, so with such a column both fail for everybody. The [starter's story](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/server/accountData.spec.ts) runs it over the migrated database, so you hear of it before they do.
+A column that points at a person needs an owner mark or `on delete set null`. With one that has neither, every copy and every deletion fails, for everybody. So each test that starts your app with [`startedHost`](https://github.com/ShivaeDev/platform/tree/main/packages/test-kits#the-running-app) fails first and names the column. You write nothing for that.
+
+**Only a foreign key shows that a column points at a person.** Nobody finds an id in a column without one, or inside a JSON value.
 
 There is one exception. A column may also refer to an owned row with `on delete cascade`, because it goes with that row. Its table needs an owner mark on a column of its own, and a key of several columns needs `not null` on all of them.
