@@ -7,7 +7,7 @@ import { onScreen } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, type FormState, refusedAgain } from "#ui/state/form.ts";
 import { type FormRules, sameReading } from "#ui/state/formRules.ts";
-import { keptMine, overtaken, tookTheirs, typedOver, withSent } from "#ui/state/overtaken.ts";
+import { overtaken, typedOver, withSent } from "#ui/state/overtaken.ts";
 
 export interface Save {
 	readonly asked: Values;
@@ -63,16 +63,6 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 			typedOver: withSent(rules, state.typedOver, now.input),
 		},
 	};
-}
-
-export interface Choice {
-	readonly field: string;
-	readonly whose: "mine" | "theirs";
-}
-
-export function chose(rules: FormRules, state: FormState, props: FormProps, { field, whose }: Choice): Step {
-	const next = (whose === "mine" ? keptMine : tookTheirs)(rules, state, props, field);
-	return { focus: overtaken(rules, next, props).length > 0 ? "whose" : "save", state: next };
 }
 
 export function refused(state: FormState, field: string | null, message: string): Step {

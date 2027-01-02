@@ -8,8 +8,15 @@ export type Fill = (now: Values, before: Values) => Values;
 
 export const Fill = Schema.declare((value): value is Fill => typeof value === "function");
 
-export type Filled = Fill | Pick;
-export const Filled = Schema.Union([Fill, Pick]);
+export const Choice = Schema.Struct({ field: Schema.String, whose: Schema.Literals(["mine", "theirs"]) });
+export type Choice = typeof Choice.Type;
+
+export type Filled = Choice | Fill | Pick;
+export const Filled = Schema.Union([Choice, Fill, Pick]);
+
+export function isChoice(fill: Filled): fill is Choice {
+	return "whose" in fill;
+}
 
 // A page that the build has written says nothing of them, because nobody has filled anything there.
 export const Fills = Schema.Null.pipe(

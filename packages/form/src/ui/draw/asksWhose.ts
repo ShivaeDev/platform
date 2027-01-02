@@ -2,6 +2,7 @@ import { String } from "effect";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
+import { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { type Drawn, isInside } from "#ui/state/Drawn.ts";
 
 const A_LINE = 60;
@@ -49,11 +50,10 @@ export function asksWhose(drawing: Drawing) {
 					h.strong(`${name}, theirs`),
 					theirsOf(drawing, field),
 					Row(h).children(
-						form.chooses(Button(h, "Keep mine", { size: "sm", variant: "outline" }), field, "mine"),
-						form.chooses(
-							Button(h, "Take theirs", { asks: isLong(form.draftAt(field)) && GIVES_UP, size: "sm", variant: "outline" }),
-							field,
-							"theirs",
+						Button(h, "Keep mine", { size: "sm", variant: "outline" }).on("click", ViewMessage.Filled({ fill: { field, whose: "mine" } })),
+						Button(h, "Take theirs", { asks: isLong(form.draftAt(field)) && GIVES_UP, size: "sm", variant: "outline" }).on(
+							"click",
+							ViewMessage.Filled({ fill: { field, whose: "theirs" } }),
 						),
 					),
 				);

@@ -8,7 +8,6 @@ import { Refusal } from "#ui/state/form.ts";
 export const FormMessage = UiSchema.TaggedEnum({
 	Changed: { also: Values, at: Schema.NullOr(Schema.Number), done: Schema.Boolean, path: Schema.String, value: Schema.Unknown },
 	Checked: { half: Schema.NullOr(Refusal) },
-	Chose: { field: Schema.String, whose: Schema.Literals(["mine", "theirs"]) },
 	Filled: { fills: Schema.Array(Filled) },
 	Finished: {},
 	Judged: { id: Schema.String, path: Schema.String },
