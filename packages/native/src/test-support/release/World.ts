@@ -6,6 +6,7 @@ import type { LinkData } from "#projects/Part.ts";
 export interface ToolCall {
 	readonly args: readonly string[];
 	readonly input: string;
+	readonly password: string;
 	readonly temporary: string;
 	readonly tool: string;
 }
@@ -54,7 +55,7 @@ export interface World {
 	// What the app's own host answers a phone that asks for an update, or the status it refuses with.
 	feed: { readonly release: string | null } | number;
 	readonly folder: string;
-	readonly keychain: { identities: string[] };
+	readonly keychain: { identities: string[]; password: string | undefined };
 	readonly keystore: { readonly certificate: string; readonly password: string };
 	made: {
 		readonly addsClass?: string;

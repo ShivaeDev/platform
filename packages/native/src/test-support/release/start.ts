@@ -22,7 +22,7 @@ const writeTools = Effect.fn("ReleaseStory.writeTools")(function* (folder: strin
 	] as const) {
 		for (const name of names) {
 			yield* writeFiles(folder, {
-				[path.join(place, name)]: `#!/bin/sh\nexec "${node}" "${script}" ${url} "$TMPDIR" ${name} "$@"\n`,
+				[path.join(place, name)]: `#!/bin/sh\nexec "${node}" "${script}" ${url} "$ANDROID_UPLOAD_PASSWORD" "$TMPDIR" ${name} "$@"\n`,
 			});
 			yield* fs.chmod(path.join(folder, place, name), 0o755);
 		}

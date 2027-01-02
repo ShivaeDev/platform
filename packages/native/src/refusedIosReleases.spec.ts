@@ -3,6 +3,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/notes.ts";
 import {
 	declares,
+	keychainWithout,
 	keyWithoutAdmin,
 	releases,
 	setTo,
@@ -10,7 +11,6 @@ import {
 	unknownToApple,
 	withoutAppleKeyFile,
 	withoutAssociation,
-	withoutCertificate,
 	withoutTool,
 } from "#test/release/story.ts";
 
@@ -22,7 +22,7 @@ type Refusal = readonly [what: string, givens: Parameters<typeof releases.it>[1]
 const REFUSALS: readonly Refusal[] = [
 	[
 		"a Mac on which nothing is set up yet",
-		[setTo("APPLE_API_KEY_ID", ""), setTo("APPLE_API_ISSUER_ID", ""), withoutCertificate, withoutTool("xcodebuild")],
+		[setTo("APPLE_API_KEY_ID", ""), setTo("APPLE_API_ISSUER_ID", ""), keychainWithout("certificate"), withoutTool("xcodebuild")],
 		[
 			expect.stringMatching(/Set the variable APPLE_API_KEY_ID to the ID of a team key/u),
 			expect.stringMatching(/Set the variable APPLE_API_ISSUER_ID to the Issuer ID/u),

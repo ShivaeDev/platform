@@ -12,7 +12,7 @@ export const buildBundle = Effect.fn("Native.buildBundle")(function* ({ build, r
 	const project = path.join(root, "android");
 	yield* buildTool("The Android build", "./gradlew", [...GRADLE, `-PappBuild=${build}`, `-PappVersion=${version}`], {
 		cwd: project,
-		env: { "ANDROID_SIGNING_KEY_ALIAS": key.alias, "ANDROID_SIGNING_PASSWORD_FILE": key.passwordFile, "ANDROID_SIGNING_STORE_FILE": key.store },
+		env: { "ANDROID_SIGNING_KEY_ALIAS": key.alias, "ANDROID_SIGNING_STORE_FILE": key.store },
 		secrets: [key.password],
 	});
 	const file = path.join(folder, "app.aab");
