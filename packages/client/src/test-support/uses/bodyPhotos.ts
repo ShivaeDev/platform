@@ -12,6 +12,7 @@ import { ListRow } from "@shivaedev/kit/ListRow.ts";
 import { api } from "#test/uses/api/api.ts";
 
 const NEWEST = 4;
+const PICTURE = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
 
 const PhotoSets = part("PhotoSets", {
 	props: { person: Schema.String },
@@ -42,7 +43,15 @@ const PhotoSets = part("PhotoSets", {
 
 export const BodyPage = page("/body", {
 	title: "Body",
-	view: (h, { session, title }) => h.main(h.h1(title), Card(h, "Photos").children(PhotoSets(h, { person: session.user.id }))),
+	view: (h, { session, title }) =>
+		h.main(
+			h.h1(title),
+			Card(h, "Photos").children(
+				h.img.attrs({ alt: "The newest", src: PICTURE }),
+				h.div.attrs({ "aria-label": "The one before", role: "img" }).style({ backgroundImage: `url("${PICTURE}")` }),
+				PhotoSets(h, { person: session.user.id }),
+			),
+		),
 	who: "signedIn",
 });
 

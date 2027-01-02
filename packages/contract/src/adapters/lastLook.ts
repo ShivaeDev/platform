@@ -21,7 +21,8 @@ const ends=()=>{if(look){look.remove();look=undefined;root.style.cssText=own}};
 const page=globalThis[Symbol.for(${JSON.stringify(NAME)})]={address,code,ends,person};
 try{for(const key of ${JSON.stringify([LEFT, OPENED])}){
 const kept=JSON.parse(localStorage.getItem(key));
-if(kept?.person===person&&kept.code===code&&kept.addresses.includes(address)){
+if(kept&&kept.code!==code)localStorage.removeItem(key);
+else if(kept?.person===person&&kept.addresses.includes(address)){
 look=root.cloneNode();
 look.removeAttribute("id");
 look.innerHTML=kept.html;
@@ -42,14 +43,22 @@ function addressNow() {
 	return location.pathname + location.search;
 }
 
+function leavesOutInlineFiles(copy: HTMLElement) {
+	for (const element of copy.querySelectorAll("*")) {
+		for (const { name, value } of element.attributes) {
+			if (/(?:blob|data):/iu.test(value)) {
+				element.removeAttribute(name);
+			}
+		}
+	}
+}
+
 function drawnBy(root: HTMLElement) {
 	const copy = document.importNode(root, true);
 	for (const control of copy.querySelectorAll("form, input, select, textarea, [contenteditable]")) {
 		control.setAttribute("inert", "");
 	}
-	for (const picture of copy.querySelectorAll('[src^="blob:"]')) {
-		picture.removeAttribute("src");
-	}
+	leavesOutInlineFiles(copy);
 	return copy.innerHTML;
 }
 
