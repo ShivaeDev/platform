@@ -12,6 +12,7 @@ const MEDIUM_STRENGTH = 2;
 export const WriteText = command("writeText", {
 	payload: NewText,
 	*run({ text, ...placement }) {
+		yield* Effect.annotateCurrentSpan({ "chalk.colour": placement.colour });
 		const createdAt = yield* DateTime.now;
 		const { savesLeft } = yield* countAgainstRateLimit;
 		const note = { ...placement, createdAt, liveAt: null, pieces: null, stage: "waiting", strength: MEDIUM_STRENGTH, text, tool: "chalk" } as const;

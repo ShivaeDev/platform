@@ -20,6 +20,7 @@ function enqueueSweep(noteId: number, pieceCount: number) {
 }
 
 const startLine = Effect.fn("Chalk.startLine")(function* (update: Update, savedAt: DateTime.Utc) {
+	yield* Effect.annotateCurrentSpan({ "chalk.colour": update.colour, "chalk.tool": update.tool });
 	const { beganAt, done, noteId: _noteId, piece, ...placementAndBrush } = update;
 	const lines = yield* LineRepository;
 	const pieces = [piece];

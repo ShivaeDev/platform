@@ -1,4 +1,4 @@
-import { DateTime, Effect } from "effect";
+import { Array as Arr, DateTime, Effect, Order } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
 import { anyone } from "@shivaedev/sql/anyone.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
@@ -33,6 +33,9 @@ const saveWipe = Effect.fn("Chalk.saveWipe")(function* ({ wipedNoteIds, wiperPat
 export const Wipe = command("wipe", {
 	payload: WipeUpdate,
 	*run(wipe) {
+		if (wipe.wiperPaths.length > 0) {
+			yield* Effect.annotateCurrentSpan({ "chalk.tools": Arr.sort([...new Set(wipe.wiperPaths.map(({ tool }) => tool))], Order.String).join(" ") });
+		}
 		const { id: creatureId } = yield* findOwnCreature;
 		const { savesLeft } = yield* countAgainstRateLimit;
 		yield* saveWipe(wipe, creatureId);

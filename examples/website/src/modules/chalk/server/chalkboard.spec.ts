@@ -211,3 +211,32 @@ chalkboard.it(
 		expect(yield* strangerSees()).toStrictEqual(pointCounts.map((pointCount) => `a line of ${pointCount} points: live`).toReversed());
 	},
 );
+
+chalkboard.it(
+	"spans record the tools and colours visitors chose, once per drawn line, and never their text or creature names",
+	[guest("alice"), guest("bob")],
+	function* ({ draws, recordedChalkSpans, recordedSpanValues, renamesCreature, runDueJobs, smudges, wipes, writes }) {
+		const line = yield* draws("alice", [100, 120]);
+		yield* draws("alice", [140, 160], { done: true, line });
+		yield* writes("alice", "secret note from Lisbon");
+		yield* runDueJobs();
+		yield* wipes("bob", "secret note from Lisbon");
+		yield* smudges("bob", [
+			[100, 100],
+			[140, 100],
+		]);
+		yield* renamesCreature("alice", "SecretName");
+
+		yield* outcomes([
+			["started line (once for a two-piece line)", () => recordedChalkSpans("Chalk.startLine"), [{ "chalk.colour": "blue", "chalk.tool": "spray" }]],
+			["written text", () => recordedChalkSpans("Visitor.writeText"), [{ "chalk.colour": "blue" }]],
+			["wipes", () => recordedChalkSpans("Visitor.wipe"), [{}, { "chalk.tools": "smudge" }]],
+			["creature look", () => recordedChalkSpans("Visitor.changeLook"), [{ "chalk.colour": "pink" }]],
+			[
+				"no visitor text or creature name in any span attribute",
+				() => recordedSpanValues().pipe(Effect.map((values) => values.filter((value) => value.includes("Lisbon") || value.includes("SecretName")))),
+				[],
+			],
+		]);
+	},
+);

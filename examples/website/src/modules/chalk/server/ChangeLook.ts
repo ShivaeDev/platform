@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { command } from "@shivaedev/contract/operation.ts";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { findOwnCreature } from "#modules/chalk/server/findOwnCreature.ts";
@@ -9,6 +10,7 @@ import { CreatureLook } from "#modules/chalk/shapes.ts";
 export const ChangeLook = command("changeLook", {
 	payload: CreatureLook,
 	*run(look) {
+		yield* Effect.annotateCurrentSpan({ "chalk.colour": look.colour });
 		if (!isAllowedText(look.name)) {
 			return yield* new BadRequest({ field: "name", message: "Choose another name" });
 		}
