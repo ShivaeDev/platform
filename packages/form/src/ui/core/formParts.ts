@@ -56,13 +56,14 @@ function idOf({ at, path }: TextBox) {
 }
 
 interface Shown {
+	readonly isGone: (path: string) => boolean;
 	readonly isSeen: (path: string) => boolean;
 	readonly saving: boolean;
 }
 
-export function formParts(p: Tools, drafts: Values, { isSeen, saving }: Shown) {
+export function formParts(p: Tools, drafts: Values, { isGone, isSeen, saving }: Shown) {
 	function picks(path: string, value: unknown) {
-		return Equal.equals(drafts[path] ?? null, value);
+		return !isGone(path) && Equal.equals(drafts[path] ?? null, value);
 	}
 	return {
 		adds: p.part("button", (button, path: string) => button.ref(addRowRef.at(path)).attr("type", "button").on("click", FormMessage.Added({ path }))),

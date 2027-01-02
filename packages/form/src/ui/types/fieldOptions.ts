@@ -11,12 +11,13 @@ export interface Look {
 	readonly label?: "hidden";
 }
 
-// What a choice shows in place of its word, which a screen reader still says.
 export interface Looks<T> {
 	readonly looks?: (value: T) => string | View.Children<never, never> | View.Content<never, never>;
 }
 
 export interface Sets<T, All> {
+	// What stands there until somebody types, such as an address made from the name. What a record holds stays.
+	readonly follows?: Value<T> | null | undefined;
 	readonly sets?: (value: T) => Fills<All>;
 }
 
@@ -27,8 +28,8 @@ export interface Typing extends Look {
 }
 
 // What a field cannot do without stands in the type of its label, so the first line of the error says what to add.
-type SaysPassword = 'Add { autocomplete: "current-password" } after the label, or "new-password" where somebody chooses one';
-type SaysZone = "Add { zone } after the label: the time zone of the person who reads this date and time";
+type SaysPassword = 'Add { autocomplete: "current-password" } after the label or in its place, or "new-password" where somebody chooses one';
+type SaysZone = "Add { zone } after the label or in its place: the time zone of the person who reads this date and time";
 
 interface Secret<TAutocomplete> extends Look {
 	readonly autocomplete: Fits<TAutocomplete, "current-password" | "new-password" | "off">;
@@ -36,11 +37,17 @@ interface Secret<TAutocomplete> extends Look {
 interface Zoned<TZone> extends Look {
 	readonly zone: Fits<TZone, string>;
 }
-export type SecretField<TPiece> = <const TAutocomplete = never>(label: Lacking<TAutocomplete, SaysPassword>, more?: Secret<TAutocomplete>) => TPiece;
-export type MomentField<T, TPiece> = <TZone = never, TWord extends string = never>(
-	label: Lacking<TWord | TZone, SaysZone>,
-	more?: Zoned<TZone> | Choices<T, TWord>,
-) => TPiece;
+export interface SecretField<TPiece> {
+	<const TAutocomplete = never>(label: Lacking<TAutocomplete, SaysPassword> | Secret<TAutocomplete>, more?: Secret<TAutocomplete>): TPiece;
+	(this: SaysPassword): TPiece;
+}
+export interface MomentField<T, TPiece> {
+	<TZone = never, TWord extends string = never>(
+		label: Lacking<TWord | TZone, SaysZone> | Zoned<TZone>,
+		more?: Zoned<TZone> | Choices<T, TWord>,
+	): TPiece;
+	(this: SaysZone): TPiece;
+}
 
 export type IsMoment<T> = [Value<T>] extends [Date] | [DateTime.Utc] ? true : false;
 export type IsSecret<T> = [Value<T>] extends [Redacted.Redacted<string>] ? true : false;

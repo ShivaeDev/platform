@@ -5,6 +5,8 @@ import type { Common, Plan, Read, Values } from "#ui/schema/Plan.ts";
 export interface Walk {
 	readonly defaults: Values;
 	readonly drafts: Record<string, unknown>;
+	readonly following: Set<string>;
+	readonly follows: Values;
 	readonly stood: Values;
 	readonly typed: Values;
 	readonly wrong: Record<string, string>;

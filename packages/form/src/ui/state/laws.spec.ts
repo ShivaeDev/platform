@@ -157,3 +157,8 @@ moments.it("in any life of a form, what the device kept reads as it did before",
 	});
 	expect(failure).toBeUndefined();
 });
+
+moments.it("a value follows another until she writes there, and then it is hers", [], function* ({ anyFollower }) {
+	const failure = yield* anyFollower(({ expected, stands }) => Equal.equals(stands, expected));
+	expect(failure).toBeUndefined();
+});

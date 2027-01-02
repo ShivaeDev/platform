@@ -32,7 +32,12 @@ export function listField(drawing: Drawing, drawable: Drawable, plan: Common & L
 		boxes.map(({ id, words: name }, at) => {
 			drawn.names.set(id, name);
 			return form
-				.input(InputBox(h).key(id), { at, path, plan: { ...plan.item, nullable: false } })
+				.input(
+					InputBox(h)
+						.class("inputmode" in plan.item.attrs ? "" : "kit-form-line")
+						.key(id),
+					{ at, path, plan: { ...plan.item, nullable: false } },
+				)
 				.attrs({ ...(wrong.has(path) || wrong.has(id) ? attributes : {}), "aria-label": name });
 		}),
 	);

@@ -13,6 +13,7 @@ export type Wrong = Readonly<Record<string, string>>;
 
 export interface Reading {
 	readonly drafts: Values;
+	readonly following: ReadonlySet<string>;
 	readonly input: Values;
 	readonly wrong: Wrong;
 }
@@ -20,17 +21,31 @@ export interface Reading {
 export interface Sources {
 	readonly base: Values;
 	readonly defaults: Values;
+	readonly follows?: Values;
 	readonly stood?: Values;
 	readonly typed: Values;
 }
 
+const FOLLOWS = Symbol("follows");
+
 // What the record holds for a question that two cases share, such as the amount of an exact portion and of an estimate, answers it in both.
-function carried({ defaults }: Walk, { cases, tag }: CasesPlan, before: Values, fields: Group, home: string): Values {
+function carried(
+	{ defaults, follows }: Walk,
+	{ cases, tag }: CasesPlan,
+	before: Values,
+	fields: Group,
+	{ home, path }: Pick<Place, "home" | "path">,
+): Values {
 	const were = new Map(cases.get(String(before[tag])));
 	function asks(plan: Plan | undefined) {
 		return plan && [plan.kind, "unit" in plan ? plan.unit : ""].join(" ");
 	}
-	return Object.fromEntries(fields.map(([name, plan]) => [name, asks(were.get(name)) === asks(plan) ? before[name] : defaults[home + name]]));
+	return Object.fromEntries(
+		fields.map(([name, plan]) => {
+			const fresh = `${path}.${name}` in follows ? FOLLOWS : defaults[home + name];
+			return [name, asks(were.get(name)) === asks(plan) ? before[name] : fresh];
+		}),
+	);
 }
 
 function readCase(walk: Walk, plan: CasesPlan & Common, { from, home, path }: Place): unknown {
@@ -49,7 +64,7 @@ function readCase(walk: Walk, plan: CasesPlan & Common, { from, home, path }: Pl
 	const fields = plan.cases.get(String(chosen)) ?? [];
 	const inside = inCase(home, String(chosen));
 	return readGroup(walk, fields, {
-		from: before === undefined || given === tag ? before : carried(walk, plan, before, fields, inside),
+		from: before === undefined || given === tag ? before : carried(walk, plan, before, fields, { home: inside, path }),
 		home: inside,
 		path: `${path}.`,
 	});
@@ -90,24 +105,37 @@ function readField(walk: Walk, plan: Plan, place: Place): unknown {
 	}
 }
 
+// What follows another field is a text that the form writes for her, so it is read like one: trimmed, and wrong where hers would be.
+function readFollowing(walk: Walk, plan: Plan, place: Place): unknown {
+	const { path } = place;
+	return plan.kind === "text" && !(path in walk.typed)
+		? readField({ ...walk, typed: { ...walk.typed, [path]: String(walk.follows[path]) } }, plan, place)
+		: readField(walk, plan, { ...place, from: walk.follows[path] });
+}
+
 function readGroup(walk: Walk, group: Group, { from, home, path }: Place): Values {
 	const given = valuesIn(from);
 	return Object.fromEntries(
 		group.flatMap(([name, plan]) => {
 			const at = home + name;
-			const value = readField(walk, plan, { from: given === undefined ? walk.defaults[at] : given[name], home: at, path: path + name });
+			const place = { from: given === undefined ? walk.defaults[at] : given[name], home: at, path: path + name };
+			const isFollowing = (path === "" || given === undefined || given[name] === FOLLOWS) && place.path in walk.follows;
+			if (isFollowing) {
+				walk.following.add(place.path);
+			}
+			const value = isFollowing ? readFollowing(walk, plan, place) : readField(walk, plan, place);
 			return value === undefined ? [] : [[name, value]];
 		}),
 	);
 }
 
-// What nobody typed goes out as it came in, so a round trip through text changes nothing.
-export function readPlan(group: Group, { base, defaults, stood = {}, typed }: Sources, accepts: (input: Values) => Wrong): Reading {
-	const walk: Walk = { defaults, drafts: {}, stood, typed, wrong: {} };
+export function readPlan(group: Group, { base, defaults, follows = {}, stood = {}, typed }: Sources, accepts: (input: Values) => Wrong): Reading {
+	const following = new Set<string>();
+	const walk: Walk = { defaults, drafts: {}, following, follows, stood, typed, wrong: {} };
 	const input = readGroup(walk, group, { from: base, home: "", path: "" });
 	if (Object.keys(walk.wrong).length > 0) {
-		return { drafts: walk.drafts, input, wrong: walk.wrong };
+		return { drafts: walk.drafts, following, input, wrong: walk.wrong };
 	}
 	const wrong = Object.entries(accepts(input)).map(([path, words]) => [byKey(walk.drafts, path), words]);
-	return { drafts: walk.drafts, input, wrong: Object.fromEntries(wrong) };
+	return { drafts: walk.drafts, following, input, wrong: Object.fromEntries(wrong) };
 }

@@ -28,7 +28,7 @@ export function impliedField(drawing: Drawing, drawable: Drawable, words: Values
 			return choiceField(
 				drawing,
 				drawable,
-				[...open, ...plan.choices].map((value) => [value, wordFor(words, value)]),
+				[...open, ...plan.choices].map((value) => [value, wordFor(words, value, plan.titles)]),
 			);
 		}
 		case "flag": {
@@ -37,7 +37,7 @@ export function impliedField(drawing: Drawing, drawable: Drawable, words: Values
 				return choiceField(
 					drawing,
 					drawable,
-					[true, false, null].map((value) => [value, wordFor(words, value)]),
+					[true, false, null].map((value) => [value, value === null ? wordFor({ null: "Not said", ...words }, value) : wordFor(words, value)]),
 				);
 			}
 			const said = wordsOf(drawing, drawable);

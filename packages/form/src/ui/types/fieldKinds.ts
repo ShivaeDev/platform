@@ -8,7 +8,8 @@ export type Value<T> = NonNullable<T>;
 type Nothing = Record<never, never>;
 
 export type IsUnion<T, U = T> = [T] extends [never] ? false : T extends unknown ? ([U] extends [T] ? false : true) : never;
-export type Fixed<T> = [T] extends [Key] ? (Nothing extends Record<T, 1> ? false : true) : false;
+type IsWide<T> = T extends Key ? (Nothing extends Record<T, 1> ? true : never) : never;
+export type Fixed<T> = [T] extends [Key] ? ([IsWide<T>] extends [never] ? true : false) : false;
 export type Constant<T> = true extends IsAny<T> | IsUnion<T> ? false : [T] extends [boolean] ? true : Fixed<T>;
 export type Choice<T> = IsAny<T> extends true ? false : [T] extends [boolean] ? true : [T] extends [Key] ? Fixed<T> : false;
 export type IsText<T> = [T] extends [string] | [number]

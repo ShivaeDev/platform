@@ -25,6 +25,8 @@ export const FormState = Schema.Struct({
 	told: Schema.NullOr(Told),
 	typed: Values,
 	typedOver: TypedOver,
+	// Letters are coming, so what follows them is not told yet.
+	typing: Schema.Boolean,
 });
 export type FormState = typeof FormState.Type;
 
@@ -46,6 +48,7 @@ export function emptyState(start: FormState["start"]): FormState {
 		told: null,
 		typed: {},
 		typedOver: {},
+		typing: false,
 	};
 }
 

@@ -5,6 +5,7 @@ import { Field } from "@shivaedev/kit/Field.ts";
 import { Group } from "@shivaedev/kit/Group.ts";
 import { SelectBox } from "@shivaedev/kit/SelectBox.ts";
 import type { Drawable, Drawing } from "#ui/draw/Drawing.ts";
+import { emptyList } from "#ui/draw/emptyList.ts";
 import { foundField, mustBeMade } from "#ui/draw/foundField.ts";
 import type { Offered } from "#ui/draw/Offered.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
@@ -17,6 +18,8 @@ function inFull([, word, more]: Offered[number], at: number, offered: Offered): 
 	return more && isTwin ? `${word}, ${more}` : word;
 }
 
+const IS_GONE = "What was picked before is no longer offered. It stays until you pick something else.";
+
 const MOST_BUTTONS = 6;
 const MOST_IN_SIGHT = 15;
 
@@ -25,18 +28,25 @@ export function draftOf({ kind }: Plan, value: unknown): unknown {
 	return kind === "list" || kind === "text" ? String(value ?? "") : value;
 }
 
-export function choiceField(drawing: Drawing, drawable: Drawable, offered: Offered): View.Content<ViewMessage> {
+export function choiceField(drawing: Drawing, { options, ...field }: Drawable, offered: Offered, query?: unknown): View.Content<ViewMessage> {
 	const { drawn, form, h } = drawing;
-	const { label, options, path, plan } = drawable;
+	const { label, path, plan } = field;
 	const { looks, sets } = options;
 	const many = plan.kind === "list" || plan.kind === "many";
 	const drafts = offered.map(([value]) => draftOf(plan, value));
-	drawn.offers.set(path, { among: drafts, must: !(plan.nullable || plan.optional), none: draftOf(plan, undefined) });
+	drawn.offers.set(path, { among: drafts, must: !(plan.nullable || plan.optional), none: draftOf(plan, undefined), query });
 	function wordOf(value: unknown) {
 		return offered.find(([each]) => Equal.equals(each, value))?.[1] ?? String(value);
 	}
 	drawn.reads.set(path, (value) => (Array.isArray(value) ? value.map(wordOf).join(", ") : wordOf(value)));
 	const fills = sets && ((draft: unknown) => sets(offered.find(([value]) => Equal.equals(draftOf(plan, value), draft))?.[0]));
+	const isGone = [form.draftAt(path)]
+		.flat()
+		.some((each) => each !== undefined && each !== null && each !== "" && !drafts.some((one) => Equal.equals(one, each)));
+	const drawable = { ...field, options: isGone ? { ...options, hint: IS_GONE } : options };
+	if (offered.length === 0) {
+		return emptyList(drawing, drawable, { busy: false, says: "Nothing to pick" });
+	}
 	const words = wordsOf(drawing, drawable);
 	if (offered.length > MOST_IN_SIGHT && looks === undefined) {
 		return foundField(drawing, drawable, offered, { drafts, sets: fills });

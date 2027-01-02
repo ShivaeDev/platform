@@ -1,6 +1,8 @@
 import { Deferred, Effect, Exit, Layer, Logger, Scheduler, Scope } from "effect";
 import { HttpClientError, TransportError } from "effect/http/HttpClientError";
 import * as HttpClientRequest from "effect/http/HttpClientRequest";
+import * as Atom from "effect/reactivity/Atom";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { BrowserHost, HtmlHydrate, HtmlScheduler, HtmlServer } from "effect/ui/html";
 import { vi } from "vitest";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
@@ -14,6 +16,7 @@ const unreachable = new HttpClientError({ reason: new TransportError({ request: 
 interface Books {
 	readonly answers: Deferred.Deferred<void>;
 	fails: Effect.Effect<never, unknown> | undefined;
+	rooms: Effect.Effect<readonly string[], unknown>;
 }
 interface Page {
 	drawn: Effect.Success<ReturnType<typeof HtmlServer.renderToHtml>> | undefined;
@@ -33,11 +36,13 @@ const kit = storyKit({
 		const painted = Effect.promise(() => Effect.runPromise(Effect.yieldNowWith(1), { scheduler }));
 		// Text comes back once the device was swept, which takes longer in a browser that can keep files.
 		const rest = Effect.andThen(painted, Effect.andThen(pageDrafts.queue.withPermit(Effect.void), painted));
-		const library: Books = { answers: yield* Deferred.make<void>(), fails: undefined };
-		const App = shelf(Layer.succeed(Library, { add: (book) => library.fails ?? Effect.sync(() => void added.push(book)) }));
+		const library: Books = { answers: yield* Deferred.make<void>(), fails: undefined, rooms: Effect.succeed(["Attic"]) };
+		const rooms = Atom.make(Effect.suspend(() => library.rooms));
+		const App = shelf(Layer.succeed(Library, { add: (book) => library.fails ?? Effect.sync(() => void added.push(book)) }), rooms);
 		const around = Layer.mergeAll(
 			Logger.layer([Logger.make(({ cause, message }) => logged.push(`${String(message)} ${String(cause)}`))]),
 			Layer.succeed(Scheduler.Scheduler, scheduler),
+			AtomRegistry.layer,
 		);
 		const parent = yield* Effect.scope;
 		const page: Page = { drawn: undefined, scope: yield* Scope.fork(parent) };
@@ -72,8 +77,10 @@ const kit = storyKit({
 			...screen,
 			added: () => added,
 			asksPlatform: () => asked.mock.calls.map(([address]) => String(address)),
+			chooses: (label: string) => Effect.andThen(screen.click({ label }), settle),
 			connects: () =>
 				Effect.sync(() => {
+					library.rooms = Effect.succeed(["Attic"]);
 					library.fails = undefined;
 				}),
 			findsNoLibrary: () => Effect.andThen(Deferred.succeed(library.answers, undefined), settle),
@@ -93,4 +100,7 @@ export const breaks = kit.trait("server", "the library breaks on every book", ({
 });
 export const offline = kit.trait("server", "the library cannot be reached, which takes a while to show", ({ library }) => {
 	library.fails = Effect.andThen(Deferred.await(library.answers), Effect.fail(unreachable));
+});
+export const roomsUnknown = kit.trait("server", "the rooms cannot be read", ({ library }) => {
+	library.rooms = Effect.fail(unreachable);
 });

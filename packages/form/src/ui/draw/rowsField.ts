@@ -96,5 +96,5 @@ export function rowsField(drawing: Drawing, drawable: Drawable, { one, plan }: R
 	return Group(h, titled(drawable), wordsOf(drawing, drawable), () => [
 		(rows.length > 0 || putBack !== false) && sorted,
 		rows.length < plan.most && form.adds(Button(h, `Add ${inSentence(one)}`, { icon: PlusIcon, size: "sm", variant: "outline" }), path),
-	]);
+	]).class("kit-form-section");
 }

@@ -10,14 +10,14 @@ import { withRowsOf } from "#ui/state/rowEdits.ts";
 import type { Step } from "#ui/state/saving.ts";
 import { answered, typed, without } from "#ui/state/typed.ts";
 
-function filledBy(rules: FormRules, state: FormState, props: FormProps, fill: Fill): FormState {
+function filledBy(rules: FormRules, state: FormState, props: FormProps, fill: Fill, own = false): FormState {
 	const { drafts } = rules.reading(state, props);
 	const filling = fill(drafts, rules.reading({ ...state, typed: {} }, props).drafts);
 	const given: Values = Object.assign({}, ...Object.keys(filling).map((path) => casesAround(rules.plan, path, drafts)), filling);
 	const next = { ...without(state.typed, filling), ...given };
 	return {
 		...state,
-		byHand: state.byHand.filter((hand) => !(hand in given)),
+		byHand: [...state.byHand.filter((hand) => !(hand in given)), ...(own ? Object.keys(filling) : [])].sort(Order.String),
 		refused: answered(state.refused, given),
 		typed: next,
 		typedOver: typedOver(rules, { ...state, typed: next }, props),
@@ -30,6 +30,9 @@ function filledWith(rules: FormRules, state: FormState, props: FormProps, fill: 
 	}
 	if (typeof fill === "function") {
 		return filledBy(rules, state, props, fill);
+	}
+	if ("to" in fill) {
+		return filledBy(rules, state, props, fill.to, true);
 	}
 	return "adds" in fill ? withRowsOf(rules, state, props, fill) : typed(rules, state, props, { ...fill, at: null });
 }

@@ -50,3 +50,8 @@ moments.it("for any schema, a row added to each list and removed again leaves th
 	});
 	expect(failure).toBeUndefined();
 });
+
+moments.it("for any schema, the form knows of each field whether it holds one of a kind", [], function* ({ anyForm }) {
+	const failure = yield* anyForm(({ leaves }) => Equal.equals(leaves.planned, leaves.said));
+	expect(failure).toBeUndefined();
+});

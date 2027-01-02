@@ -371,6 +371,36 @@
 		display: contents;
 	}
 
+	/* A group or a list of rows is a section of the form, so its name outweighs the labels below it. */
+	.kit-field:has(> .kit-form-section) > legend > .kit-label {
+		font-weight: 600;
+	}
+
+	/* Fields that a form draws by itself stand below each other. Short numbers and times that follow each other share a line, as "from" and "to" do,
+	   where their labels fit. It is the same element in either place, so a field that appears between two takes no focus away. */
+	.kit-form-rest {
+		flex-flow: row wrap;
+		column-gap: 0.75rem;
+
+		& > *,
+		& > :where(.kit-contents) > * {
+			flex: 1 1 100%;
+			min-inline-size: 0;
+		}
+		& > .kit-field:has(> :is([inputmode], [type="time"])) {
+			flex: 1 1 0;
+			min-inline-size: fit-content;
+
+			& > .kit-label {
+				min-inline-size: 8rem;
+			}
+			& > :not(.kit-label) {
+				inline-size: 0;
+				min-inline-size: 100%;
+			}
+		}
+	}
+
 	.kit-hint,
 	.kit-error {
 		margin: 0;
@@ -2322,6 +2352,38 @@
 		--kit-line: var(--muted-foreground);
 		justify-self: start;
 		border-style: dashed;
+	}
+
+	/* A text in a list needs the whole line of a phone. */
+	.kit-choices > .kit-form-line {
+		flex-basis: 100%;
+	}
+
+	/* A box to tick is as tall as a finger, and its words should stand no further from the next field than others do. */
+	@media (pointer: coarse) {
+		form .kit-stack > .kit-check {
+			margin-block: -0.5rem;
+		}
+	}
+
+	/* What a field or a part waits for takes one line, as most answers do, so the fields below stay where they are. */
+	form .kit-state:not([role$="dialog"] *) {
+		flex-flow: row wrap;
+		gap: 0.25rem 0.75rem;
+		justify-content: start;
+		padding: 0;
+		text-align: start;
+
+		& > .kit-state-actions {
+			margin: 0;
+		}
+	}
+	form .kit-field .kit-state:not([role$="dialog"] *) {
+		min-block-size: 2.25rem;
+
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+		}
 	}
 
 	/* A row of a list in a form: its name with the grip that moves it and the button that takes it away, and below them its fields. */

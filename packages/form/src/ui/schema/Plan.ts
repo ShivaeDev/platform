@@ -7,9 +7,14 @@ export type Read = (draft: unknown) => { readonly value: unknown } | { readonly 
 export type Group = readonly (readonly [name: string, plan: Plan])[];
 
 export interface Common {
+	readonly brand?: string;
+	// What the schema holds and by which control it is picked, such as "PhotoId by photoPicker".
+	readonly byControl?: string | undefined;
+	readonly description?: string | undefined;
 	readonly nullable: boolean;
 	readonly optional: boolean;
 	readonly start: Effect.Effect<unknown, unknown> | undefined;
+	readonly title?: string | undefined;
 }
 
 export interface TextPlan {
@@ -25,6 +30,7 @@ export interface CasesPlan {
 	readonly kind: "cases";
 	readonly read: Read;
 	readonly tag: string;
+	readonly titles: ReadonlyMap<unknown, string>;
 }
 
 export interface ListPlan {
@@ -49,6 +55,7 @@ export interface PickPlan {
 	readonly choices: readonly unknown[];
 	readonly kind: "choice" | "many";
 	readonly read: Read;
+	readonly titles: ReadonlyMap<unknown, string>;
 }
 
 export interface MomentPlan {
@@ -81,5 +88,4 @@ interface ConstantPlan {
 	readonly value: unknown;
 }
 
-// What a form knows of one field: which control it gets, how its text becomes a value, and what it starts with.
 export type Plan = Common & (CasesPlan | ConstantPlan | DaysPlan | GroupPlan | ListPlan | MomentPlan | PickPlan | RowsPlan | TextPlan | WholePlan);

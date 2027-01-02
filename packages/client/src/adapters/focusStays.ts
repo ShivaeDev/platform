@@ -3,6 +3,7 @@ import { watchTab } from "#ui/watchTab.ts";
 const CORNER = '[role="region"][aria-live]';
 const DIALOG = '[role$="dialog"]';
 const CONTROL = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex="0"]';
+const WAITING = 'select[aria-busy="true"]';
 const TYPED_IN = 'textarea, input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])';
 
 interface Step {
@@ -43,7 +44,8 @@ function placesIn(element: Element | undefined, { control }: Stop, nth: number):
 	if (!(element instanceof HTMLElement)) {
 		return [];
 	}
-	const controls = controlsIn(element).filter((each) => each.matches(TYPED_IN) === control.matches(TYPED_IN));
+	const mayType = control.matches(WAITING) && globalThis.matchMedia("(pointer: fine)").matches;
+	const controls = controlsIn(element).filter((each) => mayType || each.matches(TYPED_IN) === control.matches(TYPED_IN));
 	return [...controls.slice(nth, nth + 1), ...controls, ...(element.matches(CONTROL) || element.textContent.trim() === "" ? [] : [element])];
 }
 

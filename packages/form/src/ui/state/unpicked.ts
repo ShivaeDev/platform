@@ -3,6 +3,8 @@ import type { Values } from "#ui/schema/Plan.ts";
 import type { Drawn } from "#ui/state/Drawn.ts";
 import { isIn, lostChoices } from "#ui/state/offered.ts";
 
+export const PICK_AGAIN = "Pick again";
+
 // A pick is told as gone also where the field may be empty: nobody would notice that nothing was sent in its place.
 function isGone(pick: unknown, left: unknown) {
 	return pick !== undefined && !Array.isArray(pick) && !Equal.equals(pick, left);
@@ -19,7 +21,7 @@ export function unpicked(drawn: Drawn, typed: Values, untouched: Values, drafts:
 	return Object.fromEntries(
 		[...drawn.offers].flatMap(([path, { among, must }]) => {
 			if (path in lost || isGone(typed[path], drafts[path]) || isStrange(among, untouched[path], drafts[path])) {
-				return [[path, "Pick again"]];
+				return [[path, PICK_AGAIN]];
 			}
 			return must && drafts[path] === "" && !among.includes("") ? [[path, "Pick one"]] : [];
 		}),

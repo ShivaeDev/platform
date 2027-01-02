@@ -20,19 +20,17 @@ form(update, (note) => [
 	// @ts-expect-error The command has no such field.
 	note.titel("Title"),
 ]);
-form(create, (exercise) => [
-	// @ts-expect-error Each choice has a word.
-	exercise.tracks("Counts", { time: "Time" }),
-]);
-form(eat, (plate) => [
+form(create, (exercise, { save }) => [save(), exercise.tracks("Counts", { time: "Time" })]);
+form(eat, (plate, { save }) => [
+	save(),
 	// @ts-expect-error A date and time says in whose zone it is read.
 	plate.loggedAt("When"),
 	// @ts-expect-error A choice from the page has values of the field's type.
 	plate.day("Day", [[3, "Three"]]),
-	// @ts-expect-error Each case of a choice is asked for.
 	plate.serving("By", { grams: ["Weight", ({ grams }) => grams("Weight")] }),
 ]);
-form(eat, (plate, _ui, { days }: { readonly days: readonly { readonly name: string; readonly value: string }[] }) => [
+form(eat, (plate, { save }, { days }: { readonly days: readonly { readonly name: string; readonly value: string }[] }) => [
+	save(),
 	plate.day(
 		"Day",
 		days.map(({ name, value }) => [value, name]),
@@ -45,10 +43,10 @@ declare const plates: ReturnType<typeof plateForm>;
 plates(h, { loggedAt, serving: { kind: "grams" } });
 // @ts-expect-error A form starts with one of its cases.
 plates(h, { loggedAt, serving: { kind: "cups" } });
-form(enter, (account) => [
+form(enter, (account, { save }) => [
+	save(),
 	// @ts-expect-error A password says whether it is an old or a new one.
 	account.password("Password"),
-	// @ts-expect-error Text or a number is no question that one box can ask.
 	account.size("Size"),
 ]);
 form(create, (exercise, { h: own, save, set }) => [
@@ -70,7 +68,7 @@ Titled(h, { id: 1 });
 // @ts-expect-error What the form doesn't ask for cannot be missing in the record.
 Titled(h, { body: null, id: 1 });
 
-const Sometimes = form(update, (note, { dirty, row }) => [note.body("Text"), row(dirty && note.title("Title"))]);
+const Sometimes = form(update, (note, { dirty, row, save }) => [save(), note.body("Text"), row(dirty && note.title("Title"))]);
 // @ts-expect-error A field that the form only sometimes shows comes from the page too.
 Sometimes(h, { id: 1 });
 

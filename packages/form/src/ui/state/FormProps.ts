@@ -12,6 +12,7 @@ const DrawnLast = Schema.Null.pipe(
 );
 
 export const FormProps = Schema.Struct({
+	answer: Schema.Any,
 	drawn: DrawnLast,
 	fills: Fills,
 	key: Schema.String,

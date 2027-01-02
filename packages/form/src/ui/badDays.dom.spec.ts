@@ -90,6 +90,7 @@ forms.it(
 	function* ({ answers, got, settle, turns, within }) {
 		const food = within({ name: "Food", role: "radiogroup" });
 		yield* food.click({ label: "Manage" });
+		yield* settle();
 		yield* food.click({ label: "Off" });
 		yield* settle();
 		yield* turns();

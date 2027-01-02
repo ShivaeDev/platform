@@ -45,3 +45,7 @@ export function literalsOf(ast: SchemaAST.AST): readonly unknown[] {
 	}
 	return SchemaAST.isEnum(ast) ? ast.enums.map(([, value]) => value) : [];
 }
+
+export function itemOf(ast: SchemaAST.AST): SchemaAST.AST | undefined {
+	return SchemaAST.isArrays(ast) && ast.elements.every((first) => first === ast.rest[0]) ? ast.rest[0] : undefined;
+}

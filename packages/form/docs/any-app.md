@@ -6,6 +6,7 @@ An app that uses `sessionApp` has all of this already and needs nothing from thi
 
 ```ts
 import { Context, Effect, Layer, Schema } from "effect";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { BrowserHost, Html } from "effect/ui/html";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { formLayer } from "@shivaedev/form/ui/formLayer.ts";
@@ -18,7 +19,7 @@ class Library extends Context.Service<Library, { readonly add: (book: typeof Boo
 }
 
 const addBook = { name: "addBook", payload: Book, run: (book: typeof Book.Type) => Library.use(({ add }) => add(book)) };
-const AddBook = form(addBook, (book, { save }) => [book.title("Title"), book.pages("Pages"), save("Add book")]);
+const AddBook = form(addBook);
 
 const App = Html.component({ message: Schema.Never, model: Schema.Null, name: "App" }).make({
 	init: () => null,
@@ -26,10 +27,13 @@ const App = Html.component({ message: Schema.Never, model: Schema.Null, name: "A
 	view: (h) => h.main(h.h1("Books"), AddBook(h, { says: "Added" })),
 });
 
-BrowserHost.mount(App, {}, document.body).pipe(Layer.provide([formLayer({ person: "everybody" }), Library.layer]), Layer.launch, Effect.runFork);
+const layers = [formLayer({ person: "everybody" }), Library.layer, AtomRegistry.layer] as const;
+BrowserHost.mount(App, {}, document.body).pipe(Layer.provide(layers), Layer.launch, Effect.runFork);
 ```
 
 `run` is any Effect. What it asks for, such as `Library`, has to be provided where the page is mounted or on a component around the form, or the app does not compile. Where a save changes what a query of Effect UI shows, end `run` with `Effect.tap(() => Query.invalidate(BooksTag))`.
+
+`AtomRegistry.layer` is where the form reads the choices of a field, which may come from any atom that holds an `AsyncResult`. An app that reads atoms on its pages has it there already. Give it once, where the page is mounted, and not in a Layer that is built anew when somebody signs in.
 
 Everything else about forms, such as editing a record, longer texts and choices, is in the [README](https://github.com/ShivaeDev/platform/blob/main/packages/form/README.md).
 

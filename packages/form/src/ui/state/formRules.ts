@@ -2,6 +2,7 @@ import { Equal, type Schema } from "effect";
 import { defaultsOf } from "#adapters/defaultsOf.ts";
 import { type EarlierDay, earlierDays } from "#ui/drafts/fromEarlierDay.ts";
 import { asksForDates } from "#ui/schema/asksForDates.ts";
+import { withBrands } from "#ui/schema/brands.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { planOf } from "#ui/schema/planOf.ts";
 import { type Reading, readPlan } from "#ui/schema/readPlan.ts";
@@ -11,9 +12,10 @@ import { accepts } from "#ui/state/accepts.ts";
 import { changedOnly } from "#ui/state/changedOnly.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
-import { stillOffered } from "#ui/state/offered.ts";
+import { isIn, stillOffered } from "#ui/state/offered.ts";
 import { recordIn } from "#ui/state/recordIn.ts";
 import { isDay, recordOf } from "#ui/state/recordOf.ts";
+import { unasked } from "#ui/state/unasked.ts";
 import { unpicked } from "#ui/state/unpicked.ts";
 import { unread } from "#ui/state/unread.ts";
 import { unsettled } from "#ui/state/unsettled.ts";
@@ -33,40 +35,52 @@ export function sameReading(one: Reading, other: Reading): boolean {
 export type FormRules = ReturnType<typeof formRules>;
 
 export function formRules({ name, payload, subject = "" }: FormCommand) {
-	const plan = planOf(payload.ast);
+	const plan = withBrands(planOf(payload.ast), payload);
 	const check = accepts(payload);
 
-	function read({ lastSaved, start, stood, typed }: Read, { row }: Pick<FormProps, "row">): Reading {
-		return readPlan(plan, { base: { ...start, ...row, ...lastSaved }, defaults: start, stood, typed }, check);
+	function read({ lastSaved, start, stood, typed }: Read, { drawn, key, row }: Pick<FormProps, "drawn" | "key" | "row">): Reading {
+		const follows = followed(drawn, { key, row });
+		return readPlan(plan, { base: { ...start, ...row, ...lastSaved }, defaults: start, follows, stood, typed }, check);
 	}
-	function reading(state: Read, given: FormProps): Reading {
+	function followed({ follows, offers }: FormProps["drawn"], props: Pick<FormProps, "key" | "row">): Values {
+		function isOffered(path: string, value: unknown) {
+			const among = offers.get(path)?.among;
+			return among === undefined || [value].flat().every((each) => isIn(among, each) || isIn(among, String(each)));
+		}
+		return Object.fromEntries([...follows].filter(([path, value]) => (path.includes(".") || !isGiven(props, path)) && isOffered(path, value)));
+	}
+	function reading(state: Read, given: FormProps): Reading & { readonly waits: boolean } {
 		const { drawn } = given;
 		const props =
 			drawn.files.size === 0
 				? given
 				: { ...given, row: Object.fromEntries(Object.entries(given.row).filter(([field]) => !(drawn.files.has(field) && drawn.names.has(field)))) };
-		if (drawn.offers.size === 0 && drawn.files.size === 0) {
-			return read(state, props);
+		if (drawn.offers.size === 0 && drawn.files.size === 0 && drawn.asks.size === 0) {
+			return { ...read(state, props), waits: false };
 		}
-		const untouched = read({ ...state, typed: {} }, props).drafts;
+		const before = read({ ...state, typed: {} }, props);
+		const untouched = before.drafts;
 		const hasPicked = Object.keys(state.typed).some((path) => drawn.offers.has(path));
-		const now = read({ ...state, typed: hasPicked ? stillOffered(state.typed, drawn, untouched) : state.typed }, props);
-		return { ...now, wrong: { ...unread(drawn, state.typed, props.row), ...now.wrong, ...unpicked(drawn, state.typed, untouched, now.drafts) } };
+		// A row that was put back holds a pick that is neither typed nor in the record.
+		const { left, missing, waits } = unasked(state.typed, drawn, drawn.asks.size === 0 ? before : read(state, props));
+		const now = read({ ...state, typed: hasPicked ? stillOffered(left, drawn, untouched) : left }, props);
+		const wrong = { ...waits, ...unread(drawn, state.typed, props.row), ...now.wrong, ...unpicked(drawn, state.typed, untouched, now.drafts) };
+		return { ...now, waits: Object.keys(waits).length > 0, wrong: Object.keys(wrong).length === 0 ? missing : wrong };
 	}
 	function rowOf({ row }: FormProps): Values {
 		return Object.fromEntries(plan.flatMap(([field]) => (field in row ? [[field, row[field]]] : [])));
 	}
 	const makesIds = plan.some(([field, { start }]) => field === "id" && start !== undefined);
-	function isNewEntry({ row }: FormProps): boolean {
+	function isNewEntry({ row }: Pick<FormProps, "row">): boolean {
 		return makesIds && !("id" in row);
 	}
 	function isRecord(props: FormProps): boolean {
 		return !isNewEntry(props) && (props.key !== "" || recordOf(plan, props.row) !== "");
 	}
-	function isWhole(props: FormProps): boolean {
+	function isWhole(props: Pick<FormProps, "row">): boolean {
 		return !isNewEntry(props) && plan.every(([given, { kind, optional }]) => given in props.row || optional || kind === "constant");
 	}
-	function isGiven(props: FormProps, field: string): boolean {
+	function isGiven(props: Pick<FormProps, "row">, field: string): boolean {
 		return !isNewEntry(props) && (field in props.row || (isWhole(props) && plan.some(([given]) => given === field)));
 	}
 	function savedInto(props: FormProps, input: Values, answer: unknown): Values {
@@ -89,7 +103,6 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 			fields.filter((field) => isGiven(props, field) && Equal.equals(props.row[field], before[field])).map((field) => [field, input[field]]),
 		);
 	}
-	// The server counts the rows that it got, and somebody may have removed one since.
 	function keyedAsSent(state: FormState, props: FormProps, field: string | null): string | null {
 		return field && byKey(reading({ ...state, typed: state.sent?.typed ?? state.typed }, props).drafts, field);
 	}

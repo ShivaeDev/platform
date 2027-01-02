@@ -7,6 +7,9 @@ export type Choices<T, TWord extends string = string> = readonly (readonly [valu
 type NotWords = Readonly<Record<number, 'Write the choices as pairs: [[1, "1 star"], [2, "2 stars"]]'>>;
 
 export type Typed<T, All> = Choices<T> | TextLook<T, All>;
-export interface TextLook<T, All> extends NotWords, Sets<T, All>, Typing {
+export interface PickedLook<T, All> extends NotWords, Sets<T, All>, Typing {
+	readonly read?: "Write from(query, (answer) => pairs)";
+}
+export interface TextLook<T, All> extends PickedLook<T, All> {
 	readonly null?: 'Write the choices as pairs: [[null, "None"], …]';
 }
