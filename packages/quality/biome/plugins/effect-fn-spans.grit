@@ -1,5 +1,5 @@
 engine biome(1.0)
-language js(typescript, jsx)
+language js(typescript)
 
 JsCallExpression(callee=$callee) as $match where {
 	$callee <: r"Effect\s*\.\s*fn",

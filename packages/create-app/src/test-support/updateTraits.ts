@@ -92,13 +92,6 @@ export function installedSource(name: string, file: string, sources: { readonly 
 	);
 }
 
-export function lastReactStarter(described: string, change: Change) {
-	return updates.trait("created", `create-app 0.67.4, the last with React, is published and its starter ${described}`, (engine) => {
-		applyTo(engine.source.starter, change);
-		return Effect.andThen(engine.source.pack(), engine.publish("0.67.4"));
-	});
-}
-
 export function starterPins(release: "current" | "previous", version: string) {
 	return updates.trait(release, `the starter's published pieces are all at ${version}`, (engine) =>
 		Effect.sync(() => applyTo(engine.source.starter, { "published-versions.json": (source) => source.replaceAll(/: "[^"]+"/gu, `: "${version}"`) })),

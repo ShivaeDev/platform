@@ -66,10 +66,10 @@ const EXPORTS = {
 const IMPORTS = {
 	...WORKSPACE,
 	"modules/built/package.json": `{ "name": "built", "imports": {
-	"#*.ts": ${BUILT}, "#client/*.tsx": "./src/client/*.tsx", "#package.json": "./package.json", "#test/*": "./src/test-support/*" } }`,
+	"#*.ts": ${BUILT}, "#client/*.ts": "./src/client/*.ts", "#package.json": "./package.json", "#test/*": "./src/test-support/*" } }`,
 	"modules/direct/package.json": '{ "name": "direct", "imports": { "#*.ts": "./src/*.ts" } }',
-	"modules/late-source/package.json": `// reported: "#*.tsx" lists the "source" condition after "types". TypeScript takes the first condition that matches
-{ "name": "late-source", "imports": { "#*.tsx": { "types": "./dist/*.d.ts", "source": "./src/*.tsx", "default": "./dist/*.js" } } }`,
+	"modules/late-source/package.json": `// reported: "#*.ts" lists the "source" condition after "types". TypeScript takes the first condition that matches
+{ "name": "late-source", "imports": { "#*.ts": { "types": "./dist/*.d.ts", "source": "./src/*.ts", "default": "./dist/*.js" } } }`,
 	"modules/no-types/package.json": `// reported: Import "#*.ts" must preserve the path from the source root.
 { "name": "no-types", "imports": { "#*.ts": { "@shivaedev/source": "./src/*.ts", "default": "./dist/*.js" } } }`,
 	"modules/other-names/package.json": '{ "name": "other-names", "imports": { "#package.json": "./package.json" } }',
@@ -84,9 +84,7 @@ const PRIVATE = {
 	"modules/alias/package.json": `// reported: Export "./server.ts" does not preserve the module's file path.
 { "name": "alias", "private": true, "exports": { "./*.ts": "./src/*.ts", "./server.ts": "./src/server/module.ts" } }`,
 	"modules/built/package.json": `{ "name": "built", "private": true, "exports": { "./*.ts": ${BUILT} }, "imports": { "#test/*": "./src/test-support/*" } }`,
-	"modules/extensions/package.json": `// reported: found 2. // reported: For a private package without a src/ folder, the single entry "./*": "./*" // reported: Export "./*.tsx" does not
-{ "name": "extensions", "private": true, "exports": { "./*.ts": "./*.ts", "./*.tsx": "./*.tsx" } }`,
-	"modules/flat/package.json": `// reported: For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*" to preserve both .ts and .tsx extensions, is also accepted.
+	"modules/flat/package.json": `// reported: For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*", is also accepted.
 { "name": "flat", "private": true, "exports": { "./*.ts": "./src/server/*.ts" } }`,
 	"modules/flat/src/server/app.ts": "export const app = 1;\n",
 	"modules/other-package/package.json": `// reported: Import "#test/*" must map to "./src/test-support/*" or the package’s own test/, tests/ or test-support/ tree.

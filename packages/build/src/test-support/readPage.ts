@@ -13,16 +13,16 @@ function tagged(html: string, tag: "link" | "meta", key: string, value: string) 
 	);
 }
 
-// A page as its readers take it: a visitor its root and title, a chat and a search engine its meta tags and links.
+// A page as its readers take it: a visitor its heading and title, a chat and a search engine its meta tags and links.
 export function readPage(source: string) {
 	const html = withoutHashes(source);
-	const title = /<title(?: data-default="(?<otherPages>[^"]*)")?>(?<own>[^<]*)<\/title>/u.exec(html)?.groups;
-	const root = /<div id="root" data-prerendered>(?<content>.*?)<\/div>/su.exec(html)?.groups?.content;
+	const title = /<title(?: data-default="(?<otherPages>[^"]*)")?[^>]*>(?<own>[^<]*)<\/title>/u.exec(html)?.groups;
+	const heading = /<div id="root" data-prerendered>.*<h1>(?<words>[^<]*)/su.exec(html)?.groups?.words;
 	return {
+		heading: heading ?? "not prerendered",
 		links: tagged(html, "link", "rel", "href"),
 		loadsTheApp: /<script type="module" crossorigin src="\/assets\/index-[\w-]+\.js">/u.test(html),
 		named: tagged(html, "meta", "name", "content"),
-		root: root?.replaceAll(/<!--.*?-->/gsu, "") ?? "not prerendered",
 		shared: tagged(html, "meta", "property", "content"),
 		styles: [...html.matchAll(/<style>(?<rules>.*?)<\/style>/gsu)].map(({ groups }) => groups?.rules?.trim()),
 		title: title?.own,

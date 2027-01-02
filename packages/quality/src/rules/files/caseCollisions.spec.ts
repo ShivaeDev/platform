@@ -8,14 +8,14 @@ listedCheckout.it(
 		checkoutLists(
 			"docs/README.md",
 			"docs/readme.md",
-			"lib/Item.tsx",
+			"lib/Item.ts",
 			"src/Dialog/parts.ts",
 			"src/dialog/parts.ts",
 			"src/Dialog/title.ts",
-			"src/Item.tsx",
-			"src/Panel/Panel.tsx",
+			"src/Item.ts",
+			"src/Panel/Panel.ts",
 			"src/panel.css",
-			"src/react/ReadingHistory.tsx",
+			"src/react/ReadingHistory.ts",
 			"src/react/readingHistory.ts",
 			"src/Worker.mts",
 			"src/worker.ts",
@@ -30,11 +30,11 @@ listedCheckout.it(
 			{ file: "src/Dialog", message: expect.stringContaining('"Dialog" and "dialog" differ only by case') },
 			{ file: "src/dialog", message: expect.stringContaining('"dialog" and "Dialog" differ only by case') },
 			{
-				file: "src/react/ReadingHistory.tsx",
+				file: "src/react/ReadingHistory.ts",
 				message:
-					'"ReadingHistory.tsx" and "readingHistory.ts" differ only by case, in their names or in the files they build to, so they are one path on a case-insensitive filesystem such as macOS or Windows. Rename one of them.',
+					'"ReadingHistory.ts" and "readingHistory.ts" differ only by case, in their names or in the files they build to, so they are one path on a case-insensitive filesystem such as macOS or Windows. Rename one of them.',
 			},
-			{ file: "src/react/readingHistory.ts", message: expect.stringContaining('"readingHistory.ts" and "ReadingHistory.tsx" differ only by case') },
+			{ file: "src/react/readingHistory.ts", message: expect.stringContaining('"readingHistory.ts" and "ReadingHistory.ts" differ only by case') },
 		]);
 	},
 );

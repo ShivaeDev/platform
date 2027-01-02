@@ -1,10 +1,10 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { diaryOnEffectUi } from "#test/diaryStory.ts";
+import { diaryStory } from "#test/diaryStory.ts";
 
 const USES = "/uses";
 const PHOTO = "Photo (optional)";
 
-diaryOnEffectUi.it(
+diaryStory.it(
 	"an item sends its photo only when bob changed it: not when he left it alone or took his choice back, and null when he removed it",
 	[],
 	function* ({ chooses, opens, presses, sent }) {
@@ -33,7 +33,7 @@ diaryOnEffectUi.it(
 	},
 );
 
-diaryOnEffectUi.it("a message may be a photo without words, and takes one photo", [], function* ({ chooses, isOff, opens, presses, sent }) {
+diaryStory.it("a message may be a photo without words, and takes one photo", [], function* ({ chooses, isOff, opens, presses, sent }) {
 	yield* opens("bob", USES);
 	yield* chooses(1, { button: "Add photo" });
 	const another = isOff("Add photo");
@@ -45,7 +45,7 @@ diaryOnEffectUi.it("a message may be a photo without words, and takes one photo"
 	]);
 });
 
-diaryOnEffectUi.it("one of three poses is enough, and none is not", [], function* ({ chooses, opens, presses, sent }) {
+diaryStory.it("one of three poses is enough, and none is not", [], function* ({ chooses, opens, presses, sent }) {
 	yield* opens("bob", USES);
 	yield* presses("Save photos");
 	const none = sent();
@@ -58,7 +58,7 @@ diaryOnEffectUi.it("one of three poses is enough, and none is not", [], function
 	]);
 });
 
-diaryOnEffectUi.it(
+diaryStory.it(
 	"the photo of an evening is saved at once; closing the picker says nothing, and the dialog closes after another photo",
 	[],
 	function* ({ chooses, dialogCloses, opens, presses, sent }) {
@@ -84,7 +84,7 @@ diaryOnEffectUi.it(
 	},
 );
 
-diaryOnEffectUi.it(
+diaryStory.it(
 	"two photos in two steps are read together after bob agreed, and when they were not read he needs no new ones",
 	[],
 	function* ({ chooses, failsOnce, opens, pictures, presses, sent }) {

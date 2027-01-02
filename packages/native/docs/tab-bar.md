@@ -21,8 +21,6 @@ Badges are red with white numbers, unless a theme also names `badge` and `badgeT
 
 That is all: the phone draws the `TabBar` of [`kit`](https://github.com/ShivaeDev/platform/blob/main/packages/kit/docs/phone.md#the-bottom-bar) that stands on the page, and the page's own is hidden meanwhile. A tap on the phone's tab presses the link or the button in the page. The tab with `aria-current` is selected, and a page that belongs to no tab keeps the one that the person came from.
 
-On pages of React, [draw the bar with `native`'s own `TabBar`](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/react.md#draw-the-tab-bar).
-
 ## Leave room for the bar
 
 The content needs `padding-bottom: var(--safe-bar-bottom)`, which the `body` of an app from `create-app` already has. A dialog takes `--safe-bottom`, because the bar hides while one is open. Do not read `env(safe-area-inset-bottom)` yourself, because from iOS 26 on it includes the bar.
@@ -32,7 +30,7 @@ A screen with `height: 100dvh` runs under the bar when its content is too tall. 
 ## Icons and badges
 
 - **An icon is an `<svg>`** of `path`, `line`, `polyline`, `polygon`, `circle`, `ellipse` and `rect`, with its fill and stroke as attributes. Everything else is skipped, transforms and CSS included. The phone colors it.
-- **A badge is a number, or `true` for a dot.** Use one kind in a bar: beside a number, a dot becomes an empty badge that covers a corner of the icon.
+- **A badge is a number, or a dot with `variant: "dot"`.** Use one kind in a bar: beside a number, a dot becomes an empty badge that covers a corner of the icon.
 - **A badge may not be read aloud.** Say on the screen as well what it stands for.
 
 ## What differs between the systems

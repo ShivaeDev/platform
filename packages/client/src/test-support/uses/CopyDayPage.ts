@@ -1,5 +1,5 @@
 // Marginalia, a coach copies a training day to other clients: src/modules/training/client/DayCopySheet.tsx. Each row reads the plan of its
-// client and writes for them. In React `<ActingFor subject={id}>` around the row does both; here `forSubject` binds the contract.
+// client and writes for them, because `forSubject` binds the contract.
 import { Schema } from "effect";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { part } from "@shivaedev/client/ui/part.ts";

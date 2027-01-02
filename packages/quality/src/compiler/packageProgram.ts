@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { Effect } from "effect";
-import { type API, type Checker, JsxEmit, type Program, ScriptTarget } from "typescript/sync";
+import { type API, type Checker, type Program, ScriptTarget } from "typescript/sync";
 import type { initializeCompiler } from "#compiler/initialize.ts";
 import { nearestHolding } from "#compiler/nearestHolding.ts";
 import { resolutionOptions } from "#compiler/resolutionOptions.ts";
@@ -12,7 +12,7 @@ export interface PackageProgram {
 	readonly program: Program;
 }
 
-const CHECKED = { allowJs: true, jsx: JsxEmit.Preserve, skipLibCheck: true, strict: true, target: ScriptTarget.ESNext };
+const CHECKED = { allowJs: true, skipLibCheck: true, strict: true, target: ScriptTarget.ESNext };
 
 // A program has one set of options, so a package resolves its imports and loads its ambient types the way its own tsconfig does.
 export function packageProgram(state: Effect.Success<typeof initializeCompiler>) {

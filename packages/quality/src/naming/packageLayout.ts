@@ -24,7 +24,7 @@ function texts(value: PackageManifest["bin"] = {}): readonly string[] {
 
 function sourcesOf(target: string): readonly string[] {
 	const built = BUILT.exec(target)?.groups?.entry;
-	return built === undefined ? [target] : [target, `src/${built}.ts`, `src/${built}.tsx`];
+	return built === undefined ? [target] : [target, `src/${built}.ts`];
 }
 
 function packageOf(path: string, roots: readonly string[]): string {

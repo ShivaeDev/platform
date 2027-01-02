@@ -33,8 +33,7 @@ function exactAsset(key: string, value: unknown): boolean {
 
 const SOURCE_ONLY: Readonly<Record<SourceRoot, string>> = {
 	"./": ' For a private package without a src/ folder, the single entry "./*": "./*" is also accepted and covers every extension.',
-	"./src/":
-		' For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*" to preserve both .ts and .tsx extensions, is also accepted.',
+	"./src/": ' For a private package, mapping "./*.ts" directly to "./src/*.ts", or "./*" to "./src/*", is also accepted.',
 };
 
 function finding(file: string, subject: string, reason: string, sourceRoot: SourceRoot | undefined): Finding {

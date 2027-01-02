@@ -27,7 +27,7 @@ export type SubjectBindable<TClient> = TClient extends { readonly run: (...args:
 			? { readonly [TKey in keyof TClient]: TKey extends string ? SubjectBindable<TClient[TKey]> : TClient[TKey] }
 			: never;
 
-// React's action hooks take `run` as the action's identity, so each operation and record is bound once per subject, and a
+// Whoever asks twice for one subject gets the same atoms, so each operation and record is bound once per subject, and a
 // record is cached before its members so one that refers back to itself binds to its own copy.
 const bindingsOf = memoize<object, Map<string, Bindable>>(() => new Map());
 

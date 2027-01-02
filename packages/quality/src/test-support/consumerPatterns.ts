@@ -1,36 +1,36 @@
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 export const consumerPatterns: readonly SeedFile[] = [
-	{ content: '<script src="/src/client/entry.tsx" type="module"></script>\n', path: "index.html" },
+	{ content: '<script src="/src/client/entry.ts" type="module"></script>\n', path: "index.html" },
 	{ content: '{ "include": ["src"] }', path: "tsconfig.json" },
 	{ content: '{ "name": "vite", "license": "MIT", "bin": { "vite": "bin/vite.js" } }', path: "node_modules/vite/package.json" },
 	{
-		content: 'declare module "effect";\ndeclare module "@tanstack/react-router";\ndeclare module "@tanstack/react-table";',
+		content: 'declare module "effect";\ndeclare module "@fixture/router";\ndeclare module "@fixture/table";',
 		path: "src/vendor.d.ts",
 	},
 	{
 		content:
-			'{"name":"consumer-app","private":true,"type":"module","imports":{"#client/*":"./src/client/*"},"scripts":{"dev":"vite"},"dependencies":{"@tanstack/react-router":"1.0.0","@tanstack/react-table":"8.0.0","effect":"4.0.0"},"devDependencies":{"vite":"7.0.0"}}',
+			'{"name":"consumer-app","private":true,"type":"module","imports":{"#client/*":"./src/client/*"},"scripts":{"dev":"vite"},"dependencies":{"@fixture/router":"1.0.0","@fixture/table":"8.0.0","effect":"4.0.0"},"devDependencies":{"vite":"7.0.0"}}',
 		path: "package.json",
 	},
 	{
 		content:
 			'import { Effect } from "effect";\nimport { columns } from "#client/adapters/columns.ts";\nimport { route } from "#client/adapters/route.ts";\n\nEffect.runSync(Effect.succeed([columns(), route]).pipe(Effect.flatMap(Effect.forEach((part) => Effect.log(part), { discard: true }))));',
-		path: "src/client/entry.tsx",
+		path: "src/client/entry.ts",
 	},
 	{
 		content:
-			'import { notFound, redirect } from "@tanstack/react-router";\n\nexport function goHome() { throw redirect({ to: "/" }); }\nexport function missing() { throw notFound(); }',
+			'import { notFound, redirect } from "@fixture/router";\n\nexport function goHome() { throw redirect({ to: "/" }); }\nexport function missing() { throw notFound(); }',
 		path: "src/client/adapters/navigation.ts",
 	},
 	{
 		content:
-			'import { createRoute } from "@tanstack/react-router";\nimport { goHome, missing } from "#client/adapters/navigation.ts";\nexport const route = createRoute({ beforeLoad: () => { goHome(); }, loader: () => { missing(); } });',
+			'import { createRoute } from "@fixture/router";\nimport { goHome, missing } from "#client/adapters/navigation.ts";\nexport const route = createRoute({ beforeLoad: () => { goHome(); }, loader: () => { missing(); } });',
 		path: "src/client/adapters/route.ts",
 	},
 	{
 		content:
-			'import { createColumnHelper } from "@tanstack/react-table";\n\ninterface Feature { readonly title: string; }\nexport function columns() { return createColumnHelper<Feature>(); }',
+			'import { createColumnHelper } from "@fixture/table";\n\ninterface Feature { readonly title: string; }\nexport function columns() { return createColumnHelper<Feature>(); }',
 		path: "src/client/adapters/columns.ts",
 	},
 ];

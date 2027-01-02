@@ -23,10 +23,7 @@ export declare const api: {
 };
 `,
 	"node_modules/remote/package.json": '{ "name": "remote", "types": "index.d.ts" }',
-	"node_modules/view/index.d.ts": `type AwaitedNode = string | number | undefined;
-export type ViewNode = string | number | undefined | Promise<AwaitedNode>;
-export declare function toArray(node: ViewNode): Exclude<ViewNode, undefined>[];
-declare global {
+	"node_modules/view/index.d.ts": `declare global {
 	function fetch(address: string): Promise<Response>;
 }
 `,
@@ -87,12 +84,9 @@ export const page = () => visit("/");
 
 export const start = () => wait({ act: (action) => action() }); // reported: Uses Promise-typed parameter (action)
 `,
-	"src/view.ts": `import { toArray, type ViewNode } from "view";
+	"src/view.ts": `import "view";
 
 export const client = (fetch: typeof globalThis.fetch) => fetch; // reported: Uses Promise-typed parameter (fetch)
-export const shown = (node: ViewNode) => node !== undefined;
-export const titled = (node: ViewNode | null) => node !== null;
-export const filled = (node: ViewNode) => toArray(node).filter((item) => item !== "");
 `,
 	"src/wait.ts": `import { traced } from "wrap";
 import type { Act } from "./adapters/act.ts";

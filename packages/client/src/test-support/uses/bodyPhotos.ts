@@ -1,5 +1,5 @@
 // Marginalia, a card on the body page: src/modules/body-photos/client/Section.tsx. Four sets and "Show all 6". A coach sees the same card about
-// a client; in React `<ActingFor subject={clientId}>` around it does that. Here each part is told whose photos they are.
+// a client, so each part is told whose photos they are.
 import { Schema } from "effect";
 import { page } from "@shivaedev/client/ui/page.ts";
 import { part } from "@shivaedev/client/ui/part.ts";

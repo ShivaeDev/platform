@@ -7,10 +7,8 @@ import { withControlledDate } from "@shivaedev/test-story/server/adapters/withCo
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { givePassword } from "#test/accountChanges.ts";
 import { assistantOf } from "#test/assistantOf.ts";
-import { drawnBy } from "#test/drawnBy.ts";
 import { startHost } from "#test/McpHost.ts";
 import { connect, listTools, whoami } from "#test/mcpClient.ts";
-import { openMcpPage } from "#test/openMcpPage.tsx";
 import { postgres, testDatabase } from "#test/postgres.ts";
 import { allowUnasked, type ClientKind, pageFor, registerUnasked, startSignIn } from "#test/signInClient.ts";
 import { signInOnPage } from "#test/signInOnPage.ts";
@@ -24,8 +22,6 @@ const CHANGES = {
 	},
 };
 
-const openPage = drawnBy === "react" ? openMcpPage : openProgramPage;
-
 const PASSWORD = "the-password-of-ada";
 
 const start = Effect.fnUntraced(function* () {
@@ -33,7 +29,7 @@ const start = Effect.fnUntraced(function* () {
 		address: URL;
 		browser: Scope.Closeable | undefined;
 		finish: Effect.Success<ReturnType<typeof startSignIn>>["finish"] | undefined;
-		page: Effect.Success<ReturnType<typeof openPage>> | undefined;
+		page: Effect.Success<ReturnType<typeof openProgramPage>> | undefined;
 		person: Member;
 	} = { address: new URL("http://localhost/consent"), browser: undefined, finish: undefined, page: undefined, person: "Ada" };
 	return { host: yield* startHost("public"), state };
@@ -47,7 +43,7 @@ const opensPage = Effect.fnUntraced(function* (
 ) {
 	yield* state.browser === undefined ? Effect.void : Scope.close(state.browser, Exit.void);
 	const browser = yield* Scope.fork(yield* Effect.scope);
-	const page = yield* openPage(host, person, path, tell).pipe(Scope.provide(browser));
+	const page = yield* openProgramPage(host, person, path, tell).pipe(Scope.provide(browser));
 	Object.assign(state, { browser, page });
 	yield* page.settle();
 	return page.text();
@@ -140,8 +136,7 @@ export const consentStory = storyKit({
 			yield* opensPage({ host, state }, "Ada", "/tokens", story.tell);
 			return yield* namesToken(state, name);
 		}),
-		// React tells it in the corner of the page, and Effect UI below the button.
-		notice: () => Effect.sync(() => document.querySelector("[data-notice] p, [aria-label=Notices] p, main [role=alert]")?.textContent),
+		notice: () => Effect.sync(() => document.querySelector("[aria-label=Notices] p, main [role=alert]")?.textContent),
 		opens: Effect.fnUntraced(function* (change?: keyof typeof CHANGES) {
 			story.tell(`${state.person} opens the page with ${change ?? "the request as the program made it"}`);
 			const address = new URL(state.address);

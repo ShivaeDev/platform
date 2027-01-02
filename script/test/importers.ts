@@ -5,7 +5,7 @@ import type { Endpoint } from "@shivaedev/quality/imports/Endpoint.ts";
 import { importSites } from "@shivaedev/quality/imports/sites.ts";
 import { importTargets } from "@shivaedev/quality/imports/targets.ts";
 
-const MODULE = /\.tsx?$/u;
+const MODULE = /\.ts$/u;
 
 // A path that a module builds from its own place, such as the entry of a process that a test starts.
 const BESIDE = /(?:\bnew URL|\bimport\.meta\.resolve)\(\s*(?<quote>["'`])(?<path>\.[^"'`$]*)\k<quote>/gu;

@@ -2,7 +2,6 @@ import { Effect } from "effect";
 import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { hostOf, type Shell } from "#test/shell/app.ts";
-import { drawnBy } from "#test/shell/drawnBy.ts";
 
 function valuesOf(selector: string, read: (shown: HTMLElement) => readonly [name: string | null | undefined, value: string | null | undefined]) {
 	return [...document.querySelectorAll<HTMLElement>(selector)].map(read);
@@ -52,8 +51,7 @@ export function notificationVerbs(shell: Shell, tell: (line: string) => void) {
 		offered: () => Effect.sync(() => [...document.querySelectorAll("button")].some(({ textContent }) => textContent === "No thanks")),
 		opensPhoneSettings: () => {
 			const screen = phoneOf(shell).driver(tell);
-			const name = `${drawnBy === "react" ? "More" : "Choose"} in the phone’s settings`;
-			return screen.click({ name, role: "button" }).pipe(Effect.andThen(screen.settle()));
+			return screen.click({ name: "Choose in the phone’s settings", role: "button" }).pipe(Effect.andThen(screen.settle()));
 		},
 		personAnswers: (answer: "allows" | "refuses") => {
 			tell(`the person ${answer} notifications`);
@@ -83,7 +81,7 @@ export function notificationVerbs(shell: Shell, tell: (line: string) => void) {
 		},
 		turns: (kind: string) => {
 			const screen = phoneOf(shell).driver(tell);
-			return screen.click(drawnBy === "react" ? { name: kind, role: "switch" } : { label: kind }).pipe(Effect.andThen(screen.settle()));
+			return screen.click({ label: kind }).pipe(Effect.andThen(screen.settle()));
 		},
 	};
 }

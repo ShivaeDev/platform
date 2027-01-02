@@ -16,10 +16,9 @@ import { PHOTOS_PATH } from "#photosPath.ts";
 import { RemoveUnusedPhotos } from "#server/photos.ts";
 import type { Person } from "#test/appAuth.ts";
 import * as badMoments from "#test/badMoments.ts";
-import { type Choosing, chooses, diaryEngine, type Engine, type Library, pageOf } from "#test/diaryEngine.ts";
-import { openPage } from "#test/openPage.tsx";
+import { type Choosing, chooses, diaryEngine, type Engine, pageOf } from "#test/diaryEngine.ts";
+import { openPage } from "#test/openPage.ts";
 import { app } from "#test/startHost.ts";
-import { pageByEffect } from "#test/ui/pageByEffect.ts";
 import { failsOnce, sentByUses } from "#test/ui/standIn.ts";
 
 function adds({ people }: Engine, person: Person, photo: Uint8Array<ArrayBuffer>) {
@@ -88,13 +87,12 @@ const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell:
 	const { cookies, protocol, user } = engine.people[person];
 	yield* seedCookies((yield* cookies()).map(({ name, value }) => ({ name, value })));
 	yield* engine.screen.page?.closes ?? Effect.void;
-	engine.screen.page = yield* engine.opensPage(
+	engine.screen.page = yield* openPage(
 		{
-			files: engine.files,
 			protocol,
-			session: { session: { id: person }, user },
 			tell,
 			transport: engine.transport,
+			user,
 		},
 		path,
 	);
@@ -103,22 +101,19 @@ const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, tell:
 const opensAsGuest = Effect.fnUntraced(function* (engine: Engine, tell: (line: string) => void) {
 	yield* engine.guest.request("/api/auth/sign-in/anonymous", { method: "POST" });
 	yield* seedCookies((yield* engine.guest.cookies()).map(({ name, value }) => ({ name, value })));
-	engine.screen.page = yield* engine.opensPage({
-		files: engine.files,
+	engine.screen.page = yield* openPage({
 		protocol: engine.guest.protocol,
-		session: { session: { id: "guest" }, user: { id: "guest", permissions: [] } },
 		tell,
 		transport: engine.transport,
+		user: { id: "guest", permissions: [] },
 	});
 });
 
-function titleField({ library }: Engine) {
-	return library === "react" ? "Title" : "Title (optional)";
-}
+const TITLE = { label: "Title (optional)" };
 
 function draft(engine: Engine) {
 	const page = pageOf(engine);
-	return { photos: document.querySelectorAll("[aria-label=Chosen] img").length, title: page.value({ label: titleField(engine) }) };
+	return { photos: document.querySelectorAll("[aria-label=Chosen] img").length, title: page.value(TITLE) };
 }
 
 const storedPhotos = Effect.fnUntraced(function* ({ host }: Engine) {
@@ -132,10 +127,10 @@ const entries = Effect.fnUntraced(function* (engine: Engine) {
 	return { pictures: list?.querySelectorAll("img").length, words: list?.textContent };
 });
 
-function diary(name: string, visitors: boolean, library: Library = "react") {
+function diary(name: string, visitors: boolean) {
 	return storyKit({
 		...appTestDatabase(app),
-		create: () => Effect.map(diaryEngine(visitors, library === "react" ? openPage : pageByEffect), (engine) => ({ ...engine, library })),
+		create: () => diaryEngine(visitors),
 		inspect: () => ({ page: document.body.textContent }),
 		name,
 		stages: ["host"],
@@ -196,7 +191,7 @@ function diary(name: string, visitors: boolean, library: Library = "react") {
 			pictures: () =>
 				[...document.querySelectorAll("img")].map(({ alt }) => alt).filter((alt) => alt.startsWith("Front") || alt.startsWith("Nutrition")),
 			presses: (button: string) => Effect.andThen(pageOf(engine).click({ name: button, role: "button" }), pageOf(engine).settle()),
-			problem: () => pageOf(engine).text(library === "react" ? "[role=alert]" : ".kit-tiles .kit-error"),
+			problem: () => pageOf(engine).text(".kit-tiles .kit-error"),
 			removesWhileItIsMadeSmall: () => badMoments.removesWhileItIsMadeSmall(engine),
 			removesWhileItsEntryWaits: () => badMoments.removesWhileItsEntryWaits(engine),
 			savesWhilePhotoIsOnItsWay: () => badMoments.savesWhilePhotoIsOnItsWay(engine),
@@ -207,7 +202,7 @@ function diary(name: string, visitors: boolean, library: Library = "react") {
 			storedPhotos: () => storedPhotos(engine),
 			tears: (person: Person, title: string) => tears(engine, person, title),
 			timesTold: (words: string) => (document.body.textContent ?? "").split(words).length - 1,
-			titles: (title: string) => pageOf(engine).enter({ label: titleField(engine) }, title),
+			titles: (title: string) => pageOf(engine).enter(TITLE, title),
 			told: (group: string) => pageOf(engine).within({ name: group, role: "group" }).text("[role=status]"),
 			writes: (person: Person, title: string, entry: Entry) => {
 				story.tell(`${person} writes ${title}`);
@@ -218,7 +213,6 @@ function diary(name: string, visitors: boolean, library: Library = "react") {
 }
 
 export const diaryStory = diary("a diary with photos", true);
-export const diaryOnEffectUi = diary("a diary with photos on Effect UI", true, "Effect UI");
 export const membersDiary = diary("a diary for members", false);
 
 function sweep({ host }: Engine) {

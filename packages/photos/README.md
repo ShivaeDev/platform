@@ -16,7 +16,7 @@ A form that starts from a record has to be told its photos, or it does not compi
 
 A chosen photo is sent while the person goes on writing, and a save waits for it. You write nothing for a lost connection, a retry or a draft that somebody comes back to.
 
-First [set it up](#set-it-up). An app whose screens are React has [other fields and pages](https://github.com/ShivaeDev/platform/blob/main/packages/photos/docs/react.md).
+First [set it up](#set-it-up).
 
 ## Lay it out yourself
 

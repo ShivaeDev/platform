@@ -8,7 +8,7 @@
 - Screens use a module that imports no plugin and does nothing, or shows what the web shows, until the part starts. A fence keeps the parts and their plugins behind that line.
 - Each part has its own plugin reference beside it, so an app without the part needs none of it in its stories.
 
-**What reaches which bundle.** Only the modules for screens may reach a web build; everything else is imported from the phone's entry alone. `src/client/openShell.ts` knows only the plugins and the declaration, because an app whose client is not Platform's builds on it: it reaches no contract, session or React code, and a fence holds that.
+**What reaches which bundle.** Only the modules for screens may reach a web build; everything else is imported from the phone's entry alone. `src/client/openShell.ts` knows only the plugins and the declaration, because an app whose client is not Platform's builds on it: it reaches no contract, session or view, and a fence holds that.
 
 **Every call to a plugin goes through a reference** such as `PhonePlugins`, so a story replaces the phone and nothing else.
 

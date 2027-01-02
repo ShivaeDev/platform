@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { interactionScreen } from "#test/interactionScreen.tsx";
-import { portalScreen } from "#test/portalScreen.tsx";
+import { interactionScreen } from "#test/interactionScreen.ts";
+import { portalScreen } from "#test/portalScreen.ts";
 
 interactionScreen.it(
 	"a failure shows what alice filled in, and keeps her password to itself",

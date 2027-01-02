@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { notes } from "#test/notes.ts";
-import { installed, onTheWeb, phoneTabs } from "#test/tabbed/story.tsx";
+import { installed, onTheWeb, phoneTabs } from "#test/tabbed/story.ts";
 
 const { dark, light } = notes.parts.tabBar;
 const DOT = { background: "none", tabs: [undefined, "a dot"] };
@@ -73,7 +73,6 @@ phoneTabs.it(
 		yield* taps("Tags & lists");
 		yield* enter("New tag", "errands");
 
-		yield* taps("Tags & lists");
 		yield* taps("Notes");
 		yield* taps("Notes");
 		yield* outcomes([
@@ -178,9 +177,9 @@ phoneTabs.it(
 	},
 );
 
-phoneTabs.it("an icon that loads after its screen reaches the bar", [installed("Android")], function* ({ bar, follow, iconsLoad }) {
+phoneTabs.it("an icon that loads after its screen reaches the bar", [installed("Android")], function* ({ bar, click, follow }) {
 	yield* follow("Old notes");
-	yield* iconsLoad();
+	yield* click("Load the icon");
 
 	expect((yield* bar())?.tabs).toStrictEqual([{ icon: "path", title: "Archive" }]);
 });

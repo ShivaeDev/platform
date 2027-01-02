@@ -3,7 +3,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import {
 	ANNOTATED_REGISTRATION,
-	NOTES_CLIENT_MODULE,
+	NOTES_LIST_PAGE,
 	NOTES_REGISTRATION,
 	PAGE_USING_TAGS,
 	SCREEN_USING_SERVER_CODE,
@@ -20,7 +20,7 @@ const REFUSAL =
 	"notes.list: run returns Map<number, ListedNote> at success, which has no exact wire form; return a plain object, an array or a string-keyed record";
 
 project.it(
-	"the dev server follows its author without a restart: a new field, a new module, a registration and a client module reach the browser's generated files, and its compiler ends with it",
+	"the dev server follows its author without a restart: a new field, a new module, a registration and a page reach the browser's generated files, and its compiler ends with it",
 	[notesApplication, notesPage],
 	function* ({
 		browserLoadsThePage,
@@ -67,9 +67,9 @@ project.it(
 		expect(yield* listRewritten("server")).toContain(
 			"export const modules = [\n\tnotesRegistration,\n\t{ module: Notes },\n\t{ module: Tags },\n] as const;\n",
 		);
-		yield* writes(NOTES_CLIENT_MODULE);
+		yield* writes(NOTES_LIST_PAGE);
 		yield* outcomes([
-			["the client's module list", () => listRewritten("client"), expect.stringContaining("export const modules = [\n\tnotesModule,\n] as const;\n")],
+			["the client's pages", () => listRewritten("client"), expect.stringContaining("ListPage")],
 			["the dev server that stops", () => stopsTheDevServer(), { compilersEnded: 1 }],
 		]);
 	},

@@ -6,9 +6,7 @@ import { GENERATION_FILE, Generation, readTemplate, writeGeneration } from "#gen
 import { historicalTemplate } from "#historicalTemplate.ts";
 import { installedFramework } from "#installedFramework.ts";
 import { moveGuideLinks } from "#moveGuideLinks.ts";
-import { newer } from "#newer.ts";
 import { raiseSharedWorkflow } from "#raiseSharedWorkflow.ts";
-import { besideScreens, isReactApp, LAST_REACT } from "#reactApp.ts";
 import { reportBreaking } from "#reportBreaking.ts";
 import { starterPatch } from "#starterPatch.ts";
 import { appTemplate, type Template } from "#template.ts";
@@ -67,24 +65,13 @@ const mergeStarter = Effect.fn("CreateApp.mergeStarter")(function* (target: stri
 	const workspace = yield* appWorkspace(target);
 	// An app that removed the notes example is updated like one created without it.
 	const minimal = generation.minimal === true || !(yield* fs.exists(join(target, "src/modules/notes")));
-	const was = yield* appTemplate(previous, minimal, workspace);
-	const now = yield* appTemplate(current, minimal, workspace);
-	const onReact = yield* isReactApp(target, current);
-	const lastReact =
-		onReact && newer(LAST_REACT, generation.version)
-			? yield* appTemplate(yield* historicalTemplate(directory, LAST_REACT), minimal, workspace)
-			: undefined;
-	const { after: next, before } = onReact ? yield* besideScreens(was, now, lastReact) : { after: now, before: was };
+	const before = yield* appTemplate(previous, minimal, workspace);
+	const next = yield* appTemplate(current, minimal, workspace);
 	const after = yield* withKeptVolume(before, yield* withKeptFiles(target, before, next));
 	const patch = yield* starterPatch(target, directory, generation.name, withoutManifest(before), withoutManifest(after));
 	yield* updateManifest(target, before, after);
 	yield* applyChanges(target, repository, patch, current);
 	yield* writeGeneration(target, { ...generation, version });
-	if (onReact) {
-		yield* Console.log(
-			"This app draws with React and the starter with Effect UI now. Its screens, stories and their settings got what changed in the last starter with React, and get nothing newer.",
-		);
-	}
 	return patch.conflicts.map((conflict) => conflict.path);
 });
 
@@ -94,6 +81,12 @@ export const updateApp = Effect.fn("CreateApp.updateApp")(function* (folder: str
 	const repository = (yield* commandOutput("git", ["rev-parse", "--show-toplevel"], { cwd: target })).trim();
 	if ((yield* commandOutput("git", ["status", "--porcelain", "--", "."], { cwd: target })).trim() !== "") {
 		return yield* new CreateAppError({ message: "Refusing to update a dirty working tree. Commit or stash your changes first." });
+	}
+	if (yield* fs.exists(join(target, "src/client/main.tsx"))) {
+		return yield* new CreateAppError({
+			message:
+				"This app draws with React, which the newest packages no longer do. Move its screens to Effect UI with the packages that it has now, delete src/client/main.tsx, and then update.",
+		});
 	}
 	const current = yield* readTemplate(templatePath);
 	const workspace = yield* appWorkspace(target);

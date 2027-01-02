@@ -14,8 +14,6 @@ const REPAIRS: Readonly<Record<string, (message: string, path: string) => string
 		`${message} Sort them by hand: quality fix leaves them, because the order can matter to whoever reads the object.`,
 	"format": (message, path) =>
 		message.startsWith("Formatter would have printed") ? `Is not formatted. Run \`${["quality fix", path].join(" ").trim()}\`.` : message,
-	"lint/correctness/noComponentHookFactories": (message) =>
-		`${message} Every call makes a new one, so React loses its state. Move it to module level and pass what it reads as props or arguments.`,
 	"lint/correctness/noProcessGlobal": () =>
 		"Uses the process global. In Effect code, use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config instead of process.env, including in adapters/.",
 	"lint/nursery/noFloatingPromises": () =>

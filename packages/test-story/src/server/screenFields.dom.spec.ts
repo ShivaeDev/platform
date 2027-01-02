@@ -1,7 +1,7 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { attempt, refusal, refusalOf } from "#test/attempt.ts";
-import { interactionScreen } from "#test/interactionScreen.tsx";
+import { interactionScreen } from "#test/interactionScreen.ts";
 import { screenApp, sharedLabels } from "#test/screenApp.ts";
 
 interactionScreen.it("enters password, date and time fields as a person does and reads them back", [], function* ({ enter, fieldEvents, value }) {

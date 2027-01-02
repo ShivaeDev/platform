@@ -27,11 +27,6 @@
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
 		},
-		"#*.tsx": {
-			"@shivaedev/source": "./src/*.tsx",
-			"types": "./dist/*.d.ts",
-			"default": "./dist/*.js"
-		},
 		"#package.json": "./package.json"
 	},
 	"exports": {
@@ -84,7 +79,6 @@
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
-		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
 		"@effect/sql-pg": "catalog:",
@@ -94,21 +88,15 @@
 		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
-		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
-		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",
-		"@types/react": "catalog:",
-		"@types/react-dom": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"happy-dom": "catalog:",
-		"react": "catalog:",
-		"react-dom": "catalog:",
 		"typescript": "catalog:",
 		"vite": "catalog:",
 		"vitest": "catalog:"
@@ -125,14 +113,11 @@
 		"@capawesome/capacitor-app-update": "catalog:",
 		"@capgo/capacitor-native-navigation": "catalog:",
 		"@capgo/capacitor-updater": "catalog:",
-		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/platform-node-shared": "catalog:",
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/kit": "workspace:*",
-		"@shivaedev/react": "workspace:*",
-		"effect": "catalog:",
-		"react": "catalog:"
+		"effect": "catalog:"
 	},
 	"peerDependenciesMeta": {
 		"@aparajita/capacitor-secure-storage": {
@@ -168,9 +153,6 @@
 		"@capgo/capacitor-updater": {
 			"optional": true
 		},
-		"@effect/atom-react": {
-			"optional": true
-		},
 		"@effect/platform-node": {
 			"optional": true
 		},
@@ -181,12 +163,6 @@
 			"optional": true
 		},
 		"@shivaedev/kit": {
-			"optional": true
-		},
-		"@shivaedev/react": {
-			"optional": true
-		},
-		"react": {
 			"optional": true
 		}
 	},

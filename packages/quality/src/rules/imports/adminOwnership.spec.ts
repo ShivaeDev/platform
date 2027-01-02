@@ -5,21 +5,21 @@ import { repositoryLinks, repositoryShows, ruleStory } from "#test/ruleStory.ts"
 const POLLS = {
 	"package.json": '{ "name": "polls", "type": "module", "imports": { "#*": "./src/*" }, "workspaces": ["packages/*"] }',
 	"packages/ui/package.json": '{ "name": "@polls/ui", "exports": { "./*": "./src/*" } }',
-	"packages/ui/src/Chart.tsx": "export const Chart = () => null;\n",
-	"src/client/App.tsx": `import { clientModules } from "#client/modules.ts";
+	"packages/ui/src/Chart.ts": "export const Chart = () => null;\n",
+	"src/client/App.ts": `import { clientModules } from "#client/modules.ts";
 
 export const App = () => clientModules;
 `,
 	"src/client/modules.ts": `import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 import { operatorsModule } from "#client/operators/module.ts";
 import { adminScreens } from "#generated/client/adminScreens.ts";
-import { exportsModule } from "#modules/exports/client/module.tsx";
-import { pollsModule } from "#modules/polls/client/module.tsx";
+import { exportsModule } from "#modules/exports/client/module.ts";
+import { pollsModule } from "#modules/polls/client/module.ts";
 
 export const clientModules = [exportsModule, pollsModule, adminApp({ screens: adminScreens }), operatorsModule];
 `,
-	"src/client/Navigation.tsx": `import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
-import { historyScreen } from "#modules/exports/client/admin/historyScreen.tsx";
+	"src/client/Navigation.ts": `import { useAdminNavigation } from "@shivaedev/admin/client/adminApp.ts";
+import { historyScreen } from "#modules/exports/client/admin/historyScreen.ts";
 
 export const Navigation = [useAdminNavigation, historyScreen];
 `,
@@ -28,16 +28,16 @@ import { adminApp } from "@shivaedev/admin/client/adminApp.ts";
 
 export const operatorsModule = adminApp({ screens: [] });
 `,
-	"src/modules/admin/people/client/Avatar.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/people/client/.
+	"src/modules/admin/people/client/Avatar.ts": `// reported: Member code reaches this admin/ file. Move it to src/modules/people/client/.
 export const Avatar = () => null;
 `,
-	"src/modules/exports/client/admin/historyScreen.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/exports/client/.
+	"src/modules/exports/client/admin/historyScreen.ts": `// reported: Member code reaches this admin/ file. Move it to src/modules/exports/client/.
 export const historyScreen = {};
 `,
 	"src/modules/exports/client/admin/make.ts": "export const makeExports = () => ({});\n",
-	"src/modules/exports/client/Download.tsx": "export const Download = () => null;\n",
-	"src/modules/exports/client/module.tsx": `import { makeExports } from "#modules/exports/client/admin/make.ts";
-import { Download } from "#modules/exports/client/Download.tsx";
+	"src/modules/exports/client/Download.ts": "export const Download = () => null;\n",
+	"src/modules/exports/client/module.ts": `import { makeExports } from "#modules/exports/client/admin/make.ts";
+import { Download } from "#modules/exports/client/Download.ts";
 
 export const exportsModule = [Download, makeExports];
 `,
@@ -50,29 +50,29 @@ import { summarize } from "#modules/polls/summarize.ts";
 
 export const Results = defineModule({ middleware: permissionMiddleware(ReadResults), operations: [summarize] });
 `,
-	"src/modules/polls/client/admin/Legend.tsx": `// reported: Member code reaches this admin/ file. Move it to src/modules/polls/client/.
+	"src/modules/polls/client/admin/Legend.ts": `// reported: Member code reaches this admin/ file. Move it to src/modules/polls/client/.
 export const Legend = () => null;
 `,
-	"src/modules/polls/client/admin/resultsScreen.tsx": `import { Chart } from "@polls/ui/Chart.tsx";
+	"src/modules/polls/client/admin/resultsScreen.ts": `import { Chart } from "@polls/ui/Chart.ts";
 import { Results } from "#modules/polls/admin/Results.ts";
-import { Bars } from "#modules/polls/client/charts/Bars.tsx";
-import { PollScreen } from "#modules/polls/client/PollScreen.tsx";
+import { Bars } from "#modules/polls/client/charts/Bars.ts";
+import { PollScreen } from "#modules/polls/client/PollScreen.ts";
 
 export const resultsScreen = [Results, Bars, Chart, PollScreen];
 `,
-	"src/modules/polls/client/charts/Bars.tsx": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/charts/.
+	"src/modules/polls/client/charts/Bars.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/charts/.
 export const Bars = () => null;
 `,
-	"src/modules/polls/client/module.tsx": `import { Legend } from "#modules/polls/client/admin/Legend.tsx";
-import { PollScreen } from "#modules/polls/client/PollScreen.tsx";
+	"src/modules/polls/client/module.ts": `import { Legend } from "#modules/polls/client/admin/Legend.ts";
+import { PollScreen } from "#modules/polls/client/PollScreen.ts";
 
 export const pollsModule = [Legend, PollScreen];
 `,
-	"src/modules/polls/client/PollScreen.tsx": `import { Avatar } from "#modules/admin/people/client/Avatar.tsx";
+	"src/modules/polls/client/PollScreen.ts": `import { Avatar } from "#modules/admin/people/client/Avatar.ts";
 
 export const PollScreen = () => Avatar();
 `,
-	"src/modules/polls/client/votersScreen.tsx": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/.
+	"src/modules/polls/client/votersScreen.ts": `// reported: Only admin permissions or registrations reach this file. Move it to src/modules/polls/client/admin/.
 import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";
 
 export const votersScreen = adminScreen({ path: "/admin/voters" });

@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { settlingPage } from "#test/settlingPage.tsx";
+import { settlingPage } from "#test/settlingPage.ts";
 
 for (const last of ["pending work", "client activity", "transport"] as const) {
 	settlingPage.it(

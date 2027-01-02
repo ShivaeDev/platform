@@ -36,12 +36,5 @@
 			"fixtures": ["declaration.ts.txt"],
 			"run": ["declaration.ts"]
 		}
-	],
-	"react": [
-		{
-			"entries": ["./client/resultState.ts"],
-			"fixtures": ["hooks-types.ts.txt"],
-			"run": []
-		}
 	]
 }

@@ -16,7 +16,7 @@ import type { RuleInputs } from "#rule.ts";
 import { programs } from "#rules/effect/entryModule.ts";
 import { scriptPaths } from "#scriptPaths.ts";
 
-const ENTRIES = ["**/*.{test,spec,stories,story}.{ts,tsx,mts,cts,js,jsx,mjs,cjs}", "*.config.{ts,mts,cts,js,mjs,cjs}"];
+const ENTRIES = ["**/*.{test,spec,stories,story}.{ts,mts,cts,js,mjs,cjs}", "*.config.{ts,mts,cts,js,mjs,cjs}"];
 
 export function declaredEntries(inputs: RuleInputs): readonly string[] {
 	return (inputs.entries ?? []).flatMap((pattern) => {
@@ -68,7 +68,7 @@ export const knipConfiguration = Effect.fn("Knip.knipConfiguration")(function* (
 		const bins = exportTargets(manifest.bin).map((target) => target.replace(/^\.\//u, ""));
 		const listedBins = bins.filter((path) => listed.has(posix.join(directory, path)));
 		const binaries = sources.filter(
-			(path) => bins.includes(path) || bins.includes(path.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)tsx?$/u, ".$<mode>js")),
+			(path) => bins.includes(path) || bins.includes(path.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)ts$/u, ".$<mode>js")),
 		);
 		const publicFiles = sources.filter((path) => exportedModule(manifest.exports, path));
 		const configs = sources.filter(isToolConfig);

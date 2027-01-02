@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { Result, Schema, SchemaParser } from "effect";
-import { messagesByField } from "#messages.ts";
-import { NumberFromInput } from "#numberFromInput.ts";
+import { formatIssue } from "#formatIssue.ts";
+import { NumberFromInput } from "#NumberFromInput.ts";
 
 const Limits = Schema.Int.check(Schema.isBetween({ maximum: 10_000, minimum: 500 }, { unit: "mL" }));
 const Goal = Schema.Struct({
@@ -12,7 +12,7 @@ const Goal = Schema.Struct({
 
 function told(input: typeof Goal.Encoded) {
 	return Result.match(SchemaParser.decodeUnknownResult(Goal, { errors: "all" })(input), {
-		onFailure: (issue) => ({ ...messagesByField(issue) }),
+		onFailure: (issue) => Object.fromEntries(formatIssue(issue).issues.map(({ message, path }) => [path?.join("."), message])),
 		onSuccess: () => ({}),
 	});
 }

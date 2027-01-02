@@ -1,31 +1,28 @@
 import { Deferred, Effect, Queue } from "effect";
-import { createElement } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
 import { screenSync } from "@shivaedev/contract/screenSync.ts";
-import { render } from "#client/adapters/react.ts";
-import { reactAct } from "#client/reactAct.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { until } from "#server/until.ts";
 import { reflectedPageHost } from "#test/reflectedPageHost.ts";
-import { ReflectedPageView, reflectedPageClient } from "#test/reflectedPageView.ts";
+import { reflectedPageClient, reflectedPageView } from "#test/reflectedPageView.ts";
 
 export const reflectedPage = storyKit({
 	clock: "test",
 	*create() {
 		const host = yield* reflectedPageHost;
 		const client = reflectedPageClient(host.url);
-		const view = yield* render(createElement(ReflectedPageView, { client }));
+		const view = yield* reflectedPageView(client);
 		const writer = yield* reflectedPageClient(host.url).client;
 		const activity = activityScreenSignal(clientActivity(client));
-		yield* screenDriver({ act: reactAct, activity, root: view.container, tell: () => undefined }).settle();
+		yield* screenDriver({ activity, root: view.page, tell: () => undefined }).settle();
 		return { activity, client, host, view, writer };
 	},
-	inspect: ({ client, view }) => ({ activity: Effect.runSync(clientActivity(client).current), text: view.container.textContent }),
+	inspect: ({ client, view }) => ({ activity: Effect.runSync(clientActivity(client).current), text: view.page.textContent }),
 	name: "screen on a host that confirms commands",
 	stages: ["host"],
 	verbs: ({ activity, client, host, view, writer }, story) => {
-		const driver = screenDriver({ act: reactAct, activity, root: view.container, sync: screenSync(client, view.registry), tell: story.tell });
+		const driver = screenDriver({ activity, root: view.page, sync: screenSync(client, view.registry), tell: story.tell });
 		return {
 			...driver,
 			anotherViewerSaves: (title: string) => {
@@ -33,7 +30,7 @@ export const reflectedPage = storyKit({
 				return writer["reflected.write"]({ title });
 			},
 			shown: () => Effect.sync(() => driver.text("output")),
-			updateStarted: () => Effect.promise(() => reactAct(() => Effect.runPromise(Queue.take(host.updating)))),
+			updateStarted: () => Queue.take(host.updating),
 		};
 	},
 });

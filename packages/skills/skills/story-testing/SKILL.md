@@ -20,7 +20,7 @@ Four kinds of harm survive a reload and deserve a story: a person sees or does w
 
 How to weigh a rare failure, a stranger's input and a request in a review is in the [worth-it skill](https://github.com/ShivaeDev/platform/blob/main/packages/skills/skills/worth-it/SKILL.md), which holds for code as much as for stories.
 
-Then name the plausible mistake in this code that the story would catch. Without one, the story cannot fail, or it tests somebody else's promise: Effect, React, PostgreSQL and every package test their own behaviour, and a test helper is proven by the stories that use it.
+Then name the plausible mistake in this code that the story would catch. Without one, the story cannot fail, or it tests somebody else's promise: Effect, PostgreSQL and every package test their own behaviour, and a test helper is proven by the stories that use it.
 
 ## Tell each claim once
 

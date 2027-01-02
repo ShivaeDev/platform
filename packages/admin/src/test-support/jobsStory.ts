@@ -2,8 +2,6 @@ import { Deferred, Effect, Option, Redacted, Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 import { TestClock } from "effect/testing";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
-import { screenAct } from "@shivaedev/test-story/server/adapters/screenAct.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { JobsPage } from "#jobs/Page.ts";
 import type { Access } from "#test/Access.ts";
@@ -112,7 +110,7 @@ export const jobsStory = storyKit({
 				const { driver, reconnected, sync } = pageOf(engine);
 				// The socket opens again in live time, and only then the page's retry on the story's clock can reach the server.
 				return TestClock.testClockWith((clock) =>
-					screenAct(reactAct, Effect.all([engine.network.restore, reconnected, clock.adjust("2 seconds"), sync], { discard: true })),
+					Effect.all([engine.network.restore, reconnected, clock.adjust("2 seconds"), sync], { discard: true }),
 				).pipe(Effect.andThen(driver.settle()));
 			},
 			opensAddress: (name: string, path: string) => {
@@ -125,9 +123,8 @@ export const jobsStory = storyKit({
 				return Effect.andThen(driver.within(row).click({ name: opener, role: "button" }), driver.settle());
 			},
 			opensList: (name: "Failed" | "Kept copies" | "Running") => {
-				const { container, driver } = pageOf(engine);
-				const hasTabs = container.querySelector("[role=tab]") !== null;
-				return Effect.andThen(driver.click(hasTabs ? { name, role: "tab" } : { label: name }), driver.settle());
+				const { driver } = pageOf(engine);
+				return Effect.andThen(driver.click({ label: name }), driver.settle());
 			},
 			opensOverview: () => {
 				story.tell("Ada opens the overview");
@@ -138,7 +135,7 @@ export const jobsStory = storyKit({
 			page: () =>
 				Effect.sync(() => {
 					const { address, container } = pageOf(engine);
-					const heading = container.querySelector("h1, output[aria-label='Admin title']")?.textContent;
+					const heading = container.querySelector("h1")?.textContent;
 					return `${heading} at ${address()}`;
 				}),
 			paging: () => Effect.sync(() => shownPaging(pageOf(engine))),

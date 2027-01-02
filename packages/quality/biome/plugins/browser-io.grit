@@ -1,5 +1,5 @@
 engine biome(1.0)
-language js(typescript, jsx)
+language js(typescript)
 
 pattern browser_io() { r"(?:fetch|localStorage|sessionStorage|indexedDB|WebSocket|EventSource|Worker|SharedWorker)" }
 

@@ -12,13 +12,13 @@ const PACKAGES = {
 
 const FILES = [
 	".storybook/main.ts",
-	"apps/web/src/Dialog.tsx",
-	"apps/web/src/Dialog/parts.tsx",
+	"apps/web/src/Dialog.ts",
+	"apps/web/src/Dialog/parts.ts",
 	"apps/web/src/internal/receive.ts",
 	"apps/web/src/internals/schedule.ts",
-	"apps/web/src/Panel/Panel.tsx",
+	"apps/web/src/Panel/Panel.ts",
 	"apps/web/src/testSupport/seed.ts",
-	"apps/web/src/Toolbar/button.tsx",
+	"apps/web/src/Toolbar/button.ts",
 	"content/forest_path/intro.json",
 	"content/Forest-Path/intro.json",
 	"packages/ui/ui.ts",
@@ -39,7 +39,7 @@ ruleStory.it(
 			{
 				file: "apps/web/src/Toolbar",
 				message:
-					'"Toolbar" is PascalCase but holds no Toolbar.ts or Toolbar.tsx. A PascalCase folder is a module named after its main file: add that file, or name the folder in kebab-case.',
+					'"Toolbar" is PascalCase but holds no Toolbar.ts. A PascalCase folder is a module named after its main file: add that file, or name the folder in kebab-case.',
 			},
 			{
 				file: "apps/web/src/internal",

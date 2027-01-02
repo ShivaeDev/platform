@@ -1,14 +1,11 @@
 import { Deferred, Effect, Fiber, PubSub } from "effect";
-import { createElement } from "react";
 import { activityScreenSignal, clientActivity } from "@shivaedev/contract/clientActivity.ts";
-import { render } from "@shivaedev/test-story/client/adapters/react.ts";
-import { reactAct } from "#client/reactAct.ts";
 import { browserReads } from "#server/browserReads.ts";
 import { screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { ReadPage, readPageHost } from "#test/readPageHost.ts";
 import { readPageTransport } from "#test/readPageTransport.ts";
-import { makePageClient, ReadPageView } from "#test/readPageView.ts";
+import { makePageClient, readPageView } from "#test/readPageView.ts";
 
 export const readPage = storyKit({
 	clock: "test",
@@ -18,11 +15,10 @@ export const readPage = storyKit({
 		const transport = readPageTransport(url);
 		const observed = yield* browserReads({ contracts: [ReadPage], protocol: transport.protocol });
 		const client = makePageClient(url, observed.protocol);
-		const view = yield* render(createElement(ReadPageView, { client }));
+		const page = yield* readPageView(client);
 		const screen = screenDriver({
-			act: reactAct,
 			activity: activityScreenSignal(clientActivity(client)),
-			root: view.container,
+			root: page,
 			tell: () => undefined,
 		});
 		yield* screen.settle();

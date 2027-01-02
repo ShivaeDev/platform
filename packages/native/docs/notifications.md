@@ -54,7 +54,7 @@ import { Phones } from "@shivaedev/push/generated/Phones.ts";
 export const { api, client } = connect({ ...contracts, account: Account, phones: Phones });
 ```
 
-The host then hears of the phone by itself, for whoever is signed in. An app on React [adds a module](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/react.md#tell-your-host-which-phone-it-is) instead.
+The host then hears of the phone by itself, for whoever is signed in.
 
 The app never asks by itself whether it may show notifications. One of the three pieces below has to.
 

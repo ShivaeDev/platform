@@ -61,8 +61,8 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Install Chromium
         run: pnpm --filter @shivaedev/browser-check exec playwright install chromium
-      - name: Test browser-check and site in Chromium
-        run: pnpm --filter @shivaedev/browser-check --filter @shivaedev/site test --project slow
+      - name: Test browser-check in Chromium
+        run: pnpm --filter @shivaedev/browser-check test --project slow
 
   tests:
     if: github.head_ref != 'release/next'

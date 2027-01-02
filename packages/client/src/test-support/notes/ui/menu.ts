@@ -1,0 +1,70 @@
+import { Schema } from "effect";
+import * as Atom from "effect/reactivity/Atom";
+import { Command, UiAtom, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
+import { clientActivity } from "@shivaedev/contract/clientActivity.ts";
+import { can } from "#can.ts";
+import type { AppParts } from "#test/notes/appParts.ts";
+import { ReadEverything } from "#test/notes/ReadEverything.ts";
+import type { NotesApi } from "#test/notes/ui/Api.ts";
+import { notebookList } from "#test/notes/ui/notebookList.ts";
+import { NotesRoute } from "#test/notes/ui/Route.ts";
+import { ThemePicker } from "#test/notes/ui/ThemePicker.ts";
+import type { AppClient } from "#ui/connect.ts";
+import { Opening } from "#ui/Opening.ts";
+import { part } from "#ui/part.ts";
+import { Session } from "#ui/Session.ts";
+import { SignOut } from "#ui/SignOut.ts";
+
+const Message = UiSchema.TaggedEnum({ Left: {}, Pressed: {}, Stayed: {} });
+
+function notebooks({ notes }: NotesApi) {
+	return part("Notebooks", { queries: () => ({ mine: notes.list.query() }), view: (h, { mine }) => notebookList(h, mine) });
+}
+
+function signOutWords(leaving: boolean, stayed: boolean) {
+	if (leaving) {
+		return "Signing out…";
+	}
+	return stayed ? "You are still signed in. Try again." : "";
+}
+
+export function menu(api: NotesApi, client: AppClient, { own, theme }: AppParts) {
+	const Notebooks = notebooks(api);
+	const Connection = UiAtom.share(
+		Atom.map(Atom.make(clientActivity(client)), (result) => (result._tag === "Success" ? result.value.connectionStatus : "live")),
+		{ name: "Connection" },
+	);
+	return Html.component({
+		message: Message,
+		model: Schema.Struct({ stayed: Schema.Boolean }),
+		name: "Menu",
+		reads: { connection: Connection, opening: Opening, session: Session },
+	}).make({
+		init: () => ({ stayed: false }),
+		update: {
+			Left: ($) => $.model,
+			Pressed: ($) =>
+				$.set({ stayed: false }).run(SignOut.make().pipe(Command.match({ onFailure: () => Message.Stayed(), onSuccess: () => Message.Left() }))),
+			Stayed: ($) => $.set({ stayed: true }),
+		},
+		view: (h, { stayed }) => {
+			const leaving = h.isRunning(SignOut);
+			return h.nav.attr("aria-label", "Account").children(
+				h.a.attr("href", NotesRoute.List.href()).children("All notes"),
+				h.a.attr("href", NotesRoute.Notebooks.href()).children("Notebooks"),
+				h.a.attr("href", NotesRoute.Account.href()).children("Your account"),
+				can(h.reads.session, ReadEverything) && h.a.attr("href", NotesRoute.Everything.href()).children("Everybody's notes"),
+				own.has("notebooks in the menu") && Notebooks(h),
+				theme !== undefined && ThemePicker(h, {}),
+				h.button
+					.attrs({ "aria-disabled": `${leaving}`, type: "button" })
+					.on("click", Message.Pressed())
+					.children("Sign out"),
+				h.output.attr("aria-label", "Sign-out").children(signOutWords(leaving, stayed)),
+				h.output.attr("aria-label", "Connection").children(h.reads.connection === "live" ? "" : "Reconnecting…"),
+				h.output.attr("aria-label", "Opening").children(h.reads.opening ? "Opening…" : ""),
+			);
+		},
+	});
+}

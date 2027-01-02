@@ -1,4 +1,4 @@
-/* What the ready pages and stock shadcn components need from Tailwind. An application's :root gives each name its color. */
+/* What the ready pages need from Tailwind. An application's :root gives each name its color. */
 @source "./src/client";
 
 @theme inline {
@@ -30,8 +30,6 @@
 @custom-variant dark (&:is(.dark *));
 /* A wide window with a mouse. AtComputer in @shivaedev/client asks the same. */
 @custom-variant computer (@media (width >= 64rem) and (pointer: fine));
-@custom-variant data-horizontal (&[data-orientation="horizontal"]);
-@custom-variant data-vertical (&[data-orientation="vertical"]);
 
 /* A component of Effect UI stands in wrappers without a box, so a space-y-* around it would leave its margin on one of them, where nothing shows it. */
 @layer utilities {

@@ -1,4 +1,4 @@
-// An application with two marketing pages, an invitation, a page to sign up and a page of its own, written without JSX so the build needs no React plugin.
+// An application with two marketing pages, an invitation, a page to sign up and a page of its own, as an app from create-app writes them.
 
 const INDEX_HTML = `<!doctype html>
 <html>
@@ -13,82 +13,53 @@ const INDEX_HTML = `<!doctype html>
 </html>
 `;
 
-const PAGES = `import { createRoute, Link } from "@tanstack/react-router";
-import { createElement } from "react";
-import { clientModule } from "@shivaedev/react/client/module.ts";
+const APP = `import { Schema } from "effect";
+import { Route } from "effect/ui";
+import { connect } from "@shivaedev/client/ui/connect.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
+import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
 
-function Welcome() {
-	return createElement("main", null, createElement("h1", null, "Welcome to Tally"), createElement(Link, { to: "/about" }, "About Tally"));
-}
+const AppRoute = Route.union({
+	AboutPage: Route.make("/about"),
+	JoinPage: Route.make("/join/:code", { params: { code: Schema.String } }),
+	MissingPage: Route.make("/*"),
+	NotesPage: Route.make("/notes"),
+	SignUpPage: Route.make("/sign-up"),
+	WelcomePage: Route.make("/"),
+});
 
-function About() {
-	return createElement("main", null, createElement("h1", null, "About Tally"));
-}
-
-export const marketing = clientModule({}, () => ({
-	routes: (root) => [
-		createRoute({ component: Welcome, getParentRoute: () => root, path: "/", staticData: { marketing: true } }),
-		createRoute({
-			component: About,
-			getParentRoute: () => root,
-			head: () => ({ meta: [{ title: "About Tally" }] }),
-			path: "/about",
-			staticData: { marketing: true },
-		}),
-		createRoute({
-			component: () => createElement("h1", null, "Join"),
-			getParentRoute: () => root,
-			head: () => ({ meta: [{ title: "You are invited" }] }),
-			path: "/join/$code",
-			staticData: { invitation: true, signedIn: true },
-		}),
-		createRoute({
-			component: () => createElement("h1", null, "Create an account"),
-			getParentRoute: () => root,
-			head: () => ({ meta: [{ title: "Create an account" }] }),
-			path: "/sign-up",
-			staticData: { signedOut: true },
-		}),
-		createRoute({ component: () => createElement("h1", null, "Notes"), getParentRoute: () => root, path: "/notes", staticData: { signedIn: true } }),
-	],
-}));
+export const app = sessionApp(AppRoute, {
+	auth: makeAuth(),
+	client: connect({}).client,
+	pages: {
+		AboutPage: page("/about", { prerendered: true, title: "About Tally", view: (h) => h.h1("About Tally"), who: "anybody" }),
+		JoinPage: page("/join/:code", { linkPreview: { title: "You are invited" }, title: "Invitation", view: (h) => h.h1("Join"), who: "signedIn" }),
+		MissingPage: page("/*", { title: "Nothing here", view: (h) => h.h1("There is no page here"), who: "anybody" }),
+		NotesPage: page("/notes", { title: "Notes", view: (h) => h.h1("Notes"), who: "signedIn" }),
+		SignUpPage: page("/sign-up", { title: "Create an account", view: (h) => h.h1("Create an account"), who: "signedOut" }),
+		WelcomePage: page("/", { prerendered: true, title: "Tally", view: (h) => h.h1("Welcome to Tally"), who: "anybody" }),
+	},
+});
 `;
 
-const PRICING_WITH_A_LOADER = `import { createRoute } from "@tanstack/react-router";
-import { createElement } from "react";
-import { clientModule } from "@shivaedev/react/client/module.ts";
+const PRERENDER = `import { prerenderApp } from "@shivaedev/client/ui/prerenderApp.ts";
+import { app } from "#client/app.ts";
 
-export const marketing = clientModule({}, () => ({
-	routes: (root) => [
-		createRoute({ component: () => createElement("h1", null, "Pricing"), getParentRoute: () => root, loader: () => 42, path: "/pricing", staticData: { marketing: true } }),
-	],
-}));
-`;
-
-const PRERENDER = `import * as AsyncResult from "effect/reactivity/AsyncResult";
-import * as Atom from "effect/reactivity/Atom";
-import { prerenderPages } from "@shivaedev/react/client/prerender.ts";
-import { marketing } from "#client/pages.ts";
-import { createElement } from "react";
-
-function SharePicture({ title }) {
-	return createElement("div", { style: { background: "teal", color: "white", display: "flex", fontSize: 80, height: "100%", width: "100%" } }, title);
-}
-
-export const prerender = prerenderPages([marketing], { picture: SharePicture, auth: { signOut: Atom.make(AsyncResult.initial()) } });
+export const prerender = prerenderApp(app, {
+	picture: (h, { title }) => h.div.attr("style", "background:teal;color:white;display:flex;font-size:80px;height:100%;width:100%").children(title),
+});
 `;
 
 export const MARKETING_PAGES: Readonly<Record<string, string>> = {
 	"index.html": INDEX_HTML,
 	"public/favicon.svg": `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z" fill="teal" /></svg>
 `,
+	"src/client/app.ts": APP,
 	"src/client/main.css": "h1 { color: teal }\n",
-	"src/client/pages.ts": PAGES,
 	"src/client/prerender.ts": PRERENDER,
 	"src/main.ts": `import "#client/main.css";
 
 console.log("the app boots");
 `,
 };
-
-export const PRICING_PAGES: Readonly<Record<string, string>> = { "src/client/pages.ts": PRICING_WITH_A_LOADER };

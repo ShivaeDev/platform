@@ -3,7 +3,7 @@
 	"extends": ["@shivaedev/quality/biome/preset.json"],
 	"plugins": [
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./script/quality/imports.grit"
 		}
 	]

@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { timerScreen } from "#test/timerScreen.tsx";
+import { timerScreen } from "#test/timerScreen.ts";
 
 timerScreen.it("waiting for a debounced food search moves the clock past its pause", [], function* ({ enter, findText, results }) {
 	expect(yield* results()).toBe("All foods");

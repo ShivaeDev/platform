@@ -11,7 +11,7 @@ export const AppAuth = defineAuth({
 });
 ```
 
-The pages of [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) then show the button as soon as the server has the keys. In React it is [`SignInWays`](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#sign-in-with-google). There is no migration to write, and nobody needs the keys to work on the app.
+The pages of [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) then show the button as soon as the server has the keys. There is no migration to write, and nobody needs the keys to work on the app.
 
 ## Get the keys
 

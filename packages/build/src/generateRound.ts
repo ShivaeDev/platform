@@ -68,7 +68,7 @@ export const watchedGeneration = Effect.fn("Build.watchedGeneration")(function* 
 		if ((yield* Ref.get(last)).awaitsFile) {
 			return IMPORTABLE.test(file);
 		}
-		if (!(file.endsWith(".ts") || file.endsWith(".tsx"))) {
+		if (!file.endsWith(".ts")) {
 			return false;
 		}
 		return Option.exists(yield* readIfPresent(file), (text) => mayDecide(path.relative(root, file), text));

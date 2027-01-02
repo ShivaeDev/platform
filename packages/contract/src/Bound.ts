@@ -25,7 +25,7 @@ export interface RunOptions {
 	readonly subject?: string;
 }
 
-// `runtime.fn(api.save.run)` and the React action hooks call `run` with the atom's function context second, which selects no subject.
+// `runtime.fn(api.save.run)` calls `run` with the atom's function context second, which selects no subject.
 type Run<TPayload, TResult> = (payload: TPayload, options?: RunOptions | Atom.FnContext) => TResult;
 
 type DeclaredPayload<R> = R extends { readonly payloadSchema: infer TPayload } ? TPayload : never;

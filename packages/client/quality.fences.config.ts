@@ -18,12 +18,12 @@ const identity = [
 ] as const;
 
 export default [
-	fence("client-knows-no-react")
-		.because("React and Effect UI both stand on this package, and an app without Better Auth must load all of it but the sign-in.")
+	fence("client-needs-only-effect")
+		.because("Every screen stands on this package, and an app without Better Auth must load all of it but the sign-in.")
 		.from(client.except(signIn))
 		.mayNotReach(anything.except(client, ...identity, packages("access", "changes", "contract", "errors", "icon", "kit"), modules("effect")))
 		.demonstratedBy({
-			illegal: ["packages/client/src/authSession.ts", external("react")],
+			illegal: ["packages/client/src/authSession.ts", external("better-auth/client")],
 			legal: ["packages/client/src/authSession.ts", external("effect")],
 		}),
 	fence("better-auth-only-for-the-sign-in")

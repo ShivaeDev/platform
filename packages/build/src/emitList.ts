@@ -3,16 +3,16 @@ import { generatedFile } from "#generatedFile.ts";
 import { headerFor } from "#listHeader.ts";
 
 export interface PlannedList {
-	// What the list holds, for its first line.
-	readonly holds: string;
 	readonly items: readonly Codegen.Import[];
 	readonly modules: readonly Codegen.Import[];
-	readonly name: string;
 }
 
-export function emitList({ holds, items, modules, name }: PlannedList): string {
-	return generatedFile(headerFor(holds), [...items, ...modules], (file) => {
-		const list = file.declare(name, { exact: true });
+const HOLDS =
+	"the server's module list, every exported registration written `satisfies AppModule` in path order, and every exported `defineModule(...)`";
+
+export function emitList({ items, modules }: PlannedList): string {
+	return generatedFile(headerFor(HOLDS), [...items, ...modules], (file) => {
+		const list = file.declare("modules", { exact: true });
 		const entries = [
 			...items.map((item) => Codegen.code`\t${file.addImport(item)},\n`),
 			...modules.map((module) => Codegen.code`\t{ module: ${file.addImport(module)} },\n`),

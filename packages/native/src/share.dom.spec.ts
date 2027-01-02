@@ -1,5 +1,5 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, installedWithFiles, onTheWeb, phoneParts } from "#test/parts/story.tsx";
+import { installed, installedWithFiles, onTheWeb, phoneParts } from "#test/parts/story.ts";
 
 phoneParts.it("on Android, Share opens the phone's own sheet with the text and the link", [installed("Android")], function* ({ click, shared }) {
 	yield* click("Share note");
@@ -15,10 +15,10 @@ phoneParts.it(
 	},
 );
 
-phoneParts.it("in a browser, a person who closes the share sheet reads of no failure", [onTheWeb("closes")], function* ({ click, shareProblem }) {
+phoneParts.it("in a browser, a person who closes the share sheet reads of no failure", [onTheWeb("closes")], function* ({ click, problem }) {
 	yield* click("Share note");
 
-	yield* outcomes([["problem", () => shareProblem(), ""]]);
+	yield* outcomes([["problem", () => problem(), undefined]]);
 });
 
 for (const system of ["Android", "iOS"] as const) {

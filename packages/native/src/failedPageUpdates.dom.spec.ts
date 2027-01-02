@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, pageUpdates } from "#test/updates/story.tsx";
+import { installed, pageUpdates } from "#test/updates/story.ts";
 
 pageUpdates.it(
 	"an update that draws nothing is rolled back and not taken again, the host's error log says so once, and the next page is taken",

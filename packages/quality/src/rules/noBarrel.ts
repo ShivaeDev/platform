@@ -5,7 +5,7 @@ import { Compiler } from "#compiler/service.ts";
 import { defineRule } from "#rule.ts";
 import { secondNames } from "#rules/secondNames.ts";
 
-const BARREL_FILE = /^index\.tsx?$/u;
+const BARREL_FILE = /^index\.ts$/u;
 
 export const noBarrel = defineRule({
 	check: Effect.fn("NoBarrel.check")(function* ({ sources }) {
@@ -14,7 +14,7 @@ export const noBarrel = defineRule({
 			.filter(({ path }) => BARREL_FILE.test(posix.basename(path)))
 			.map(({ path }) => ({
 				file: path,
-				message: "index.ts and index.tsx modules are banned. Name the module after its purpose and import it directly.",
+				message: "index.ts modules are banned. Name the module after its purpose and import it directly.",
 			}));
 		const named = [...(yield* compiler.sourceTrees(sources))].flatMap(([{ path }, tree]) =>
 			secondNames(tree).map(({ modules, node }) =>

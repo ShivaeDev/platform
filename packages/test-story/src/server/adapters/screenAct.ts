@@ -8,7 +8,7 @@ export function screenAct<E, A = void>(act: ScreenAct, action: Effect.Effect<A, 
 		let outcome: Exit.Exit<A, E>;
 		const completed = Promise.resolve(
 			act(async () => {
-				// A rejected callback leaves React's act queue open, so deliver failure after act closes.
+				// A renderer's act may not close after a rejected callback, so its failure is delivered once it has.
 				outcome = await Effect.runPromiseExit(action, { signal });
 			}),
 		);

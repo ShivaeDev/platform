@@ -5,19 +5,18 @@ import { Compiler } from "#compiler/service.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE, PAGE_WITH_SCREENS } from "#test/browserPages.ts";
 import { brotliCopies, builtScriptWith, bundledDependencyEntries, mappedSources } from "#test/builtScripts.ts";
-import { EFFECT_UI_PAGES } from "#test/effectUiPages.ts";
 import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
 import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
 import { NOTES_PROJECT } from "#test/notesProject.ts";
-import { MARKETING_PAGES, PRICING_PAGES } from "#test/pages.ts";
+import { MARKETING_PAGES } from "#test/pages.ts";
 import { fileText, type ProjectEngine, removeFile, replaceInFile, saveFile } from "#test/projectFile.ts";
 import { readPage } from "#test/readPage.ts";
 import { serverCodeFiles } from "#test/serverCodeFiles.ts";
 import { STYLED_PAGE } from "#test/styledPage.ts";
 import { viteBuild, viteDevServer } from "#test/viteRuns.ts";
 
-const LISTS = { client: "src/generated/client/modules.ts", server: "src/generated/server/modules.ts" } as const;
+const LISTS = { client: "src/generated/client/pages.ts", server: "src/generated/server/modules.ts" } as const;
 const PageKinds = Schema.fromJsonString(Schema.Struct({ pages: Schema.Array(Schema.Struct({ file: Schema.String, kind: Schema.String })) }));
 const PathList = Schema.fromJsonString(Schema.Struct({ paths: Schema.Array(Schema.String) }));
 
@@ -215,7 +214,7 @@ export const notesApplication = project.trait("project", "the application has th
 
 export const browserPage = project.trait(
 	"page",
-	"the page uses the generated notes client, clientApp, a stream-only contract, a workspace package and a dependency with browser and module entries",
+	"the page uses the generated notes client, sessionApp, a stream-only contract, a workspace package and a dependency with browser and module entries",
 	function* (engine) {
 		yield* writeFiles(engine.root, BROWSER_PAGE);
 		yield* linkedPackage(engine, "billing");
@@ -265,18 +264,10 @@ export const marketingPages = project.trait("project", "the application has two 
 	writeFiles(engine.root, MARKETING_PAGES),
 );
 
-export const effectUiPages = project.trait("project", "the application has two marketing pages drawn with Effect UI", (engine) =>
-	writeFiles(engine.root, { ...MARKETING_PAGES, ...EFFECT_UI_PAGES }),
-);
-
 export const styledPage = project.trait(
 	"project",
 	"the page's stylesheet imports Tailwind and gives the framework's names their colors, and says nothing else",
 	(engine) => writeFiles(engine.root, STYLED_PAGE),
-);
-
-export const pricingPageWithLoader = project.trait("project", "the application has a marketing page at /pricing with a loader", (engine) =>
-	writeFiles(engine.root, { ...MARKETING_PAGES, ...PRICING_PAGES }),
 );
 
 export const generatedOnce = project.trait("generated", "generate has written the application's files", ({ root }) =>

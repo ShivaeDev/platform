@@ -7,7 +7,7 @@ const SHOP = {
 	"packages/cart/src/cart.ts": "",
 	"packages/cart/test/cart.test.ts":
 		"// reported: A test sits beside the file it covers, as cart.test.ts beside cart.ts, or as a <behaviour>.spec.ts at the module root",
-	"src/cart/__tests__/cart.test.tsx": '// reported: Sits in the test folder "__tests__/".',
+	"src/cart/__tests__/cart.test.ts": '// reported: Sits in the test folder "__tests__/".',
 	"src/cart/__tests__/helper.ts": "",
 	"src/orders/orders.test.ts": "",
 	"src/orders/orders.ts": "",

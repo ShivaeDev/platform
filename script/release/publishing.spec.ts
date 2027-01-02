@@ -28,7 +28,7 @@ releasePullRequest.it(
 		yield* pushMain(".changeset/draft.md", DRAFT);
 		yield* run();
 		yield* setCiRun("completed", "success");
-		yield* pushMain(".changeset/later.md", changeset("react", "minor", "### Added\n\n- Follow the later feature."));
+		yield* pushMain(".changeset/later.md", changeset("webhooks", "minor", "### Added\n\n- Follow the later feature."));
 		expect(yield* run()).toBe("held: CI succeeded");
 		const before = yield* main();
 		yield* merges();
@@ -41,7 +41,7 @@ releasePullRequest.it(
 			["npm", publications, APPROVED],
 			["GitHub release", gitHub, { releases: [{ body: APPROVED_NOTES, tagName: `release-${published}`, targetCommitish: published }] }],
 			["next release", run, "updated"],
-			["react notes", () => onRelease("packages/react/CHANGELOG.md"), expect.stringContaining("- Follow the later feature.")],
+			["webhooks notes", () => onRelease("packages/webhooks/CHANGELOG.md"), expect.stringContaining("- Follow the later feature.")],
 			["platform version", () => onRelease("packages/platform/package.json"), expect.stringContaining('"version": "0.15.1"')],
 		]);
 	},
@@ -52,16 +52,16 @@ releasePullRequest.it(
 	[missed],
 	function* ({ gitHub, main, merges, npmRefusesNextUpload, publications, publish, pushMain, run }) {
 		yield* pushMain(".changeset/draft.md", DRAFT);
-		yield* pushMain(".changeset/later.md", changeset("react", "minor", "### Added\n\n- Follow the later feature."));
+		yield* pushMain(".changeset/later.md", changeset("webhooks", "minor", "### Added\n\n- Follow the later feature."));
 		yield* run();
 		const before = yield* main();
 		yield* merges();
 		yield* npmRefusesNextUpload();
-		const released = [...APPROVED, "@shivaedev/react@0.39.0"];
-		const releases = [{ body: expect.stringMatching(/## @shivaedev\/create-app 0\.9\.1.*## @shivaedev\/react 0\.39\.0/su) }];
+		const released = [...APPROVED, "@shivaedev/webhooks@0.39.0"];
+		const releases = [{ body: expect.stringMatching(/## @shivaedev\/create-app 0\.9\.1.*## @shivaedev\/webhooks 0\.39\.0/su) }];
 
 		yield* outcomes([
-			["publishing", () => publish(before), "failed: Publishing @shivaedev/react@0.39.0 failed with exit 1."],
+			["publishing", () => publish(before), "failed: Publishing @shivaedev/webhooks@0.39.0 failed with exit 1."],
 			["npm gets", publications, []],
 			["publishing again", () => publish(before), "published"],
 			["npm has", publications, released],

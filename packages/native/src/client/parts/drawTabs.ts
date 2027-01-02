@@ -8,7 +8,6 @@ import { openBars } from "#client/parts/openBars.ts";
 import { signal } from "#client/parts/signal.ts";
 import { watchKeyboard } from "#client/parts/watchKeyboard.ts";
 import { watchPage } from "#client/parts/watchPage.ts";
-import { drawBars } from "#client/phoneBar.ts";
 
 // How long the app may take to follow a tap before the selection goes back to where the app stayed.
 const FOLLOW_LIMIT = "500 millis";
@@ -56,7 +55,6 @@ export const drawTabs = Effect.fn("Native.drawTabs")(function* (colors: BarColor
 	});
 	const keyboardOpen = yield* watchKeyboard(changes.give);
 	yield* watchPage(changes.give);
-	yield* drawBars(changes.give);
 	changes.give();
 
 	const draw = Effect.suspend(() => {

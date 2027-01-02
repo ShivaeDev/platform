@@ -28,7 +28,7 @@ function ignoresKit({ arguments: [, traits, body] }: CallExpression): boolean {
 
 // A component needs the DOM, which a unit test refuses.
 function repair(name: TestName): string {
-	return name.extension.endsWith("x") || name.modifiers.includes("dom")
+	return name.modifiers.includes("dom")
 		? "Give the kit a verb that renders the component and a trait for the state it shows; use both in the story."
 		: `Drive the engine through one of the kit's verbs or traits. If the code under test is pure, move the test to ${suggestedName(name, "unit")}, which reaches no engine and mocks nothing.`;
 }

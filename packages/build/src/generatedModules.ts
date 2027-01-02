@@ -49,14 +49,7 @@ function writtenBefore(file: ModuleFile, { digests, last }: Before) {
 	);
 }
 
-const LISTS = [
-	"generated/client/contracts.ts",
-	"generated/client/pages.ts",
-	"generated/client/routes.ts",
-	"generated/client/adminScreens.ts",
-	"generated/client/modules.ts",
-	"generated/server/modules.ts",
-];
+const LISTS = ["generated/client/contracts.ts", "generated/client/pages.ts", "generated/client/routes.ts", "generated/server/modules.ts"];
 
 function ignoringGeneratedFiles(files: ModuleProgram["files"], own: readonly string[]): ModuleProgram["files"] {
 	return new Map(

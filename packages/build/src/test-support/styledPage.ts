@@ -16,6 +16,6 @@ export const STYLED_PAGE: Readonly<Record<string, string>> = {
 `,
 	"src/client/main.ts": `import "./main.css";
 
-document.body.className = "bg-card computer:flex data-horizontal:block";
+document.body.className = "bg-card computer:flex";
 `,
 };

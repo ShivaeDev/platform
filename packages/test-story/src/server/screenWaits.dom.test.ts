@@ -2,10 +2,10 @@ import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { refusal, refusalOf } from "#test/attempt.ts";
-import { openDialog, waitScreen } from "#test/waitScreen.tsx";
+import { openDialog, waitScreen } from "#test/waitScreen.ts";
 
 waitScreen.it(
-	"gone waits until its target hides or leaves with the whole React root, and passes at once without one",
+	"gone waits until its target hides or leaves with the whole page, and passes at once without one",
 	[],
 	function* ({ click, finished, gone, progress, startsGone, unmount }) {
 		yield* startsGone(".notice");
@@ -42,7 +42,7 @@ waitScreen.it(
 );
 
 waitScreen.it(
-	"verbs reach a dialog that React renders outside the root, until it closes; a scope inside the root does not",
+	"verbs reach a dialog that the page shows outside the root, until it closes; a scope inside the root does not",
 	[openDialog],
 	function* ({ click, enter, find, finished, select, startsGone, submit, text, within }) {
 		const dialog = { name: "Preferences", role: "dialog" };

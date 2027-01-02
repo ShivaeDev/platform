@@ -194,9 +194,6 @@ const UNMARKED = `names what it serves but is not written \`satisfies AppModule\
 const TYPED =
 	"is typed as AppModule, which leaves it out of the server's module list and loses its module's services; write `satisfies AppModule` after its object instead";
 
-const MISSING =
-	"exports no client module, so the client's module list leaves its module out; export the module as a const built by clientModule from @shivaedev/react/client/module.ts";
-
 // One mistake per file, with what generate says about it.
 const FILE_MISTAKES = [
 	[
@@ -220,23 +217,11 @@ const FILE_MISTAKES = [
 		`usage carries admin, a part of a registration, but is not written \`satisfies AppModule\`, so the server's module list leaves it out; ${MARK}, or, when it is no registration, rename its admin key or stop exporting it`,
 	],
 	["src/shared/exports.ts", "export const exports = { module: Exports, services: Exports.layer };", `exports ${UNMARKED}`],
-	["src/modules/labels/client/admin/module.tsx", "export const labelsAdmin = { routes: () => [] };", MISSING],
-	["src/modules/labels/client/module.tsx", "export const labelsModule = { routes: () => [] };", MISSING],
-	[
-		"src/modules/labels/server/screens.tsx",
-		'import { clientModule } from "@shivaedev/react/client/module.ts";\nexport const labelsScreens = clientModule({}, () => ({}));',
-		"exports labelsScreens built by clientModule in server code, which the client's module list never imports; move it to the module's client/module.tsx",
-	],
-	[
-		"src/modules/labels/server/admin/countScreen.tsx",
-		'import { adminScreen } from "@shivaedev/admin/client/adminApp.ts";\nexport const countScreen = adminScreen(CountPage, { component: Count });',
-		"exports countScreen built by adminScreen in server code, which the list of admin screens never imports; move it to the module's client/admin/",
-	],
 	...PAGE_MISTAKES,
 ] as const;
 
 project.it(
-	"generate names every operation, module, registration, client module and admin screen it cannot write exactly and what to write instead, and writes nothing for them",
+	"generate names every operation, module, registration and page it cannot write exactly and what to write instead, and writes nothing for them",
 	[refusedOperations(REFUSALS)],
 	function* ({ generates, writes }) {
 		yield* writes(Object.fromEntries(FILE_MISTAKES.map(([file, text]) => [file, `${text}\n`])));
@@ -249,7 +234,7 @@ project.it(
 				return [operation, said?.replace(/^\S+ /u, "") ?? "no message", message] as const;
 			}),
 			...Object.entries(MODULE_REFUSALS).map(([label, message]) => [label, problems.includes(message), true] as const),
-			["registrations and client modules", problems.slice(-FILE_MISTAKES.length), FILE_MISTAKES.map(([file, , refusal]) => `${file}: ${refusal}`)],
+			["registrations and pages", problems.slice(-FILE_MISTAKES.length), FILE_MISTAKES.map(([file, , refusal]) => `${file}: ${refusal}`)],
 			["generate again, with nothing repaired", () => generates(), { problems }],
 			["what the compiler says of the files behind them", problems.filter((problem) => problem.includes("error TS")), COMPILE_ERRORS],
 			[

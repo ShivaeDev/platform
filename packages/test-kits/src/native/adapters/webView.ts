@@ -78,7 +78,7 @@ function openPage({ host, hostOrigin, pageOrigin, requested }: WebViewOptions, {
 	}
 	Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: PageSocket, writable: true });
 	return () => {
-		// React lets go of a closed page half a second later, and the traces it sends then belong to no story.
+		// A page sends its last traces after it closed, and they belong to no story.
 		globalThis.fetch = async (input, init) =>
 			addressOf(input).origin === hostOrigin ? new Response(null, { status: 204 }) : previous.fetch(input, init);
 		Object.defineProperty(globalThis, "WebSocket", { configurable: true, value: previous.socket, writable: true });

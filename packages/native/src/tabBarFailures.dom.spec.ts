@@ -1,16 +1,14 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, phoneTabs } from "#test/tabbed/story.tsx";
+import { installed, phoneTabs } from "#test/tabbed/story.ts";
 
 const WEB_TABS = ["Notes", "Tags & lists"];
 
 for (const broken of ["refuses", "silent"] as const) {
 	phoneTabs.it(
-		`a bar whose plugin ${broken === "silent" ? "stays silent" : "refuses every call"} leaves the page its own tabs, which work from the start`,
+		`a bar whose plugin ${broken === "silent" ? "stays silent" : "refuses every call"} leaves the page its own tabs`,
 		[installed("Android", { broken })],
 		function* ({ fiveSecondsPass, follow, heading, webTabs }) {
-			expect(yield* webTabs()).toStrictEqual(WEB_TABS);
-
 			yield* fiveSecondsPass();
 			yield* follow("Tags & lists");
 

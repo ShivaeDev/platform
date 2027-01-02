@@ -6,12 +6,12 @@ import { qualityInstalled, repositoryHas, repositoryStory } from "#test/reposito
 import { repositoryTracks } from "#test/repositoryTracks.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 
-const STOCK = { quality: { toolOwned: [{ glob: "src/ui/button.tsx", reason: "The registry owns this file." }] } };
+const STOCK = { quality: { toolOwned: [{ glob: "src/ui/button.ts", reason: "The registry owns this file." }] } };
 
 const NOT_CHECKED = [
 	".worktrees/copy/src/mod.ts",
 	"apps/web/node_modules/v/index.ts",
-	"apps/web/src/ui/button.tsx",
+	"apps/web/src/ui/button.ts",
 	"packages/w/build/drop.ts",
 	"packages/y/generated/drop.ts",
 	"packages/z/build/a.scratch.ts",
@@ -21,8 +21,8 @@ const NOT_CHECKED = [
 ];
 
 const CHECKED = [
-	"apps/web/src/ui/button.test.tsx",
-	"apps/web/src/ui/handWritten.tsx",
+	"apps/web/src/ui/button.test.ts",
+	"apps/web/src/ui/handWritten.ts",
 	"narrow.config.ts",
 	"packages/y/generated/keep.ts",
 	"packages/z/build/keep.ts",
@@ -83,8 +83,8 @@ repositoryStory.it(
 			{ content: BROKEN, path: "src/generated/WrongFolder/badName.ts" },
 			{ content: "{}", path: "src/generated/BadNotes.json" },
 			{ content: BROKEN, path: "src/generated/output.ts" },
-			{ content: `import "@base-ui/react";\n${BROKEN}`, path: "src/ui/button.tsx" },
-			{ content: BROKEN, path: "src/ui/handWritten.tsx" },
+			{ content: `import "@base-ui/react";\n${BROKEN}`, path: "src/ui/button.ts" },
+			{ content: BROKEN, path: "src/ui/handWritten.ts" },
 		),
 		repositoryTracks("src/generated/WrongFolder/badName.ts", "src/generated/BadNotes.json"),
 	],
@@ -92,7 +92,7 @@ repositoryStory.it(
 		yield* runs("lint");
 		yield* outcomes([
 			["lint", () => outcome(), "rejected"],
-			...["src/generated/WrongFolder/badName.ts", "src/ui/handWritten.tsx"].map(
+			...["src/generated/WrongFolder/badName.ts", "src/ui/handWritten.ts"].map(
 				(path) =>
 					[
 						`Biome and Quality findings in ${path}`,
@@ -103,16 +103,16 @@ repositoryStory.it(
 			["folder name", () => stdout(), expect.stringContaining("files/folder-names")],
 			["name of a file that is not code", () => stdout(), expect.stringMatching(/files\/other-names.*BadNotes\.json/su)],
 			["output Git ignores", () => stdout(), expect.not.stringContaining("src/generated/output.ts")],
-			["stock file", () => stdout(), expect.not.stringContaining("src/ui/button.tsx")],
+			["stock file", () => stdout(), expect.not.stringContaining("src/ui/button.ts")],
 			["dependency that only the stock file imports", () => stdout(), expect.not.stringContaining("@base-ui/react")],
 		]);
 
 		yield* runs("fix");
 		yield* outcomes([
 			["authored file in the ignored folder", () => reads("src/generated/WrongFolder/badName.ts"), expect.not.stringContaining("debugger;")],
-			["authored file beside the stock file", () => reads("src/ui/handWritten.tsx"), expect.not.stringContaining("debugger;")],
+			["authored file beside the stock file", () => reads("src/ui/handWritten.ts"), expect.not.stringContaining("debugger;")],
 			["output Git ignores", () => reads("src/generated/output.ts"), BROKEN],
-			["stock file", () => reads("src/ui/button.tsx"), `import "@base-ui/react";\n${BROKEN}`],
+			["stock file", () => reads("src/ui/button.ts"), `import "@base-ui/react";\n${BROKEN}`],
 		]);
 	},
 	CLI_TIMEOUT,

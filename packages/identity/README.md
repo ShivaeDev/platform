@@ -90,7 +90,7 @@ const user = yield* SessionUser;
 yield* requirePermission(note.authorId === user.id ? PublishNotes : PublishNotes.any);
 ```
 
-In the browser a [page or a part](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) says `who: PublishNotes`. In React, [`useCan`](https://github.com/ShivaeDev/platform/tree/main/packages/react#who-may-open-it) hides what a person may not use.
+In the browser a [page or a part](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) says `who: PublishNotes`.
 
 ## Give people roles
 
@@ -114,7 +114,7 @@ Everybody may sign up until you say otherwise. [Who may sign in](https://github.
 
 ## Build the account pages
 
-People change their name, address and password, take a copy of their data and delete their account on a page that is ready, in [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) for Effect UI and in [React's session guide](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#the-account-page). It needs this module on the server:
+People change their name, address and password, take a copy of their data and delete their account on a page that is ready, in [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme). It needs this module on the server:
 
 ```ts
 import { Account } from "@shivaedev/identity/Account.ts";

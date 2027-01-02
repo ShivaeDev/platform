@@ -66,7 +66,7 @@ This rule lets a coach read an assigned client's data and change none of it. `ki
 
 ## Open the other person's data
 
-On Effect UI you [say it with each operation](https://github.com/ShivaeDev/platform/tree/main/packages/client#work-in-somebody-elses-data), as `api.diary.of(clientId)` or `api.diary.mine`. In React, put [`<ActingFor subject={clientId}>`](https://github.com/ShivaeDev/platform/tree/main/packages/react#work-in-somebody-elses-data) around that part of the page.
+You [say it with each operation](https://github.com/ShivaeDev/platform/tree/main/packages/client#work-in-somebody-elses-data), as `api.diary.of(clientId)` or `api.diary.mine`.
 
 ## End the access
 

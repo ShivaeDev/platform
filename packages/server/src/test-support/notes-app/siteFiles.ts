@@ -44,7 +44,7 @@ const FILES = {
 	"prerendered/app.html": appPage("%PUBLIC_ORIGIN%"),
 	"prerendered/assets/share-a1b2c3d4e5f6.png": "the picture of the about page",
 	"prerendered/index.html": "welcome to the notes",
-	"prerendered/join/$code.html": "sign up, you are invited",
+	"prerendered/join/:code.html": "sign up, you are invited",
 	"prerendered/manifest.json": JSON.stringify({
 		origin: "%PUBLIC_ORIGIN%",
 		pages: [
@@ -52,7 +52,7 @@ const FILES = {
 			{ file: "app.html", kind: "app", path: "/attic/:boxId", scripts: ["/assets/NotePage-a1b2c3d4.js"] },
 			{ file: "index.html", kind: "marketing", path: "/" },
 			{ file: "about.html", kind: "marketing", path: "/about" },
-			{ file: "join/$code.html", kind: "invitation", path: "/join/$code" },
+			{ file: "join/:code.html", kind: "invitation", path: "/join/:code" },
 			{ file: "reset-password.html", kind: "signedOut", path: "/reset-password" },
 			{ file: "terms.html", kind: "marketing", path: "/terms" },
 			{ file: "sitemap.xml", kind: "marketing", path: "/sitemap.xml" },

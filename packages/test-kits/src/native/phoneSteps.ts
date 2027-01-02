@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import { TestClock } from "effect/testing";
-import { act } from "#adapters/pageAct.ts";
 import type { fakeTabBar } from "#native/adapters/fakeTabBar.ts";
 import type { fakeUpdates, Publication } from "#native/adapters/fakeUpdates.ts";
 import { phoneOf } from "#native/adapters/phoneOf.ts";
@@ -59,7 +58,7 @@ export function phoneSteps(engine: PhoneEngine, tell: (line: string) => void) {
 			tell(`the person taps ${title} in the phone's tab bar`);
 			const phone = yield* installed;
 			const tabs = yield* given(engine.tabs, "The phone has no tab bar; give the story's engine its fakeTabBar");
-			yield* act(tabs.taps(title));
+			yield* tabs.taps(title);
 			yield* phone.happens(TestClock.adjust(BAR_FOLLOWS));
 		}),
 	};

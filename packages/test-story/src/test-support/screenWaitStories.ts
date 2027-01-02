@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { pendingSignal, waitScreen } from "#test/waitScreen.tsx";
+import { pendingSignal, waitScreen } from "#test/waitScreen.ts";
 
 waitScreen.it("names a button that never appears", [pendingSignal], function* ({ find }) {
 	yield* find({ name: "Missing", role: "button" }, { timeout: 30 });
