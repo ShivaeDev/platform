@@ -1,4 +1,4 @@
-import { String as Str } from "effect";
+import { String } from "effect";
 import { bytesOf, textOf } from "#fileContent.ts";
 import { decodeManifest, manifestJson } from "#template.ts";
 
@@ -10,7 +10,7 @@ export function databaseName(name: string) {
 }
 
 function displayName(name: string) {
-	return Str.capitalize(name.replaceAll(/[._-]+/gu, " ").trim());
+	return String.capitalize(name.replaceAll(/[._-]+/gu, " ").trim());
 }
 
 export function appFile(path: string, content: Uint8Array, name: string) {

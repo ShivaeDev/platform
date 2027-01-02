@@ -4,7 +4,7 @@ import type { SendWay } from "#ui/Sending.ts";
 const ways = new WeakMap<object, () => SendWay>();
 
 // `Story.explore` recognises a state it has seen only where a command's arguments are plain data, so the functions stay out of them.
-// `way` runs once for each press and not again for Retry, so what it makes, such as a photo, lasts for the tries of one press.
+// `way` runs once for each press and not again for a second try, so what it makes, such as a photo, lasts for the tries of one press.
 export function keepWay<TInput, A>(way: () => SendWay<TInput, A>): object;
 export function keepWay(way: () => SendWay): object {
 	const token = {};

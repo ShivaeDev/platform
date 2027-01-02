@@ -8,6 +8,8 @@ import type { PublicNote } from "#modules/chalk/shapes.ts";
 // opacity by 1.49, so one pass takes 30, 51 or 94 percent of the chalk, as the wiper does with drawn lines in paintMark.ts.
 const OPACITY_BY_STRENGTH = { 1: 0.2, 2: 0.342, 3: 0.63 };
 
+const LETTER_OVERHANG = 30;
+
 function wiperStroke<M>(h: Html.H<M>, { key, points, size, strength }: ShownWiperPath, isNew: boolean) {
 	const dotForSinglePoint = "h0.1";
 	const dashLongerThanPath = pathLength(points) + 1;
@@ -35,7 +37,12 @@ export function wiperMask<M>(
 		return { chalk: chalkGroup, mask: null };
 	}
 	const maskId = `worn-${note.id}`;
-	const area = { height: `${box.height}`, width: `${box.width}`, x: `${box.left}`, y: `${box.top}` };
+	const area = {
+		height: `${box.height + 2 * LETTER_OVERHANG}`,
+		width: `${box.width + 2 * LETTER_OVERHANG}`,
+		x: `${box.left - LETTER_OVERHANG}`,
+		y: `${box.top - LETTER_OVERHANG}`,
+	};
 	const { scale, x, y } = placeOnSheet(note);
 	const fromSheetToText = `scale(${1 / scale}) translate(${-x} ${-y})`;
 	const strokes = chalkRemovingPaths.map((path) => h.lazy(wiperStroke, path, (path.savedAt?.epochMilliseconds ?? 0) > openedAtMs));

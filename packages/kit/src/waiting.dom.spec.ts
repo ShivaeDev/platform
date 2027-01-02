@@ -18,12 +18,12 @@ listStory.it("a page says that it loads, that it failed and that there is nothin
 	]);
 });
 
-listStory.it("while another try runs, the focus stays on Retry and a second press does nothing", [], function* ({ focused, presses, text }) {
+listStory.it("while another try runs, the focus stays on Try again and a second press does nothing", [], function* ({ focused, presses, text }) {
 	yield* presses("The server is away");
-	yield* presses("Retry");
-	yield* presses("Retry");
+	yield* presses("Try again");
+	yield* presses("Try again");
 	yield* outcomes([
-		["the focus", focused, "Retry"],
+		["the focus", focused, "Try again"],
 		["asked for", () => text("output"), "1 tries"],
 	]);
 });

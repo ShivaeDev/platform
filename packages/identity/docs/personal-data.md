@@ -17,35 +17,31 @@ A page of your own asks the `copyLink` command of the `Account` module and opens
 
 ## Hand over what others still need
 
-Deleting the account removes every row with the person's mark. When a household or a project should go on without them, name a service as `accountHandOver` in a registration. It gives the rows to somebody else first:
+Deleting the account removes every row with the person's mark. When a household should go on without them, or somebody has to hear of it, such as a teacher whose pupil had booked, name a function as `beforeAccountDeletion` in a registration. It runs first. Write one for everything that a membership holds together: several run one after another, and a later one no longer finds the membership that an earlier one ended.
 
 ```ts
-import type { AppModule } from "@shivaedev/server/AppModule.ts";
-import { HouseholdHandOver } from "#server/household-hand-over/service.ts";
-
-export const householdRegistration = {
-	accountHandOver: HouseholdHandOver,
-	services: HouseholdHandOver.layer,
-} satisfies AppModule;
-```
-
-The service names what its method uses, and a method that ends in `transact()` uses the last three:
-
-```ts
-import { SecureRandom } from "effect/crypto";
-import { Reactivity } from "effect/reactivity";
-import { SqlClient } from "effect/sql";
-import { defineService } from "@shivaedev/service/defineService.ts";
-import { handOver } from "#server/household-hand-over/handOver.ts";
-
-export const HouseholdHandOver = defineService({
-	id: "app/HouseholdHandOver",
-	methods: () => ({ handOver }),
-	requires: [HouseholdRepository, MembersRepository, Reactivity.Reactivity, SecureRandom.SecureRandom, SqlClient.SqlClient],
+// src/modules/household/server/handOver.ts
+export const handOver = Effect.fn("Household.handOver")(function* (userId: string) {
+	const members = yield* MembersRepository;
+	// Give to others what they still need, and queue the mails that tell them.
 });
 ```
 
-`handOver(userId)` is its only method, in `handOver.ts` beside `service.ts`: `export const handOver = Effect.fn("HouseholdHandOver.handOver")(…)`. It runs in the same transaction as the deletion. When it fails, everything is as it was, the person can still sign in, and the log has the reason. It runs too when somebody with `DeleteUsers` deletes the person in the admin area.
+```ts
+// src/modules/household/server/registration.ts
+import type { AppModule } from "@shivaedev/server/AppModule.ts";
+import { handOver } from "#modules/household/server/handOver.ts";
+import { MembersRepository } from "#modules/household/server/MembersRepository.ts";
+
+export const householdRegistration = {
+	beforeAccountDeletion: handOver,
+	services: MembersRepository.layer,
+} satisfies AppModule;
+```
+
+It may use what any registration provides, repositories of other modules included. Take the person from `userId`, because nobody has to be signed in as them: it runs too when somebody with `DeleteUsers` deletes the person in the admin area, and when a [guest](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/guests.md) is erased after a day. It is part of the transaction of the deletion. When it fails, everything is as it was, the person can still sign in, and the log names the function and the reason. Other deletions wait while it runs, so queue a job for an outside service.
+
+**Others read what you leave them.** Empty what the person wrote about themselves, such as a phone number, before a row stays or gets a new owner. A mail goes out after the person is gone, when their id finds nobody, so read their name here, from `names` of `UserDirectory`, and put it into the payload. Say in the `warning` of the [account page](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) what others keep and who is told.
 
 ## Know that no column is forgotten
 

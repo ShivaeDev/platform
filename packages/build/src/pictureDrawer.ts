@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Effect, Option, Predicate } from "effect";
 import { Digest } from "effect/crypto";
 import { drawn } from "#adapters/drawn.ts";
 import type { AppLook } from "#appLook.ts";
@@ -25,7 +25,7 @@ function isComponent(value: unknown): value is PictureComponent {
 }
 
 // An app on Effect UI draws its own with an Effect.
-function isDrawing(value: unknown): value is (words: ReturnType<typeof headlineOf>) => Effect.Effect<PictureElement> {
+function isDrawing(value: unknown): value is (words: ReturnType<typeof headlineOf>) => Effect.Effect<PictureElement, unknown> {
 	return typeof value === "function";
 }
 
@@ -37,10 +37,14 @@ export const pictureDrawer = Effect.fn("Build.pictureDrawer")(function* (templat
 		const standard: PictureElement = isComponent(share.picture)
 			? { key: null, props: words, type: share.picture }
 			: defaultPicture({ ...words, mark: look.mark, name: app.name });
-		const content = isDrawing(share.draws) ? yield* share.draws(words) : standard;
-		const drawing = drawn(look.dressed(content), { ...PICTURE_SIZE, fonts: look.fonts }).pipe(
+		const content = isDrawing(share.draws) ? share.draws(words) : Effect.succeed(standard);
+		const drawing = content.pipe(
+			Effect.flatMap((element) => drawn(look.dressed(element), { ...PICTURE_SIZE, fonts: look.fonts })),
 			Effect.map((picture) => picture.png),
-			Effect.mapError((failure) => new BuildFailure({ message: `the share picture of ${page} could not be drawn: ${failure.message}` })),
+			Effect.mapError((failure) => {
+				const reason = Predicate.isError(failure) ? failure.message : String(failure);
+				return new BuildFailure({ message: `the share picture of ${page} could not be drawn: ${reason}` });
+			}),
 		);
 		const png = page === "/" && Option.isSome(look.picture) ? look.picture.value : yield* drawing;
 		const hash = (yield* digest.digestHex(Digest.sha256, png)).slice(0, 12);

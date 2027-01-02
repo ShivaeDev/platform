@@ -145,6 +145,18 @@ forms.it("Enter sends a message at a computer", [talk], function* ({ got, strike
 	expect(got()).toStrictEqual([{ body: "Hello", placeId: null }]);
 });
 
+const Shout = Schema.Struct({ words: Schema.NonEmptyString.check(Schema.isMaxLength(90)) });
+const shout = shows((server) => {
+	const Form = form(server.saves(Shout), (fields, { save }) => [fields.words("Shout", { enter: "saves" }), save("Send")]);
+	return (h) => Form(h, {});
+});
+
+forms.it("a short message can have lines too", [onPhone, shout], function* ({ got, presses, types }) {
+	yield* types("Shout", "Hello\nAda");
+	yield* presses("Send");
+	expect(got()).toStrictEqual([{ words: "Hello\nAda" }]);
+});
+
 forms.it("Enter of a phone's keyboard, which has no Shift, starts a new line", [onPhone, talk], function* ({ got, strikesEnter, types }) {
 	yield* types("Message", "Hello");
 	yield* strikesEnter("Message");

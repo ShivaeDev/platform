@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/calendar",
-	"version": "0.3.3",
+	"version": "0.3.5",
 	"description": "An Effect app's events in people's calendars: a link that adds one, and a connected Google Calendar",
 	"keywords": [
 		"effect"

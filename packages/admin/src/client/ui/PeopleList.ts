@@ -63,7 +63,7 @@ export const PeopleList = part("AdminPeople", {
 						column.name("Person", (_, person) => whoItIs(h, person)),
 						column.role("Role", nameTitle),
 						column.createdAt("Joined", (at) => Timestamp(h, at)),
-						showsUsage && column("Last active", lastActiveOf, (at) => Timestamp(h, at), { none: "Not in 90 days" }),
+						showsUsage && column("Last active", lastActiveOf, (at) => Timestamp(h, at), { none: "No activity lately" }),
 						showsUsage && column("Active days", ({ usage }) => Option.getOrUndefined(usage)?.activeDays ?? 0),
 						showsUsage && column("Uses in 30 days", ({ usage }) => Option.getOrUndefined(usage)?.uses ?? 0, amountText),
 					],

@@ -34,7 +34,10 @@
 .is-secret-found .line-canvas {
 	animation: fade-in 0.8s;
 }
+/* A mask cuts off what lies outside its box, and some letters reach out of their line: the tails of j and f to the left and below. */
 .note-text {
+	padding: 0.3em;
+	margin: -0.3em;
 	mask: var(--grain-chalk);
 }
 /* For whoever wipes with the keyboard: nobody sees it until it has the focus. */

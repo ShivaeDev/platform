@@ -1,4 +1,4 @@
-import { Context, Option, Schema, String as Str } from "effect";
+import { Context, Option, Schema, String } from "effect";
 import { type AgUiSchema, Tool } from "effect/ai";
 import { wordsOf } from "@shivaedev/kit/pressing/wordsOf.ts";
 import type { Call } from "#Said.ts";
@@ -29,7 +29,7 @@ function spoken(name: string) {
 		.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, " ")
 		.replaceAll(/[_-]+/gu, " ")
 		.toLowerCase();
-	return Str.capitalize(words);
+	return String.capitalize(words);
 }
 
 export function callOf(tool: Tool.Any | undefined, { asked, id, name, step }: CallPart): Call {

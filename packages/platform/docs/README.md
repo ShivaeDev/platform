@@ -16,14 +16,14 @@ flowchart LR
     Repository --> Database[("PostgreSQL")]
     Database -->|"notes changed"| Live["Your server<br/>runs the open queries again"]
     Live -->|"the new list"| Other["Ada's laptop"]
-    Database -->|"a job is waiting"| Worker["Your worker<br/>jobs"]
+    Database -->|"a job is waiting"| Jobs["Your server<br/>jobs"]
 ```
 
 1. The screen calls a command. Its client is typed, because `build` writes it from the command's own code.
 2. The server finds out who is asking, and `identity` gives that person to the command. The command never takes a user id from the browser.
 3. The command does its work through a repository, which writes to PostgreSQL. All writes of one command can share a transaction, and a job for later can be part of it.
 4. Once the transaction is saved, the server learns which rows changed. It runs the open queries that show them again and sends the new answers to every screen, the laptop included.
-5. The worker, a second process, picks up the job.
+5. The server picks up the job. When the app has grown, [a worker of its own](../../deploy/docs/worker.md) does.
 
 You write the screen, the command, the repository's model and the job. A failure such as "this title is taken" has a type all the way from the command to the screen.
 
@@ -52,7 +52,7 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 
 | Package                                  | Its job                                                            |
 | ---------------------------------------- | ------------------------------------------------------------------ |
-| [jobs](../../jobs/README.md)             | Work that runs later in the worker and survives a restart.         |
+| [jobs](../../jobs/README.md)             | Work that runs later in the background and survives a restart.     |
 | [email](../../email/README.md)           | Mail through Resend, sent by a job.                                |
 | [push](../../push/README.md)             | Notifications on phones that only the receiving phone can read.    |
 | [native](../../native/README.md)         | Your web app as an app for Android and iOS.                        |
@@ -109,7 +109,7 @@ An app takes these for itself, most of them as development dependencies. The sta
 | [vitest-rerun](../../vitest-rerun/README.md)     | Runs a failed test again and tells you which ones are flaky.                     |
 | [heavy-lock](../../heavy-lock/README.md)         | Lets only one heavy command run at a time on your machine.                       |
 | [skills](../../skills/README.md)                 | Instructions for coding agents, copied into your repository.                     |
-| [deploy](../../deploy/README.md)                 | The web server, the worker and the database on Railway.                          |
+| [deploy](../../deploy/README.md)                 | The web server, the database and, later, a worker on Railway.                    |
 
 ### For authors of packages
 

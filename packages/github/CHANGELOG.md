@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.34.8 - 2027-01-02
+
+### Changed
+
+- Align published dependency requirements with the workspace.
+
+## 0.34.7 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/http` from 0.30.0 to 0.30.1.
+
 ## 0.34.6 - 2027-01-01
 
 ### Changed

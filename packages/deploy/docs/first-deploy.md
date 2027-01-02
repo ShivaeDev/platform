@@ -54,18 +54,20 @@ Without them the next `plan` wants to clear both, and calls that destructive.
 
 ## 4. Connect the code
 
-In the source settings of `web` and of `worker`, connect your GitHub repository, then deploy both. From now on every push deploys both.
-
-Do not give the worker a watch path. A push that skips the worker leaves its jobs waiting, because the old worker has stepped aside for a new one that never comes.
+In the source settings of `web`, connect your GitHub repository, then deploy it. From now on every push deploys it.
 
 ## 5. Look at it
 
-Open the address, create an account and add a note. When the number of its words appears, the web server, the database and the worker all work. Failures and traces of all of them are on the project's Traces page.
+Open the address, create an account and add a note. When the number of its words appears, the web server, the database and the jobs all work. Failures and traces are on the project's Traces page.
 
 ## What a push must leave working
 
-Railway builds the new version, migrates the database, starts the new worker and then the new web server. If the migration fails, the deployment stops there and the old version keeps serving.
+Railway builds the new version, migrates the database and starts the new web server, which also runs the jobs. If the migration fails, the deployment stops there and the old version keeps serving.
 
 **The old version serves on the new tables until the new one answers.** A migration must therefore leave the old version working: add a column in one push, and remove the old one in a later push.
 
 A job that is still running after 65 seconds is interrupted and tried again on the new version. [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md) says how to write one that takes longer.
+
+## When the app grows
+
+The web server also runs the jobs, which is enough for a long time and costs one service. When jobs make the pages slow, [give them a worker of their own](./worker.md).

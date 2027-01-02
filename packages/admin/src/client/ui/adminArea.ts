@@ -1,4 +1,4 @@
-import { Array as Arr, Order } from "effect";
+import { Array, Order } from "effect";
 import { can } from "@shivaedev/client/can.ts";
 import type { Page } from "@shivaedev/client/ui/pages.ts";
 import type { PermissionSession } from "@shivaedev/identity/PermissionSession.ts";
@@ -35,7 +35,7 @@ function isAdmin({ path }: Placed) {
 
 // One frame with one menu for everything under /admin.
 export function adminArea(pages: readonly Placed[]) {
-	const listed = Arr.sort(
+	const listed = Array.sort(
 		pages.filter((each) => isAdmin(each) && !isOfRow(each)),
 		inMenu,
 	);

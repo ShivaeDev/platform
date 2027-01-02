@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.3 - 2027-01-02
+
+### Changed
+
+- Release with updated workspace dependencies.
+
+## 0.14.2 - 2027-01-02
+
+### Changed
+
+- The steps for a broken app no longer expect a worker.
+
 ## 0.14.1 - 2027-01-01
 
 ### Changed

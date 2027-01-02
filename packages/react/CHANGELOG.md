@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.110.3 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/client` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+- Update `@shivaedev/form` from 0.38.0 to 0.39.0.
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/kit` from 0.10.1 to 0.10.2.
+
+## 0.110.2 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.2 to 0.11.3.
+- Update `@shivaedev/client` from 0.13.1 to 0.14.0.
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/form` from 0.37.0 to 0.38.0.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/kit` from 0.10.0 to 0.10.1.
+
+## 0.110.1 - 2027-01-02
+
+### Changed
+
+- The button beside what failed says "Try again" where it said "Retry". The form for a new password says that it also disconnects the person's programs.
+
 ## 0.110.0 - 2027-01-01
 
 ### Changed

@@ -1,4 +1,4 @@
-import { Array as Arr, type DateTime, Equivalence, Function } from "effect";
+import { Array, type DateTime, Equivalence, Function } from "effect";
 import { type Box, boundingBox, placeOnSheet } from "#client/placeOnSheet.ts";
 import type { PublicNote, WiperPath } from "#modules/chalk/shapes.ts";
 
@@ -8,7 +8,7 @@ type Note = typeof PublicNote.Type;
 export type ShownWiperPath = typeof WiperPath.Type & { readonly savedAt?: DateTime.Utc };
 export type WiperPathsByNote = ReadonlyMap<number, readonly ShownWiperPath[]>;
 
-const hasSamePaths = Arr.makeEquivalence(Equivalence.strictEqual<ShownWiperPath>());
+const hasSamePaths = Array.makeEquivalence(Equivalence.strictEqual<ShownWiperPath>());
 
 const boxOfNote = Function.memoize((note: Note) => placeOnSheet(note).box);
 const boxOfPoints = Function.memoize(boundingBox);

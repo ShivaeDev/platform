@@ -98,7 +98,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a note that could not be deleted keeps its notice while others are gone, until Retry deletes it",
+	"a note that could not be deleted keeps its notice while others are gone, until Try again deletes it",
 	[has("alice", note("Buy milk"), note("Call mum"), note("Pay rent")), opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.holdsNext("remove");
@@ -117,7 +117,7 @@ notesApp.it(
 		yield* alice.presses("Delete Pay rent");
 		expect(yield* alice.notices()).toStrictEqual(["Your notes are out of reach. Try again in a minute.", "Deleted Call mum", "Deleted Pay rent"]);
 
-		yield* alice.presses("Retry");
+		yield* alice.presses("Try again");
 		yield* outcomes([
 			["list", () => alice.list(), []],
 			["notices", () => alice.notices(), ["Deleted Call mum", "Deleted Pay rent", "Deleted Buy milk"]],

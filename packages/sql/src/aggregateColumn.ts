@@ -9,7 +9,7 @@ export const aggregateColumn = Effect.fnUntraced(function* (fieldAt: (key: strin
 		const [[operation, key]] = yield* Schema.decodeUnknownEffect(Expression)(Object.entries(expression));
 		const field = operation === "count" && key === "*" ? undefined : yield* fieldAt(key);
 		const value = sql`${sql.literal(operation)}(${field === undefined ? sql`*` : sql`${sql(key)}`})`;
-		// The driver hands a bigint over as text, and a double as the number that a count is.
+		// PostgreSQL counts in bigint, which the driver hands over as a BigInt.
 		return field === undefined || operation === "count"
 			? { column: sql`cast(${value} as double precision) as ${sql(name)}`, schema: Schema.Number }
 			: { column: sql`${value} as ${sql(name)}`, schema: Schema.NullOr(field) };

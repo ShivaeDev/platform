@@ -1,5 +1,5 @@
 import { type AnyRoute, type AnyRouter, createRoute, useRouter } from "@tanstack/react-router";
-import { Array as Arr, Option, Order } from "effect";
+import { Array, Option, Order } from "effect";
 import { createElement } from "react";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import { useCan } from "@shivaedev/react/adapters/permissionBoundary.ts";
@@ -125,7 +125,7 @@ export function adminApp({ screens: own }: AdminAppOptions): ClientModule<AnyRou
 	}
 	const [people, operation] = [inPlace(peopleScreens), inPlace(operationScreens)];
 	const added = own.filter((screen) => ![...people, ...operation].includes(screen));
-	const screens = [...people, ...Arr.sortWith(added, ({ page }) => page.path, Order.String), ...operation];
+	const screens = [...people, ...Array.sortWith(added, ({ page }) => page.path, Order.String), ...operation];
 	const contracts = Object.fromEntries(screens.map((screen) => [screen.page.path, screen.page.contract]));
 	const adminRoutes = screens.map(({ route }) => route);
 	function routes(root: RootRoute) {

@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.4.11 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/client` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+- Update `@shivaedev/form` from 0.38.0 to 0.39.0.
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/kit` from 0.10.1 to 0.10.2.
+- Update `@shivaedev/react` from 0.110.2 to 0.110.3.
+
+## 0.4.10 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/client` from 0.13.1 to 0.14.0.
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/form` from 0.37.0 to 0.38.0.
+- Update `@shivaedev/http` from 0.30.0 to 0.30.1.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/jobs` from 0.69.10 to 0.69.11.
+- Update `@shivaedev/kit` from 0.10.0 to 0.10.1.
+- Update `@shivaedev/rate-limit` from 0.12.4 to 0.12.5.
+- Update `@shivaedev/react` from 0.110.1 to 0.110.2.
+- Update `@shivaedev/sql` from 0.82.0 to 0.82.1.
+
+## 0.4.9 - 2027-01-02
+
+### Changed
+
+- A photo that was not sent has "Try again". With several photos its name for a screen reader is "Try again with photo 2".
+
 ## 0.4.8 - 2027-01-01
 
 ### Changed

@@ -17,7 +17,7 @@ function routeOptions(router: AnyRouter, routeId: string): unknown {
 	return router.routesById[routeId]?.options;
 }
 
-// A route spread from `queryRoute` names the query atom of each match, which the failure screen refreshes on Retry and holds while a
+// A route spread from `queryRoute` names the query atom of each match, which the failure screen refreshes on Try again and holds while a
 // transient failure lasts, so the query's own live retry runs and its success reruns the loader. The router mounts the screen again
 // whenever the match changes, so each failed load reruns once. Any other route's loader simply runs again.
 function routeQuery(router: AnyRouter, match: AnyRouteMatch): RouteQuery | undefined {

@@ -1,12 +1,10 @@
 import { resolve } from "node:path";
 import { Effect, FileSystem } from "effect";
-import { isImportDeclaration, isNamedImports, isStringLiteral, type SourceFile } from "typescript/ast";
+import type { SourceFile } from "typescript/ast";
 import { harmlessPlaces } from "#biome/harmlessPlaces.ts";
 import type { Diagnostic } from "#biome/report.ts";
 import { Compiler } from "#compiler/service.ts";
-
-// Effect names these root modules after the globals they extend, and its own docs import them unaliased.
-const EFFECT_GLOBALS: ReadonlySet<string> = new Set(["Array", "BigInt", "Boolean", "Function", "Number", "RegExp", "String", "Symbol"]);
+import { globalNamedImports, isRenamed } from "#imports/effectNames.ts";
 
 interface Place {
 	readonly column?: number;
@@ -17,15 +15,10 @@ function placed(category: string, path: string, { column = 0, line }: Place): st
 	return `${category} ${path}:${String(line)}:${String(column)}`;
 }
 
+// Effect's own docs import the modules it names after globals unaliased.
 function effectGlobals(tree: SourceFile): readonly number[] {
-	return tree.statements
-		.filter(isImportDeclaration)
-		.filter(({ moduleSpecifier }) => isStringLiteral(moduleSpecifier) && moduleSpecifier.text === "effect")
-		.flatMap(({ importClause }) => {
-			const bindings = importClause?.namedBindings;
-			return bindings !== undefined && isNamedImports(bindings) ? [...bindings.elements] : [];
-		})
-		.filter(({ name, propertyName }) => EFFECT_GLOBALS.has(name.text) && (propertyName ?? name).text === name.text)
+	return globalNamedImports(tree)
+		.filter((specifier) => !isRenamed(specifier))
 		.map(({ name }) => name.getStart(tree));
 }
 

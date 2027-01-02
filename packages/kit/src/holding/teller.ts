@@ -6,11 +6,11 @@ import type { Press } from "#holding/Press.ts";
 // `elsewhere`.
 export type Outcome =
 	| { readonly _tag: "Answered"; readonly sends: unknown; readonly shown?: Command.Command<void, unknown> | undefined }
-	| { readonly _tag: "Failed"; readonly elsewhere: boolean; readonly words: string };
+	| { readonly _tag: "Failed"; readonly elsewhere: boolean; readonly read?: Command.Command<void, unknown> | undefined; readonly words: string };
 
 export type What =
 	| Outcome
-	| { readonly _tag: "Confirmed" | "QuestionSettled" | "Redrawn" | "Refused" | "Settled" | "Shown" | "Waited" }
+	| { readonly _tag: "Confirmed" | "QuestionSettled" | "Read" | "Redrawn" | "Refused" | "Settled" | "Shown" | "Waited" }
 	| { readonly _tag: "Opened"; readonly item?: string | undefined; readonly sends: unknown }
 	| { readonly _tag: "Pressed"; readonly press: Press }
 	| { readonly _tag: "Shut"; readonly sends?: unknown };

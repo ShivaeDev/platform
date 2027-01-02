@@ -20,8 +20,8 @@ interface Pressed<M, A, R> {
 // One press, as it was when somebody pressed: what a person says yes to is what they read, also when the page changes below it. `tell` brings
 // what came of it back to the control.
 export function pressOf<M, A, R>({ asks, by, of, onDone, runs, sends, wants, words }: Pressed<M, A, R>, tell: (outcome: Outcome) => never) {
-	function onFailure(failed: string, elsewhere = false) {
-		return tell({ _tag: "Failed", elsewhere, words: failed });
+	function onFailure(failed: string, elsewhere = false, read?: Command.Command<void, unknown>) {
+		return tell({ _tag: "Failed", elsewhere, read, words: failed });
 	}
 	// The page hears of the answer by itself, and only what stands around the control can close.
 	let closes: Told | undefined;

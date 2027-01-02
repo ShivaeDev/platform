@@ -89,11 +89,11 @@ export function lived(moves: readonly Move[]) {
 	const choices: Partial<Record<Move, () => void>> = {
 		"keeps mine": () => {
 			known = untouched;
-			presses(FormMessage.Chose({ field: "title", whose: "mine" }));
+			presses(FormMessage.Filled({ fills: [{ field: "title", whose: "mine" }] }));
 		},
 		"takes theirs": () => {
 			unsaved = undefined;
-			presses(FormMessage.Chose({ field: "title", whose: "theirs" }));
+			presses(FormMessage.Filled({ fills: [{ field: "title", whose: "theirs" }] }));
 		},
 	};
 	const others: Partial<Record<Move, () => void>> = {

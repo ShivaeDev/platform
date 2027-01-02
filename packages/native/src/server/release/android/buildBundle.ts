@@ -1,5 +1,5 @@
-import { Effect, FileSystem, Path } from "effect";
-import type { UploadKey } from "#server/release/android/uploadKey.ts";
+import { Effect, FileSystem, Path, Redacted } from "effect";
+import { PASSWORD, type UploadKey } from "#server/release/android/uploadKey.ts";
 import { buildTool } from "#server/release/buildTool.ts";
 import type { ReleaseRequest } from "#server/release/Request.ts";
 
@@ -12,7 +12,7 @@ export const buildBundle = Effect.fn("Native.buildBundle")(function* ({ build, r
 	const project = path.join(root, "android");
 	yield* buildTool("The Android build", "./gradlew", [...GRADLE, `-PappBuild=${build}`, `-PappVersion=${version}`], {
 		cwd: project,
-		env: { "ANDROID_SIGNING_KEY_ALIAS": key.alias, "ANDROID_SIGNING_PASSWORD_FILE": key.passwordFile, "ANDROID_SIGNING_STORE_FILE": key.store },
+		env: { "ANDROID_SIGNING_KEY_ALIAS": key.alias, "ANDROID_SIGNING_STORE_FILE": key.store, [PASSWORD]: Redacted.value(key.password) },
 		secrets: [key.password],
 	});
 	const file = path.join(folder, "app.aab");

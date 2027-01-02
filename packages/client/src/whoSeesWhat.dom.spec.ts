@@ -58,19 +58,23 @@ uses.it("what is on its way for one client is not on its way for the other", [op
 	yield* theServer.letsGo("bodyPhotos.remove");
 });
 
-uses.it("a change that was not saved for Cleo keeps its Retry when the same one works for Dan", [opens("/clients")], function* ({ ada, theServer }) {
-	db.photosOf = { cleo: [{ day: "2026-11-30", id: "same" }], dan: [{ day: "2026-11-30", id: "same" }] };
-	yield* theServer.changes(() => undefined);
-	yield* theServer.breaks("bodyPhotos.remove for cleo", new ServiceUnavailable({ message: "" }));
-	yield* ada.presses("2026-11-30");
-	yield* ada.presses("Remove 2026-11-30");
-	expect(yield* ada.sees()).toContain("Retry");
-	yield* ada.presses("Close");
-	yield* ada.presses("Look at Dan");
-	yield* ada.presses("2026-11-30");
-	yield* ada.presses("Remove 2026-11-30");
-	expect(yield* ada.sees()).toContain("Retry");
-});
+uses.it(
+	"a change that was not saved for Cleo keeps its Try again when the same one works for Dan",
+	[opens("/clients")],
+	function* ({ ada, theServer }) {
+		db.photosOf = { cleo: [{ day: "2026-11-30", id: "same" }], dan: [{ day: "2026-11-30", id: "same" }] };
+		yield* theServer.changes(() => undefined);
+		yield* theServer.breaks("bodyPhotos.remove for cleo", new ServiceUnavailable({ message: "" }));
+		yield* ada.presses("2026-11-30");
+		yield* ada.presses("Remove 2026-11-30");
+		expect(yield* ada.sees()).toContain("Try again");
+		yield* ada.presses("Close");
+		yield* ada.presses("Look at Dan");
+		yield* ada.presses("2026-11-30");
+		yield* ada.presses("Remove 2026-11-30");
+		expect(yield* ada.sees()).toContain("Try again");
+	},
+);
 
 uses.it("nobody reads Ada's notes under Bob's name", [opens("/coached")], function* ({ ada, theServer }) {
 	expect(yield* ada.sees()).toContain("Ada sleeps badly");

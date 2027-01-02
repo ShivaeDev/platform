@@ -18,11 +18,14 @@ export interface OperationServicesNotProvided<TModule extends string, TOperation
 	readonly problem: "run or readPolicy uses services that no registration's services or ports provide and the host does not provide. A missing queue needs its worker in a registration's jobs";
 }
 
-type SignInServices = AccountDeletion | OauthGrants | SessionPolicy | UserDirectory;
-type HostServices = SignInServices | Layer.Success<ReturnType<typeof appDatabase<never, never>> | typeof hostCrypto | typeof hostHttpServices>;
-type Provided<TModules extends readonly AppModule[]> = Layer.Success<Extract<Part<TModules[number], "services" | "ports">, Layer.Any>> | HostServices;
-type Queues<TModules extends readonly AppModule[]> = RegisteredQueues<Extract<Part<TModules[number], "jobs">, readonly JobRegistration[]>[number]>;
-type Missing<TRequired, TProvided, TQueues> = Exclude<Exclude<TRequired, TProvided>, TQueues>;
+export type ProcessServices = UserDirectory | Layer.Success<ReturnType<typeof appDatabase<never, never>> | typeof hostCrypto>;
+type HostServices = ProcessServices | AccountDeletion | OauthGrants | SessionPolicy | Layer.Success<typeof hostHttpServices>;
+export type Registered<TModules extends readonly AppModule[]> = Layer.Success<Extract<Part<TModules[number], "services" | "ports">, Layer.Any>>;
+type Provided<TModules extends readonly AppModule[]> = Registered<TModules> | HostServices;
+export type Queues<TModules extends readonly AppModule[]> = RegisteredQueues<
+	Extract<Part<TModules[number], "jobs">, readonly JobRegistration[]>[number]
+>;
+export type Missing<TRequired, TProvided, TQueues> = Exclude<Exclude<TRequired, TProvided>, TQueues>;
 type Unprovided<TDefined extends AnyModule, TProvided, TQueues> = {
 	readonly [TOperation in keyof TDefined["~requires"]]: [Missing<TDefined["~requires"][TOperation], TProvided, TQueues>] extends [never]
 		? never

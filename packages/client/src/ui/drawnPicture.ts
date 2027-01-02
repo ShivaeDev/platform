@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Cause, Effect, Schema } from "effect";
 import type { View } from "effect/ui";
 import { Html, HtmlServer } from "effect/ui/html";
 import { elementsOf } from "#markup.ts";
@@ -23,5 +23,7 @@ export function drawnPicture(picture: SharePicture) {
 		view: (h) => h.div.attr("style", "display:flex;width:100%;height:100%").children(picture(h, h.props)),
 	});
 	return ({ description, title }: PictureWords) =>
-		Effect.map(HtmlServer.renderToHtml(Picture, { description, title }), ({ html }) => elementsOf(html)[0]);
+		Effect.flatMap(HtmlServer.renderToHtml(Picture, { description, title }), ({ failures: [failure], html }) =>
+			failure === undefined ? Effect.succeed(elementsOf(html)[0]) : Effect.fail(Cause.squash(failure.cause)),
+		);
 }

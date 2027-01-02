@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.7.3 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/client` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+- Update `@shivaedev/form` from 0.38.0 to 0.39.0.
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/kit` from 0.10.1 to 0.10.2.
+
+## 0.7.2 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/client` from 0.13.1 to 0.14.0.
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/form` from 0.37.0 to 0.38.0.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/kit` from 0.10.0 to 0.10.1.
+
+## 0.7.1 - 2027-01-02
+
+### Changed
+
+- The form for a new password says that it also disconnects the person's programs, and the one for a new address says "email" where it said "mail". An empty password field says "Enter your password." on every page that asks for one, where it said "Required".
+
 ## 0.7.0 - 2027-01-01
 
 ### Breaking

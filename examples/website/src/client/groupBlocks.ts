@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect";
+import { Array } from "effect";
 
 const BLOCKS_PER_GROUP = 4;
 const OVERLAP_BLOCKS = 2;
@@ -14,9 +14,9 @@ export function groupBlocks(oldestBlock: number, newestBlock: number): readonly 
 	if (oldestBlock > newestBlock) {
 		return [];
 	}
-	const blocks = Arr.range(oldestBlock, newestBlock);
+	const blocks = Array.range(oldestBlock, newestBlock);
 	const singleBlocks = blocks.filter((block) => groupStart(block) + BLOCKS_PER_GROUP + OVERLAP_BLOCKS > newestBlock);
-	const groupStarts = Arr.dedupe(blocks.map(groupStart)).filter((start) => start + BLOCKS_PER_GROUP <= newestBlock);
-	const groups = groupStarts.map((start) => Arr.range(start, start + BLOCKS_PER_GROUP - 1));
+	const groupStarts = Array.dedupe(blocks.map(groupStart)).filter((start) => start + BLOCKS_PER_GROUP <= newestBlock);
+	const groups = groupStarts.map((start) => Array.range(start, start + BLOCKS_PER_GROUP - 1));
 	return [...singleBlocks.toReversed().map((block) => [block]), ...groups.toReversed()];
 }

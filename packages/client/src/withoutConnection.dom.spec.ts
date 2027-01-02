@@ -7,13 +7,13 @@ import { opens, uses } from "#test/uses/story.ts";
 const UNREACHABLE = "Could not reach the server.";
 const UNANSWERED = "The connection broke before the answer came.";
 
-uses.it("two rows ticked in a tunnel fail as one notice, and its Retry sends them both", [opens("/shopping")], function* ({ ada, theServer }) {
+uses.it("two rows ticked in a tunnel fail as one notice, and its Try again sends them both", [opens("/shopping")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("shopping.tick", neverSent);
 	yield* ada.ticks("Milk");
 	yield* ada.ticks("Rice");
-	expect(yield* ada.finds("Retry")).toStrictEqual(["Retry"]);
+	expect(yield* ada.finds("Try again")).toStrictEqual(["Try again"]);
 	yield* theServer.works("shopping.tick");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	expect(db.entries.map(({ inBasket }) => inBasket)).toStrictEqual([true, true]);
 	yield* ada.waits("1 second");
 	expect(yield* ada.sees()).not.toContain(UNREACHABLE);
@@ -25,13 +25,13 @@ uses.it("one that fails again stays in the notice while the other goes through",
 	yield* ada.ticks("Milk");
 	yield* ada.presses("Remove Rice");
 	yield* theServer.works("shopping.tick");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	yield* outcomes([
 		["stored", db.entries.map(({ inBasket }) => inBasket), [true, false]],
-		["on the screen", () => ada.finds("Retry"), ["Retry"]],
+		["on the screen", () => ada.finds("Try again"), ["Try again"]],
 	]);
 	yield* theServer.works("shopping.remove");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	expect(db.entries.map(({ id }) => id)).toStrictEqual(["milk"]);
 	expect(yield* theServer.got("shopping.tick")).toStrictEqual([
 		{ id: "milk", inBasket: true },
@@ -48,14 +48,14 @@ uses.it("a removal that was done although its answer got lost does not claim tha
 	]);
 });
 
-uses.it("Retry never brings back a choice that she has changed since", [opens("/sound")], function* ({ ada, theServer }) {
+uses.it("a second try never brings back a choice that she has changed since", [opens("/sound")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("sound.set", neverSent);
 	yield* ada.ticks("Quiet");
 	yield* theServer.works("sound.set");
 	yield* ada.ticks("Loud");
 	expect(db.sound).toBe("loud");
 	yield* ada.waits("1 second");
-	expect(yield* ada.sees()).not.toContain("Retry");
+	expect(yield* ada.sees()).not.toContain("Try again");
 });
 
 uses.it(
@@ -75,7 +75,7 @@ uses.it(
 		yield* theServer.letsGo("shopping.remove");
 		expect(yield* ada.sees()).toContain(UNREACHABLE);
 		yield* theServer.works("shopping.remove");
-		yield* ada.presses("Retry");
+		yield* ada.presses("Try again");
 		expect(db.entries.map(({ id }) => id)).toStrictEqual(["milk"]);
 	},
 );

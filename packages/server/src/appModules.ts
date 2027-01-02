@@ -13,7 +13,9 @@ import type { JobRegistration } from "@shivaedev/jobs/server/definition.ts";
 import type { SchemaComponent } from "@shivaedev/sql/SchemaComponent.ts";
 import type { AppJob } from "#AppJob.ts";
 import type { AppModule } from "#AppModule.ts";
+import type { CheckedHandOvers, HandOverServices } from "#CheckedHandOvers.ts";
 import type { DuplicateModuleQueue } from "#DuplicateModuleQueue.ts";
+import { handOvers } from "#handOvers.ts";
 import type { MigrationOptions } from "#MigrationOptions.ts";
 import type { ModuleLayer, Part } from "#ModuleLayer.ts";
 import { ModuleReplacements } from "#ModuleReplacements.ts";
@@ -61,10 +63,11 @@ type Components<T> = T extends readonly (infer TComponent extends SchemaComponen
 type ModuleComponents<TModules extends readonly AppModule[]> = Components<Part<Migrations<TModules>, "components">>;
 
 export function appModules<const TModules extends readonly AppModule[]>(
-	modules: TModules &
-		WithoutCaller<Layer.Services<Services<NoInfer<TModules>>>> &
+	modules: WithoutCaller<Layer.Services<Services<NoInfer<TModules>>>> &
+		CheckedHandOvers<NoInfer<TModules>> &
 		ExactModules<NoInfer<TModules>> &
-		ProvidedModules<NoInfer<TModules>>,
+		ProvidedModules<NoInfer<TModules>> &
+		TModules,
 	options?: ModuleOptions,
 ): Effect.Effect<
 	{
@@ -75,7 +78,7 @@ export function appModules<const TModules extends readonly AppModule[]>(
 		readonly services: Layer.Layer<
 			Layer.Success<Services<TModules> | Ports<TModules>>,
 			Layer.Error<Services<TModules> | Ports<TModules>>,
-			| Exclude<Effect.Services<Part<TModules[number], "accountHandOver">>, Layer.Success<Services<TModules> | Ports<TModules>>>
+			| Exclude<HandOverServices<TModules>, Layer.Success<Services<TModules> | Ports<TModules>>>
 			| Exclude<Layer.Services<Services<TModules>>, Layer.Success<Ports<TModules>>>
 			| Layer.Services<Ports<TModules>>
 		>;
@@ -108,7 +111,6 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 	const admin = yield* servedPages(modules.flatMap((module) => module.admin ?? []));
 	const defaults = Layer.mergeAll(Layer.empty, ...modules.map((module) => module.ports ?? Layer.empty));
 	const ports = Layer.merge(defaults, (yield* ModuleReplacements).layer);
-	const handOvers = modules.flatMap(({ accountHandOver }) => (accountHandOver === undefined ? [] : [accountHandOver]));
 	const wording = Layer.succeed(BoundaryWording, options?.wording ?? BoundaryWording.defaultValue());
 	const services = Layer.mergeAll(wording, ...modules.map((module) => module.services ?? Layer.empty)).pipe(Layer.provideMerge(ports));
 	return {
@@ -122,7 +124,7 @@ const composeModules = Effect.fnUntraced(function* (modules: readonly AppModule[
 			),
 		},
 		retiredJobs: modules.flatMap((module) => module.retiredJobs ?? []),
-		services: Layer.effect(AccountHandOvers, Effect.all(handOvers)).pipe(Layer.provideMerge(services)),
+		services: Layer.effect(AccountHandOvers, handOvers(modules)).pipe(Layer.provideMerge(services)),
 	};
 });
 

@@ -20,7 +20,7 @@ export default [
 				browserCode,
 				folders("packages/identity/src/client"),
 				identity,
-				packages("access", "changes", "client", "contract", "errors", "icon", "kit"),
+				packages("access", "changes", "client", "contract", "errors", "icon", "kit", "table"),
 				modules("effect", "@effect/atom-react", "react"),
 			),
 		)

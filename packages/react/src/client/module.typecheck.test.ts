@@ -7,7 +7,7 @@ import { type ClientApp, clientApp } from "#client/app.ts";
 import { clientModule } from "#client/module.ts";
 import type { SessionRouter } from "#client/sessionRouter.ts";
 import type { ShellBrand, ShellState } from "#client/shellQuery.ts";
-import { Counter, Profile } from "#test/client-app/backend.ts";
+import { Counter, Profile } from "#test/client-app/contracts.ts";
 
 export const counted = clientModule({ profile: Profile, tally: Counter }, ({ profile, tally }) => {
 	expectTypeOf(tally).toEqualTypeOf<ContractClient<typeof Counter>>();

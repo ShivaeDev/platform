@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.82.1 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+
+## 0.82.0 - 2027-01-02
+
+### Added
+
+- `daterange(Days)` from `daterange.ts` keeps a span in a `daterange` column, so an `exclude` constraint refuses that two people take one day. `keepDeleted` works on a table with such a constraint. `mapSqlError` no longer needs a `fallback`: every other error stays as it is.
+
+### Fixed
+
+- `transact` tries again after a deadlock that the code inside died of, so an account is deleted also when somebody else changes the group in the same moment.
+
 ## 0.81.3 - 2027-01-01
 
 ### Fixed

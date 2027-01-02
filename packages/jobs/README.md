@@ -32,7 +32,7 @@ The result is `Option.some(id)`, or `Option.none()` when the queue refused the j
 
 To start later, pass `startAfter` as seconds or a date, as in `enqueue({ userId }, { startAfter: 3600 })`. Nothing calls such a job off when the plan changes, so the handler looks again whether the work is still wanted.
 
-To reach the person a job is about, put their id in the payload and ask `UserDirectory` from `@shivaedev/identity/server/UserDirectory.ts` for their name and address when it runs. The worker of an app with a sign-in has that service.
+To reach the person a job is about, put their id in the payload and ask `UserDirectory` from `@shivaedev/identity/server/UserDirectory.ts` for their name and address when it runs. It is there in every job.
 
 ## Run something at fixed times
 
@@ -48,7 +48,7 @@ export const removeDrafts = RemoveDrafts.run(removeOldDrafts);
 
 **A time that passed while the app was down is made up for.** The schedule then runs once as soon as a worker is back. Work that makes no sense hours later, such as a wake-up call, checks the time itself.
 
-A schedule also runs on the worker that you start on your own machine.
+A schedule also runs under `pnpm dev`.
 
 ## Connect the jobs to the app
 
@@ -63,7 +63,7 @@ export const mailRegistration = {
 } satisfies AppModule;
 ```
 
-That one list does everything: the worker process runs the handlers, and the whole app can enqueue. The [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) says in which process the jobs run.
+That one list does everything: the app runs the handlers, and every part of it can enqueue. The [app's description](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs) says whether the web server runs them or a worker of their own.
 
 **A deployment interrupts a job that needs more than about a minute,** and runs it again later. [Stop and replace a worker](https://github.com/ShivaeDev/platform/blob/main/packages/jobs/docs/stopping.md) says how long your hosting has to wait, and what happens while two releases run.
 

@@ -1,4 +1,4 @@
-import { Array as Arr, Cause, Predicate } from "effect";
+import { Array, Cause, Predicate } from "effect";
 import type { SeenError } from "@shivaedev/admin/server/appErrors.ts";
 import { innermostFirst } from "#innermostFirst.ts";
 
@@ -24,7 +24,7 @@ interface ErrorLine {
 }
 
 export function seenError({ annotations, cause, date, message }: ErrorLine): SeenError {
-	const parts = Arr.ensure(message);
+	const parts = Array.ensure(message);
 	const text = parts.find(Predicate.isString);
 	const details = parts.filter((part) => part !== text);
 	const error = cause.reasons.length > 0 ? Cause.squash(cause) : details[0];

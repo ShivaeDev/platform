@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.14.1 - 2027-01-02
+
+### Fixed
+
+- Somebody who sets a new password is no longer sent to sign in when the server refuses the page's old session more than once before the new one arrives.
+- The `onConnect` of an app also runs in its stories. Until now a test kit that listened for the connection took its place, so what the app does there was never tried.
+- Two pages at one address, or a missing page for `/*`, stop the build with the reason. Until now it stopped without one.
+- A picture for shared links that breaks while the app is built stops the build. Until now the build wrote an empty picture.
+- When a form goes after somebody tapped into it and typed, no focus ring appears around the words or the whole part of the page that stood beside it. People who go by Tab still see the ring.
+
+## 0.14.0 - 2027-01-02
+
+### Added
+
+- `personStore(session, days)` keeps something for longer than the seven days of a draft.
+
+## 0.13.1 - 2027-01-02
+
+### Changed
+
+- The button beside what failed says "Try again" where it said "Retry", also in the corner of the page. A test that presses `Retry` presses `Try again`.
+
+### Fixed
+
+- A screen reader says the name of a page once when a link leads to another search of the same page and the answer is slow.
+- `onDone: goTo(…)` leads on also when a live update takes the page away before the answer comes, such as the page of a space that somebody leaves. It used to stay on "not found". Whoever went to another page meanwhile stays there.
+- When two people press the same thing and the second is refused, their row often goes in the same moment, and the reason with it. It now moves to the corner of the page when the control goes before anybody can have read it.
+
 ## 0.13.0 - 2027-01-01
 
 ### Added

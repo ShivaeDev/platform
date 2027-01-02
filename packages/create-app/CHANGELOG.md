@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.69.10 - 2027-01-02
+
+### Changed
+
+- Publish internal changes that other packages of this release build on.
+
+## 0.69.9 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/sql` from 0.82.0 to 0.82.1.
+
+## 0.69.8 - 2027-01-02
+
+### Changed
+
+- A new app runs its jobs in the web server, so it pays for one service on Railway in place of two. An app that already has a worker and wants to keep it takes back the changes of `create-app update` in `src/server/app.ts`, `.railway/project.ts` and `src/test-support/startHost.ts`.
+- The stories of a new app start it with `startHost` from `src/test-support/startHost.ts`, and `host.jobs` runs its jobs. `create-app resource` writes that import, so rename `src/test-support/host.ts` in an older app.
+
 ## 0.69.7 - 2027-01-01
 
 ### Changed

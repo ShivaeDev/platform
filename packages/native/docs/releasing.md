@@ -1,6 +1,6 @@
 # Releasing to testers
 
-The accounts and keys that [`release`](https://github.com/ShivaeDev/platform/tree/main/packages/native#release-to-testers) needs, the first release for each store, and what to do when one fails. For Android it runs on a Mac or on Linux, so an agent in the cloud can do it. For iOS it needs a Mac.
+The accounts and keys that [`release`](https://github.com/ShivaeDev/platform/tree/main/packages/native#release-to-testers) needs, the first release for each store, and what to do when one fails. An iOS release needs a Mac. An Android release runs on a Mac or [on Linux](#release-android-from-linux).
 
 With `--dry-run` it uploads nothing. The signed file stays in `android/releases/` or `ios/releases/`.
 
@@ -12,9 +12,9 @@ Keys stay outside the repository. `release` finds them through variables, and na
 
 ```sh
 # ~/keys/notes.env
-ANDROID_SIGNING_STORE_FILE=/home/ada/keys/notes-upload.jks
+ANDROID_SIGNING_STORE_FILE=/Users/ada/keys/notes-upload.jks
 ANDROID_SIGNING_KEY_ALIAS=notes-upload
-PLAY_SERVICE_ACCOUNT_FILE=/home/ada/keys/notes-play.json
+PLAY_SERVICE_ACCOUNT_FILE=/Users/ada/keys/notes-play.json
 APPLE_API_KEY_ID=ABC123DEFG
 APPLE_API_ISSUER_ID=00000000-0000-0000-0000-000000000000
 ```
@@ -30,30 +30,54 @@ set -a; . ~/keys/notes.env; set +a
 1. Create a [Google Play developer account](https://play.google.com/console/signup).
 2. In [Play Console](https://play.google.com/console), choose **Create app** and enter the name and the `id` of your declaration as the package name.
 3. Install JDK 21 and the Android SDK, with [Android Studio or its command line tools](https://developer.android.com/studio). Set `JAVA_HOME` and `ANDROID_HOME`.
-4. Make your upload key, which proves to Google that a build is yours, and a password for it. The password lies beside the keystore, in a file of the same name that ends in `.password`:
+4. Make your upload key, which proves to Google that a build is yours. The command asks for a password; let your password manager make one of plain letters and digits:
 
    ```sh
    mkdir -p -m 700 ~/keys
-   openssl rand -hex 24 > ~/keys/notes-upload.password
-   "$JAVA_HOME/bin/keytool" -genkeypair -keystore ~/keys/notes-upload.jks -storepass:file ~/keys/notes-upload.password -alias notes-upload -dname "CN=Notes" -keyalg RSA -keysize 2048 -validity 10000
+   "$JAVA_HOME/bin/keytool" -genkeypair -keystore ~/keys/notes-upload.jks -alias notes-upload -dname "CN=Notes" -keyalg RSA -keysize 2048 -validity 10000
    ```
 
-5. Make the first file. Google Play takes the first build of an app only by hand, so this is a dry run:
+5. Put that password into the Mac's Keychain, under your app's id and the key's alias. The command asks for it, and a release reads it from there:
+
+   ```sh
+   security add-generic-password -s com.example.notes-android-upload -a notes-upload -w
+   ```
+
+6. Make the first file. Google Play takes the first build of an app only by hand, so this is a dry run:
 
    ```sh
    pnpm shivaedev-native release android --build 1 --version 1.0.0 --dry-run
    ```
 
-6. In Play Console, open **Test and release > Testing > Internal testing**, create a release, upload the file that the command named, and roll it out.
-7. If the declaration has an `association`, copy the SHA-256 fingerprint of the **app signing key** from Play Console's page on Play app signing into `playCertificates`, commit, and deploy your site. It is not the upload key's fingerprint, because Google signs the app again. **Do this before your testers install the app:** until Android reads the file again, which can take until the next update of the app, your links open the browser.
-8. On the **Testers** tab, add your testers' email addresses and send them the link it shows.
-9. Let the command upload the next builds. In the [Google Cloud console](https://console.cloud.google.com), create a project, enable the **Google Play Android Developer API**, create a service account under **IAM & Admin > Service Accounts**, and add a JSON key under its **Keys** tab. Then invite the service account's email address in Play Console under **Users and permissions**, with **View app information** and **Release apps to testing tracks** for your app.
+7. In Play Console, open **Test and release > Testing > Internal testing**, create a release, upload the file that the command named, and roll it out.
+8. If the declaration has an `association`, copy the SHA-256 fingerprint of the **app signing key** from Play Console's page on Play app signing into `playCertificates`, commit, and deploy your site. It is not the upload key's fingerprint, because Google signs the app again. **Do this before your testers install the app:** until Android reads the file again, which can take until the next update of the app, your links open the browser.
+9. On the **Testers** tab, add your testers' email addresses and send them the link it shows.
+10. Let the command upload the next builds. In the [Google Cloud console](https://console.cloud.google.com), create a project, enable the **Google Play Android Developer API**, create a service account under **IAM & Admin > Service Accounts**, and add a JSON key under its **Keys** tab. Then invite the service account's email address in Play Console under **Users and permissions**, with **View app information** and **Release apps to testing tracks** for your app.
 
 While Google Play still counts the app as a draft, the command says so, and you roll each build out in Play Console yourself.
 
 ### When something waits in Play Console
 
 Google Play sends the changes of an app for review together, so an upload could take along a public release that you only saved. **Send or discard everything under Publishing overview before you release.** The command stops for a release that waits on another track, but it does not see other changes, such as a new store listing.
+
+## Release Android from Linux
+
+A Mac has the keystore's password in its Keychain. Linux asks 1Password for it at each release, so the password is never in a file.
+
+1. In 1Password, make a vault for releases only, such as `Releases`, because a service account cannot read your private vault. Add an item `Notes upload key` with the `password`, and attach `notes-upload.jks` and `notes-play.json` to it.
+2. [Create a service account](https://www.1password.dev/service-accounts/get-started) that may only read that vault. **Whoever has its token can read everything in the vault,** and you cannot change later what it may read.
+3. On the Linux computer, install 1Password's command [`op`](https://www.1password.dev/cli/install-server), JDK 21 and the Android SDK. Set the secret `OP_SERVICE_ACCOUNT_TOKEN` to the token, for example in the settings of your cloud environment.
+4. Fetch the two files, and name the place of the password:
+
+   ```sh
+   mkdir -p -m 700 ~/keys
+   op read --out-file ~/keys/notes-upload.jks "op://Releases/Notes upload key/notes-upload.jks"
+   op read --out-file ~/keys/notes-play.json "op://Releases/Notes upload key/notes-play.json"
+   export ANDROID_SIGNING_STORE_FILE=~/keys/notes-upload.jks ANDROID_SIGNING_KEY_ALIAS=notes-upload PLAY_SERVICE_ACCOUNT_FILE=~/keys/notes-play.json
+   export ANDROID_SIGNING_PASSWORD_REFERENCE="op://Releases/Notes upload key/password"
+   ```
+
+Then release as on a Mac.
 
 ## The first iOS release
 

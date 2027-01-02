@@ -6,13 +6,15 @@ import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import type { Group, Plan, Values } from "#ui/schema/Plan.ts";
 import type { Drawn } from "#ui/state/Drawn.ts";
 
-export type FormParts = Omit<Component.Headless.Parts<ReturnType<typeof formCore>["Form"]>, "again">;
+export type FormParts = Omit<Component.Headless.Parts<ReturnType<typeof formCore>["Form"]>, "again" | "atFirst">;
 
 // `scope` is the struct whose fields `sets` may fill, which is the nearest case or the whole form.
 export interface Drawing {
 	readonly drawn: Drawn;
 	readonly form: FormParts;
 	readonly h: Html.H<ViewMessage>;
+	// The row that the fields stand in, as a person hears it.
+	readonly row?: string;
 	readonly scope: { readonly group: Group; readonly prefix: string };
 }
 
@@ -26,6 +28,8 @@ export interface Options {
 	readonly looks?: ((value: unknown) => string | View.Children<ViewMessage, never> | View.Content<ViewMessage, never>) | undefined;
 	readonly placeholder?: string | undefined;
 	readonly sets?: Sets | undefined;
+	readonly taken?: readonly unknown[] | undefined;
+	readonly today?: string | undefined;
 	readonly zone?: string;
 }
 

@@ -4,6 +4,7 @@ import { BrowserHost, Html } from "effect/ui/html";
 import { expectTypeOf } from "vitest";
 import { send } from "@shivaedev/client/ui/send.ts";
 import { TrashIcon } from "@shivaedev/icon/TrashIcon.ts";
+import type { Day, Days } from "@shivaedev/identity/day.ts";
 import { Ago } from "#Ago.ts";
 import { Button } from "#Button.ts";
 import { ButtonLink } from "#ButtonLink.ts";
@@ -12,7 +13,9 @@ import { Checkbox } from "#Checkbox.ts";
 import { Choices } from "#Choices.ts";
 import { Combobox } from "#Combobox.ts";
 import { CopyButton } from "#CopyButton.ts";
+import type * as Calendar from "#calendar/Day.ts";
 import { Datestamp } from "#Datestamp.ts";
+import { DaysPicker } from "#DaysPicker.ts";
 import { Details } from "#Details.ts";
 import { Dialog } from "#Dialog.ts";
 import { EmptyState } from "#EmptyState.ts";
@@ -38,6 +41,7 @@ class Remove extends Command.Service<Remove>()("Remove", {
 	success: Schema.Int,
 }) {}
 declare const stored: string;
+declare const today: Day;
 declare const value: "l" | "s";
 declare const asks: { readonly description: string; readonly title: string } | undefined;
 
@@ -154,6 +158,15 @@ export const Wrong = Html.component({ message: Schema.String, model: Schema.Null
 			CopyButton(h, "Copy", {}),
 			// @ts-expect-error Text that nobody checked may be a day in UTC, or none at all.
 			Datestamp(h, "2026-12-31"),
+			// @ts-expect-error A calendar knows which day it is for the person.
+			DaysPicker(h, "When", { onPick: () => "", value: null }),
+			// @ts-expect-error Text that nobody checked is no day.
+			DaysPicker(h, "When", { onPick: () => "", today: "2026-12-31", value: null }),
+			// @ts-expect-error The rows hold the days.
+			DaysPicker(h, "When", { onPick: () => "", taken: [{ days: today }], today, value: null }),
+			DaysPicker(h, "When", { onPick: () => "", taken: [today], today, value: null }),
+			// @ts-expect-error The first press would be saved as one day before somebody has pressed the last.
+			DaysPicker(h, "When", { runs: () => save, today, value: null }),
 			// @ts-expect-error A section says what it holds.
 			Details(h),
 			// @ts-expect-error A failure says what went wrong.
@@ -205,3 +218,5 @@ const Runs = Html.component({ message: Schema.String, model: Schema.Null, name: 
 // What a control is given decides what the page needs, and none of these needs a service.
 expectTypeOf(BrowserHost.mount(Right, {}, document.body)).toEqualTypeOf<Layer.Layer<never>>();
 expectTypeOf(BrowserHost.mount(Runs, {}, document.body)).toEqualTypeOf<Layer.Layer<never, never, Remove>>();
+expectTypeOf<Calendar.Day>().toEqualTypeOf<Day>();
+expectTypeOf<Calendar.Days>().toEqualTypeOf<Days>();

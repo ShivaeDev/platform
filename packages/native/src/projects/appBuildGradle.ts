@@ -28,11 +28,10 @@ export function appBuildGradle(id: string, parts: readonly ProjectPart[]): strin
 def releaseRequested = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
 ${refusal(parts)}def storePath = System.getenv('ANDROID_SIGNING_STORE_FILE')
 def signingAlias = System.getenv('ANDROID_SIGNING_KEY_ALIAS')
-def passwordPath = System.getenv('ANDROID_SIGNING_PASSWORD_FILE')
-if (releaseRequested && !(storePath && signingAlias && passwordPath)) {
+def signingPassword = System.getenv('ANDROID_UPLOAD_PASSWORD')
+if (releaseRequested && !(storePath && signingAlias && signingPassword)) {
     throw new GradleException('Make a release with: pnpm shivaedev-native release android')
 }
-def signingPassword = releaseRequested ? file(passwordPath).text.trim() : null
 
 android {
     namespace = "${id}"

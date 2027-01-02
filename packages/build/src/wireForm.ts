@@ -57,6 +57,9 @@ function objectTypeForm(reading: TypeReading, type: Type, path: string, seen: Re
 	if (declaredIn(type, "DateTime") && type.getSymbol()?.name === "Utc") {
 		return { form: "primitive", primitive: "DateTimeUtc" };
 	}
+	if (declaredIn(type, "DateTime") && type.getSymbol()?.name === "Named") {
+		return { form: "primitive", primitive: "TimeZoneNamed" };
+	}
 	if (declaredIn(type, "Schema") && type.getSymbol()?.name === "JsonObject") {
 		return { form: "primitive", primitive: "JsonObject" };
 	}

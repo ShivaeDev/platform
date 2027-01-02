@@ -1,15 +1,16 @@
 import { Option, Schema } from "effect";
 
-const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+export const DRAFT_DAYS = 7;
 
-const Dated = Schema.fromJsonString(Schema.Struct({ updatedAt: Schema.Number }));
+const Dated = Schema.fromJsonString(Schema.Struct({ days: Schema.optionalKey(Schema.Number), updatedAt: Schema.Number }));
 const decodeDated = Schema.decodeUnknownOption(Dated);
 
-export function isRecent(updatedAt: number, now: number): boolean {
+export function isRecent(updatedAt: number, now: number, days = DRAFT_DAYS): boolean {
 	const age = now - updatedAt;
-	return age >= 0 && age <= MAX_AGE_MS;
+	return age >= 0 && age <= days * DAY_MS;
 }
 
 export function isRecentDraft(raw: string, now: number): boolean {
-	return Option.exists(decodeDated(raw), ({ updatedAt }) => isRecent(updatedAt, now));
+	return Option.exists(decodeDated(raw), ({ days, updatedAt }) => isRecent(updatedAt, now, days));
 }

@@ -221,7 +221,7 @@ You draw them in Kotlin and Swift. [Widgets](https://github.com/ShivaeDev/platfo
 
 ## Release to testers
 
-From a checkout with everything in a commit, on a Mac or, for Android, also on Linux:
+From a checkout with everything in a commit, on a Mac or, for Android, also [on Linux](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/releasing.md#release-android-from-linux):
 
 ```sh
 pnpm shivaedev-native release android --build 8 --version 1.2.0

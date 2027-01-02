@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.128.0 - 2027-01-02
+
+### Added
+
+- Effect's modules that are named like a global, such as `Array`, `Number`, `String` and `Record`, are imported under their own names, and the new rule `imports/effect-names` reports `Array as Arr`. Run `quality fix` once: it renames them back. Where a file also needs the global of that name, it writes `Array.Array`, `Number.Number` or `String.String`, which Effect exports for that.
+
+## 0.127.1 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/test-story` from 0.81.13 to 0.81.14.
+
+## 0.127.0 - 2027-01-02
+
+### Added
+
+- `screens/lost-change`: on Effect UI, `() => { set({ open: true }); }` compiles and does nothing, because a handler gives back what should happen. Lint now reports a `set`, a `goTo`, an event or a message that stands alone as a statement, and shows the repair.
+
 ## 0.126.2 - 2027-01-01
 
 ### Changed

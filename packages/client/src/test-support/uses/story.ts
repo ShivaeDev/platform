@@ -7,6 +7,18 @@ import { host } from "#test/uses/host/host.ts";
 import { openUses } from "#test/uses/open.ts";
 import { sleeps } from "#test/uses/sleeps.ts";
 
+// What the browser kept was drawn by the release before this one.
+function keptByAnotherRelease() {
+	for (const key of Object.keys(localStorage).filter((each) => each.includes("LastLook"))) {
+		localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key) ?? "{}"), code: "/assets/index-earlier.js" }));
+	}
+}
+
+function marked() {
+	const chosen = [...document.body.querySelectorAll("select")].flatMap((list) => [...list.selectedOptions]);
+	return [...chosen, ...document.body.querySelectorAll("label:has(:checked)")].map((each) => each.textContent);
+}
+
 export const uses = storyKit({
 	create: () => openUses,
 	inspect: ({ page }) => ({ address: page.href?.(), shown: page.container?.textContent }),
@@ -19,8 +31,11 @@ export const uses = storyKit({
 			theApp: appVerbs,
 			theDevice: {
 				holds: (person: Person | null) => Effect.andThen(Effect.ignore(engine.holds(person)), ada.settles()),
+				isUpdated: () => Effect.sync(keptByAnotherRelease),
+				keeps: () => Effect.sync(() => JSON.stringify({ ...localStorage })),
 				leaves: (person: Person | null) => Effect.andThen(Effect.ignore(engine.holds(person)), ada.looks()),
 				loadsPage: engine.loadsPage,
+				marks: () => Effect.sync(marked),
 				shows: () => Effect.sync(() => document.body.textContent),
 				sleeps: (time: Duration.Input) => Effect.andThen(sleeps(time), ada.looks()),
 			},

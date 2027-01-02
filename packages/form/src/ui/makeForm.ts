@@ -9,6 +9,7 @@ import { controls } from "#ui/draw/controls.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
 import { formElement } from "#ui/draw/formElement.ts";
 import type { Controls } from "#ui/draw/given.ts";
+import { offersAtFirst } from "#ui/draw/offersAtFirst.ts";
 import { type Pieces, pieces } from "#ui/draw/pieces.ts";
 import { fromBefore, spoken, untold } from "#ui/draw/spoken.ts";
 import { ViewMessage } from "#ui/draw/ViewMessage.ts";
@@ -27,8 +28,8 @@ const MOST_FILLS_AT_ONCE = 9;
 const Given = Schema.Struct({ key: Schema.String, says: Schema.Any, values: Values });
 const Model = Schema.Struct({ drawn: FormProps.fields.drawn, fills: FormProps.fields.fills, turn: FormProps.fields.turn });
 
-function whatIsDrawn({ names, offers }: Drawn) {
-	return [new Map(names), new Map(offers)];
+function whatIsDrawn({ atFirst, names, offers }: Drawn) {
+	return [new Map(atFirst), new Map(names), new Map(offers)];
 }
 
 export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unknown, never> {
@@ -61,6 +62,7 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 				view: (parts) => {
 					const before = whatIsDrawn(drawn);
 					const first = draw(h, drawn, parts);
+					drawn.atFirst = offersAtFirst(drawn, parts.savedAt, (as) => draw(h, as, parts.atFirst()));
 					// What the form reads depends on what the view offers, so a view that shows or offers something else than before draws once more.
 					const { content, drawing } = Equal.equals(before, whatIsDrawn(drawn)) ? first : draw(h, drawn, parts.again());
 					for (const path of drawn.names.keys()) {

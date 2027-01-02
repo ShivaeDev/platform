@@ -96,7 +96,7 @@ export const Finder = Html.component({
 				parts.inputGroup(h.div.class("kit-select kit-search")).children(
 					several
 						? parts.chips(h.div.class("kit-input kit-search-several")).children(chosenChips(h, parts, chosen), parts.input(line))
-						: parts.input(line),
+						: parts.input(line).attr("aria-required", attributes["aria-required"] === "true" ? "true" : undefined),
 					chosenId
 						&& h.span
 							.attrs({ hidden: "", id: chosenId })

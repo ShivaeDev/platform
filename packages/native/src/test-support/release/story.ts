@@ -158,21 +158,36 @@ export function setTo(name: string, value: string) {
 	return given(value === "" ? `${name} is not set` : `${name} is ${value}`, ({ environment }) => environment.set(name, value));
 }
 
-export const withoutCertificate = given("the Keychain holds no distribution certificate", ({ keychain }) => {
-	keychain.identities = ["Apple Development: Notes (QWERTY6789)", "Apple Distribution: Someone (ZZZZZZ9999)"];
-});
+export function keychainWithout(what: "certificate" | "password") {
+	return given(`the Keychain holds no ${what}`, ({ keychain }) => {
+		if (what === "certificate") {
+			keychain.identities = ["Apple Development: Notes (QWERTY6789)", "Apple Distribution: Someone (ZZZZZZ9999)"];
+		} else {
+			keychain.password = undefined;
+		}
+	});
+}
 
 export const olderCertificateName = given("the distribution certificate has the name Apple used before", ({ keychain }) => {
 	keychain.identities = ["iPhone Distribution: Notes (QWERTY6789)"];
 });
 
-export const withoutPassword = releases.trait("world", "no file beside the keystore holds its password", ({ folder }) =>
-	Effect.flatMap(FileSystem.FileSystem, (fs) => fs.remove(`${folder}/keys/upload.password`)),
-);
+export function keychainPassword(password: string) {
+	return given("the Keychain holds another password than the keystore's", ({ keychain }) => {
+		keychain.password = password;
+	});
+}
 
-export const wrongPassword = releases.trait("world", "the file beside the keystore holds another password", ({ folder }) =>
-	writeFiles(folder, { "keys/upload.password": "giraffe-0815\n" }),
-);
+const REFERENCE = "op://Releases/Notes upload key/password";
+
+// Linux has no Keychain, so a release there asks 1Password.
+export function onLinux(onePassword: "gives the password" | "refuses") {
+	return given(`the computer runs Linux, and 1Password ${onePassword}`, (world) => {
+		world.notInstalled.add("security");
+		world.environment.set("ANDROID_SIGNING_PASSWORD_REFERENCE", REFERENCE);
+		world.passwordIn1Password = onePassword === "refuses" ? undefined : REFERENCE;
+	});
+}
 
 export function toolVersion(tool: "java" | "xcode", version: string) {
 	return given(`${tool} is version ${version}`, ({ versions }) => {

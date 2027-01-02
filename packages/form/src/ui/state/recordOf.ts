@@ -2,7 +2,7 @@ import type { Group, Plan, Values } from "#ui/schema/Plan.ts";
 
 const NAMES_ANOTHER = /Id$/u;
 
-function isDay(plan: Plan) {
+export function isDay(plan: Plan) {
 	return plan.kind === "text" && plan.attrs.type === "date";
 }
 

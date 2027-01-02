@@ -52,7 +52,6 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		"keys/google-services.json": googleServicesFor(NOTES.id),
 		"keys/play.json": JSON.stringify({ "client_email": PLAY_KEY.email, "private_key": PLAY_KEY.pair.privateKey, "type": "service_account" }),
 		"keys/upload.jks": "a keystore",
-		"keys/upload.password": `${KEYSTORE_PASSWORD}\n`,
 		"sdk/platforms/android-37.0/android.jar": "",
 		"temporary/.keep": "",
 	});
@@ -66,10 +65,11 @@ export const writeWorld = Effect.fn("ReleaseStory.writeWorld")(function* () {
 		environment: new Map(Object.entries(environmentOf(folder))),
 		feed: 404,
 		folder,
-		keychain: { identities: [`Apple Distribution: Notes (${TEAM})`] },
+		keychain: { identities: [`Apple Distribution: Notes (${TEAM})`], password: KEYSTORE_PASSWORD },
 		keystore: { certificate: CERTIFICATES.upload, password: KEYSTORE_PASSWORD },
 		made: {},
 		notInstalled: new Set(),
+		passwordIn1Password: undefined,
 		play: {
 			apps: new Map([[NOTES.id, { builds: [3, 7], draft: false, inReview: false, tracks: released }]]),
 			edits: new Map(),

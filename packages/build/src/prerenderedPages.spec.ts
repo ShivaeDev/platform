@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { marketingPages, pricingPageWithLoader, project } from "#test/project.ts";
+import { effectUiPages, marketingPages, pricingPageWithLoader, project } from "#test/project.ts";
 
 const SHARE_PICTURE = "%PUBLIC_ORIGIN%/prerendered/assets/share-[hash].png";
 
@@ -137,3 +137,16 @@ project.it(
 		]);
 	},
 );
+
+project.it("a picture that Effect UI cannot draw stops the build with the page's address", [effectUiPages], function* ({ builds, edits }) {
+	yield* edits("src/client/prerender.ts", "h.div(title)", "h.div(missing.mark)");
+
+	expect(yield* builds()).toStrictEqual({ failed: expect.stringMatching(/the share picture of \/\S* could not be drawn: missing is not defined/u) });
+});
+
+project.it("two pages at one address stop the build, which names both", [effectUiPages], function* ({ builds, edits }) {
+	yield* edits("src/client/app.ts", 'Route.make("/about")', 'Route.make("/")');
+	yield* edits("src/client/app.ts", 'page("/about"', 'page("/"');
+
+	expect(yield* builds()).toStrictEqual({ failed: expect.stringContaining("AboutPage and WelcomePage are both at / for the same readers.") });
+});

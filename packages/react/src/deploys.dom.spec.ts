@@ -51,7 +51,7 @@ notesApp.it(
 );
 
 notesApp.it(
-	"on a page from before a deployment, a deletion and a note that the new version no longer answers say that the page is out of date, with Reload in place of Retry",
+	"on a page from before a deployment, a deletion and a note that the new version no longer answers say that the page is out of date, with Reload in place of Try again",
 	[pagesFailWith("Something went wrong. Try again."), hasMilk, opens("alice", "/")],
 	function* ({ alice, theServer }) {
 		yield* theServer.deploys("second", ["notes.get", "notes.remove"]);

@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.58.11 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/client` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/kit` from 0.10.1 to 0.10.2.
+- Update `@shivaedev/mcp` from 0.28.10 to 0.28.11.
+- Update `@shivaedev/react` from 0.110.2 to 0.110.3.
+
+## 0.58.10 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.2 to 0.11.3.
+- Update `@shivaedev/client` from 0.13.1 to 0.14.0.
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/jobs` from 0.69.10 to 0.69.11.
+- Update `@shivaedev/kit` from 0.10.0 to 0.10.1.
+- Update `@shivaedev/mcp` from 0.28.9 to 0.28.10.
+- Update `@shivaedev/react` from 0.110.1 to 0.110.2.
+- Update `@shivaedev/sql` from 0.82.0 to 0.82.1.
+- Update `@shivaedev/table` from 0.3.4 to 0.4.0.
+
+## 0.58.9 - 2027-01-02
+
+### Changed
+
+- Somebody who has not used the app in the last 90 days has "No activity lately" in place of "Not in 90 days".
+
 ## 0.58.8 - 2027-01-01
 
 ### Changed

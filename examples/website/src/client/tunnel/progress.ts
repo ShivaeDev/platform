@@ -1,4 +1,4 @@
-import { Number as Num } from "effect";
+import { Number } from "effect";
 import { NOTE_LIFETIME_SECONDS } from "#modules/chalk/noteLifetime.ts";
 
 const LIVELY_PHASE_SECONDS = 30;
@@ -8,7 +8,7 @@ const QUIET_END_SECONDS = NOTE_LIFETIME_SECONDS - LIVELY_PHASE_SECONDS;
 const QUIET_PHASE_SCALE = 0.6;
 const RESIZE_SECONDS = 6;
 
-const clampFraction = Num.clamp({ maximum: 1, minimum: 0 });
+const clampFraction = Number.clamp({ maximum: 1, minimum: 0 });
 
 // Which fraction of the tunnel a piece of chalk has crawled at this age. In its first and its last half minute it crawls fast, 39% of the tunnel each
 // time, so that visitors see it move. In the 14 quiet minutes between them it covers the rest.

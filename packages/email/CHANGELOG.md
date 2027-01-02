@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.22.12 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+
+## 0.22.11 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/http` from 0.30.0 to 0.30.1.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/jobs` from 0.69.10 to 0.69.11.
+
+## 0.22.10 - 2027-01-02
+
+### Changed
+
+- The ready sign-in mails name your app in their subjects, such as "Reset your Notes password", and the one for a new password says that its link works once, for one hour. Each function in `copy` of `authEmailQueue` also gets the name as `app`. Write your own `ResetPassword` when `resetPasswordTokenExpiresIn` is not one hour.
+- Without a mail account, the message names the service that runs the jobs and no longer a worker.
+
 ## 0.22.9 - 2027-01-01
 
 ### Fixed

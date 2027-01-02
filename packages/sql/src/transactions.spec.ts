@@ -168,6 +168,7 @@ orders.it(
 		yield* outcomes([
 			["an order that exists", runsOf(insert(order(1))), { answer: TAKEN, runs: 2 }],
 			["the same in a nested transaction", () => attempt(transact(runsOf(insert(order(1)))())), { answer: TAKEN, runs: 1 }],
+			["the same, where the code around it dies of a failure", () => Effect.map(runsOf(Effect.orDie(insert(order(1))))(), ({ runs }) => runs), 2],
 			["a refusal", runsOf(Effect.fail(new Rejected())), { answer: "failed with rejected", runs: 1 }],
 		]);
 	},

@@ -1,8 +1,10 @@
 import { Schema, SchemaAST } from "effect";
-import { idOf, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
+import { THERE } from "#ui/schema/caseIn.ts";
+import { idOf, isDays, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
 import type { CasesPlan, Common, Group, Plan } from "#ui/schema/Plan.ts";
-import { pickReader, reader } from "#ui/schema/reader.ts";
+import { pickReader, reader, rowsReader } from "#ui/schema/reader.ts";
 import { isText, plainText, textPlan } from "#ui/schema/textPlan.ts";
+import { accepts } from "#ui/state/accepts.ts";
 
 const DATE = "effect/schema/Date";
 const UTC = "effect/schema/DateTimeUtc";
@@ -37,40 +39,83 @@ function arrayPlan(ast: SchemaAST.AST, array: SchemaAST.Arrays, each: SchemaAST.
 		: { item, kind: "list", most: Number(limitOf(array, "maxLength") ?? limitOf(array, "maximum") ?? Number.POSITIVE_INFINITY), read };
 }
 
+// What every place of a list holds, also of one that is never empty. A tuple is no list.
+function itemOf(ast: SchemaAST.AST): SchemaAST.AST | undefined {
+	return SchemaAST.isArrays(ast) && ast.elements.every((first) => first === ast.rest[0]) ? ast.rest[0] : undefined;
+}
+
+function rowsPlan(ast: SchemaAST.AST, only: SchemaAST.AST): Kind | undefined {
+	const item = itemOf(only);
+	const row = item === undefined ? undefined : fieldPlan(item);
+	return row?.kind === "cases" || row?.kind === "group"
+		? {
+				accepts: accepts(Schema.make(only)),
+				ast,
+				kind: "rows",
+				least: Number(limitOf(only, "minLength") ?? limitOf(only, "minimum") ?? (SchemaAST.isArrays(only) ? only.elements.length : 0)),
+				most: Number(limitOf(only, "maxLength") ?? limitOf(only, "maximum") ?? Number.POSITIVE_INFINITY),
+				read: rowsReader(SchemaAST.toType(only)),
+				row,
+			}
+		: undefined;
+}
+
+function daysPlan(ast: SchemaAST.AST, { propertySignatures }: SchemaAST.Objects): Kind {
+	const unchecked = new SchemaAST.Objects(propertySignatures, []);
+	return { isSpan: Schema.is(Schema.make(unchecked)), kind: "days", read: pickReader(SchemaAST.toType(ast), "Pick the days") };
+}
+
 function singlePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeBlank: boolean): Kind {
 	const typed = SchemaAST.toType(ast);
 	if (SchemaAST.isBoolean(only)) {
 		return { ast, kind: "flag", read: reader(typed) };
 	}
-	if (!mayBeBlank && SchemaAST.isObjects(only) && only.indexSignatures.length === 0) {
-		return { fields: planOf(only), kind: "group" };
+	const rows = rowsPlan(ast, only);
+	if (rows !== undefined) {
+		return rows;
 	}
-	if (!mayBeBlank && SchemaAST.isArrays(only) && only.elements.length === 0 && only.rest[0] !== undefined) {
-		return arrayPlan(ast, only, only.rest[0]);
+	const item = itemOf(only);
+	if (!mayBeBlank && SchemaAST.isArrays(only) && item !== undefined) {
+		return arrayPlan(ast, only, item);
 	}
 	const id = idOf(SchemaAST.toType(only));
 	return id === DATE || id === UTC ? { ast, kind: "moment", read: reader(typed), utc: id === UTC } : (textPlan(only, mayBeBlank) ?? own(ast));
 }
 
+function choicePlan(ast: SchemaAST.AST, members: readonly SchemaAST.AST[]): Kind {
+	const choices = members.flatMap(literalsOf);
+	return choices.length === 1 && membersOf(ast).length === 1
+		? { kind: "constant", value: choices[0] }
+		: { ast, choices, kind: "choice", read: pickReader(SchemaAST.toType(ast)) };
+}
+
+function onePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeMissing: boolean): Kind {
+	if (!SchemaAST.isObjects(only) || only.indexSignatures.length > 0) {
+		return singlePlan(ast, only, mayBeMissing);
+	}
+	if (isDays(only)) {
+		return daysPlan(ast, only);
+	}
+	return mayBeMissing
+		? { cases: new Map([["true", planOf(only)]]), kind: "cases", read: (there) => ({ value: there }), tag: THERE }
+		: { fields: planOf(only), kind: "group" };
+}
+
 function kindOf(ast: SchemaAST.AST, { nullable, optional }: Common): Kind {
-	const members = membersOf(ast);
-	const real = members.filter((member) => !(SchemaAST.isNull(member) || SchemaAST.isUndefined(member)));
+	const real = membersOf(ast).filter((member) => !(SchemaAST.isNull(member) || SchemaAST.isUndefined(member)));
 	const [first] = real;
 	if (first === undefined) {
 		return own(ast);
 	}
 	if (real.every((member) => literalsOf(member).length > 0)) {
-		const choices = real.flatMap(literalsOf);
-		return choices.length === 1 && members.length === 1
-			? { kind: "constant", value: choices[0] }
-			: { ast, choices, kind: "choice", read: pickReader(SchemaAST.toType(ast)) };
-	}
-	const structs = real.filter((member) => SchemaAST.isObjects(member)).filter(({ indexSignatures }) => indexSignatures.length === 0);
-	if (!optional && (real.length > 1 || nullable) && structs.length === real.length) {
-		return casesPlan(structs) ?? own(ast);
+		return choicePlan(ast, real);
 	}
 	if (real.length === 1) {
-		return singlePlan(ast, first, nullable || optional);
+		return onePlan(ast, first, nullable || optional);
+	}
+	const structs = real.filter((member) => SchemaAST.isObjects(member)).filter(({ indexSignatures }) => indexSignatures.length === 0);
+	if (structs.length === real.length) {
+		return casesPlan(structs) ?? own(ast);
 	}
 	return real.every((member) => isText(SchemaAST.toType(member)))
 		? { ...plainText({}, reader(ast), nullable || optional), long: false, unit: undefined }

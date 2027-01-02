@@ -34,6 +34,16 @@ export interface ListPlan {
 	readonly read: Read;
 }
 
+export interface RowsPlan {
+	readonly accepts: (rows: unknown) => Readonly<Record<string, string>>;
+	readonly ast: SchemaAST.AST;
+	readonly kind: "rows";
+	readonly least: number;
+	readonly most: number;
+	readonly read: Read;
+	readonly row: Common & (CasesPlan | GroupPlan);
+}
+
 export interface PickPlan {
 	readonly ast: SchemaAST.AST;
 	readonly choices: readonly unknown[];
@@ -46,6 +56,13 @@ export interface MomentPlan {
 	readonly kind: "moment";
 	readonly read: Read;
 	readonly utc: boolean;
+}
+
+export interface DaysPlan {
+	// Two days in any length, also one that a check of the command refuses, because that one is still hers to repair.
+	readonly isSpan: (draft: unknown) => boolean;
+	readonly kind: "days";
+	readonly read: Read;
 }
 
 export interface WholePlan {
@@ -65,4 +82,4 @@ interface ConstantPlan {
 }
 
 // What a form knows of one field: which control it gets, how its text becomes a value, and what it starts with.
-export type Plan = Common & (CasesPlan | ConstantPlan | GroupPlan | ListPlan | MomentPlan | PickPlan | TextPlan | WholePlan);
+export type Plan = Common & (CasesPlan | ConstantPlan | DaysPlan | GroupPlan | ListPlan | MomentPlan | PickPlan | RowsPlan | TextPlan | WholePlan);

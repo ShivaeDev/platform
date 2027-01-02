@@ -1,4 +1,4 @@
-import { Array as Arr, Clock, Effect, Schema, Stream } from "effect";
+import { Array, Clock, Effect, Schema, Stream } from "effect";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import { Command, Component, Subscription, UiAtom } from "effect/ui";
@@ -60,7 +60,7 @@ export function page({ board, visitor }: Api, session: Atom.Atom<AsyncResult.Asy
 			},
 			ChalkTaken: ($) => $.evolve({ hand: (hand) => ({ ...hand, lastTool: "chalk", strength: INITIAL_STATE.hand.strength, tool: "chalk" }) }),
 			ClockRead: ($, { browserTime }) => $.set(syncServerClock($.model, $.props.boardData, browserTime)),
-			NotesMade: ($, { noteKeys }) => $.evolve({ ownNoteKeys: (ownNoteKeys) => Arr.union(ownNoteKeys, noteKeys) }),
+			NotesMade: ($, { noteKeys }) => $.evolve({ ownNoteKeys: (ownNoteKeys) => Array.union(ownNoteKeys, noteKeys) }),
 			PageOpened: ($, { browserTime }) => {
 				const state = applySession(pickRandomColour($.model, browserTime), $.reads.session);
 				return syncServerClock(state, $.props.boardData, browserTime);

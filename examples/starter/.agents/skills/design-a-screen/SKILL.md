@@ -35,7 +35,7 @@ One `default` button for each screen. The others are `secondary`, `outline` or `
 
 Most people open it on a phone, with one thumb. Build for 390 pixels, then let the computer have more room: a wider list, or the details beside it, never the phone's column stretched to 1400 pixels. Text to read stays below about 70 characters a line.
 
-An app that people open several times a day, with two to four main pages, gets those pages as tabs at the bottom of the phone, where the thumb is. The starter's Menu button suits an app with more pages that are opened less often. With `TabBar` the notices stand above the tabs by themselves; keep the end of each page clear of them.
+An app that people open several times a day, with two to four main pages, gets those pages as tabs at the bottom of the phone, where the thumb is. The starter's Menu button suits an app with more pages that are opened less often. With `TabBar`, keep the end of each page clear of them.
 
 ## The states that people forget
 

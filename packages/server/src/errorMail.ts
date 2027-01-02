@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option } from "effect";
+import { Array, Effect, Option } from "effect";
 import { ReadErrors } from "@shivaedev/admin/permissions.ts";
 import { markMailed, unmailedErrors } from "@shivaedev/admin/server/appErrors.ts";
 import { writeEmail } from "@shivaedev/email/server/letter.ts";
@@ -8,8 +8,8 @@ import { permissionHolders } from "@shivaedev/identity/server/better-auth/permis
 import type { RoleAuth } from "#AppDescription.ts";
 import { MailNewErrors } from "#MailNewErrors.ts";
 
-function news(origin: string, errors: Arr.NonEmptyReadonlyArray<{ readonly place: string | null; readonly what: string }>) {
-	const lines = Arr.dedupe(errors.map(({ place, what }) => (place === null ? what : `${place}: ${what}`)));
+function news(origin: string, errors: Array.NonEmptyReadonlyArray<{ readonly place: string | null; readonly what: string }>) {
+	const lines = Array.dedupe(errors.map(({ place, what }) => (place === null ? what : `${place}: ${what}`)));
 	const { host } = new URL(origin);
 	return {
 		action: { label: "Open the Errors page", path: "/admin/errors" },
@@ -21,7 +21,7 @@ function news(origin: string, errors: Arr.NonEmptyReadonlyArray<{ readonly place
 const mailNewErrors = Effect.fnUntraced(function* (auth: RoleAuth, jobId: string) {
 	const mailer = yield* Effect.serviceOption(Mailer);
 	const errors = yield* unmailedErrors;
-	if (Option.isNone(mailer) || !Arr.isReadonlyArrayNonEmpty(errors)) {
+	if (Option.isNone(mailer) || !Array.isReadonlyArrayNonEmpty(errors)) {
 		return;
 	}
 	const message = news((yield* publicOrigin).origin, errors);

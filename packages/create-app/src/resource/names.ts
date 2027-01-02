@@ -1,4 +1,4 @@
-import { Effect, String as Str } from "effect";
+import { Effect, String } from "effect";
 import { CreateAppError } from "#CreateAppError.ts";
 
 export const resourceNames = Effect.fn("CreateApp.resourceNames")(function* (name: string) {
@@ -6,14 +6,14 @@ export const resourceNames = Effect.fn("CreateApp.resourceNames")(function* (nam
 		return yield* new CreateAppError({ message: "Use a lowercase resource name with optional hyphens, at most 63 characters long." });
 	}
 	const words = name.split("-");
-	const pascal = words.map(Str.capitalize).join("");
+	const pascal = words.map(String.capitalize).join("");
 	const spaced = words.join(" ");
 	return {
-		camel: Str.uncapitalize(pascal),
+		camel: String.uncapitalize(pascal),
 		name,
 		pascal,
 		table: words.join("_"),
-		title: Str.capitalize(spaced),
+		title: String.capitalize(spaced),
 	};
 });
 

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.31.0 - 2027-01-02
+
+### Added
+
+- `release android` runs on Linux when `ANDROID_SIGNING_PASSWORD_REFERENCE` names where 1Password has the password of the upload key. A Mac still reads it from its Keychain.
+
+### Breaking
+
+- A release build that you start with Gradle or Android Studio stops. Make it with `shivaedev-native release android --dry-run`.
+
+## 0.30.0 - 2027-01-02
+
+### Added
+
+- What an app downloads opens the phone's share sheet. Until now a download in the installed app did nothing. Android needs a new build of the app for it.
+
+### Breaking
+
+- `release android` reads the password of the upload key from the Mac's Keychain again, from the same entry as before 0.27: service `<app id>-android-upload`, with the key's alias as the account. Run `sync`, and delete the `.password` file beside your keystore if you wrote one. A release for Android needs a Mac again and stops on Linux.
+
+## 0.29.7 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/client` from 0.13.0 to 0.13.1.
+- Update `@shivaedev/contract` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/identity` from 0.91.0 to 0.92.0.
+- Update `@shivaedev/kit` from 0.9.0 to 0.10.0.
+- Update `@shivaedev/push` from 0.10.3 to 0.10.4.
+- Update `@shivaedev/react` from 0.110.0 to 0.110.1.
+
 ## 0.29.6 - 2027-01-01
 
 ### Changed

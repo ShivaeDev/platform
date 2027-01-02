@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.92.4 - 2027-01-02
+
+### Fixed
+
+- Switches, checkboxes, radio buttons and lists to choose from stand as the person left them while the app starts. Before, each was drawn as off or on its first choice until the app was ready. Typed text still never goes into the browser's storage.
+
+## 0.92.3 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+
+## 0.92.2 - 2027-01-02
+
+### Fixed
+
+- The page that stands there while the app starts holds less, and one from an earlier release is removed at the first start of the new one.
+
 ## 0.92.1 - 2027-01-01
 
 ### Changed

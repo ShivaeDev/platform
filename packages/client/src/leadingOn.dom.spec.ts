@@ -1,4 +1,5 @@
 import { expect } from "vitest";
+import { Forbidden } from "@shivaedev/errors/taxonomy.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { db } from "#test/uses/db.ts";
 import { allowed } from "#test/uses/microphone.ts";
@@ -24,6 +25,34 @@ uses.it("deleting without an active changeset makes one and leads back", [opens(
 		["sent", () => theServer.got("changesets.deleteEntry"), [{ changesetId: "c3", slug: "sword" }]],
 		["the address", ada.at, "/changesets"],
 	]);
+});
+
+uses.it(
+	"what she deletes leads back, also when the page has lost it before the answer comes",
+	[opens("/content/sword")],
+	function* ({ ada, theServer }) {
+		yield* theServer.holds("changesets.deleteEntry");
+		yield* ada.presses("Delete entry");
+		yield* ada.pressesOnly("Delete entry");
+		yield* theServer.breaks("descriptors.current", new Forbidden({ message: "Not yours." }));
+		yield* theServer.changes(() => undefined);
+		expect(yield* ada.sees()).not.toContain("sword");
+
+		yield* theServer.letsGo("changesets.deleteEntry");
+
+		yield* outcomes([["the address", ada.at, "/changesets"]]);
+	},
+);
+
+uses.it("whoever went on to another page before the answer comes stays there", [opens("/content/sword")], function* ({ ada, theServer }) {
+	yield* theServer.holds("changesets.deleteEntry");
+	yield* ada.presses("Delete entry");
+	yield* ada.pressesOnly("Delete entry");
+	yield* ada.opensOnly("/front");
+
+	yield* theServer.letsGo("changesets.deleteEntry");
+
+	yield* outcomes([["the address", ada.at, "/front"]]);
 });
 
 uses.it("a page that leads on does so again when she comes back to it by a link", [opens("/spaces")], function* ({ ada }) {

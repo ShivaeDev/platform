@@ -55,9 +55,8 @@ jobs:
         working-directory: packages/native/.compile/everything/android
         run: |
           export JAVA_HOME="$JAVA_HOME_21_X64"
-          export ANDROID_SIGNING_KEY_ALIAS=upload ANDROID_SIGNING_STORE_FILE="$RUNNER_TEMP/upload.jks" ANDROID_SIGNING_PASSWORD_FILE="$RUNNER_TEMP/upload.password"
-          echo not-secret > "$ANDROID_SIGNING_PASSWORD_FILE"
-          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$ANDROID_SIGNING_STORE_FILE" -alias upload -storepass:file "$ANDROID_SIGNING_PASSWORD_FILE" -keyalg RSA -dname CN=Notes
+          export ANDROID_SIGNING_KEY_ALIAS=upload ANDROID_SIGNING_STORE_FILE="$RUNNER_TEMP/upload.jks" ANDROID_UPLOAD_PASSWORD=not-secret
+          "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$ANDROID_SIGNING_STORE_FILE" -alias upload -storepass:env ANDROID_UPLOAD_PASSWORD -keyalg RSA -dname CN=Notes
           ./gradlew --no-daemon assembleRelease
           # An app whose WorkManager cannot create its database closes as it opens, and only in a release.
           grep -F "androidx.work.impl.WorkDatabase_Impl: WorkDatabase_Impl()" app/build/outputs/mapping/release/seeds.txt

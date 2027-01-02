@@ -42,7 +42,7 @@ export function NotesScreen() {
 }
 ```
 
-This is a whole screen. The list is live: a note that she adds here, or on her phone, appears without a reload. While the list loads she reads "Loading…", and when it cannot load she reads why and gets a Retry button.
+This is a whole screen. The list is live: a note that she adds here, or on her phone, appears without a reload. While the list loads she reads "Loading…", and when it cannot load she reads why and gets a "Try again" button.
 
 In an app that was made with React, you start with [a screen](#show-data). `useClient(Notes)` gives the typed client of a module's operations; the [contract guide](https://github.com/ShivaeDev/platform/tree/main/packages/contract#readme) shows how you declare those. The examples below use this `Notes` module.
 
@@ -295,20 +295,20 @@ import { ActingFor } from "@shivaedev/react/client/ActingFor.ts";
 
 You write nothing for most failures. What she sees follows from what failed:
 
-| What failed                                                                            | What she sees                                            |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| A save, with an error that names a field of the form                                   | the message beside that input                            |
-| A command or save, with a shared rejection such as `Conflict`, `NotFound`, `Forbidden` | a notice with the error's message                        |
-| A command, because the connection is lost or the server is down                        | a notice in your app's own words, with Retry             |
-| A save of a form for the same reason, or either because a bug occurred                 | a notice in your app's own words                         |
-| The first read of a query                                                              | the message in its place, with Retry if that can help    |
-| A later read of a query                                                                | the old answer stays, and one notice says it, with Retry |
-| Anything, because she is no longer signed in                                           | the app checks her session and goes to sign-in           |
-| Anything unexpected, on a page [from before a deployment](#after-a-deployment)         | that the page is out of date, with Reload                |
+| What failed                                                                            | What she sees                                                  |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| A save, with an error that names a field of the form                                   | the message beside that input                                  |
+| A command or save, with a shared rejection such as `Conflict`, `NotFound`, `Forbidden` | a notice with the error's message                              |
+| A command, because the connection is lost or the server is down                        | a notice in your app's own words, with "Try again"             |
+| A save of a form for the same reason, or either because a bug occurred                 | a notice in your app's own words                               |
+| The first read of a query                                                              | the message in its place, with "Try again" if that can help    |
+| A later read of a query                                                                | the old answer stays, and one notice says it, with "Try again" |
+| Anything, because she is no longer signed in                                           | the app checks her session and goes to sign-in                 |
+| Anything unexpected, on a page [from before a deployment](#after-a-deployment)         | that the page is out of date, with Reload                      |
 
 A query says nothing when the connection is lost, because it reads again by itself when the connection is back.
 
-A notice goes as soon as the same command or form works. One that offers Retry stays while the command works with another input, because its own change is still not saved. Retry sends that input again, also after she has left the screen. The server may have done the first one already and only its answer was lost, so give what a command creates its id in the input.
+A notice goes as soon as the same command or form works. One that offers "Try again" stays while the command works with another input, because its own change is still not saved. A second try sends that input again, also after she has left the screen. The server may have done the first one already and only its answer was lost, so give what a command creates its id in the input.
 
 ### An error of your own
 
@@ -412,7 +412,7 @@ Inside a page, `useCan()` from `@shivaedev/react/adapters/permissionBoundary.ts`
 
 ### When a page is missing or fails
 
-A query that answers `NotFound`, or that she may not read, shows the not-found page. When a page cannot load, or throws while it renders, she sees the message and Retry in its place; the menu around it still works, and the server gets a report. You need no error boundary.
+A query that answers `NotFound`, or that she may not read, shows the not-found page. When a page cannot load, or throws while it renders, she sees the message and "Try again" in its place; the menu around it still works, and the server gets a report. You need no error boundary.
 
 A route's own `notFoundComponent` or `errorComponent` wins.
 
@@ -443,7 +443,7 @@ startClient(
 - A module's `crashed` is a component that shows under the page's failure to signed-in people. It gets `{ crash }`, the request id that the error log has for this failure.
 - An address that does not exist shows a short page with a button to `/`. `notFound` replaces it.
 - `home` is the page at `/` for signed-in people, if no module has one.
-- `loadFailure` replaces the page that says a page, or the session, could not load. It receives `{ action, error, heading, message, retry, retrying }`. Write `action` on the button that calls `retry`: it says "Retry", or "Reload" when only a reload helps.
+- `loadFailure` replaces the page that says a page, or the session, could not load. It receives `{ action, error, heading, message, retry, retrying }`. Write `action` on the button that calls `retry`: it says "Try again", or "Reload" when only a reload helps.
 
 When another person signs in, everything of the previous one is gone: answers, forms and the connection.
 
@@ -494,7 +494,7 @@ The [build guide](https://github.com/ShivaeDev/platform/blob/main/packages/build
 
 ## Offline and back again
 
-The app connects again by itself, and reads again what is on screen. A command that she sends in between waits up to ten seconds for the connection, and then fails with a notice that offers Retry.
+The app connects again by itself, and reads again what is on screen. A command that she sends in between waits up to ten seconds for the connection, and then fails with a notice that offers "Try again".
 
 To show it, read `useConnectionStatus()` from `@shivaedev/react/client/useConnectionStatus.ts`. It is `"live"`, `"reconnecting"`, or `"waiting-for-connection"` while a command waits.
 

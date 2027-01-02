@@ -7,6 +7,7 @@ import { defineAuth } from "#server/better-auth/define.ts";
 import { mountedUserProvisioning } from "#server/better-auth/mountedUserProvisioning.ts";
 import { UserProvisioning } from "#server/UserProvisioning.ts";
 import { DEFAULT_ROLE, GUESTS } from "#test/app/database.ts";
+import { refusesToHandOver } from "#test/app/projectHandOver.ts";
 import { Roles } from "#test/app/roles.ts";
 import { changeSettings } from "#test/app/settings.ts";
 import { app, configured } from "#test/app/story.ts";
@@ -31,4 +32,8 @@ export const guestsMayTry = app.trait(
 
 export const guestsCannotBePrepared = configured("making the first data of a guest fails", {
 	mount: { prepareGuest: Effect.fail({ code: "NOT_PREPARED", message: "There is no example today" }) },
+});
+
+export const robinCannotBeHandedOver = configured("the app's hand-over fails for robin and for nobody else", {
+	handOvers: refusesToHandOver("Robin"),
 });

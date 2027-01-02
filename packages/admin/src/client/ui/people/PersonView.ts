@@ -32,7 +32,7 @@ function activityOf<M>(h: Html.H<M>, { activeDays, days, numbers, operations, us
 function account<M>(h: Html.H<M>, users: UsersClient, person: PersonDetail) {
 	const { activity, canChangeRoles, user } = person;
 	const lastActive = Option.map(activity, ({ lastActiveAt }) =>
-		Option.match(lastActiveAt, { onNone: () => "Not in 90 days", onSome: (at) => Timestamp(h, at) }),
+		Option.match(lastActiveAt, { onNone: () => "No activity lately", onSome: (at) => Timestamp(h, at) }),
 	);
 	return h.section
 		.class("bg-card space-y-4 rounded-lg border p-4 sm:p-5")

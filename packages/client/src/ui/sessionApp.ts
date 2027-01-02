@@ -19,6 +19,7 @@ import type { Given, PagesOf, SessionAppNeeds, SessionAppOptions, WithMissing } 
 import { type AnyOptions, shownApp } from "#ui/shownApp.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
 import { PageRegistry, type VisitorAuth } from "#ui/visitor.ts";
+import { withGivenDownloads } from "#ui/withGivenDownloads.ts";
 
 const unanswered: Auth["session"] = { atom: Atom.make(AsyncResult.initial<null, never>(true)), end: Effect.never, refresh: Effect.never };
 
@@ -67,7 +68,7 @@ export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never
 	const twice = sameAddress(routes, options.pages);
 	function shown(changed: Partial<AnyOptions>) {
 		if (routes.catchAll === undefined || twice !== undefined) {
-			return Effect.die(twice ?? 'The routes need one for "/*", which shows that there is no such page');
+			return Effect.die(new Error(twice ?? 'The routes need one for "/*", which shows that there is no such page'));
 		}
 		return Effect.succeed(shownApp(routes, routes.catchAll, { ...options, pages, ...changed }));
 	}
@@ -99,12 +100,18 @@ export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never
 		mountIn: (container, key) =>
 			Layer.unwrap(
 				Effect.gen(function* () {
-					const { onConnect = options.onConnect, onOpen } = yield* PageWatch;
+					const { onConnect: heard, onOpen } = yield* PageWatch;
 					yield* firstIn(container);
 					const sent = sentState(container);
-					const { App, services } = yield* shown({ takesOver: sent !== undefined, ...(onConnect && { onConnect }) });
+					const { App, services } = yield* shown({
+						onConnect: (registry) => {
+							options.onConnect?.(registry);
+							heard?.(registry);
+						},
+						takesOver: sent !== undefined,
+					});
 					const opened = Layer.effectDiscard(Effect.map(PageRegistry, (page) => onOpen?.(page)));
-					return Layer.provide(Layer.merge(opened, mounted(App, container, sent, key)), services);
+					return Layer.provide(Layer.merge(opened, mounted(yield* withGivenDownloads(App), container, sent, key)), services);
 				}),
 			),
 		routes,

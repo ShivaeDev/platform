@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.13 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/http` from 0.30.0 to 0.30.1.
+
+## 0.20.12 - 2027-01-02
+
+### Changed
+
+- The new guide `docs/worker.md` says when an app needs a worker of its own, and how to move the jobs there.
+
 ## 0.20.11 - 2027-01-01
 
 ### Changed

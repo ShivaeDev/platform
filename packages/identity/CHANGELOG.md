@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.92.2 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+
+## 0.92.1 - 2027-01-02
+
+### Changed
+
+- The log of a call that failed tells a list that was sent by its length, such as `<87 items>`. Until now it held up to 50 of its entries, which can be 50 people with their addresses.
+
+## 0.92.0 - 2027-01-02
+
+### Added
+
+- `Days` from `day.ts` is a schema for a span of days, `{ from, to }` with both included, with `countDays` and `formatDays`. `TakenDays` is what a query answers for a calendar: the days that are taken, and which day it is for the person. The new guide [Book days](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md) goes from the table to the page.
+- `todayIn(zone)` from `server/todayIn.ts` answers the day at a place, such as a flat or a studio, and an open page reads again when that day is over. `accountDays`, `momentOfClock` and `clockOfMoment` take such a zone too, and `mondayOf` in `day.ts` names a week.
+
+### Fixed
+
+- The log names the hand-over whose statement the database refused, with its file and line. A guest whose hand-over fails no longer keeps the guests after them from being erased.
+
 ## 0.91.0 - 2027-01-01
 
 ### Changed

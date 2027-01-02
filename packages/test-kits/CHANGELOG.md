@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.73.4 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.58.10 to 0.58.11.
+- Update `@shivaedev/client` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+- Update `@shivaedev/email` from 0.22.11 to 0.22.12.
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/mcp` from 0.28.10 to 0.28.11.
+- Update `@shivaedev/native` from 0.30.0 to 0.31.0.
+- Update `@shivaedev/photos` from 0.4.10 to 0.4.11.
+- Update `@shivaedev/react` from 0.110.2 to 0.110.3.
+- Update `@shivaedev/server` from 0.89.1 to 0.89.2.
+- Update `@shivaedev/test-story` from 0.81.14 to 0.81.15.
+- Update `@shivaedev/webhooks` from 0.19.14 to 0.19.15.
+
+## 0.73.3 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.58.9 to 0.58.10.
+- Update `@shivaedev/client` from 0.13.1 to 0.14.0.
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/discord` from 0.12.10 to 0.12.11.
+- Update `@shivaedev/email` from 0.22.10 to 0.22.11.
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/files` from 0.1.9 to 0.1.10.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/jobs` from 0.69.10 to 0.69.11.
+- Update `@shivaedev/mcp` from 0.28.9 to 0.28.10.
+- Update `@shivaedev/native` from 0.29.7 to 0.30.0.
+- Update `@shivaedev/photos` from 0.4.9 to 0.4.10.
+- Update `@shivaedev/react` from 0.110.1 to 0.110.2.
+- Update `@shivaedev/server` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/sql` from 0.82.0 to 0.82.1.
+- Update `@shivaedev/test-sql` from 0.38.10 to 0.38.11.
+- Update `@shivaedev/test-story` from 0.81.13 to 0.81.14.
+- Update `@shivaedev/webhooks` from 0.19.13 to 0.19.14.
+
+## 0.73.2 - 2027-01-02
+
+### Changed
+
+- The guides run the jobs of a story with `host.jobs`.
+- The stories of an app don't start when a table has both `owner` and `sharedWith`, such as the members of a flat, and no registration says with `beforeAccountDeletion` what becomes of the group when an account is deleted. An app where nothing has to happen writes `beforeAccountDeletion: () => Effect.void`.
+- `unreadableColors` checks that new color of a main button, so white words on a green such as `#0f766e` pass. Dark words on a middling color may now be refused in light mode, and white words in dark mode.
+- `unreadableColors` no longer checks words on a tint of `--input` in light mode, where no control draws one, so `--input` may be dark enough for an edge that everybody sees.
+
 ## 0.73.1 - 2027-01-01
 
 ### Changed

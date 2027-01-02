@@ -171,10 +171,15 @@
 		@media (hover: hover) {
 			&:hover:not(:disabled, [aria-disabled="true"]) {
 				&[data-variant="default"] {
-					--kit-fill: color-mix(in oklab, var(--primary) 80%, transparent);
+					/* Away from its words: darker on a light page and lighter on a dark one. Black and white have no room there and go the other way. */
+					--kit-fill: color-mix(
+						in srgb,
+						var(--primary) 80%,
+						light-dark(oklch(from var(--primary) clamp(0, (0.3 - l) * 1000, 1) 0 0), oklch(from var(--primary) clamp(0, (0.95 - l) * 1000, 1) 0 0))
+					);
 				}
 				&[data-variant="outline"] {
-					--kit-fill: light-dark(color-mix(in oklab, var(--input) 50%, transparent), color-mix(in oklab, var(--input) 30%, transparent));
+					--kit-fill: light-dark(oklch(from var(--input) max(l, 0.82) c h / calc(alpha * 0.5)), color-mix(in oklab, var(--input) 30%, transparent));
 					--kit-ink: var(--foreground);
 				}
 				&[data-variant="secondary"] {
@@ -357,11 +362,36 @@
 		}
 	}
 
+	/* A password and the eye that shows it, which stands inside the edge of the box. */
+	.kit-secret {
+		display: grid;
+
+		& .kit-input {
+			grid-area: 1 / 1;
+			padding-inline-end: 2.5rem;
+
+			@media (pointer: coarse) {
+				padding-inline-end: 3rem;
+			}
+			/* Edge has an eye of its own. */
+			&::-ms-reveal {
+				display: none;
+			}
+		}
+		& button {
+			--kit-ink: var(--muted-foreground);
+			grid-area: 1 / 1;
+			place-self: center end;
+		}
+	}
+
 	.kit-textarea {
 		display: block;
 		block-size: auto;
 		min-block-size: 4rem;
 		padding-block: 0.375rem;
+		/* A box that is as wide as its text would grow out of the page with a long link. */
+		overflow-wrap: anywhere;
 		field-sizing: content;
 		resize: vertical;
 
@@ -409,6 +439,147 @@
 		.kit-field > & {
 			inline-size: 100%;
 		}
+	}
+
+	/* Calendar */
+
+	.kit-calendar {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		inline-size: 100%;
+		max-inline-size: 22rem;
+		/* As high as the longest month, so nothing below it moves when it arrives or when somebody turns the month. */
+		min-block-size: 21.625rem;
+		font-size: 0.875rem;
+		outline: none;
+
+		/* On a phone also as high as two lines of words, which most first days need there. */
+		@media (pointer: coarse) {
+			min-block-size: 24.875rem;
+		}
+
+		& table {
+			inline-size: 100%;
+			/* Seven days stand side by side also on a narrow phone with large text. */
+			font-size: min(0.875rem, 4.5vw);
+			table-layout: fixed;
+			border-spacing: 0 0.125rem;
+			border-collapse: separate;
+		}
+		& th {
+			padding-block: 0.25rem;
+			padding-inline: 0;
+			font-size: min(0.75rem, 3.75vw);
+			font-weight: 500;
+			color: var(--muted-foreground);
+			text-align: center;
+		}
+		& td {
+			padding: 0;
+		}
+	}
+
+	.kit-calendar-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+
+		& .kit-button:dir(rtl) {
+			scale: -1 1;
+		}
+		/* At an end of the calendar it is off, and not busy. */
+		& .kit-button[aria-disabled="true"] {
+			--kit-icon-goes: none;
+			cursor: default;
+			opacity: 0.35;
+			animation: none;
+
+			&::after {
+				content: none;
+			}
+		}
+	}
+
+	.kit-calendar-month {
+		font-weight: 600;
+		text-align: center;
+	}
+
+	.kit-calendar td > button {
+		--kit-day: transparent;
+		position: relative;
+		inline-size: 100%;
+		block-size: 2.5rem;
+		padding: 0;
+		font: inherit;
+		font-variant-numeric: tabular-nums;
+		color: inherit;
+		cursor: pointer;
+		background: var(--kit-day);
+		border: 0;
+		border-radius: 0.5rem;
+
+		@media (pointer: coarse) {
+			block-size: 2.75rem;
+		}
+		@media (hover: hover) {
+			&:hover:not(:disabled, [data-in], [data-reach]) {
+				--kit-day: var(--accent);
+			}
+		}
+		&[data-today] {
+			font-weight: 700;
+			text-decoration: underline;
+			text-underline-offset: 0.25rem;
+		}
+		&[data-outside-month] {
+			color: var(--muted-foreground);
+		}
+		&:disabled {
+			cursor: default;
+			opacity: 0.4;
+		}
+		&[data-in] {
+			--kit-day: color-mix(in oklab, var(--primary) 15%, transparent);
+			border-radius: 0;
+		}
+		&[data-reach] {
+			--kit-day: color-mix(in oklab, var(--primary) 12%, transparent);
+			border-radius: 0;
+		}
+		&[data-start] {
+			border-start-start-radius: 0.5rem;
+			border-end-start-radius: 0.5rem;
+		}
+		&[data-end] {
+			border-start-end-radius: 0.5rem;
+			border-end-end-radius: 0.5rem;
+		}
+		&:is([data-start], [data-end]) {
+			--kit-day: var(--primary);
+			color: var(--primary-foreground);
+		}
+		&:focus-visible {
+			z-index: 1;
+			outline: 2px solid var(--ring);
+			outline-offset: 2px;
+		}
+	}
+
+	.kit-calendar td > button[data-unavailable] {
+		color: var(--muted-foreground);
+		cursor: not-allowed;
+		background:
+			linear-gradient(
+				to top left,
+				transparent calc(50% - 0.5px),
+				var(--muted-foreground) calc(50% - 0.5px) calc(50% + 0.5px),
+				transparent calc(50% + 0.5px)
+			)
+			center / 1.75rem 1.75rem no-repeat,
+			var(--muted);
+		border-radius: 0;
 	}
 
 	.kit-check {
@@ -535,7 +706,7 @@
 		}
 		@media (hover: hover) {
 			&:hover {
-				background: color-mix(in oklab, var(--input) 50%, transparent);
+				background: light-dark(oklch(from var(--input) max(l, 0.82) c h / calc(alpha * 0.5)), color-mix(in oklab, var(--input) 50%, transparent));
 			}
 		}
 		&:has(:checked) {
@@ -601,6 +772,9 @@
 		& > .kit-input {
 			flex: 1 1 9rem;
 			inline-size: auto;
+		}
+		& > .kit-stack {
+			inline-size: 100%;
 		}
 
 		&[data-joined] {
@@ -789,7 +963,8 @@
 
 	/* The corner is a popover, and the browser gives one a place, a border and a background. Its height makes Safari up to 26.5 stretch a grid over the whole screen. */
 	.kit-notices {
-		inset-block: auto calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
+		/* A phone has them over the page's header, because what stands below it and at the bottom is pressed more. */
+		inset-block: calc(0.25rem + var(--safe-top, env(safe-area-inset-top, 0px))) auto;
 		inset-inline: calc(1rem + var(--safe-left, env(safe-area-inset-left, 0px))) calc(1rem + var(--safe-right, env(safe-area-inset-right, 0px)));
 		display: flex;
 		flex-direction: column;
@@ -804,6 +979,7 @@
 		border: 0;
 
 		@media (width >= 40rem) {
+			inset-block: auto calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
 			inset-inline-start: auto;
 			inline-size: 24rem;
 		}
@@ -1977,7 +2153,7 @@
 		margin: 0;
 		list-style: none;
 
-		& > li {
+		& > [data-sortable-item] {
 			position: relative;
 			touch-action: manipulation;
 
@@ -2026,18 +2202,117 @@
 				content: "";
 			}
 			/* The corners clip no more, so the outer ones are round themselves. */
-			& > li:first-child,
-			& > li:first-child .kit-list-row {
+			& > [data-sortable-item]:first-child,
+			& > [data-sortable-item]:first-child .kit-list-row {
 				border-start-start-radius: 0.6875rem;
 				border-start-end-radius: 0.6875rem;
 			}
-			& > li:last-child,
-			& > li:last-child .kit-list-row {
+			& > [data-sortable-item]:last-child,
+			& > [data-sortable-item]:last-child .kit-list-row {
 				border-end-start-radius: 0.6875rem;
 				border-end-end-radius: 0.6875rem;
 			}
 		}
 	}
+	.kit-form-sorted {
+		inline-size: 100%;
+	}
+
+	.kit-form-rows {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.5rem;
+		/* A browser that keeps what it shows in place would follow the neighbor of a row that was moved up, and that row would be gone from the screen. */
+		overflow-anchor: none;
+	}
+	/* The way back of a removed row stands where the row was, and not under a thumb that taps the cross twice. */
+	.kit-form-sorted > .kit-form-rows > li > .kit-button {
+		--kit-line: var(--muted-foreground);
+		justify-self: start;
+		border-style: dashed;
+	}
+
+	/* A row of a list in a form: its name with the grip that moves it and the button that takes it away, and below them its fields. */
+	.kit-form-row {
+		padding-block: 0 0.75rem;
+		padding-inline: 0.75rem;
+		border: 1px solid var(--border);
+		border-radius: var(--kit-radius, 0.5rem);
+
+		/* Whoever adds a row, or jumps to a mistake, sees which row it is and the next field, also above the keyboard of a phone. */
+		& :is(input, select, textarea, [role="combobox"]) {
+			scroll-margin-block: 5rem 7rem;
+		}
+	}
+
+	.kit-form-row-head {
+		--kit-beside: initial;
+		display: flex;
+		align-items: center;
+		min-block-size: 2.25rem;
+		margin-inline-end: -0.5rem;
+
+		> span:first-child {
+			flex: 1;
+			font-size: 0.875rem;
+			font-weight: 600;
+			line-height: 1.25rem;
+		}
+		/* The button that takes the row away stands beside it, and a thumb that means the one should not hit the other. */
+		> .kit-grip[data-sortable-handle] {
+			margin-inline-end: 0.25rem;
+		}
+
+		@media (pointer: coarse) {
+			min-block-size: 2.75rem;
+		}
+		@media (pointer: fine) {
+			> .kit-grip[data-sortable-handle] {
+				inline-size: 2rem;
+				block-size: 2rem;
+				margin-inline-end: 0;
+			}
+		}
+	}
+
+	/* The fields of an address, or what a ticked box asks for: the line says where they end. */
+	.kit-form-part {
+		padding-inline-start: 0.75rem;
+		border-inline-start: 2px solid var(--border);
+	}
+
+	/* A row with fields is often taller than half a phone. In the hand only its top stays, so the rows below it and the line where it lands can be seen. */
+	.kit-sorted > .kit-form-item {
+		border-radius: var(--kit-radius, 0.5rem);
+
+		&[data-drop-position]::after {
+			inset-block-start: calc(-0.25rem - 2.5px);
+		}
+		&[data-drop-position="after"]::after {
+			inset-block: auto calc(-0.25rem - 2.5px);
+		}
+		&[data-dragging] {
+			outline: 0;
+			background: var(--background);
+			box-shadow: none;
+			clip-path: inset(-1px -1px max(-1px, 100% - 7.5rem) -1px round var(--kit-radius, 0.5rem));
+
+			> .kit-form-row {
+				border-color: transparent;
+			}
+			&::after {
+				position: absolute;
+				inset-block: -1px auto;
+				inset-inline: -1px;
+				box-sizing: border-box;
+				block-size: min(100% + 2px, 7.5rem);
+				content: "";
+				border: 2px solid var(--ring);
+				border-radius: var(--kit-radius, 0.5rem);
+			}
+		}
+	}
+
 	.kit-grip {
 		display: grid;
 		flex-shrink: 0;
@@ -2331,7 +2606,7 @@
 		.kit-search-item[data-highlighted] > * {
 			color: inherit;
 		}
-		.kit-sorted > li[data-drop-position]::after {
+		.kit-sorted > [data-sortable-item][data-drop-position]::after {
 			forced-color-adjust: none;
 			background: Highlight;
 		}
@@ -2350,6 +2625,25 @@
 		}
 		.kit-switch:checked::after {
 			background: HighlightText;
+		}
+		.kit-calendar td > button {
+			&:disabled,
+			&[data-unavailable] {
+				color: GrayText;
+				opacity: 1;
+			}
+			&[data-unavailable] {
+				text-decoration: line-through;
+			}
+			&[data-reach] {
+				border-block: 2px solid Highlight;
+			}
+			&[data-in] {
+				color: HighlightText;
+				outline-color: CanvasText;
+				forced-color-adjust: none;
+				background: Highlight;
+			}
 		}
 		.kit-grip:disabled,
 		:is(.kit-button, .kit-list-row, .kit-menu-item):is([aria-disabled="true"], :disabled, [data-disabled]) {

@@ -1,18 +1,16 @@
 import type { Schema } from "effect";
-import type { Bare, Constant, Fields, Optional, StructOf } from "#ui/types/fieldKinds.ts";
+import type { Bare, Constant, Fields, Present, StructOf } from "#ui/types/fieldKinds.ts";
 
-type MembersOf<S> =
-	Optional<S> extends true
-		? never
-		: Bare<S> extends { readonly members: readonly (infer Member)[] }
-			? Member extends Schema.Null
-				? never
-				: [MembersOf<Member>] extends [never]
-					? Member
-					: MembersOf<Member>
-			: Bare<S> extends { readonly cases: infer C }
-				? C[keyof C]
-				: never;
+export type MembersOf<S> =
+	Bare<S> extends { readonly members: readonly (infer Member)[] }
+		? Member extends Schema.Null | Schema.Undefined
+			? never
+			: [MembersOf<Member>] extends [never]
+				? Member
+				: MembersOf<Member>
+		: Bare<S> extends { readonly cases: infer C }
+			? C[keyof C]
+			: never;
 type AnyFields<Member> = (Member extends unknown ? (fields: StructOf<Member>) => void : never) extends (fields: infer All) => void ? All : never;
 type SomeOpen<Member, K> = Member extends unknown
 	? K extends keyof StructOf<Member>
@@ -30,7 +28,10 @@ type CaseOf<Member, Tag extends string, V> = Member extends unknown
 	: never;
 
 export type CaseFields<S, V> = CaseOf<MembersOf<S>, TagOf<MembersOf<S>>, V>;
-export type CaseNames<S> = {
+// Beside a value that is no group of fields, such as a word or a span of days, a case has nothing that tells it apart.
+type Alone<Member> = Member extends unknown ? ([StructOf<Member>] extends [never] ? true : never) : never;
+export type CaseNames<S> = [Alone<MembersOf<S>>] extends [never] ? ([StructOf<Present<S>>] extends [never] ? NamesOf<S> : never) : never;
+type NamesOf<S> = {
 	[Tag in TagOf<MembersOf<S>>]: MembersOf<S> extends infer M ? (M extends unknown ? StructOf<M>[Tag]["Type"] : never) : never;
 }[TagOf<MembersOf<S>>] &
 	string;

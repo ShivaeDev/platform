@@ -52,6 +52,10 @@ Table(h, runs, { label: "Runs", search: true, showFirst: 10 }, (column) => [
 
 **The table only knows the rows you give it.** When your server sends one page at a time, a person would sort and search that page alone, so leave `search` out and give the whole table `sorts: false`: `{ label: "Runs", sorts: false }`.
 
+## Let people take the rows along
+
+`downloads: true` puts a button above the table that saves its rows for Excel, as they are searched and sorted: `Table(h, runs, { downloads: true, label: "Runs" }, …)`. A number stays a number there, with your words around it as its format. The file holds the rows you gave the table, and no others. [Lists from Excel](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/spreadsheets.md) shows how the same rows come back in.
+
 ## Let people choose rows
 
 ```ts

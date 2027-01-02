@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.39.2 - 2027-01-02
+
+### Fixed
+
+- A picture for shared links that an app on Effect UI cannot draw stops the build with the address of its page and the reason.
+
+## 0.39.1 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/quality` from 0.127.0 to 0.127.1.
+
+## 0.39.0 - 2027-01-02
+
+### Added
+
+- A query may answer a `DateTime.TimeZone.Named`.
+
 ## 0.38.5 - 2027-01-01
 
 ### Changed

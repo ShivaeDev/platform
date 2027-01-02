@@ -6,17 +6,18 @@ import {
 	breaks,
 	declares,
 	holds,
+	keychainPassword,
+	keychainWithout,
 	keyInside,
 	nothingIgnored,
 	notInvited,
+	onLinux,
 	releases,
 	setTo,
 	toolVersion,
 	waitsInPlay,
-	withoutPassword,
 	withoutTool,
 	withPush,
-	wrongPassword,
 } from "#test/release/story.ts";
 
 const HEADING = "refused: Nothing was built or uploaded. Before this release can start:";
@@ -26,7 +27,7 @@ type Refusal = readonly [what: string, givens: Parameters<typeof releases.it>[1]
 // Each release has one problem for every check that does not wait for another one.
 const REFUSALS: readonly Refusal[] = [
 	[
-		"a computer and a host on which nothing is set up yet",
+		"a Mac and a host on which nothing is set up yet",
 		[
 			withPush,
 			takesUpdates("it takes"),
@@ -39,8 +40,8 @@ const REFUSALS: readonly Refusal[] = [
 			setTo("ANDROID_HOME", ""),
 		],
 		[
-			expect.stringContaining("Set the variable ANDROID_SIGNING_KEY_ALIAS to the alias"),
 			expect.stringContaining("Set the variable ANDROID_SIGNING_STORE_FILE to the path of the keystore"),
+			expect.stringContaining("Set the variable ANDROID_SIGNING_KEY_ALIAS to the alias"),
 			expect.stringContaining("Set the variable PLAY_SERVICE_ACCOUNT_FILE to the path of the JSON key"),
 			expect.stringContaining("set the variable GOOGLE_SERVICES_FILE"),
 			expect.stringContaining("Install a JDK from 21 to 27 and set JAVA_HOME to it; no Java runs here"),
@@ -49,7 +50,7 @@ const REFUSALS: readonly Refusal[] = [
 		],
 	],
 	[
-		"keys in the repository, changes in no commit, an Android SDK that lacks the platform and a host without an update",
+		"keys in the repository, a password that is not in the Keychain, changes in no commit, an Android SDK that lacks the platform and a host without an update",
 		[
 			takesUpdates("it takes"),
 			hostAnswersFeed("has no update", { release: null }),
@@ -58,10 +59,14 @@ const REFUSALS: readonly Refusal[] = [
 			holds("Android Studio wrote another SDK into the project", "android/local.properties", "sdk.dir=/elsewhere/sdk\n"),
 			keyInside("ANDROID_SIGNING_STORE_FILE"),
 			keyInside("PLAY_SERVICE_ACCOUNT_FILE"),
+			keychainWithout("password"),
 		],
 		[
 			expect.stringMatching(/Commit or undo every change.*: src\/main\.ts, src\/more\.ts$/u),
 			expect.stringContaining("Move the keystore out of the repository"),
+			expect.stringMatching(
+				/Unlock this Mac's login Keychain and allow the access.*could not be found in the keychain\. If it is not, put it there: security add-generic-password -s app\.acme\.notes-android-upload -a upload -w$/u,
+			),
 			expect.stringContaining("Move the service account key out of the repository"),
 			expect.stringContaining('Run sdkmanager "platforms;android-37.0"; the Android SDK at /elsewhere/sdk does not have it'),
 			expect.stringMatching(
@@ -70,15 +75,19 @@ const REFUSALS: readonly Refusal[] = [
 		],
 	],
 	[
-		"a keystore that does not exist, a sign-in that Google refuses, an old Java and an update that another key signed",
+		"a keystore that does not exist, a password that 1Password does not give on Linux, a sign-in that Google refuses, an old Java and an update that another key signed",
 		[
 			takesUpdates("another key signed", { key: "another" }),
 			setTo("ANDROID_SIGNING_STORE_FILE", "/nowhere/upload.jks"),
+			onLinux("refuses"),
 			breaks("POST token", 400),
 			toolVersion("java", "17.0.9"),
 		],
 		[
 			expect.stringContaining("There is no keystore at /nowhere/upload.jks"),
+			expect.stringMatching(
+				/Let 1Password's service account read op:\/\/Releases\/Notes upload key\/password, and set OP_SERVICE_ACCOUNT_TOKEN to its token\..*isn't an item/u,
+			),
 			expect.stringMatching(
 				/Check this computer's date and time, and in the Google Cloud console that the JSON key still exists.*releases@notes\.iam/u,
 			),
@@ -88,7 +97,7 @@ const REFUSALS: readonly Refusal[] = [
 	],
 	[
 		"a password that does not open the keystore, a service account that nobody invited and a build that people would be told is too old",
-		[takesUpdates("needs a newer build", { declared: 9, needs: 10 }), wrongPassword, notInvited],
+		[takesUpdates("needs a newer build", { declared: 9, needs: 10 }), keychainPassword("giraffe-0815"), notInvited],
 		[
 			expect.stringMatching(/The key upload in .*upload\.jks cannot be used.*password was incorrect/u),
 			expect.stringMatching(
@@ -99,10 +108,10 @@ const REFUSALS: readonly Refusal[] = [
 		],
 	],
 	[
-		"an example's origin, a keystore without its password, a used build number and releases that wait in Google Play",
+		"an example's origin, a Linux computer that does not know where 1Password has the password, a used build number and releases that wait in Google Play",
 		[
-			withoutPassword,
 			declares("has the origin of an example", { origin: "https://notes.example.com" }),
+			withoutTool("security"),
 			waitsInPlay("is not sent for review", "production", "NOT_SENT_FOR_REVIEW"),
 			waitsInPlay("is in review", "beta", "IN_REVIEW"),
 			waitsInPlay("is approved and not published", "alpha", "APPROVED_NOT_PUBLISHED"),
@@ -110,7 +119,7 @@ const REFUSALS: readonly Refusal[] = [
 		],
 		[
 			expect.stringContaining("Declare the origin people use in src/nativeApp.ts; no phone reaches https://notes.example.com"),
-			expect.stringMatching(/There is no file with the keystore's password at .*\/keys\/upload\.password$/u),
+			expect.stringContaining("Set the variable ANDROID_SIGNING_PASSWORD_REFERENCE to where 1Password has the keystore's password"),
 			expect.stringContaining("Choose --build 8 or higher; Google Play already has build 7"),
 			expect.stringContaining("Wait until the review of 2.0.0 on the track qa ends"),
 			expect.stringContaining(

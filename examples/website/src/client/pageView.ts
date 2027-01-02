@@ -22,8 +22,8 @@ import { topBar } from "#client/topBar.ts";
 import { trackWiperPointer } from "#client/trackWiperPointer.ts";
 import { Tunnel } from "#client/tunnel/Tunnel.ts";
 
-function canDrawNow({ isReplaying, secretStage }: typeof State.Type, { isFull }: BoardData) {
-	return secretStage === "found" && !isReplaying && !isFull;
+function canDrawNow({ isReplaying, secretStage }: typeof State.Type) {
+	return secretStage === "found" && !isReplaying;
 }
 
 // Everything on the page. A stranger sees the scenes. Drawing the flower makes them a guest, and when their session arrives, the secret opens below
@@ -41,7 +41,7 @@ export function pageView({ board, visitor }: Api) {
 		const { hand, isReplaying, lastSaveDelayMs, order, ownNoteKeys, ownWiperPaths, rateLimit, secretStage, serverClockOffsetMs } = model;
 		const isSecretOpen = ["open", "found"].includes(secretStage);
 		const isSecretFound = secretStage === "found";
-		const canDraw = canDrawNow(model, boardData);
+		const canDraw = canDrawNow(model);
 		const tool = canDraw ? hand.tool : "none";
 		const { ownNoteIdsOnBoard, chalk } = chalkToShow(model, boardData, tool === "wiper" ? Message.PressedWipe : undefined);
 		const renderSheet = sheetRenderer(
@@ -59,7 +59,7 @@ export function pageView({ board, visitor }: Api) {
 			? {
 					peopleOnline: PeopleOnline(h),
 					replay: { isOn: isReplaying, onPress: Message.PressedReplay() },
-					visitorTools: !boardData.isFull && VisitorTools(h, { hand: { ...hand, tool }, onEmit: { ToolChanged: Message.ToolChanged }, rateLimit }),
+					visitorTools: VisitorTools(h, { hand: { ...hand, tool }, onEmit: { ToolChanged: Message.ToolChanged }, rateLimit }),
 				}
 			: undefined;
 		const scenes = sections(h, {

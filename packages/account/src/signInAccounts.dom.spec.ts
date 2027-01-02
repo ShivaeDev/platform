@@ -43,7 +43,7 @@ account.it(
 		yield* presses("Send link");
 		yield* outcomes([
 			["dialog", () => dialog(), ["Set a password", "We sent a link to grace@app.test. Open it to choose your password."]],
-			["mail", () => mailTo(), "Reset your password to grace@app.test"],
+			["mail", () => mailTo(), "Reset your Notes password to grace@app.test"],
 		]);
 		yield* presses("Close");
 

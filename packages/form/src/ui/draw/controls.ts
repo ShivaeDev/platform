@@ -1,94 +1,139 @@
+import { Predicate } from "effect";
 import type { View } from "effect/ui";
 import { Checkbox } from "@shivaedev/kit/Checkbox.ts";
+import { Group as FieldGroup } from "@shivaedev/kit/Group.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
+import { typedOrFromFile } from "#adapters/typedOrFromFile.ts";
 import { choiceField } from "#ui/draw/choiceField.ts";
 import type { Drawable, Drawing, Options } from "#ui/draw/Drawing.ts";
 import { type Controls, givenTo, isCaseView, wordFor } from "#ui/draw/given.ts";
-import { listField, momentField } from "#ui/draw/groupFields.ts";
+import { impliedField } from "#ui/draw/impliedField.ts";
 import { type OwnControl, ownField } from "#ui/draw/ownField.ts";
-import { textField } from "#ui/draw/textField.ts";
-import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
-import { errorAt, wordsOf } from "#ui/draw/words.ts";
+import { type Pieces, pieces } from "#ui/draw/pieces.ts";
+import { type Rows, rowsField } from "#ui/draw/rowsField.ts";
+import { type ColumnsView, sheetField } from "#ui/draw/sheetField.ts";
+import { ViewMessage } from "#ui/draw/ViewMessage.ts";
+import { errorAt, inSentence, inside } from "#ui/draw/words.ts";
+import { THERE } from "#ui/schema/caseIn.ts";
 import type { CasesPlan, Common, Group, Plan, Values } from "#ui/schema/Plan.ts";
 import { typedAs } from "#ui/schema/typedAs.ts";
+import { valuesIn } from "#ui/schema/valuesIn.ts";
 
-function caseField(drawing: Drawing, drawable: Drawable, plan: CasesPlan & Common, words: Values): View.Content<ViewMessage> {
+type FieldsView = (fields: Controls, ui: Pieces<Values>) => View.Children<ViewMessage, never> | View.Content<ViewMessage> | null;
+
+function isFieldsView(given: unknown): given is FieldsView {
+	return Predicate.isFunction(given);
+}
+
+function partOf(drawing: Drawing, group: Group, path: string): readonly [Controls, Pieces<Values>] {
+	const prefix = `${path}.`;
+	const scoped = { ...drawing, scope: { group, prefix } };
+	return [controls(scoped, group, prefix), pieces(scoped, (values) => ViewMessage.Filled({ fill: () => typedAs(group, values, prefix) }))];
+}
+
+function rowsOf(drawing: Drawing, drawable: Drawable, rows: Rows, given: unknown) {
+	const { plan } = rows;
+	return rowsField(drawing, drawable, rows, (inRow, path) => {
+		const { row } = plan;
+		if (row.kind === "cases") {
+			return caseField(inRow, { label: `Kind of ${inSentence(rows.one)}`, options: { label: "hidden" }, path, plan: row }, row, given);
+		}
+		return isFieldsView(given) ? given(...partOf(inRow, row.fields, path)) : null;
+	});
+}
+
+function caseField(drawing: Drawing, drawable: Drawable, plan: CasesPlan & Common, given: unknown): View.Content<ViewMessage> {
 	const { drawn, form, h } = drawing;
-	const { label, path } = drawable;
+	const { label, options, path } = drawable;
 	const at = `${path}.${plan.tag}`;
+	const words = valuesIn(given) ?? {};
 	const chosen = String(form.draftAt(at));
 	const fields = plan.cases.get(chosen);
 	const view = words[chosen];
 	const error = errorAt(drawing, path);
-	drawn.names.set(at, label);
+	drawn.names.set(at, inside(drawing, label));
+	if (plan.tag === THERE) {
+		const { hint } = options;
+		return Stack(h).children(
+			form.flag(Checkbox(h, label, { error, hint, quiet: true }), at).attr("aria-expanded", fields === undefined ? "false" : "true"),
+			fields !== undefined && isFieldsView(given)
+				? FieldGroup(h, label, { label: "hidden" }, () =>
+						Stack(h)
+							.class("kit-form-part")
+							.children(given(...partOf({ ...drawing, row: inside(drawing, label) }, fields, path))),
+					)
+				: null,
+		);
+	}
 	return Stack(h).children(
 		choiceField(
 			drawing,
 			{ ...drawable, path: at },
-			[...(plan.nullable ? [null] : []), ...plan.cases.keys()].map((tag) => [tag, wordFor(words, tag)]),
+			[...(plan.nullable || plan.optional ? [null] : []), ...plan.cases.keys()].map((tag) => [tag, wordFor(words, tag)]),
 		),
-		fields !== undefined && isCaseView(view)
-			? view[1](controls({ ...drawing, scope: { group: fields, prefix: `${path}.` } }, fields, `${path}.`))
-			: null,
+		fields !== undefined && isCaseView(view) ? view[1](...partOf(drawing, fields, path)) : null,
 		error !== undefined && h.p.class("kit-error").children(error),
 	);
 }
 
-// The control that a field's schema asks for.
-function implied(drawing: Drawing, drawable: Drawable, words: Values): View.Content<ViewMessage> | null {
-	const { form, h } = drawing;
-	const { label, options, path, plan } = drawable;
-	switch (plan.kind) {
-		case "text":
-		case "secret":
-			return textField(drawing, drawable, plan);
-		case "choice":
-		case "many": {
-			const open = plan.kind === "choice" && (plan.nullable || plan.optional) ? [null] : [];
-			return choiceField(
-				drawing,
-				drawable,
-				[...open, ...plan.choices].map((value) => [value, wordFor(words, value)]),
-			);
-		}
-		case "cases":
-			return caseField(drawing, drawable, plan, words);
-		case "flag": {
-			const said = wordsOf(drawing, drawable);
-			return form.flag(Checkbox(h, label, { error: said.error, hint: said.hint, quiet: said.quiet }), path, options.sets);
-		}
-		case "list":
-			return listField(drawing, drawable, plan);
-		case "moment":
-			return momentField(drawing, drawable);
-		default:
-			return null;
-	}
-}
-
 // Every field of a struct as the app's view gets it: a function that draws it, with its `value` and with `draw` for a control of the app's own.
 export function controls(drawing: Drawing, group: Group, prefix = ""): Controls {
-	const { drawn, form, scope } = drawing;
+	const { drawn, form, h, scope } = drawing;
+	function names(path: string, label: string) {
+		drawn.names.set(path, inside(drawing, label));
+	}
 	function inScope({ sets, ...options }: Options): Options {
 		return sets === undefined ? options : { ...options, sets: (value) => typedAs(scope.group, sets(value), scope.prefix) };
 	}
 	function field(path: string, plan: Plan) {
-		function draws(label: string, given?: unknown, more?: unknown) {
+		function draws(label: string, given?: unknown, more?: unknown, last: Options = {}) {
+			if (plan.kind === "rows") {
+				typedOrFromFile(path, drawn.files.has(path));
+				names(path, label);
+				return rowsOf(drawing, { label, options: last, path, plan }, { one: String(given), plan }, more);
+			}
 			const { offered, options, words } = givenTo(plan, given, more);
 			const drawable = { label, options: inScope(options), path, plan };
-			drawn.names.set(path, label);
-			return offered === undefined ? implied(drawing, drawable, words) : choiceField(drawing, drawable, offered);
+			names(path, label);
+			if (plan.kind === "cases") {
+				return caseField(drawing, drawable, plan, given);
+			}
+			return offered === undefined ? impliedField(drawing, drawable, words) : choiceField(drawing, drawable, offered);
 		}
 		function draw(label: string, control: OwnControl, options: Options = {}) {
-			drawn.names.set(path, label);
+			names(path, label);
 			return ownField(drawing, { label, options, path, plan }, control);
 		}
-		return Object.assign(draws, { draw, theirs: form.theirsAt(path), value: form.valueAt(path) });
+		function fromFile(label: string, columns: ColumnsView, options: Options = {}) {
+			typedOrFromFile(path, drawn.rows.has(path));
+			drawn.names.set(path, label);
+			return "ast" in plan ? sheetField(drawing, { label, options, path, plan }, plan, columns) : null;
+		}
+		function add(adds: readonly unknown[]) {
+			return ViewMessage.Filled({ fill: { adds, path } });
+		}
+		// Most views read few of these, and a list of many rows is drawn again for each letter.
+		return Object.defineProperties(Object.assign(draws, { add, draw, fromFile }), {
+			theirs: { get: () => form.theirsAt(path) },
+			value: { get: () => form.valueAt(path, plan) },
+		});
+	}
+	function grouped(path: string, fields: Group) {
+		function draws(label: string, view: FieldsView, { hint, label: shown }: Options = {}) {
+			const row = inside(drawing, label);
+			return FieldGroup(h, label, { hint, label: shown }, () =>
+				Stack(h)
+					.class("kit-form-part")
+					.children(view(...partOf({ ...drawing, row }, fields, path))),
+			);
+		}
+		const fieldsOf = Object.entries(controls(drawing, fields, `${path}.`)).map(([name, value]) => [name, { enumerable: true, value }] as const);
+		return Object.defineProperties(draws, Object.fromEntries(fieldsOf));
 	}
 	return Object.fromEntries(
 		group.map(([name, plan]) => {
 			const path = prefix + name;
-			return [name, plan.kind === "group" ? controls(drawing, plan.fields, `${path}.`) : field(path, plan)];
+			return [name, plan.kind === "group" ? grouped(path, plan.fields) : field(path, plan)];
 		}),
 	);
 }

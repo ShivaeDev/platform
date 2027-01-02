@@ -363,8 +363,10 @@
 		gap: 0.5rem;
 	}
 	/* Notices stand in the corner where Send is, and the one about a new version stays until somebody presses it. */
-	:root:has(.chat-composer) .kit-notices {
-		margin-block-end: 4rem;
+	@media (width >= 40rem) {
+		:root:has(.chat-composer) .kit-notices {
+			margin-block-end: 4rem;
+		}
 	}
 	.chat-suggests {
 		display: flex;

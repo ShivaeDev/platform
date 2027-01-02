@@ -16,14 +16,17 @@ function unset(name: string) {
 
 const noAccount = Layer.effect(
 	Mailer,
-	Effect.as(Effect.logWarning("This app has no mail account, so it sends no mails. Set RESEND_API_KEY and EMAIL_FROM on the worker."), {
-		send: () =>
-			Effect.fail(
-				new PermanentFailure({
-					reason: "This app has no mail account yet. Set RESEND_API_KEY and EMAIL_FROM on the worker, then run this job again.",
-				}),
-			),
-	}),
+	Effect.as(
+		Effect.logWarning("This app has no mail account, so it sends no mails. Set RESEND_API_KEY and EMAIL_FROM on the service that runs its jobs."),
+		{
+			send: () =>
+				Effect.fail(
+					new PermanentFailure({
+						reason: "This app has no mail account yet. Set RESEND_API_KEY and EMAIL_FROM on the service that runs its jobs, then run this job again.",
+					}),
+				),
+		},
+	),
 );
 
 export function mailerLayer(look: MailLook) {

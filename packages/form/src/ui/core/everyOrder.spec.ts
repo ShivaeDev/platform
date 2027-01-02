@@ -37,6 +37,20 @@ moments.it(
 	},
 );
 
+moments.it(
+	"in every order of adding, removing and writing rows, what is sent fits and no text lands in another row",
+	[],
+	function* ({ happensInEveryOrder }) {
+		const Lines = Schema.Array(Schema.Struct({ text: Title })).check(Schema.isMaxLength(2));
+		const { closed } = yield* happensInEveryOrder(Schema.Struct({ id: Schema.String, lines: Lines }), { id: "1", lines: [{ text: "milk" }] }, [
+			FormMessage.Added({ path: "lines" }),
+			FormMessage.Removed({ key: "0", path: "lines" }),
+			typing("lines.+1.text", "bread"),
+		]);
+		expect(closed).toBe(true);
+	},
+);
+
 moments.it("in every order of five bad moments her text stays, the newest record shows and the form never sticks", [], function* ({ badLives }) {
 	expect(yield* badLives(5)).toStrictEqual([]);
 });

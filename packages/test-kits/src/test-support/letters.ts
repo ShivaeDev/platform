@@ -28,7 +28,7 @@ const sendLetter = Letter.handle(({ to }) => SqlClient.SqlClient.use((sql) => sq
 
 const auth = defineAuth({ options: { logger: { disabled: true } } });
 
-function appWith(services: Services) {
+function appWith(services: Services, handsOver = false) {
 	return {
 		auth,
 		database: {},
@@ -39,6 +39,7 @@ function appWith(services: Services) {
 				migrations: { loader: Migrator.fromRecord({ "0001_sent_letters": sentLetters, "0002_accounts": Effect.scoped(migrateBetterAuth(auth)) }) },
 				name: "letters",
 				services,
+				...(handsOver ? { beforeAccountDeletion: () => Effect.void } : {}),
 			},
 		]),
 	} as const satisfies AppDescription;
@@ -71,14 +72,15 @@ const web = Effect.map(betterAuthMount(auth), ({ routes, sessions }) => ({
 }));
 
 interface State {
+	handsOver: boolean;
 	host?: Effect.Success<ReturnType<typeof start>>;
 	options: StartedHostOptions;
 	refusal?: string;
 	services: Services;
 }
 
-function start({ options, services }: State) {
-	return startedHost(appWith(services), web, options);
+function start({ handsOver, options, services }: State) {
+	return startedHost(appWith(services, handsOver), web, options);
 }
 
 export const letters = storyKit({
@@ -93,7 +95,7 @@ export const letters = storyKit({
 			}
 		},
 	},
-	create: (): Effect.Effect<State, never, Scope.Scope> => Effect.succeed({ options: {}, services: Layer.empty }),
+	create: (): Effect.Effect<State, never, Scope.Scope> => Effect.succeed({ handsOver: false, options: {}, services: Layer.empty }),
 	inspect: ({ host, options, refusal }) => ({ baseUrl: host?.baseUrl, options, refusal }),
 	name: "letters",
 	stages: ["configured"],
@@ -173,3 +175,7 @@ export function keepsRows(line: string, { layer }: { readonly layer: Services })
 export function table(statement: string) {
 	return letters.trait("configured", statement, () => SqlClient.SqlClient.use((sql) => sql.unsafe(statement)));
 }
+
+export const saysWhatBecomesOfIt = letters.trait("configured", "the app says what happens before an account is deleted", (state) => {
+	state.handsOver = true;
+});

@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Path, Result } from "effect";
+import { Array, Effect, Option, Path, Result } from "effect";
 import { compileErrors } from "#compileErrors.ts";
 import type { ModuleProgram } from "#compiler/moduleProgram.ts";
 import { Compiler } from "#compiler/service.ts";
@@ -42,7 +42,7 @@ export const moduleFiles = Effect.fn("Build.moduleFiles")(function* ({ generated
 
 function writtenBefore(file: ModuleFile, { digests, last }: Before) {
 	return Option.flatMap(last, (run) =>
-		Arr.findFirst(
+		Array.findFirst(
 			run.modules,
 			({ inputs, module }) => module === file.module && inputs.every((input) => digests.get(input) === run.digests.get(input)),
 		),
@@ -110,7 +110,7 @@ export const generatedModules = Effect.fn("Build.generatedModules")(function* (p
 		const known = written.get(file.module);
 		return known === undefined ? derivedModule(project, opened, file) : Effect.succeed(Result.succeed(known));
 	});
-	const [modules, refused] = Arr.separate(derived);
+	const [modules, refused] = Array.separate(derived);
 	const manifests = yield* textsOf([
 		...new Set([...modules, ...refused].flatMap(({ inputs }) => inputs.filter((input) => !opened.files.has(input)))),
 	]);

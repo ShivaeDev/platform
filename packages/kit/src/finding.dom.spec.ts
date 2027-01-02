@@ -46,6 +46,21 @@ it("what was typed and not picked is forgotten", [draws((h) => Combobox(h, "Size
 	expect([page.value({ label: "Size" }), page.told()]).toStrictEqual(["Large", ""]);
 });
 
+const PEOPLE = [
+	["ada-1", "Ada", "Linz"],
+	["ada-2", "Ada", "Graz"],
+	["ben", "Ben", "Wels"],
+] as const;
+
+it(
+	"who picked one of two people of the same name sees which one",
+	[draws((h) => [Combobox(h, "From", PEOPLE, { onPick: says, value: "ada-2" }), Combobox(h, "To", PEOPLE, { onPick: says, value: "ben" })])],
+	function* (page) {
+		yield* page.findText("From");
+		expect([page.value({ label: "From" }), page.value({ label: "To" })]).toStrictEqual(["Ada, Graz", "Ben"]);
+	},
+);
+
 usesStory.it("the arrow keys start from what is chosen, which has a check mark, however far down it stands", [], function* (page) {
 	page.controls("Time zone")[0]?.focus();
 	yield* page.typesKey("ArrowDown");

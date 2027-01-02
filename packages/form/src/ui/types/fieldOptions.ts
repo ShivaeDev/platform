@@ -1,6 +1,9 @@
 import type { DateTime, Redacted } from "effect";
 import type { View } from "effect/ui";
+import type { Fits, Lacking } from "@shivaedev/kit/needs.ts";
 import type { Said as Words } from "@shivaedev/kit/Said.ts";
+import type { Choices } from "#ui/types/Choices.ts";
+import type { Fills } from "#ui/types/Fills.ts";
 import type { Value } from "#ui/types/fieldKinds.ts";
 
 export interface Look {
@@ -14,7 +17,7 @@ export interface Looks<T> {
 }
 
 export interface Sets<T, All> {
-	readonly sets?: (value: T) => Partial<All>;
+	readonly sets?: (value: T) => Fills<All>;
 }
 
 export interface Typing extends Look {
@@ -23,26 +26,20 @@ export interface Typing extends Look {
 	readonly placeholder?: string;
 }
 
-interface Secret extends Look {
-	readonly autocomplete: "current-password" | "new-password" | "off";
-}
-
-interface Zoned extends Look {
-	readonly zone: string;
-}
-
-export type Choices<T> = readonly (readonly [value: T, word: string])[];
-
 // What a field cannot do without stands in the type of its label, so the first line of the error says what to add.
-type Said<TGiven extends readonly unknown[], TWords extends string> = TGiven extends readonly [unknown, ...unknown[]] ? string : TWords;
-
 type SaysPassword = 'Add { autocomplete: "current-password" } after the label, or "new-password" where somebody chooses one';
 type SaysZone = "Add { zone } after the label: the time zone of the person who reads this date and time";
 
-export type SecretField<TPiece> = <const TGiven extends readonly [more?: Secret]>(label: Said<TGiven, SaysPassword>, ...more: TGiven) => TPiece;
-export type MomentField<T, TPiece> = <const TGiven extends readonly [more?: Zoned | Choices<T>]>(
-	label: Said<TGiven, SaysZone>,
-	...more: TGiven
+interface Secret<TAutocomplete> extends Look {
+	readonly autocomplete: Fits<TAutocomplete, "current-password" | "new-password" | "off">;
+}
+interface Zoned<TZone> extends Look {
+	readonly zone: Fits<TZone, string>;
+}
+export type SecretField<TPiece> = <const TAutocomplete = never>(label: Lacking<TAutocomplete, SaysPassword>, more?: Secret<TAutocomplete>) => TPiece;
+export type MomentField<T, TPiece> = <TZone = never, TWord extends string = never>(
+	label: Lacking<TWord | TZone, SaysZone>,
+	more?: Zoned<TZone> | Choices<T, TWord>,
 ) => TPiece;
 
 export type IsMoment<T> = [Value<T>] extends [Date] | [DateTime.Utc] ? true : false;

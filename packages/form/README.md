@@ -41,22 +41,33 @@ A form with `autosave("Saves by itself")` in place of `save` saves whenever some
 
 ## Which control a field gets
 
-| The schema says                          | The form draws                                                                    | You write                                         |
-| ---------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------- |
-| Text or a number                         | A box, with number keys for a number. It grows when more than 200 characters fit. | `note.title("Title")`                             |
-| Literals or an enum                      | A button for each, or a list above six                                            | `day.meal("Meal", { dinner: "Dinner", … })`       |
-| An array of literals                     | Buttons that take several                                                         | `space.kinds("Lists", { eat: "Food", … })`        |
-| An array of numbers or texts             | A box for each and an empty one                                                   | `goal.amounts("Quick amounts")`                   |
-| A boolean                                | A checkbox                                                                        | `note.pinned("Pin it")`                           |
-| A text with `format: "date"` or `"time"` | The phone's own picker                                                            | `plan.day("Day")`                                 |
-| A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                                           | `session.startsAt("When", { zone })`              |
-| `Schema.Redacted`                        | A password                                                                        | `own.password("Password", { autocomplete: "…" })` |
-| A union of structs                       | The choice, and below it the fields of the chosen case                            | [see below](#ask-for-one-of-several-cases)        |
-| A struct                                 | Nothing by itself: its fields are fields                                          | `move.address.city("City")`                       |
+| The schema says                          | The form draws                                                                    | You write                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Text or a number                         | A box, with number keys for a number. It grows when more than 200 characters fit. | `note.title("Title")`                                              |
+| Literals or an enum                      | A button for each, or a list above six                                            | `day.meal("Meal", { dinner: "Dinner", … })`                        |
+| An array of literals                     | Buttons that take several                                                         | `space.kinds("Lists", { eat: "Food", … })`                         |
+| An array of numbers or texts             | A box for each and an empty one                                                   | `goal.amounts("Quick amounts")`                                    |
+| A boolean                                | A checkbox                                                                        | `note.pinned("Pin it")`                                            |
+| A text with `format: "date"` or `"time"` | The phone's own picker                                                            | `plan.day("Day")`                                                  |
+| [`Days`][days], a span of them           | A calendar that shows which days are taken                                        | `loan.days("When", { taken, today })`                              |
+| A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                                           | `session.startsAt("When", { zone })`                               |
+| `Schema.Redacted`                        | A password, with an eye that shows it until it is sent                            | `own.password("Password", { autocomplete: "…" })`                  |
+| A union of structs                       | The choice, and below it the fields of the chosen case                            | [see below](#ask-for-one-of-several-cases)                         |
+| A list of structs                        | Its rows, which a person adds, moves and removes                                  | [see Lists][lists]                                                 |
+| A list of structs, from a file           | A button for an Excel or CSV file                                                 | `club.members.fromFile("Your list", …)`                            |
+| A struct that may be missing             | A box to tick, and below it its fields                                            | `order.gift("This is a gift", gift)`                               |
+| A struct                                 | Nothing by itself: its fields are fields. With a heading it is a group            | `move.address.city("City")`, or `move.address("Address", address)` |
 
-Where nothing is an answer, give `null` a word: `{ easy: "Easy", null: "Not said" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
+[Lists of records, and choices among many][lists] shows how to ask for the lines of an invoice or for one of eight hundred customers. [Lists from Excel](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/spreadsheets.md) shows what goes into `fromFile`, and how the command deals with a list that comes twice. Nothing of a file is kept on the device.
 
-Each field takes `hint` and `label: "hidden"`. In a message box, `{ enter: "saves" }` on a text lets Enter send it.
+A single day gets the calendar too when you give it `{ taken, today }`. [Book days][days] shows where both come from.
+
+[lists]: https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/lists.md
+[days]: https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md
+
+Where nothing is an answer, give `null` a word: `{ easy: "Easy", null: "Not said" }`, also for a yes or no: `{ false: "No", null: "Not asked", true: "Yes" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
+
+Each field takes `hint` and `label: "hidden"`. In a message box, `{ enter: "saves" }` on a text lets Enter send it, and the box grows with the text however short its limit is.
 
 ## Say what is valid
 
@@ -93,7 +104,7 @@ const ChangeAmount = form(api.food.changeAmount, (item, { h, save, set }, { kcal
 
 ## Lay it out
 
-`row(…)`, beside `save`, puts pieces side by side while they fit, and `h` with the controls of `kit` draws anything else. Two forms that ask the same share a view: write it with `viewOf(Fields, (fields, ui) => […])` from `@shivaedev/form/ui/viewOf.ts` and give it to each `form(…)` in place of its view. Calling it inside a view does not compile.
+`row(…)`, beside `save`, puts pieces side by side while they fit, and `h` with the controls of `kit` draws anything else. Two forms that ask the same for all of a command share a view: write it with `viewOf(Fields, (fields, ui) => […])` from `@shivaedev/form/ui/viewOf.ts`, and call it in each form as `...placeFields(booking, ui)`. Its `ui` has `h`, `row` and `set`. What it needs from the page is the argument of a function that returns it.
 
 `looks` draws each choice your way, while a screen reader still says its word:
 
@@ -164,4 +175,4 @@ EntryForm(h, { ...entry, person: params.clientId });
 
 ## What stays on the device
 
-Typed text is kept for a week, and goes when it is saved or when anybody signs out. A password is never kept, nor what a visitor types. A field that holds a secret under an ordinary name, such as a recovery phrase in `words`, is kept, so make it `Schema.Redacted`.
+Typed text is kept for a week, and goes when it is saved or when anybody signs out. Where the page suggests today for something new, such as an expense, and the form asks for the day, what somebody began in the evening is there in the morning, still with the day of that evening. A password is never kept, nor what a visitor types. A field that holds a secret under an ordinary name, such as a recovery phrase in `words`, is kept, so make it `Schema.Redacted`.

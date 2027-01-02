@@ -1,6 +1,6 @@
 /* Short messages, such as a save that failed, stand above the toolbar. */
 .kit-notices {
-	inset-block-end: 100px;
+	inset-block: auto 100px;
 	inset-inline: auto max(16px, calc(50vw - 620px));
 	inline-size: min(400px, calc(100vw - 32px));
 }

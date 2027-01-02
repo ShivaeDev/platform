@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.89.2 - 2027-01-02
+
+### Fixed
+
+- Forward masked browser traces to the collector as OTLP protobuf so receivers that decode OTLP/JSON ids as base64 keep the page's trace and span ids intact.
+
+## 0.89.1 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.58.9 to 0.58.10.
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/email` from 0.22.10 to 0.22.11.
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/http` from 0.30.0 to 0.30.1.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/jobs` from 0.69.10 to 0.69.11.
+- Update `@shivaedev/rate-limit` from 0.12.4 to 0.12.5.
+- Update `@shivaedev/sql` from 0.82.0 to 0.82.1.
+
+## 0.89.0 - 2027-01-02
+
+### Changed
+
+- The guides start with jobs in the web server.
+
+### Breaking
+
+- `accountHandOver: FlatHandOver` in a registration becomes `beforeAccountDeletion: handOver`, a function of the person's id. Delete the service around it and its layer, because the function may use everything that the registrations provide.
+
 ## 0.88.1 - 2027-01-01
 
 ### Changed

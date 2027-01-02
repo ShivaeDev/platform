@@ -3,11 +3,13 @@ import { toKept } from "#ui/drafts/kept.ts";
 import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { valuesIn } from "#ui/schema/valuesIn.ts";
+import { withWhole } from "#ui/schema/withWhole.ts";
 import { onScreen } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, type FormState, refusedAgain } from "#ui/state/form.ts";
 import { type FormRules, sameReading } from "#ui/state/formRules.ts";
-import { keptMine, overtaken, tookTheirs, typedOver, withSent } from "#ui/state/overtaken.ts";
+import { overtaken, typedOver, withSent } from "#ui/state/overtaken.ts";
+import { stood } from "#ui/state/stood.ts";
 
 export interface Save {
 	readonly asked: Values;
@@ -42,7 +44,7 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 	if (alone && sameReading(now, untouched)) {
 		return { state };
 	}
-	const tried = { ...state, refused: null, submitted: true, told: null };
+	const tried = { ...state, fresh: alone ? state.fresh : [], refused: null, submitted: true, told: null };
 	if (Object.keys(now.wrong).length > 0) {
 		if (state.told?.what === "saved" && Object.keys(typed).length === 0) {
 			return { state: { ...state, told: null } };
@@ -58,20 +60,11 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		},
 		state: {
 			...tried,
+			seen: [],
 			sent: { before: { ...rules.rowOf(props), ...state.lastSaved }, input: now.input, newer: false, typed },
 			typedOver: withSent(rules, state.typedOver, now.input),
 		},
 	};
-}
-
-export interface Choice {
-	readonly field: string;
-	readonly whose: "mine" | "theirs";
-}
-
-export function chose(rules: FormRules, state: FormState, props: FormProps, { field, whose }: Choice): Step {
-	const next = (whose === "mine" ? keptMine : tookTheirs)(rules, state, props, field);
-	return { focus: overtaken(rules, next, props).length > 0 ? "whose" : "save", state: next };
 }
 
 export function refused(state: FormState, field: string | null, message: string): Step {
@@ -82,20 +75,23 @@ export function refused(state: FormState, field: string | null, message: string)
 export function saved(rules: FormRules, state: FormState, props: FormProps, answer: unknown): Step {
 	const { savesNext, sent, typed } = state;
 	const sentText = sent?.typed ?? {};
-	const left = Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sentText[path])));
+	const later = Object.fromEntries(Object.entries(typed).filter(([path, draft]) => !Equal.equals(draft, sentText[path])));
+	const left = withWhole(rules.plan, later, typed);
 	const kept: FormState = {
 		...emptyState(rules.starting()),
 		byHand: state.byHand,
+		fresh: state.fresh,
 		lastSaved:
 			sent?.newer === false
 				? rules.savedInto(props, sent.input, answer)
 				: rules.sentInto(props, onScreen(props.drawn, state.byHand, sentText), sent?.before ?? {}),
 		opened: state.opened,
+		stood: stood(rules, state, props),
 		told: { again: false, id: "", what: "saved" },
 		typed: Object.assign({}, ...Object.keys(left).map((path) => casesAround(rules.plan, path, typed)), left),
 	};
 	const input = sent?.input ?? {};
-	const known = withSent(rules, state.typedOver, input, { ...input, ...valuesIn(answer) });
+	const known = withSent(rules, state.typedOver, input, { ...input, ...rules.recordIn(valuesIn(answer) ?? {}) });
 	const next = { ...kept, typedOver: typedOver(rules, { ...kept, typedOver: known }, props) };
 	if (savesNext) {
 		return save(rules, next, props, true);

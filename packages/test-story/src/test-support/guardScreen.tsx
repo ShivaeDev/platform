@@ -1,8 +1,10 @@
 import { Effect } from "effect";
 import type { RootOptions } from "react-dom/client";
-import { act, type Rendered, render } from "#client/adapters/react.ts";
+import { type Rendered, render } from "#client/adapters/react.ts";
+import { directScreenAct } from "#server/adapters/screenAct.ts";
 import { expectCaughtError } from "#server/consoleErrorGuard.ts";
 import { storyKit } from "#server/storyKit.ts";
+import { waitForScreen } from "#server/waitForScreen.ts";
 import { FailureBoundary, GuardedScreen } from "#test/failureBoundary.tsx";
 import { StatusScreen } from "#test/StatusScreen.tsx";
 
@@ -33,7 +35,15 @@ export const guardScreen = storyKit({
 				);
 				state.roots.push(view);
 			}),
-		status: () => act(Effect.void).pipe(Effect.map(() => state.roots.at(-1)?.container.querySelector("output")?.textContent ?? "no status")),
+		// React draws an update made outside act in a task of its own, which a busy machine runs late.
+		statusAfterTheUpdate: () =>
+			waitForScreen(
+				{ act: directScreenAct, root: () => document.body },
+				Effect.suspend(() => {
+					const status = state.roots.at(-1)?.container.querySelector("output")?.textContent;
+					return status === "waiting" ? Effect.fail(status) : Effect.succeed(status);
+				}),
+			),
 		updatesOutsideAct: () =>
 			Effect.gen(function* () {
 				story.tell("open a status screen and update it outside React's act");

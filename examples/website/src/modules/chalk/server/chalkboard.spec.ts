@@ -1,4 +1,4 @@
-import { Array as Arr, Effect } from "effect";
+import { Array, Effect } from "effect";
 import { expect } from "vitest";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -205,8 +205,8 @@ chalkboard.it(
 	"the chalkboard shows every line of the last 15 minutes, even when there are 60",
 	[guest("alice")],
 	function* ({ draws, strangerSees }) {
-		const pointCounts = Arr.range(2, 61);
-		yield* Effect.forEach(pointCounts, (pointCount) => draws("alice", Arr.range(1, pointCount), { done: true }));
+		const pointCounts = Array.range(2, 61);
+		yield* Effect.forEach(pointCounts, (pointCount) => draws("alice", Array.range(1, pointCount), { done: true }));
 
 		expect(yield* strangerSees()).toStrictEqual(pointCounts.map((pointCount) => `a line of ${pointCount} points: live`).toReversed());
 	},
