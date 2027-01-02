@@ -5,10 +5,22 @@ import { redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { redactAttributes } from "#redactAttributes.ts";
 
 // Only the fields modeled here reach the collector: decoding drops any other field, so nothing passes through unredacted.
-const UnsignedInt64 = Schema.Union([Schema.String.check(Schema.isPattern(/^\d+$/u)), Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))]);
-const SignedInt64 = Schema.Union([Schema.String.check(Schema.isPattern(/^-?\d+$/u)), Schema.Int]);
+const unsignedDecimal = Schema.String.check(Schema.isPattern(/^\d+$/u), Schema.isMaxLength(20));
+const UnsignedInt64 = Schema.Union([
+	unsignedDecimal.check(Schema.makeFilter((value) => BigInt(value) <= 2n ** 64n - 1n)),
+	Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+]);
+const signedDecimal = Schema.String.check(Schema.isPattern(/^-?\d+$/u), Schema.isMaxLength(20));
+const SignedInt64 = Schema.Union([
+	signedDecimal.check(Schema.makeFilter((value) => BigInt(value) >= -(2n ** 63n) && BigInt(value) <= 2n ** 63n - 1n)),
+	Schema.Int,
+]);
 const StatusCode = Schema.Literals([0, 1, 2]);
-const Dropped = Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)));
+const SpanKind = Schema.Literals([0, 1, 2, 3, 4, 5]);
+const Dropped = Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(0xff_ff_ff_ff)));
+// Protobuf writes a character that is not hex as a zero byte and drops a trailing odd digit, so an id must be exact hex.
+const TraceId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/iu));
+const SpanId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{16}$/iu));
 
 interface AnyValue {
 	readonly arrayValue?: { readonly values: readonly AnyValue[] };
@@ -44,23 +56,23 @@ const Span = Schema.Struct({
 	events: Schema.optional(
 		Schema.Array(Schema.Struct({ attributes: Attributes, droppedAttributesCount: Dropped, name: Schema.String, timeUnixNano: UnsignedInt64 })),
 	),
-	kind: Schema.optional(Schema.Int),
+	kind: Schema.optional(SpanKind),
 	links: Schema.optional(
 		Schema.Array(
 			Schema.Struct({
 				attributes: Attributes,
 				droppedAttributesCount: Dropped,
-				spanId: Schema.String,
-				traceId: Schema.String,
+				spanId: SpanId,
+				traceId: TraceId,
 			}),
 		),
 	),
 	name: Schema.String,
-	parentSpanId: Schema.optional(Schema.String),
-	spanId: Schema.String,
+	parentSpanId: Schema.optional(Schema.Union([SpanId, Schema.Literal("")])),
+	spanId: SpanId,
 	startTimeUnixNano: UnsignedInt64,
 	status: Schema.optional(Schema.Struct({ code: Schema.optional(StatusCode), message: Schema.optional(Schema.String) })),
-	traceId: Schema.String,
+	traceId: TraceId,
 });
 
 export const OtlpTraceRequest = Schema.Struct({

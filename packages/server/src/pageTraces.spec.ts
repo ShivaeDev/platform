@@ -2,7 +2,14 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { browserTraceExport, hiddenBytes } from "#test/notes-app/browserTraceExport.ts";
+import {
+	browserTraceExport,
+	edgePageExport,
+	hiddenBytes,
+	malformedNumberExport,
+	pageTraceIds,
+	unwritablePageExports,
+} from "#test/notes-app/browserTraceExport.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { traced, trustsProxy } from "#test/notes-app/traits.ts";
 
@@ -27,35 +34,11 @@ notesApp.it(
 	},
 );
 
-const PAGE_TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
-function pageSpan(spanId: string, parentSpanId?: string) {
-	return {
-		endTimeUnixNano: "1700000000100000000",
-		kind: 3,
-		name: "page click",
-		...(parentSpanId === undefined ? {} : { parentSpanId }),
-		spanId,
-		startTimeUnixNano: "1700000000000000000",
-		traceId: PAGE_TRACE_ID,
-	};
-}
-const pageExportWithIds = JSON.stringify({
-	resourceSpans: [
-		{
-			resource: { attributes: [{ key: "service.name", value: { stringValue: "browser" } }] },
-			scopeSpans: [{ spans: [pageSpan("00f067aa0ba902b7"), pageSpan("00f067aa0ba902b9", "00f067aa0ba902b7")] }],
-		},
-	],
-});
-const malformedNumberExport = JSON.stringify({
-	resourceSpans: [{ scopeSpans: [{ spans: [{ ...pageSpan("00f067aa0ba902b7"), startTimeUnixNano: "not-a-number" }] }] }],
-});
-
 notesApp.it(
 	"a page's trace keeps its trace and span ids on the way to the collector, which receives it as protobuf",
 	proxied,
 	function* ({ collected, postsPageTrace, spans }) {
-		yield* postsPageTrace(pageExportWithIds);
+		yield* postsPageTrace(pageTraceIds.export);
 
 		yield* outcomes([
 			[
@@ -67,11 +50,11 @@ notesApp.it(
 				"page spans",
 				() =>
 					spans("page click").pipe(
-						Effect.map((found) => found.map(({ parentSpanId, traceId }) => ({ parentSpanId: parentSpanId ?? null, traceId }))),
+						Effect.map((found) => found.map(({ parentSpanId, spanId, traceId }) => ({ parentSpanId: parentSpanId ?? null, spanId, traceId }))),
 					),
 				[
-					{ parentSpanId: null, traceId: PAGE_TRACE_ID },
-					{ parentSpanId: "00f067aa0ba902b7", traceId: PAGE_TRACE_ID },
+					{ parentSpanId: null, spanId: "00f067aa0ba902b7", traceId: pageTraceIds.traceId },
+					{ parentSpanId: "00f067aa0ba902b7", spanId: "00f067aa0ba902b9", traceId: pageTraceIds.traceId },
 				],
 			],
 		]);
@@ -120,6 +103,41 @@ notesApp.it(
 				},
 			],
 			["collector exports", () => collected(), []],
+		]);
+	},
+);
+
+const refused = {
+	body: expect.stringContaining("The body is not an OTLP JSON trace export"),
+	contentType: PROBLEM,
+	status: HttpStatus.fromLiteral("BadRequest"),
+};
+
+notesApp.it(
+	"a page's trace with a number, an id or a span kind that protobuf would write as a different value is refused and never reaches the collector",
+	proxied,
+	function* ({ collected, postsPageTrace }) {
+		yield* outcomes([
+			...unwritablePageExports.map(([label, body]) => [label, () => postsPageTrace(body), refused] as const),
+			["collector exports", () => collected(), []],
+		]);
+	},
+);
+
+notesApp.it(
+	"a page's trace with the largest 64-bit start time, upper-case ids and an empty parent span id reaches the collector with its ids intact",
+	proxied,
+	function* ({ postsPageTrace, spans }) {
+		yield* outcomes([
+			["answer", () => postsPageTrace(edgePageExport), { status: HttpStatus.fromLiteral("OK") }],
+			[
+				"page spans",
+				() =>
+					spans("page click").pipe(
+						Effect.map((found) => found.map(({ parentSpanId, spanId, traceId }) => ({ parentSpanId: parentSpanId ?? null, spanId, traceId }))),
+					),
+				[{ parentSpanId: "", spanId: "00f067aa0ba902b7", traceId: pageTraceIds.traceId }],
+			],
 		]);
 	},
 );
