@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.110.1 - 2027-01-02
+
+### Changed
+
+- The button beside what failed says "Try again" where it said "Retry". The form for a new password says that it also disconnects the person's programs.
+
 ## 0.110.0 - 2027-01-01
 
 ### Changed

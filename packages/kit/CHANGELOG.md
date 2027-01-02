@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.10.0 - 2027-01-02
+
+### Added
+
+- `DaysPicker(h, "Days to show", { onPick, today, value })` is the same calendar without a form, and `Datestamp` also writes a span of days, "Jan 12 – 15, 2027".
+
+### Changed
+
+- `Failure` says "Try again" on its button where it said "Retry", unless it gets a `retryLabel`.
+- A main button under the mouse gets darker on a light page and lighter on a dark one, so its words stay readable. A nearly black or nearly white one goes the other way, as before.
+
+### Fixed
+
+- A control keeps the words of a refusal alive for a moment, for `send` to tell them elsewhere.
+
+### Breaking
+
+- On a screen narrower than 40rem notices stand at the top, below the header, and at the edge while a dialog is open. If your CSS moves `.kit-notices`, set both ends, `inset-block: auto 5rem` instead of `inset-block-end: 5rem`, or it stretches over the page. If your header has two rows on a phone, set `inset-block: calc(var(--safe-top) + 7rem) auto` there.
+
 ## 0.9.0 - 2027-01-01
 
 ### Added

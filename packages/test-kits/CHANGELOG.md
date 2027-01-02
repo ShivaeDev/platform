@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.73.2 - 2027-01-02
+
+### Changed
+
+- The guides run the jobs of a story with `host.jobs`.
+- The stories of an app don't start when a table has both `owner` and `sharedWith`, such as the members of a flat, and no registration says with `beforeAccountDeletion` what becomes of the group when an account is deleted. An app where nothing has to happen writes `beforeAccountDeletion: () => Effect.void`.
+- `unreadableColors` checks that new color of a main button, so white words on a green such as `#0f766e` pass. Dark words on a middling color may now be refused in light mode, and white words in dark mode.
+- `unreadableColors` no longer checks words on a tint of `--input` in light mode, where no control draws one, so `--input` may be dark enough for an edge that everybody sees.
+
 ## 0.73.1 - 2027-01-01
 
 ### Changed

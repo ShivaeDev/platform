@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.2 - 2027-01-02
+
+### Fixed
+
+- The page that stands there while the app starts holds less, and one from an earlier release is removed at the first start of the new one.
+
 ## 0.92.1 - 2027-01-01
 
 ### Changed

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.10 - 2027-01-02
+
+### Changed
+
+- The ready sign-in mails name your app in their subjects, such as "Reset your Notes password", and the one for a new password says that its link works once, for one hour. Each function in `copy` of `authEmailQueue` also gets the name as `app`. Write your own `ResetPassword` when `resetPasswordTokenExpiresIn` is not one hour.
+- Without a mail account, the message names the service that runs the jobs and no longer a worker.
+
 ## 0.22.9 - 2027-01-01
 
 ### Fixed
