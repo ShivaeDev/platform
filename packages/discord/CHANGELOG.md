@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.11 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/http` from 0.30.0 to 0.30.1.
+
 ## 0.12.10 - 2027-01-01
 
 ### Changed

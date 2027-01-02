@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.1 - 2027-01-02
+
+### Changed
+
+- The log of a call that failed tells a list that was sent by its length, such as `<87 items>`. Until now it held up to 50 of its entries, which can be 50 people with their addresses.
+
 ## 0.92.0 - 2027-01-02
 
 ### Added

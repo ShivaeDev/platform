@@ -6,6 +6,7 @@ import type { Choices, Typed } from "#ui/types/Choices.ts";
 import type { DayField, DaysField, IsDay, IsDays } from "#ui/types/dayFields.ts";
 import type { Constant, ElementOf, Fields, Fixed, IsCents, IsText, Key, KindOf, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
 import type { IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets, Typing } from "#ui/types/fieldOptions.ts";
+import type { IsAny } from "#ui/types/IsAny.ts";
 import type { Money } from "#ui/types/Money.ts";
 import type { Own } from "#ui/types/ownControl.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
@@ -41,7 +42,8 @@ type TextField<P extends string, T, All> = (label: string, given?: Typed<T, All>
 
 type NoControl<P extends string> = (label: "No control fits this by itself: write .draw(label, control)", ...more: readonly unknown[]) => Piece<P>;
 
-type ItemsField<P extends string, T> =
+type ItemsField<P extends string, T> = IsAny<T> extends true ? NoControl<P> : TypedItemsField<P, T>;
+type TypedItemsField<P extends string, T> =
 	Fixed<T> extends true
 		? (label: string, words: Readonly<Record<T & Key, string>>, look?: Look & Looks<T>) => Piece<P>
 		: IsCents<T> extends true
@@ -58,7 +60,9 @@ interface MoneyField<P extends string, T, All> {
 	(label: string, words: Choices<T> | Money, more?: Look & Looks<T> & Sets<T, All> & Typing): Piece<P>;
 }
 
-type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]> = [Value<T>] extends [boolean]
+type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]> = IsAny<T> extends true ? NoControl<P> : TypedField<P, S, All, T>;
+
+type TypedField<P extends string, S extends Fields[string], All, T> = [Value<T>] extends [boolean]
 	? (label: string, more?: Look & Sets<boolean, All>) => Piece<P>
 	: IsDays<T> extends true
 		? DaysField<T, All, Piece<P>>
@@ -94,8 +98,10 @@ type NobodyTypes<Kind> = Kind extends `${infer Name} by ${infer Control}` ? `Nob
 
 // Two fields for one span may be in the wrong order, and nobody sees in them which days are taken. Where the last day may be open, they are two.
 type SpanInTwo<F, K> = K extends "from" | "to"
-	? F extends { readonly from: { readonly Type: Day }; readonly to: { readonly Type: Day } }
-		? true
+	? F extends { readonly from: { readonly Type: infer From extends Day }; readonly to: { readonly Type: Day } }
+		? IsAny<From> extends true
+			? false
+			: true
 		: false
 	: false;
 type OneField<P extends string> = (
@@ -124,7 +130,7 @@ interface Read<out T> {
 }
 
 export type FormFields<F extends Fields, P extends string = "", All = Schema.Struct.Type<F>> = {
-	readonly [K in keyof F & string as Constant<F[K]["Type"]> extends true ? never : K]: [StructOf<F[K]>] extends [never]
+	readonly [K in keyof F & string as true extends Constant<F[K]["Type"]> | IsAny<F[K]> ? never : K]: [StructOf<F[K]>] extends [never]
 		? ([OfRows<F[K]>] extends [never]
 				? SpanInTwo<F, K> extends true
 					? OneField<`${P}${K}`>

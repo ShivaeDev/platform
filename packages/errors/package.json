@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/errors",
-	"version": "0.26.5",
+	"version": "0.26.6",
 	"description": "Typed expected failures, transient-failure retry backoff and secret-safe failure reporting for Effect applications",
 	"keywords": [
 		"effect"

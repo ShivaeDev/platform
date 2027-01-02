@@ -1,5 +1,6 @@
 import type { Brand, Redacted, Schema } from "effect";
 import type { Days } from "@shivaedev/kit/calendar/Day.ts";
+import type { IsAny } from "#ui/types/IsAny.ts";
 
 export type Fields = Schema.Struct.Fields;
 export type Key = string | number;
@@ -8,8 +9,8 @@ type Nothing = Record<never, never>;
 
 type IsUnion<T, U = T> = [T] extends [never] ? false : T extends unknown ? ([U] extends [T] ? false : true) : never;
 export type Fixed<T> = [T] extends [Key] ? (Nothing extends Record<T, 1> ? false : true) : false;
-export type Constant<T> = IsUnion<T> extends true ? false : [T] extends [boolean] ? true : Fixed<T>;
-export type Choice<T> = [T] extends [boolean] ? true : [T] extends [Key] ? Fixed<T> : false;
+export type Constant<T> = true extends IsAny<T> | IsUnion<T> ? false : [T] extends [boolean] ? true : Fixed<T>;
+export type Choice<T> = IsAny<T> extends true ? false : [T] extends [boolean] ? true : [T] extends [Key] ? Fixed<T> : false;
 export type IsText<T> = [T] extends [string] | [number]
 	? Fixed<T> extends true
 		? false

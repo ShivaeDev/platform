@@ -9,6 +9,7 @@ import { Row } from "@shivaedev/kit/Row.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import type { Values } from "#ui/schema/Plan.ts";
+import type { IsAny } from "#ui/types/IsAny.ts";
 import type { Always, Itself, Left, Shows } from "#ui/types/Shows.ts";
 
 function rowOf(h: Drawing["h"]) {
@@ -21,7 +22,8 @@ function rowOf(h: Drawing["h"]) {
 
 type SaveLook = ButtonLook & ({ readonly icon: Icon; readonly label: "hidden" } | { readonly icon?: Icon; readonly label?: never });
 
-type WordsFor<TFills> = [Extract<TFills[keyof TFills], Days>] extends [never]
+type HasDays<TFills> = { [K in keyof TFills]-?: IsAny<TFills[K]> extends true ? never : Extract<TFills[K], Days> }[keyof TFills];
+type WordsFor<TFills> = [HasDays<TFills>] extends [never]
 	? string
 	: 'Days are picked in two presses, so the person says when to save: write save("Save")';
 
