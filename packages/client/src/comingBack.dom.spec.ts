@@ -64,3 +64,12 @@ uses.it("a page from an earlier release is not shown, and the browser no longer 
 		["the browser keeps", () => theDevice.keeps(), expect.not.stringContaining("LastLook")],
 	]);
 });
+
+uses.it("what was ticked and chosen last time is so before the app runs", [], function* ({ ada, theDevice }) {
+	db.weighIn = { ...db.weighIn, at: "07:00" };
+	yield* theDevice.loadsPage("Ada", "/reminders");
+	yield* ada.goes("/reminders");
+	yield* ada.waits("2 seconds");
+	yield* theDevice.loadsPage("Ada", "/reminders");
+	expect(yield* theDevice.marks()).toStrictEqual(["07:00", "Monday", "Thursday"]);
+});
