@@ -16,7 +16,7 @@ push.it(
 		yield* register("alice", "alice's test build");
 		yield* register("bob", "bob's store build", { apns: "production" });
 		yield* send("alice", { ...FERN, lifetime: "1 hour" });
-		yield* send("bob", { ...FERN, buttons: [{ answer: { does: "log", noteId: "fern" }, title: "Log it" }] });
+		yield* send("bob", { ...FERN, buttons: [{ answer: { _tag: "Log", noteId: "fern" }, title: "Log it" }] });
 		yield* deliver();
 		yield* timePasses("50 minutes");
 		yield* send("alice", FERN);

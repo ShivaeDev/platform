@@ -16,39 +16,38 @@ export interface Phone {
 }
 
 interface Shown {
-	// Where the phone hears that it goes, for what an iPhone keeps in sight.
 	readonly channel?: string;
 	readonly push: ReceivedPush;
 }
 
-function buttonFrom({ o, r, t }: NonNullable<SealedMessage["c"]>[number]) {
+function buttonFrom({ o, r, t }: NonNullable<SealedMessage["m"]>[number]) {
 	return { title: t, ...(o === undefined ? {} : { opens: o }), ...(r === undefined ? {} : { reply: r }) };
 }
 
-function speakerOf({ f, l, x }: SealedMessage) {
+function standingFrom({ d, e, g, h, x }: SealedMessage) {
 	return {
-		...(f === undefined ? {} : { from: f }),
-		...(l === undefined ? {} : { look: { name: l.n, picture: l.p } }),
+		...(e === undefined ? {} : { staysUntil: e }),
+		...(d === undefined ? {} : { countdown: d }),
 		...(x === undefined ? {} : { key: x }),
+		...(g === undefined ? {} : { progress: g }),
+		...(h === undefined ? {} : { chip: h }),
 	};
 }
 
 function shownFrom(sealed: SealedMessage): ReceivedPush {
-	const { a, b, c, d, e, g, h, i, k, n, o, p, q, r, s, t, u } = sealed;
+	const { a, b, f, i, k, l, m, n, o, p, q, r, s, t, u } = sealed;
 	return {
-		...speakerOf(sealed),
+		...standingFrom(sealed),
 		body: b,
 		id: i,
 		title: t,
 		...(r === undefined ? {} : { route: r }),
-		...(c === undefined ? {} : { buttons: c.map(buttonFrom) }),
+		...(m === undefined ? {} : { buttons: m.map(buttonFrom) }),
 		...(a === undefined ? {} : { answer: a }),
 		...(k === undefined || n === undefined ? {} : { kind: k, label: n }),
 		...(s === undefined ? {} : { sentAt: s }),
-		...(e === undefined ? {} : { staysUntil: e }),
-		...(d === undefined ? {} : { countdown: d }),
-		...(g === undefined ? {} : { progress: g }),
-		...(h === undefined ? {} : { chip: h }),
+		...(f === undefined ? {} : { from: f }),
+		...(l === undefined ? {} : { look: l }),
 		...(p === undefined ? {} : { picture: p }),
 		...(q === undefined ? {} : { silent: q }),
 		...(o === undefined ? {} : { sound: o }),
@@ -71,7 +70,8 @@ export const phoneTransport = Effect.fnUntraced(function* (phones: ReadonlyMap<s
 			Effect.catchTag("UnreadableSeal", () => Effect.succeed({ body: placeholder.body, title: placeholder.title })),
 		);
 		target.received.push(push);
-		if (push.key !== undefined) {
+		// An iPhone knows no keys. The server ends the earlier one there.
+		if (push.key !== undefined && target.registration.platform === "android") {
 			target.showing = target.showing.filter(({ push: { key, kind } }) => kind !== push.kind || key !== push.key);
 		}
 		target.showing.push({ push, ...(channel === undefined ? {} : { channel }) });
@@ -117,7 +117,7 @@ export const phoneTransport = Effect.fnUntraced(function* (phones: ReadonlyMap<s
 			}
 			if (does === "updates") {
 				const { k, x } = yield* unseal(target.registration.key, sealed).pipe(Effect.provideService(Aead.Aead, aead), Effect.orDie);
-				yield* change(target, sealed, ({ push }) => push.kind === k && push.staysUntil !== undefined && (x === undefined || push.key === x));
+				yield* change(target, sealed, ({ push }) => push.kind === k && push.staysUntil !== undefined && push.key === x);
 				return "delivered" as const;
 			}
 			if (does === "withdraws") {

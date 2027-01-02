@@ -6,44 +6,50 @@ import { SqlClient } from "effect/sql";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import { BadRequest } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
+import { Identity } from "@shivaedev/identity/identity.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
+import type { Answering, AnswerSchema, AnyAnswer } from "#server/answering.ts";
 import { claimAnswer } from "#server/claimAnswer.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { ANSWER_PATH, AnswerReply, AnswerRequest } from "#wire.ts";
 
-export interface PushAnswer<TAnswer> {
-	readonly answer: TAnswer;
-	readonly owner: string;
-	readonly text?: string;
-}
+// One handler for each answer, by its tag. What it returns stands in the notification's place, and nothing takes the notification away.
+export type AnswerHandlers<TAnswers extends AnswerSchema> = {
+	readonly [TTag in keyof TAnswers["cases"]]: (
+		answer: TAnswers["cases"][TTag]["Type"],
+	) => Effect.Effect<AnswerReply | undefined, unknown, unknown> | Effect.Effect<void, unknown, unknown>;
+};
+export type HandledBy<THandlers> = {
+	readonly [TTag in keyof THandlers]: THandlers[TTag] extends (answer: never) => infer THandled ? THandled : never;
+}[keyof THandlers];
+
+export type AnswerRouteNeeds<E, R> = Layer.Services<ReturnType<typeof pushAnswerRoute<E, R>>>;
 
 const decodeAnswerRequest = Schema.decodeUnknownEffect(Schema.fromJsonString(AnswerRequest));
 const encodeAnswerReply = Schema.encodeEffect(AnswerReply);
+const gone = HttpServerResponse.empty({ status: 410 });
 
-export function pushAnswerRoute<TAnswer, E, R>(
-	answersJson: Schema.Codec<readonly { readonly a?: TAnswer }[], string> | undefined,
-	handle: (answer: PushAnswer<TAnswer>) => Effect.Effect<AnswerReply | undefined, E, R>,
+export function pushAnswerRoute<E, R>(
+	{ pressed }: Answering,
+	handlers: Readonly<Record<string, (answer: AnyAnswer) => Effect.Effect<AnswerReply | undefined, E, R>>>,
 ) {
 	return Layer.unwrap(
 		Effect.gen(function* () {
 			const digest = yield* Digest.Digest;
-			const sql = yield* SqlClient.SqlClient;
 			const reactivity = yield* Reactivity.Reactivity;
+			const sql = yield* SqlClient.SqlClient;
 			const take = Effect.fnUntraced(function* (request: AnswerRequest) {
 				const claimed = yield* claimAnswer(request.answer, yield* DateTime.now);
-				if (Option.isNone(claimed) || answersJson === undefined) {
-					return HttpServerResponse.empty({ status: 410 });
+				if (Option.isNone(claimed)) {
+					return gone;
 				}
-				const answers = yield* Schema.decodeEffect(answersJson)(claimed.value.data).pipe(Effect.orDie);
-				const pressed = answers[request.button];
-				if (pressed === undefined || !("a" in pressed)) {
-					return HttpServerResponse.empty({ status: 410 });
+				const { data, owner } = claimed.value;
+				const answer = yield* pressed(data, request.button, request.text);
+				const handle = Option.isNone(answer) ? undefined : handlers[answer.value._tag];
+				if (Option.isNone(answer) || handle === undefined) {
+					return gone;
 				}
-				const reply = yield* handle({
-					answer: pressed.a,
-					owner: claimed.value.owner,
-					...(request.text === undefined ? {} : { text: request.text }),
-				});
+				const reply = yield* handle(answer.value).pipe(Effect.provideService(Identity, { id: owner }));
 				return reply === undefined ? HttpServerResponse.empty({ status: 204 }) : yield* HttpServerResponse.json(yield* encodeAnswerReply(reply));
 			});
 			return HttpRouter.add(

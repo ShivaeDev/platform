@@ -23,6 +23,8 @@ export const pushTables = packageTables({
 			expires_at timestamptz not null,
 			used_at timestamptz
 		)`;
+		yield* sql`alter table push_answers add column if not exists kind text`;
+		yield* sql`alter table push_answers add column if not exists key text`;
 		yield* sql`create index if not exists push_answers_owner_expiry on push_answers (owner, expires_at)`;
 		yield* sql`create table if not exists push_choices (
 			owner text not null,
@@ -41,7 +43,8 @@ export const pushTables = packageTables({
 		)`;
 		yield* sql`alter table push_standing add column if not exists token text`;
 		yield* sql`alter table push_standing add column if not exists sealed text`;
-		yield* sql`alter table push_standing add column if not exists key text`;
+		yield* sql`alter table push_standing add column if not exists key text not null default ''`;
+		yield* sql`alter table push_standing alter column apns drop not null`;
 		yield* sql`create index if not exists push_standing_owner_kind on push_standing (owner, kind)`;
 	}),
 	lastTable: "push_standing",

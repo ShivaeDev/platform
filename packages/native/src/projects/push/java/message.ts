@@ -20,7 +20,6 @@ final class PushMessage {
     final String kind;
     final String label;
     final String look;
-    final String lookPicture;
     final String picture;
     final double progress;
     final String route;
@@ -42,9 +41,7 @@ final class PushMessage {
         key = message.optString("x", null);
         kind = message.optString("k", null);
         label = message.optString("n", null);
-        JSONObject named = message.optJSONObject("l");
-        look = named == null ? null : named.getString("n");
-        lookPicture = named == null ? null : named.getString("p");
+        look = message.optString("l", null);
         picture = message.optString("p", null);
         progress = message.optDouble("g", -1);
         route = message.optString("r", null);
@@ -53,7 +50,7 @@ final class PushMessage {
         staysUntil = message.optLong("e", 0);
         title = message.getString("t");
         urgency = message.optString("u", null);
-        JSONArray drawn = message.optJSONArray("c");
+        JSONArray drawn = message.optJSONArray("m");
         for (int index = 0; drawn != null && index < drawn.length(); index += 1) {
             buttons.add(new Button(drawn.getJSONObject(index)));
         }

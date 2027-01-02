@@ -14,14 +14,12 @@ type PartOf<TPhone> = TPhone extends { readonly parts?: infer TParts }
 		: never
 	: never;
 
-type Looks<TPhone> = PartOf<TPhone> extends { readonly looks: infer TLooks } ? TLooks : Record<never, never>;
+type PicturesOf<TLook> = TLook extends { readonly pictures: infer TPictures } ? keyof TPictures & string : never;
 
-// One look with one of its own pictures.
-export type LookOf<TPhone> = {
-	[TName in keyof Looks<TPhone> & string]: {
-		readonly name: TName;
-		readonly picture: Looks<TPhone>[TName] extends { readonly pictures: infer TPictures } ? keyof TPictures & string : never;
-	};
-}[keyof Looks<TPhone> & string];
+// A look with one of its own pictures, such as "evening/calm".
+export type LookOf<TPhone> =
+	PartOf<TPhone> extends { readonly looks: infer TLooks }
+		? { [TName in keyof TLooks & string]: `${TName}/${PicturesOf<TLooks[TName]>}` }[keyof TLooks & string]
+		: never;
 
 export type SoundOf<TPhone> = PartOf<TPhone> extends { readonly sounds: infer TSounds } ? keyof TSounds & string : never;

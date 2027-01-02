@@ -35,7 +35,7 @@ struct StandingMark: View {
 
     var body: some View {
         // iOS refuses a picture with more pixels than the place it is drawn in.
-        if let file = standing.message?.l?.file, let picture = UIImage(named: file)?.preparingThumbnail(of: CGSize(width: side * 3, height: side * 3)) {
+        if let file = standing.message?.drawing, let picture = UIImage(named: file)?.preparingThumbnail(of: CGSize(width: side * 3, height: side * 3)) {
             Image(uiImage: picture).resizable().scaledToFit().frame(width: side, height: side)
         } else {
             Image(systemName: "bell.fill")

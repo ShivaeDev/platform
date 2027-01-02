@@ -32,7 +32,6 @@ const SealedButton = Schema.Struct({
 export const SealedMessage = Schema.Struct({
 	a: Schema.optionalKey(Schema.String),
 	b: Schema.String,
-	c: Schema.optionalKey(Schema.Array(SealedButton)),
 	d: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	e: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	f: Schema.optionalKey(Schema.String),
@@ -40,7 +39,8 @@ export const SealedMessage = Schema.Struct({
 	h: Schema.optionalKey(Schema.String),
 	i: Schema.String,
 	k: Schema.optionalKey(Schema.String),
-	l: Schema.optionalKey(Schema.Struct({ n: Schema.String, p: Schema.String })),
+	l: Schema.optionalKey(Schema.String),
+	m: Schema.optionalKey(Schema.Array(SealedButton)),
 	n: Schema.optionalKey(Schema.String),
 	o: Schema.optionalKey(Schema.String),
 	p: Schema.optionalKey(Schema.String),

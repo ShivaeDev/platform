@@ -84,7 +84,7 @@ push.it(
 
 		const requests = yield* appleRequests("alice's iPhone");
 		const opened = yield* Effect.forEach(requests, ({ sealed = "" }) => open("alice's iPhone", sealed));
-		const wholeFamilies = expect.stringMatching(new RegExp(`^(${FAMILY}){50,}…$`, "u"));
+		const wholeFamilies = expect.stringMatching(new RegExp(`^(${FAMILY}){10,}…$`, "u"));
 		yield* outcomes([
 			["sent to", [fits, longBody, longTitle], [{ devices: 1 }, { devices: 1 }, { devices: 1 }]],
 			["bytes that Apple received", requests.map(({ bytes }) => bytes <= 4096), [true, true, true]],

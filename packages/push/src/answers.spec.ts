@@ -6,13 +6,13 @@ import { push } from "#test/push.ts";
 const REMINDER = {
 	body: "The fern needs water",
 	buttons: [
-		{ answer: { does: "log", noteId: "fern" }, title: "Log it" },
-		{ answer: { does: "dismiss", noteId: "fern" }, title: "Dismiss" },
+		{ answer: { _tag: "Log", noteId: "fern" }, title: "Log it" },
+		{ answer: { _tag: "Dismiss", noteId: "fern" }, title: "Dismiss" },
 		{ opens: "/notes/fern", title: "Look" },
 	],
 	title: "Water the plants",
 } as const;
-const LOGGED = { answer: { does: "log", noteId: "fern" }, owner: "alice" } as const;
+const LOGGED = { answer: { _tag: "Log", noteId: "fern" }, owner: "alice" } as const;
 
 push.it(
 	"tapping Log it runs the app's handler once with alice and the answer that the button carries, and Dismiss removes the notification",
@@ -42,7 +42,7 @@ push.it(
 			["Log it", tapped, { body: "Note fern is logged", outcome: "replaced", title: "Logged" }],
 			["Log it on the second phone", tappedAgain, { outcome: "gone" }],
 			["Dismiss on another message", dismissed, { outcome: "removed" }],
-			["handler runs", () => handledAnswers(), [LOGGED, { ...LOGGED, answer: { does: "dismiss", noteId: "fern" } }]],
+			["handler runs", () => handledAnswers(), [LOGGED, { ...LOGGED, answer: { _tag: "Dismiss", noteId: "fern" } }]],
 		]);
 	},
 );
@@ -92,18 +92,42 @@ push.it(
 );
 
 push.it(
-	"what alice types under a message with a picture reaches the app's handler with the answer",
+	"what alice types under a message with a picture reaches the app's handler in the answer",
 	[],
 	function* ({ deliver, handledAnswers, nextPush, register, reply, send }) {
 		yield* register("alice", "alice's iPhone");
-		yield* send("alice", { ...REMINDER, picture: "/photos/fern.jpg" });
+		yield* send("alice", {
+			...REMINDER,
+			buttons: [{ answer: { _tag: "Tell", noteId: "fern" }, reply: "What did you do?", title: "Write" }],
+			picture: "/photos/fern.jpg",
+		});
 		yield* deliver();
 		const reminder = yield* nextPush("alice's iPhone");
-		yield* reply(reminder, "Log it", "half a can");
+		const told = yield* reply(reminder, "Write", "half a can");
 
 		yield* outcomes([
 			["the picture", reminder.picture, "/photos/fern.jpg"],
-			["handler runs", () => handledAnswers(), [{ ...LOGGED, text: "half a can" }]],
+			["handler runs", () => handledAnswers(), [{ answer: { _tag: "Tell", noteId: "fern", text: "half a can" }, owner: "alice" }]],
+			["what the phone shows then", told, { body: "half a can", outcome: "replaced", title: "Logged" }],
+		]);
+	},
+);
+
+push.it(
+	"once the app no longer knows an answer, its button says that it is gone, and the other buttons beside such a one go on",
+	[],
+	function* ({ answer, appForgetsToLog, deliver, nextPush, register, send }) {
+		yield* register("alice", "alice's iPhone");
+		yield* send("alice", REMINDER);
+		yield* send("alice", REMINDER);
+		yield* deliver();
+		const reminder = yield* nextPush("alice's iPhone");
+		const another = yield* nextPush("alice's iPhone");
+		yield* appForgetsToLog();
+
+		yield* outcomes([
+			["Log it", () => answer(reminder, "Log it"), { outcome: "gone" }],
+			["Dismiss", () => answer(another, "Dismiss"), { outcome: "removed" }],
 		]);
 	},
 );

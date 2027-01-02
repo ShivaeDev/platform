@@ -62,14 +62,14 @@ class NotificationService: UNNotificationServiceExtension {
         content.interruptionLevel = quiet ? .passive : message.u == "urgent" ? .timeSensitive : .active
         content.sound = quiet ? nil : Self.sound(message.o)
         content.threadIdentifier = message.k ?? ""
-        let opens = (message.c ?? []).enumerated().map { ("o\\($0)", $1.o) }
+        let opens = (message.m ?? []).enumerated().map { ("o\\($0)", $1.o) }
         content.userInfo = ["push": ["a": message.a, "i": message.i, "r": message.r].merging(opens) { _, new in new }.compactMapValues { $0 }]
-        if let look = message.l, let file = Bundle.main.url(forResource: look.file, withExtension: "png"),
+        if let file = message.drawing.flatMap({ Bundle.main.url(forResource: $0, withExtension: "png") }),
            let picture = try? UNNotificationAttachment(identifier: "look", url: file) {
             content.attachments = [picture]
         }
         func ready(_ content: UNMutableNotificationContent) {
-            PushButtons.register(message.c ?? []) { category in
+            PushButtons.register(message.m ?? []) { category in
                 content.categoryIdentifier = category
                 show(content)
             }

@@ -1,24 +1,27 @@
-import { DateTime, Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
+import type { Identity } from "@shivaedev/identity/identity.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
-import type { KindOf } from "#Kind.ts";
 import { Phones } from "#Phones.ts";
-import type { LookOf, PushPhone, SoundOf } from "#PushPhone.ts";
-import { answerId } from "#server/answerId.ts";
+import type { PushPhone } from "#PushPhone.ts";
+import { type AnswerSchema, type AnyAnswer, answering, NoAnswers } from "#server/answering.ts";
 import { choicesOf } from "#server/choicesOf.ts";
-import { ANSWER_LIFETIME, composed } from "#server/composed.ts";
+import { composed } from "#server/composed.ts";
+import type { AnswerOf, Look, NewsKind, Sound } from "#server/declared.ts";
 import { deliver } from "#server/deliver.ts";
 import { changeStanding, endStanding } from "#server/deliverStanding.ts";
 import { devicesOf } from "#server/devicesOf.ts";
 import { enqueueSealed } from "#server/enqueueSealed.ts";
+import { inTurn } from "#server/inTurn.ts";
+import { keepAnswer } from "#server/keepAnswer.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
-import type { PushMessage } from "#server/PushMessage.ts";
+import type { Message, PushButton, StayingMessage } from "#server/PushMessage.ts";
 import { PushNews } from "#server/PushNews.ts";
 import { PushStanding } from "#server/PushStanding.ts";
 import type { Placeholder } from "#server/payloads.ts";
-import { type PushAnswer, pushAnswerRoute } from "#server/pushAnswerRoute.ts";
+import { type AnswerHandlers, type AnswerRouteNeeds, type HandledBy, pushAnswerRoute } from "#server/pushAnswerRoute.ts";
 import { pushCrypto } from "#server/pushCrypto.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushTables } from "#server/pushTables.ts";
@@ -29,115 +32,74 @@ import { updateStanding } from "#server/updateStanding.ts";
 import { endEarlier, withdraw } from "#server/withdraw.ts";
 import type { AnswerReply } from "#wire.ts";
 
-// The empty string and the zero keep the words of an answer from widening to string before TypeScript knows the schema.
-type Literal = "" | 0 | boolean | null | (number & {}) | (string & {});
-interface AnswerShape {
-	readonly [key: string]: AnswerShape | Literal | readonly (AnswerShape | Literal)[] | undefined;
-}
-type AnswerSchema = Schema.ConstraintCodec<AnswerShape | Literal, unknown, never, never>;
-
-export interface PushOptions<TAnswer extends AnswerSchema, TNews, TPhone extends PushPhone> {
-	readonly answers?: TAnswer;
-	readonly news: { readonly [TKind in keyof TNews]: NewsKind<TNews[TKind], TAnswer["Type"], TPhone> };
+export interface PushOptions<TKind extends string, TAnswers extends AnswerSchema, TPhone extends PushPhone> {
+	readonly answers?: TAnswers;
+	readonly news: Readonly<Record<TKind, NewsKind<Sound<TPhone>>>>;
 	readonly phone?: TPhone;
 	readonly placeholder: Placeholder;
 }
 
-// How a kind makes itself noticed. Without a sound of the app the phone rings with its own.
-type Alerting<TPhone> =
-	| {
-			readonly sound?: SoundOf<TPhone>;
-			readonly urgency?: "urgent";
-	  }
-	| { readonly sound?: never; readonly urgency: "quiet" };
-
-export type NewsKind<TAbout, TAnswer, TPhone> = Alerting<TPhone> & {
-	readonly detail?: string;
-	readonly label: string;
-	readonly message: (about: TAbout) => PushMessage<TAnswer, LookOf<TPhone>>;
-	readonly startsOff?: true;
-};
-
 export function definePush<
-	TNews extends Readonly<Record<string, unknown>>,
-	TAnswer extends AnswerSchema = typeof Schema.Never,
+	TKind extends string,
+	TAnswers extends AnswerSchema = typeof NoAnswers,
 	const TPhone extends PushPhone = Record<never, never>,
->(options: PushOptions<TAnswer, TNews, TPhone>) {
-	const { answers: answerSchema, news, placeholder } = options;
-	const answersJson =
-		answerSchema === undefined ? undefined : Schema.fromJsonString(Schema.Array(Schema.Struct({ a: Schema.optionalKey(answerSchema) })));
+>({ answers, news, placeholder }: PushOptions<TKind, TAnswers, TPhone>) {
+	type Button = PushButton<AnswerOf<TAnswers>>;
+	const answered = answering(answers ?? NoAnswers);
 	const jobs = [
 		pushDeliveries.handle((delivery) => deliver(placeholder, delivery)),
 		standingEnds.handle(endStanding),
 		standingUpdates.handle(changeStanding),
 	] as const;
 
-	const keepAnswer = Effect.fnUntraced(function* (
-		owner: string,
-		{ buttons = [] }: PushMessage<TAnswer["Type"], LookOf<TPhone>>,
-		{ answerToken, now }: { readonly answerToken: string | undefined; readonly now: DateTime.Utc },
-	) {
-		const answers = yield* PushAnswers;
-		yield* answers.delete({ expiresAt: { lte: DateTime.toDateUtc(now) }, owner });
-		if (answerToken === undefined) {
-			return;
-		}
-		if (answersJson === undefined) {
-			return yield* Effect.die("A push message has buttons that answer only when definePush names the answers' schema");
-		}
-		const data = yield* Schema.encodeEffect(answersJson)(buttons.map(({ answer, opens }) => (opens === undefined ? { a: answer } : {})));
-		const expiresAt = DateTime.toDateUtc(DateTime.addDuration(now, ANSWER_LIFETIME));
-		yield* answers.insertVoid({ data, expiresAt, id: yield* answerId(answerToken), owner, usedAt: null });
-	});
-
-	const send = Effect.fn("Push.send")(function* <TKind extends KindOf<TNews>>(owner: string, kind: TKind, about: TNews[TKind]) {
-		const { label, message: messageOf, sound, startsOff = false, urgency } = news[kind];
-		const message = messageOf(about);
+	const send = Effect.fn("Push.send")(function* (owner: string, kind: TKind, message: Message<Button, Look<TPhone>>) {
+		const { label, sound, startsOff = false, urgency } = news[kind];
 		const choice = (yield* choicesOf(owner)).get(kind);
 		const silent = choice?.silent ?? false;
 		const { expiresAt, id, plaintext, ...answer } = yield* composed(message, placeholder, { kind, label, silent, sound, urgency });
 		const wanted = choice?.wanted ?? !startsOff;
 		const devices = wanted ? yield* devicesOf(owner) : [];
+		const stays = message.stays === undefined ? undefined : { key: message.stays.key ?? "", kind, quiet: silent || urgency === "quiet" };
 		yield* Effect.gen(function* () {
-			if (devices.length > 0) {
-				yield* keepAnswer(owner, message, answer);
+			if (devices.length === 0) {
+				return;
 			}
-			if (message.key !== undefined) {
-				yield* endEarlier(owner, kind, message.key);
+			if (stays !== undefined) {
+				yield* inTurn(owner, kind, stays.key);
+				yield* endEarlier(owner, kind, stays.key);
 			}
-			const stays = message.stays === undefined ? undefined : { key: message.key, kind, quiet: silent || urgency === "quiet" };
+			yield* keepAnswer(answered, { kind, message, owner }, answer);
 			yield* enqueueSealed(devices, { collapseId: id, expiresAt, owner, plaintext, stays });
 		}).pipe(transact());
 		return { devices: devices.length, id };
 	});
 
-	const update = Effect.fn("Push.update")(function* <TKind extends KindOf<TNews>>(owner: string, kind: TKind, about: TNews[TKind]) {
-		const { label, message: messageOf, sound, urgency } = news[kind];
-		const message = messageOf(about);
-		if (message.stays === undefined) {
-			return yield* Effect.die(`Only a message that stays can change, and one of the kind ${kind} does not`);
-		}
+	const update = Effect.fn("Push.update")(function* (owner: string, kind: TKind, message: StayingMessage<Button, Look<TPhone>>) {
+		const { label, sound, urgency } = news[kind];
+		const key = message.stays.key ?? "";
 		const { id, plaintext, ...answer } = yield* composed(message, placeholder, { kind, label, silent: true, sound, urgency });
 		yield* Effect.gen(function* () {
-			yield* keepAnswer(owner, message, answer);
-			yield* updateStanding({ collapseId: id, key: message.key, kind, owner, plaintext });
+			yield* inTurn(owner, kind, key);
+			yield* keepAnswer(answered, { kind, message, owner }, answer);
+			yield* updateStanding({ collapseId: id, key, kind, owner, plaintext });
 		}).pipe(transact());
 	});
 
-	function answerRoute<E, R>(handle: (answer: PushAnswer<TAnswer["Type"]>) => Effect.Effect<AnswerReply | undefined, E, R>) {
-		return pushAnswerRoute(answersJson, handle);
+	function answerRoute<THandlers extends AnswerHandlers<TAnswers>>(
+		handlers: THandlers,
+	): Layer.Layer<never, never, AnswerRouteNeeds<Effect.Error<HandledBy<THandlers>>, Exclude<Effect.Services<HandledBy<THandlers>>, Identity>>>;
+	function answerRoute(handlers: Readonly<Record<string, (answer: AnyAnswer) => Effect.Effect<AnswerReply | undefined>>>) {
+		return pushAnswerRoute(answered, handlers);
 	}
 
-	const listed = Object.entries<NewsKind<never, TAnswer["Type"], TPhone>>(news).map(
-		([kind, { detail, label, sound, startsOff = false, urgency }]) => ({
-			detail,
-			kind,
-			label,
-			quiet: urgency === "quiet",
-			sound,
-			startsOff,
-		}),
-	);
+	const listed = Object.entries<NewsKind<Sound<TPhone>>>(news).map(([kind, { detail, label, sound, startsOff = false, urgency }]) => ({
+		detail,
+		kind,
+		label,
+		quiet: urgency === "quiet",
+		sound,
+		startsOff,
+	}));
 	const storage = Layer.mergeAll(PushDevices.layer, PushChoices.layer, PushStanding.layer, Layer.succeed(PushNews, listed), PushAnswers.layer);
 	return {
 		answerRoute,
@@ -150,6 +112,7 @@ export function definePush<
 		},
 		send,
 		update,
-		withdraw: (owner: string, kind: KindOf<TNews>, key?: string) => withdraw(owner, kind, key),
+		// A key that is undefined by accident would take every one of the kind away.
+		withdraw: (owner: string, kind: TKind, ...[key]: [] | [key: string]) => withdraw(owner, kind, key),
 	};
 }

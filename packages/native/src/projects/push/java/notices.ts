@@ -97,7 +97,6 @@ final class PushNotices {
         }
     }
 
-    // Without a key it is every one of the kind.
     private static boolean isOf(StatusBarNotification shown, String kind, String key) {
         Notification notification = shown.getNotification();
         return PushChannels.isOf(notification.getChannelId(), kind) && (key == null || key.equals(PushStanding.keyOf(notification)));

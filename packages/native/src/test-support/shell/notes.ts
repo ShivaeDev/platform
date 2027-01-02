@@ -21,16 +21,11 @@ export const Notes = contract("notes", {
 
 export const NoteRepository = defineRepository(Note, { table: notes });
 
-interface Told {
-	readonly body: string;
-	readonly title: string;
-}
-
 export const Push = definePush({
 	news: {
-		comments: { detail: "Also on your lock screen.", label: "Somebody writes on your note", message: (comment: Told) => comment, startsOff: true },
-		reminders: { label: "Reminders", message: (reminder: Told) => reminder },
-		tips: { label: "Tips", message: (tip: Told) => tip, urgency: "quiet" },
+		comments: { detail: "Also on your lock screen.", label: "Somebody writes on your note", startsOff: true },
+		reminders: { label: "Reminders" },
+		tips: { label: "Tips", urgency: "quiet" },
 	},
 	placeholder: { body: "You have a new reminder", title: "Notes" },
 });

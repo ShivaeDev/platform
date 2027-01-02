@@ -20,7 +20,7 @@ export interface ReceivedPush {
 	readonly key?: string;
 	readonly kind?: string;
 	readonly label?: string;
-	readonly look?: { readonly name: string; readonly picture: string };
+	readonly look?: string;
 	readonly picture?: string;
 	readonly progress?: number;
 	readonly route?: string;

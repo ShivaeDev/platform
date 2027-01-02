@@ -3,13 +3,13 @@ import { Model } from "effect/schema";
 import { defineRepository } from "@shivaedev/sql/defineRepository.ts";
 import { owner } from "@shivaedev/sql/owner.ts";
 
-// What stands or is about to stand on one iPhone. The channel comes once Apple made one, and what was withdrawn before that never starts.
+// What stands or is about to stand on one phone. What was withdrawn before it came never comes. On an iPhone it has a channel once Apple made one.
 // The sealed text is the one it changed to.
 class StandingRow extends Model.Class<StandingRow>("StandingRow")({
-	apns: Schema.Literals(["development", "production"]),
+	apns: Schema.NullOr(Schema.Literals(["development", "production"])),
 	channel: Schema.NullOr(Schema.String),
 	id: Schema.String,
-	key: Schema.NullOr(Schema.String),
+	key: Schema.String,
 	kind: Schema.String,
 	owner: owner(Schema.String),
 	sealed: Schema.NullOr(Schema.String),

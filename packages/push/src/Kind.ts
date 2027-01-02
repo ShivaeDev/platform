@@ -7,8 +7,6 @@ export interface Register {
 	readonly "~@shivaedev/push/Register"?: never;
 }
 
-export type KindOf<TNews> = keyof TNews & string;
-
 type KindsOf<TPush> = TPush extends { readonly withdraw: (owner: string, kind: infer TKind extends string) => unknown } ? TKind : never;
 
 // The name of a kind of news, for a page. Without a push it is the sentence that says what to write.

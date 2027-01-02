@@ -40,7 +40,11 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 		return;
 	}
 	const message = { expiresAt: delivery.expiresAt, placeholder, sealed: delivery.sealed };
-	if (delivery.standing !== undefined && (yield* deliverStanding({ ...message, device, id: delivery.standing, quiet: delivery.quiet ?? false }))) {
+	const sealed =
+		delivery.standing === undefined
+			? Option.some(delivery.sealed)
+			: yield* deliverStanding({ ...message, device, id: delivery.standing, quiet: delivery.quiet ?? false });
+	if (Option.isNone(sealed)) {
 		return;
 	}
 	const transport = yield* PushTransport;
@@ -49,6 +53,7 @@ export const deliver = Effect.fn("Push.deliver")(function* (placeholder: Placeho
 		collapseId: delivery.collapseId,
 		device,
 		does: deedOf(delivery),
+		sealed: sealed.value,
 	});
 	if (outcome === "gone") {
 		yield* Effect.logInfo("The push provider no longer knows this device, so it is forgotten");

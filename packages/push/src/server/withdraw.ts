@@ -3,12 +3,14 @@ import { SecureRandom } from "effect/crypto";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { devicesOf } from "#server/devicesOf.ts";
 import { enqueueSealed } from "#server/enqueueSealed.ts";
+import { PushAnswers } from "#server/PushAnswers.ts";
 import { withdrawalPlaintext } from "#server/seal.ts";
 import { standingEnds } from "#server/standingEnds.ts";
 import { withdrawStanding } from "#server/withdrawStanding.ts";
 
-// On iPhones alone. An Android phone takes the earlier one of a key away by itself when the next one arrives.
+// What stood there asks nothing any more. An Android phone takes the earlier one of a key away by itself when the next one arrives.
 export const endEarlier = Effect.fn("Push.endEarlier")(function* (owner: string, kind: string, key?: string) {
+	yield* (yield* PushAnswers).delete({ kind, owner, ...(key === undefined ? {} : { key }) });
 	for (const { id } of yield* withdrawStanding(owner, kind, key)) {
 		yield* standingEnds.enqueue({ id });
 	}

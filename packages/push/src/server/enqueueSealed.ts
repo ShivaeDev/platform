@@ -1,5 +1,5 @@
 import { DateTime, Effect, Redacted } from "effect";
-import { SecureRandom } from "effect/crypto";
+import { Digest, SecureRandom } from "effect/crypto";
 import { keyFingerprint } from "#server/keyFingerprint.ts";
 import type { PushDevice } from "#server/PushDevices.ts";
 import { PushStanding } from "#server/PushStanding.ts";
@@ -14,23 +14,24 @@ interface Sealed {
 	readonly expiresAt: DateTime.Utc | undefined;
 	readonly owner: string;
 	readonly plaintext: Uint8Array;
-	// Of a message that stays, which an iPhone keeps in sight where it can.
-	readonly stays?: { readonly key: string | undefined; readonly kind: string; readonly quiet: boolean } | undefined;
+	readonly stays?: { readonly key: string; readonly kind: string; readonly quiet: boolean } | undefined;
 }
 
 // iOS ends what stands by itself after eight hours and leaves it on the lock screen for four more, so the server ends it before.
 const LONGEST = "8 hours";
 
+// Where an iPhone shows it as a notification, the next one under the same key takes its place. Apple reads this id.
+const placeOf = Effect.fnUntraced(function* (owner: string, { key, kind }: NonNullable<Sealed["stays"]>) {
+	return yield* (yield* Digest.Digest).digestHex(Digest.sha256, new TextEncoder().encode(JSON.stringify([owner, kind, key])));
+});
+
 const standingOn = Effect.fnUntraced(function* (device: PushDevice, { key, kind, quiet }: NonNullable<Sealed["stays"]>, expiresAt: DateTime.Utc) {
-	if (device.apns === null || device.starts === null) {
-		return {};
-	}
 	const id = yield* (yield* SecureRandom.SecureRandom).uuidV4();
 	yield* (yield* PushStanding).insertVoid({
 		apns: device.apns,
 		channel: null,
 		id,
-		key: key ?? null,
+		key,
 		kind,
 		owner: device.owner,
 		sealed: null,
@@ -50,6 +51,7 @@ export const enqueueSealed = Effect.fn("Push.enqueueSealed")(function* (
 		const key = Redacted.value(device.key);
 		yield* pushDeliveries.enqueue({
 			...sealed,
+			...(stays === undefined ? {} : { collapseId: yield* placeOf(sealed.owner, stays) }),
 			...(does === undefined ? {} : { [does]: true }),
 			...(expiresAt === undefined ? {} : { expiresAt }),
 			keyFingerprint: yield* keyFingerprint(key),

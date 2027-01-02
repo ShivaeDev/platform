@@ -1,7 +1,7 @@
-import { Cause, Config, ConfigProvider, Duration, Effect, Layer, Redacted } from "effect";
+import { Cause, Config, ConfigProvider, Context, Deferred, Duration, Effect, Layer, Redacted } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type * as Reactivity from "effect/reactivity/Reactivity";
-import type { SqlClient } from "effect/sql";
+import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 import * as TestConsole from "effect/testing/TestConsole";
 import { OpenSessions } from "@shivaedev/identity/server/OpenSessions.ts";
@@ -10,6 +10,7 @@ import { queueLayer } from "@shivaedev/jobs/server/queueLayer.ts";
 import { pgBossLayer } from "@shivaedev/jobs/server/service.ts";
 import { workerLayer } from "@shivaedev/jobs/server/workerLayer.ts";
 import { collectRepositoryModels, RepositoryModels } from "@shivaedev/sql/RepositoryModels.ts";
+import { transact } from "@shivaedev/sql/transact.ts";
 import { makePgBossTesting, type PgBossTesting } from "@shivaedev/test-kits/jobs/testing.ts";
 import { PostgresTestDatabase } from "@shivaedev/test-sql/server/database.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
@@ -21,7 +22,6 @@ import { devicesOf } from "#server/devicesOf.ts";
 import { PushAnswers } from "#server/PushAnswers.ts";
 import { PushChoices } from "#server/PushChoices.ts";
 import { PushDevices } from "#server/PushDevices.ts";
-import type { PushMessage } from "#server/PushMessage.ts";
 import { PushStanding } from "#server/PushStanding.ts";
 import { pushDeliveries } from "#server/pushDeliveries.ts";
 import { pushPhones } from "#server/pushPhones.ts";
@@ -29,7 +29,8 @@ import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { deliveryFailure } from "#test/deliveryFailure.ts";
 import { fakeApns } from "#test/fakeApns.ts";
 import { fakeFcm } from "#test/fakeFcm.ts";
-import { type NoteAnswer, Notes, PEARS_READY, postgres, STORY_START, testDatabase } from "#test/fixture.ts";
+import { Notes, postgres, STORY_START, testDatabase } from "#test/fixture.ts";
+import { commentMessage, frostMessage, harvestMessage, leakMessage, type NotesMessage, pearsMessage, taskMessage } from "#test/messages.ts";
 import { phoneVerbs } from "#test/phoneVerbs.ts";
 import { providerKeys } from "#test/providerKeys.ts";
 import { providerVerbs } from "#test/providerVerbs.ts";
@@ -143,6 +144,13 @@ export const push = storyKit({
 				Effect.sync(() => {
 					engine.answers.failures = 1;
 				}),
+			appForgetsToLog: () => {
+				story.tell("a new version of the app knows no answer that logs");
+				return Effect.flatMap(SqlClient.SqlClient, (sql) => sql`update push_answers set data = replace(data, '"Log"', '"Note"')`).pipe(
+					Effect.provideContext(engine.sql),
+					Effect.asVoid,
+				);
+			},
 			deliver: () => {
 				story.tell("the delivery worker runs until its queue is idle");
 				return deliver;
@@ -177,7 +185,7 @@ export const push = storyKit({
 				),
 			pearsAre: (owner: string, done: number) => {
 				story.tell(`the app changes what ${owner} sees of the pears to ${done * 100} %`);
-				return Notes.update(owner, "pears", { done, ready: PEARS_READY }).pipe(Effect.provideContext(engine.producer));
+				return Notes.update(owner, "pears", pearsMessage(done)).pipe(Effect.provideContext(engine.producer));
 			},
 			retryWait: () =>
 				Effect.map(deliveries, (jobs) =>
@@ -185,7 +193,7 @@ export const push = storyKit({
 						state === "retry" && startedOn !== null ? [(startAfter.getTime() - startedOn.getTime()) / 1000] : [],
 					),
 				),
-			send: (owner: string, message: PushMessage<NoteAnswer>) => {
+			send: (owner: string, message: NotesMessage) => {
 				story.tell(`the app sends ${owner} "${message.title}"`);
 				return Notes.send(owner, "notes", message).pipe(
 					Effect.provideContext(engine.producer),
@@ -198,7 +206,7 @@ export const push = storyKit({
 			},
 			startsDryer: (owner: string) => {
 				story.tell(`the app keeps ${owner} posted on the pears in the dryer`);
-				return Notes.send(owner, "pears", { done: 0, ready: PEARS_READY }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+				return Notes.send(owner, "pears", pearsMessage(0)).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			startWorkerWith: (changes: PushEngine["environment"]) => {
 				story.tell(`the delivery worker starts with ${JSON.stringify(changes)}`);
@@ -219,27 +227,41 @@ export const push = storyKit({
 				}).pipe(Effect.provideContext(engine.producer)),
 			taskIs: (owner: string, id: string, mood: "dry" | "wet") => {
 				story.tell(`the app shows ${owner} the ${id} as ${mood}`);
-				return Notes.update(owner, "tasks", { id, mood, plant: id }).pipe(Effect.provideContext(engine.producer));
+				return Notes.update(owner, "tasks", taskMessage(id, mood)).pipe(Effect.provideContext(engine.producer));
 			},
 			tellsOfComment: (owner: string, comment: { readonly author: string; readonly noteId: string }) => {
 				story.tell(`the app tells ${owner} that ${comment.author} wrote on the note ${comment.noteId}`);
-				return Notes.send(owner, "comments", comment).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+				return Notes.send(owner, "comments", commentMessage(comment)).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			tellsOfFrost: (owner: string, plant: string) => {
 				story.tell(`the app reminds ${owner} without a sound to bring in the ${plant}`);
-				return Notes.send(owner, "frost", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+				return Notes.send(owner, "frost", frostMessage(plant)).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			tellsOfHarvest: (owner: string, plant: string) => {
 				story.tell(`the app reminds ${owner} to pick the ${plant}`);
-				return Notes.send(owner, "harvest", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+				return Notes.send(owner, "harvest", harvestMessage(plant)).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			tellsOfLeak: (owner: string, plant: string) => {
 				story.tell(`the app warns ${owner} at once that the ${plant} stands in water`);
-				return Notes.send(owner, "leaks", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+				return Notes.send(owner, "leaks", leakMessage(plant)).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			tellsOfTask: (owner: string, id: string, mood: "dry" | "wet") => {
 				story.tell(`the app reminds ${owner} to water the ${id}`);
-				return Notes.send(owner, "tasks", { id, mood, plant: id }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+				return Notes.send(owner, "tasks", taskMessage(id, mood)).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+			},
+			tellsOfTaskTwiceAtOnce: (owner: string, id: string) => {
+				story.tell(`two requests remind ${owner} of the ${id} at the same moment`);
+				function send(mood: "dry" | "wet") {
+					return Notes.send(owner, "tasks", taskMessage(id, mood));
+				}
+				// The second starts while the first has sent but not committed yet.
+				return Effect.gen(function* () {
+					const sent = yield* Deferred.make<void>();
+					const sql = yield* SqlClient.SqlClient;
+					const first = send("dry").pipe(Effect.andThen(Deferred.succeed(sent, undefined)), Effect.andThen(sql`select pg_sleep(0.3)`), transact());
+					const second = Deferred.await(sent).pipe(Effect.andThen(send("wet")));
+					yield* Effect.all([first, second], { concurrency: "unbounded", discard: true });
+				}).pipe(Effect.provideContext(Context.merge(engine.sql, engine.producer)));
 			},
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
 			timePasses: (duration: Duration.Input) => {
@@ -260,7 +282,7 @@ export const push = storyKit({
 			},
 			withdrawsTask: (owner: string, id?: string) => {
 				story.tell(`the app takes ${id === undefined ? "every task" : `the task of the ${id}`} back from ${owner}`);
-				return Notes.withdraw(owner, "tasks", id).pipe(Effect.provideContext(engine.producer));
+				return (id === undefined ? Notes.withdraw(owner, "tasks") : Notes.withdraw(owner, "tasks", id)).pipe(Effect.provideContext(engine.producer));
 			},
 		};
 	},

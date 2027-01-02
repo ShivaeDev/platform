@@ -35,11 +35,11 @@ final class PushLooks {
         if (message.look == null) {
             return;
         }
-        switch (message.look) {
+        switch (message.look.split("/")[0]) {
 ${iconCases(looks)}            default:
                 break;
         }
-        int picture = picture(message.look + "/" + message.lookPicture);
+        int picture = picture(message.look);
         if (picture != 0) {
             notice.setLargeIcon(Icon.createWithResource(context, picture));
         }

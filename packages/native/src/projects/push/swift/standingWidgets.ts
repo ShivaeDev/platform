@@ -98,7 +98,7 @@ struct Standing {
     }
 
     var color: Color? {
-        switch message?.l?.n {
+        switch message?.look {
 ${colorCases(looks)}        default: nil
         }
     }
@@ -108,19 +108,19 @@ ${colorCases(looks)}        default: nil
     }
 }
 
-// Nobody can type into what stands there, so a button that takes a reply opens the message's route instead.
+// Nobody can type into what stands there, so a button that takes a reply opens the message's route or the app instead.
 struct StandingButtons: View {
     let standing: Standing
 
     var body: some View {
-        if standing.waits, let buttons = standing.message?.c, !buttons.isEmpty {
+        if standing.waits, let buttons = standing.message?.m, !buttons.isEmpty {
             HStack {
                 ForEach(Array(buttons.enumerated()), id: \\.offset) { place, button in
                     if button.o == nil, button.r == nil, let answer = standing.message?.a {
                         if #available(iOS 17.0, *) {
                             Button(button.t, intent: StandingAnswer(activity: standing.activity, answer: answer, button: place))
                         }
-                    } else if let link = button.o.flatMap(PushHost.link) ?? standing.link {
+                    } else if let link = button.o.flatMap(PushHost.link) ?? standing.link ?? PushHost.link("/") {
                         Link(button.t, destination: link)
                     }
                 }

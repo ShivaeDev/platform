@@ -113,7 +113,7 @@ push.it(
 		yield* outcomes([
 			["no channel", withoutChannel, { asked: 1, notifications: 1 }],
 			["refused by the phone", refused, { asked: 3, notifications: 2 }],
-			["the next reminder", () => counts(), { asked: 3, notifications: 3 }],
+			["the next reminder, which ends the one before it", () => counts(), { asked: 4, notifications: 3 }],
 		]);
 	},
 );

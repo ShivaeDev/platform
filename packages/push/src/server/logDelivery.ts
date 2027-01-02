@@ -14,8 +14,8 @@ export const logDelivery = Effect.fn("PushTransport.logDelivery")(function* ({ d
 	if (message.r !== undefined) {
 		lines.push(`Opens ${message.r}`);
 	}
-	if (message.c !== undefined) {
-		lines.push(`Buttons: ${message.c}`);
+	if (message.m !== undefined) {
+		lines.push(`Buttons: ${message.m.map(({ t }) => t).join(", ")}`);
 	}
 	yield* Console.log(lines.join("\n"));
 	return "delivered" as const;
