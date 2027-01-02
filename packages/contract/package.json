@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/contract",
-	"version": "0.92.3",
+	"version": "0.92.4",
 	"description": "Typed query and command contracts over native Effect RPC and reactivity",
 	"keywords": [
 		"effect"

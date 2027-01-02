@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.31.0 - 2027-01-02
+
+### Added
+
+- `release android` runs on Linux when `ANDROID_SIGNING_PASSWORD_REFERENCE` names where 1Password has the password of the upload key. A Mac still reads it from its Keychain.
+
+### Breaking
+
+- A release build that you start with Gradle or Android Studio stops. Make it with `shivaedev-native release android --dry-run`.
+
 ## 0.30.0 - 2027-01-02
 
 ### Added

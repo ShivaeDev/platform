@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.89.2 - 2027-01-02
+
+### Fixed
+
+- Forward masked browser traces to the collector as OTLP protobuf so receivers that decode OTLP/JSON ids as base64 keep the page's trace and span ids intact.
+
 ## 0.89.1 - 2027-01-02
 
 ### Changed
