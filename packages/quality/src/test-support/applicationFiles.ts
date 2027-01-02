@@ -43,11 +43,6 @@ export const platformApp = {
 	devDependencies: { "@shivaedev/test-story": "workspace:*" },
 };
 
-export const pieceImports: readonly SeedFile[] = [
-	{ content: 'import { repository } from "@shivaedev/sql/repository.ts";\nexport const app = repository;\n', path: "modules/app/src/app.ts" },
-	{ content: 'import { story } from "@shivaedev/test-sql/story.ts";\nexport const checked = story;\n', path: "modules/app/src/app.test.ts" },
-];
-
 export const generatedApplication: readonly SeedFile[] = [
 	manifest("package.json", {
 		dependencies: { "@shivaedev/platform": "0.34.0" },
