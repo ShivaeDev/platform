@@ -1,6 +1,7 @@
 import type { Choices } from "#ui/types/Choices.ts";
 import type { Constant, ElementOf, Fields, Fixed, IsText, Key, KindOf, StructOf, Value } from "#ui/types/fieldKinds.ts";
 import type { IsMoment, IsSecret, Look } from "#ui/types/fieldOptions.ts";
+import type { IsAny } from "#ui/types/IsAny.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
 
 // A column of the file. It is no piece of the form, so it can't stand beside the fields, and a field can't stand among the columns.
@@ -28,7 +29,9 @@ type MomentField<P extends string> = <const TGiven extends readonly [its?: { rea
 	...its: TGiven
 ) => Column<P, H>;
 
-type OneField<P extends string, T> = [T] extends [boolean]
+type OneField<P extends string, T> = IsAny<T> extends true ? NoColumn<P, TooMuch> : TypedField<P, T>;
+
+type TypedField<P extends string, T> = [T] extends [boolean]
 	? <const H extends string>(heading: H, words?: Readonly<Record<"false" | "true", string>>) => Column<P, H>
 	: IsMoment<T> extends true
 		? MomentField<P>
@@ -41,11 +44,13 @@ type OneField<P extends string, T> = [T] extends [boolean]
 					: NoColumn<P, TooMuch>;
 
 type SeveralField<P extends string, T> =
-	Fixed<T> extends true
-		? WordsField<P, T>
-		: [T] extends [Key]
-			? <const H extends string>(heading: H, written?: Choices<T>) => Column<P, H>
-			: NoColumn<P, TooMuch>;
+	IsAny<T> extends true
+		? NoColumn<P, TooMuch>
+		: Fixed<T> extends true
+			? WordsField<P, T>
+			: [T] extends [Key]
+				? <const H extends string>(heading: H, written?: Choices<T>) => Column<P, H>
+				: NoColumn<P, TooMuch>;
 
 type CellField<P extends string, S extends Fields[string]> = [KindOf<S>] extends [never]
 	? [ElementOf<S>] extends [never]
