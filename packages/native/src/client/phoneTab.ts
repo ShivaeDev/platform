@@ -1,26 +1,9 @@
-import type { ReactNode } from "react";
-
-export interface Tab<TId extends string = string> {
-	readonly badge?: number | boolean | undefined;
-	// The phone draws the <svg> that this renders, in its own colors.
-	readonly icon: ReactNode;
-	readonly id: TId;
-	readonly title: string;
-}
-
 export interface PhoneTab {
 	readonly badge?: string;
 	readonly icon?: string;
 	readonly id: string;
 	readonly marked?: true;
 	readonly title: string;
-}
-
-function badgeOf(badge: Tab["badge"]): Pick<PhoneTab, "badge" | "marked"> {
-	if (badge === true) {
-		return { marked: true };
-	}
-	return typeof badge === "number" && badge > 0 ? { badge: String(badge) } : {};
 }
 
 // The phones draw every shape of our icons but an ellipse, which is half of each database.
@@ -44,13 +27,4 @@ export function svgOf(drawn: Element | undefined): Pick<PhoneTab, "icon"> {
 		ellipse.replaceWith(asPath(ellipse));
 	}
 	return { icon: new XMLSerializer().serializeToString(svg) };
-}
-
-export function phoneTab({ badge, id, title }: Tab, icon: Element | undefined): PhoneTab {
-	return {
-		id,
-		title,
-		...svgOf(icon),
-		...badgeOf(badge),
-	};
 }

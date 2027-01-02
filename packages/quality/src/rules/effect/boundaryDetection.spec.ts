@@ -102,8 +102,8 @@ const SHOP = {
 	"src/adapters/navigation.ts": GO_HOME,
 	"src/adapters/work.ts": EXEMPT,
 	"src/cli.ts": RUNNER,
-	"src/client/entry.tsx": RUNNER,
-	"src/client/main.tsx": RUNNER,
+	"src/client/entry.ts": RUNNER,
+	"src/client/main.ts": RUNNER,
 	"src/guard.ts": `export function guard(value: unknown): void;
 export function guard(value: unknown) {
 	if (!value) throw new Error("missing"); // reported: throw statement

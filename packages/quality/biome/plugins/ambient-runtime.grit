@@ -1,5 +1,5 @@
 engine biome(1.0)
-language js(typescript, jsx)
+language js(typescript)
 
 pattern scheduler() {
 	r"(?:setTimeout|clearTimeout|setInterval|clearInterval|queueMicrotask|requestAnimationFrame|cancelAnimationFrame|requestIdleCallback|cancelIdleCallback)"

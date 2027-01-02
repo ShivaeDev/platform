@@ -9,7 +9,7 @@ const NAMES = [
 	"src/build.heavy.spec.ts",
 	"src/import.slow.test.ts",
 	"src/order.test.ts",
-	"src/screen.dom.spec.tsx",
+	"src/screen.dom.spec.ts",
 	"src/total.unit.spec.ts",
 	"src/total.unit.test.ts",
 ];
@@ -20,7 +20,7 @@ const DEFAULT_RUN = [
 	"probe.test.ts in unit",
 	"src/build.heavy.spec.ts in heavy",
 	"src/order.test.ts in unit",
-	"src/screen.dom.spec.tsx in dom",
+	"src/screen.dom.spec.ts in dom",
 	"src/total.unit.spec.ts in pure",
 	"src/total.unit.test.ts in pure",
 ];
@@ -89,15 +89,13 @@ vitestProjectsStory.it(
 );
 
 vitestProjectsStory.it(
-	"a test without a page that reaches a component says which file imports it and how to fix that, and so does one with JSX",
+	"a test without a page that reaches a stylesheet says which file imports it and how to fix that",
 	[
 		unitFiles(
 			[
-				{ content: "export const App = () => null;\n", path: "src/App.tsx" },
-				{ content: 'import { App } from "./App.tsx";\nexport const opens = App;\n', path: "src/kit.ts" },
+				{ content: 'import "./theme.css";\n', path: "src/kit.ts" },
 				{ content: `import "./kit.ts";\n${PASSES}`, path: "src/totals.spec.ts" },
-				{ content: PASSES, path: "src/orders.spec.tsx" },
-				{ content: 'export * from "../App.tsx";\n', path: "src/generated/screens.ts" },
+				{ content: 'import "../theme.css";\n', path: "src/generated/screens.ts" },
 				{ content: 'import "./generated/screens.ts";\n', path: "src/app.ts" },
 				{ content: 'import "../app.ts";\n', path: "src/test-support/page.ts" },
 				{ content: `import "./test-support/page.ts";\n${PASSES}`, path: "src/app.spec.ts" },
@@ -108,7 +106,7 @@ vitestProjectsStory.it(
 				},
 				{ content: "a { color: red }\n", path: "src/theme.css" },
 			],
-			"a kit imports a component, and a test without .dom in its name uses the kit",
+			"a kit imports a stylesheet, and a test without .dom in its name uses the kit",
 		),
 	],
 	function* ({ output, runsTests }) {
@@ -118,7 +116,7 @@ vitestProjectsStory.it(
 			[
 				"report",
 				() => output(),
-				expect.stringContaining("src/kit.ts imports ./App.tsx, which needs a page, and this test runs without one. Put .dom"),
+				expect.stringContaining("src/kit.ts imports ./theme.css, which needs a page, and this test runs without one. Put .dom"),
 			],
 			[
 				"report of an import through a kit, the app and a generated file",
@@ -128,7 +126,7 @@ vitestProjectsStory.it(
 			[
 				"way through it",
 				() => output(),
-				expect.stringContaining("src/app.spec.ts > src/test-support/page.ts > src/app.ts > src/generated/screens.ts > src/App.tsx"),
+				expect.stringContaining("src/app.spec.ts > src/test-support/page.ts > src/app.ts > src/generated/screens.ts > src/theme.css"),
 			],
 		]);
 	},

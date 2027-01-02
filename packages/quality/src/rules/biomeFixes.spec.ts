@@ -29,11 +29,6 @@ const NESTED_IFS = {
 	path: "src/admit.ts",
 };
 
-const CARD = {
-	content: "const Card = () => (\n\t<div>\n\t\t<b>card</b>\n\t</div>\n);\n\nexport { Card };\n",
-	path: "src/Card.tsx",
-};
-
 const TWO_ROUNDS = { content: 'export function isA(text: string): boolean {\n\treturn text.indexOf("a") == 0;\n}\n', path: "src/is-a.ts" };
 
 const UNSORTED_MANIFEST = { content: '{\n\t"version": "1.0.0",\n\t"name": "x"\n}\n', path: "packages/alpha/package.json" };
@@ -44,7 +39,7 @@ const FIXED_IS_A = 'export function isA(text: string): boolean {\n\treturn text.
 
 repositoryStory.it(
 	"quality fix repeats unsafe fixes and formatting until a round rewrites nothing, and names what it leaves to a person because a fix could break it",
-	[qualityInstalled(), repositoryHas(UNSORTED_DUPLICATES, LATER_VISIT, INDEX_OF, THREE_NAMES, NESTED_IFS, CARD, TWO_ROUNDS)],
+	[qualityInstalled(), repositoryHas(UNSORTED_DUPLICATES, LATER_VISIT, INDEX_OF, THREE_NAMES, NESTED_IFS, TWO_ROUNDS)],
 	function* ({ outcome, reads, runs, stdout }) {
 		yield* runs("fix");
 
@@ -57,7 +52,6 @@ repositoryStory.it(
 			["indexOf, which includes compares differently from", () => reads("src/contains.ts"), INDEX_OF.content],
 			["three ifs in a row, whose middle block Biome writes twice", () => reads("src/welcome.ts"), THREE_NAMES.content],
 			["three nested ifs, whose middle condition Biome asks twice", () => reads("src/admit.ts"), NESTED_IFS.content],
-			["markup that an arrow function returns", () => reads("src/Card.tsx"), CARD.content],
 			[
 				"last round",
 				() => stdout(),

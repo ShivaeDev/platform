@@ -3,7 +3,6 @@ import { runCommand } from "@shivaedev/command/runCommand.ts";
 import { MIGRATION_FILE_PATTERN, MIGRATIONS_FOLDER } from "@shivaedev/sql/migration.ts";
 import { CreateAppError } from "#CreateAppError.ts";
 import { GENERATION_FILE, Generation } from "#generation.ts";
-import { REACT_ENTRY } from "#reactApp.ts";
 import { resourceFiles } from "#resource/files.ts";
 import { resourceNames } from "#resource/names.ts";
 
@@ -23,11 +22,6 @@ export const addResource = Effect.fn("CreateApp.addResource")(function* (folder:
 			return yield* new CreateAppError({ message: `create-app ${app.version}, which this app is from, could not add ${name}.` });
 		}
 		return;
-	}
-	if (yield* fs.exists(path.join(root, REACT_ENTRY))) {
-		return yield* new CreateAppError({
-			message: `This app draws with React, and create-app resource writes pages for Effect UI. Start ${name} from a copy of a module that you have, without its migrations.`,
-		});
 	}
 	const files = yield* fs.readDirectory(path.join(root, "src"), { recursive: true });
 	const ids = files

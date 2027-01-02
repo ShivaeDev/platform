@@ -39,20 +39,8 @@ const updates = files(
 const dialogs = files("packages/contract/src/closeDialog.ts", "packages/contract/src/openDialog.ts");
 const pushWire = files("packages/push/src/wire.ts");
 // What talks to push over Platform's client, which a page without that client leaves out.
-const pushScreens = files(
-	"packages/native/src/client/NotificationRow.ts",
-	"packages/native/src/client/NotificationSection.ts",
-	"packages/native/src/client/NotificationSettingsRow.ts",
-	"packages/native/src/client/news/KindRow.tsx",
-	"packages/native/src/client/news/NamedKindRow.tsx",
-	"packages/native/src/client/news/NotificationPanel.tsx",
-	"packages/native/src/client/news/PhoneSettingsRow.tsx",
-	"packages/native/src/client/phonesModule.ts",
-	"packages/native/src/client/phonesPart.ts",
-	"packages/native/src/client/parts/push.ts",
-	"packages/native/src/client/useNotificationOffer.ts",
-);
-const pushScreensByEffect = folders("packages/native/src/client/ui");
+const pushParts = files("packages/native/src/client/phonesPart.ts", "packages/native/src/client/parts/push.ts");
+const pushScreens = folders("packages/native/src/client/ui");
 const plugins = modules("@aparajita/capacitor-secure-storage", "@capacitor/app", "@capacitor/core");
 const partPlugins = modules(
 	"@capacitor/haptics",
@@ -73,7 +61,7 @@ export default [
 		}),
 	fence("native-client-never-imports-the-projects")
 		.because("The phone's page ships what the client reaches, so it reaches no code that generates the projects and nothing of the host.")
-		.from(folders("packages/native/src/client").except(pushScreens, pushScreensByEffect))
+		.from(folders("packages/native/src/client").except(pushParts, pushScreens))
 		.mayNotReach(
 			anything.except(
 				folders("packages/native/src/client"),
@@ -84,7 +72,7 @@ export default [
 				packages("access", "changes", "contract", "errors", "form", "identity", "service"),
 				plugins,
 				partPlugins,
-				modules("effect", "react"),
+				modules("effect"),
 			),
 		)
 		.demonstratedBy({
@@ -92,12 +80,12 @@ export default [
 			legal: ["packages/native/src/client/startNative.ts", "packages/contract/src/namedHost.ts"],
 		}),
 	fence("native-push-screens-never-import-a-server")
-		.because("The phones module and the screens for notifications ship to browsers, so they reach push only through its generated contract.")
-		.from(pushScreens)
+		.because("What tells the host of a phone ships in its page, so it reaches push only through its generated contract.")
+		.from(pushParts)
 		.mayNotReach(folders("packages/push/src/server"), folders("packages/native/src").except(folders("packages/native/src/client"), declaration))
 		.demonstratedBy({
-			illegal: ["packages/native/src/client/phonesModule.ts", "packages/push/src/server/PushDevices.ts"],
-			legal: ["packages/native/src/client/phonesModule.ts", "packages/native/src/client/pushPermission.ts"],
+			illegal: ["packages/native/src/client/phonesPart.ts", "packages/push/src/server/PushDevices.ts"],
+			legal: ["packages/native/src/client/phonesPart.ts", "packages/native/src/client/pushPermission.ts"],
 		}),
 	fence("native-client-leaves-out-its-parts")
 		.because("An app ships an optional part only when its phone entry imports it, so nothing else in the client reaches a part or its plugin.")

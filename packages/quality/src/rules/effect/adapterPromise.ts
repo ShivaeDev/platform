@@ -36,7 +36,7 @@ export function adapterPromise(checker: Checker, library: (declaration: NodeHand
 	function declaredIn({ declaration }: Signature): string | undefined {
 		return declaration === undefined ? undefined : adapterPath(root, declaration);
 	}
-	// A ReactNode includes a Promise, so a return type counts only when every member it can hand back is one.
+	// A union may include a Promise, so a return type counts only when every member it can hand back is one.
 	function promised(type: Type): boolean {
 		const members = (type.isUnionType() ? type.getTypes() : [type]).filter((member) => (member.flags & NOTHING) === 0);
 		return members.length > 0 && members.every((member) => thenable(checker, member));

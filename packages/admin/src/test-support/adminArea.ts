@@ -2,24 +2,23 @@ import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { authSession } from "@shivaedev/client/authSession.ts";
 import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import { reactAct } from "@shivaedev/test-story/client/reactAct.ts";
+import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { areaByReact } from "#test/areaByReact.tsx";
-import { drawnBy } from "#test/drawnBy.ts";
 import { rememberedSession } from "#test/rememberedSession.ts";
 import { type Person, TEAM } from "#test/team.ts";
-import { areaByEffect } from "#test/ui/areaByEffect.ts";
-
-const drawsArea = drawnBy === "react" ? areaByReact : areaByEffect;
+import { standInSite } from "#test/ui/standInSite.ts";
 
 const visit = Effect.fnUntraced(function* (person: Person, path: string, hasArea: boolean) {
 	const session = person === "the visitor" ? null : rememberedSession(person, `${person}'s session`, TEAM[person]);
 	yield* Effect.addFinalizer(() => forgetSession);
 	const signOut = Atom.fn<void>()(() => Effect.void);
-	const { container, history } = yield* drawsArea({ actions: { signOut }, session: authSession(Effect.succeed(session)) }, path, hasArea);
+	const { container, history } = yield* mountedApp(
+		standInSite({ actions: { signOut }, session: authSession(Effect.succeed(session)) }, hasArea),
+		path,
+	);
 	// The router resolves redirects, guards and lazy matches over several turns, so the screen settles before it is read.
-	const driver = screenDriver({ act: reactAct, pending: () => container.querySelector("h1") === null, root: container, tell: () => undefined });
+	const driver = screenDriver({ pending: () => container.querySelector("h1") === null, root: container, tell: () => undefined });
 	yield* driver.settle();
 	return { container, driver, history, shell: shellOf(container) };
 });
@@ -76,9 +75,7 @@ export const adminArea = storyKit({
 		menuOf: (person: Person, app: "an app with an admin area" | "an app without one" = "an app with an admin area") => {
 			story.tell(`${person} opens the home page of ${app}, whose own menu links to the admin pages`);
 			return Effect.scoped(
-				Effect.map(visit(person, "/", app === "an app with an admin area"), ({ container }) =>
-					textsOf(container, "ul[aria-label='Admin pages'] li, nav[aria-label='Admin pages'] a"),
-				),
+				Effect.map(visit(person, "/", app === "an app with an admin area"), ({ container }) => textsOf(container, "nav[aria-label='Admin pages'] a")),
 			);
 		},
 		opens: Effect.fnUntraced(function* (person: Person, path: string) {

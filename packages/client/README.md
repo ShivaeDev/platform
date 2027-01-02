@@ -2,8 +2,6 @@
 
 What runs in the browser of an app on [Effect UI](https://effect.website): it knows who is signed in, opens the pages, remembers what a page is told to remember, sends commands, and tells people in plain words what went wrong. An app from `pnpm create @shivaedev/app` has it set up, and you write only pages. [Pages](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md) shows how: the address, who may see it, queries, parts and links. This page is about what a page does beyond that, and about the app around it.
 
-An app whose screens are React [uses it through `react`](https://github.com/ShivaeDev/platform/tree/main/packages/react#readme).
-
 ## Open the app
 
 `sessionApp` puts the pages together. It shows a visitor the page to sign in and leads them back afterwards, and nothing of one person is left for the next:

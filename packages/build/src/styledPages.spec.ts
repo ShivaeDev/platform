@@ -9,9 +9,9 @@ project.it(
 		yield* outcomes([
 			["the build", () => builds(), "built"],
 			[
-				"a color name, a variant and a class that only the admin tables use",
+				"a color name, a variant and a class that only the admin pages use",
 				() => styledClasses(),
-				expect.arrayContaining(["bg-card", "computer:flex", "data-horizontal:block", "sm:table-header-group"]),
+				expect.arrayContaining(["bg-card", "computer:flex", "lg:self-start"]),
 			],
 		]);
 

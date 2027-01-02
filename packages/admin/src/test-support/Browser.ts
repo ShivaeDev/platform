@@ -4,7 +4,6 @@ import type { RememberedSession } from "@shivaedev/identity/client/SessionMemory
 
 export interface Browser {
 	readonly protocol: Layer.Layer<RpcClient.Protocol>;
-	readonly roleNames: Readonly<Record<string, string>>;
 	readonly session: RememberedSession | null;
 	readonly signOut: Effect.Effect<void>;
 	readonly tell: (line: string) => void;

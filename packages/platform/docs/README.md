@@ -115,10 +115,6 @@ An app takes these for itself, most of them as development dependencies. The sta
 
 [script](../../script/README.md) runs a script or a command line tool, and [releases](../../releases/README.md) turns change notes into versions.
 
-### An app on React
-
-The screens above are drawn with [Effect UI](https://effect.website). An app that was made with React keeps its screens and uses [react](../../react/README.md) for its queries, routes and session, [site](../../site/README.md) for its landing page, and `form` and `admin` in their React versions.
-
 ## What stays yours
 
 [What is safe, and what stays yours](./security.md) says what the app is protected against and what you have to look at yourself. Platform does not decide who may see what, what your texts say, how your screens look or what happens to edits made without a network. It also has no second cache beside the queries, loads no related rows by itself, and does not ask you to build on events.

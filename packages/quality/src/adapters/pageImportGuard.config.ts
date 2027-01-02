@@ -14,8 +14,8 @@ function shown(url: string): string {
 	return relative(process.cwd(), fileURLToPath(url));
 }
 
-function isPage(url: string): boolean {
-	return /^file:.*\.(?:css|[jt]sx)(?:\?|$)/u.test(url);
+function isStylesheet(url: string): boolean {
+	return /^file:.*\.css(?:\?|$)/u.test(url);
 }
 
 function wayTo(url: string): readonly Import[] {
@@ -37,15 +37,13 @@ function refusal(url: string, way: readonly Import[]): string {
 	return `${source} imports ${specifier}, which needs a page, and this test runs without one. Put .dom in the test's name, such as total.dom.spec.ts. If stories without a page use ${source} too, load the file when a story opens the page: await import(${JSON.stringify(specifier)}).${files.length > 2 ? `\nThe way there: ${files.join(" > ")}` : ""}`;
 }
 
-// Node's own refusal, `Unknown file extension ".tsx"`, says neither who imports the file nor what to do.
+// Node's own refusal, `Unknown file extension ".css"`, says neither who imports the file nor what to do.
 registerHooks({
 	load(url, context, nextLoad) {
-		if (!(isPage(url) && imports.has(url))) {
+		if (!(isStylesheet(url) && imports.has(url))) {
 			return nextLoad(url, context);
 		}
-		throw new Error(
-			/\.(?:spec|test)\.[jt]sx/u.test(url) ? `${shown(url)} runs without a page. Put .dom in its name, or end it in .ts.` : refusal(url, wayTo(url)),
-		);
+		throw new Error(refusal(url, wayTo(url)));
 	},
 	resolve(specifier, context, nextResolve) {
 		const resolved = nextResolve(specifier, context);

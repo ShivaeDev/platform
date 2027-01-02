@@ -9,20 +9,15 @@ import { appTestDatabase } from "@shivaedev/test-kits/host/appTestDatabase.ts";
 import { focusNow } from "@shivaedev/test-kits/ui/adapters/focusNow.ts";
 import { painted } from "@shivaedev/test-kits/ui/adapters/painted.ts";
 import { answered } from "@shivaedev/test-story/server/answers.ts";
-import { expectCaughtError } from "@shivaedev/test-story/server/consoleErrorGuard.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { InboxPage } from "#admin/InboxPage.ts";
 import { Feedback } from "#generated/Feedback.ts";
 import { type Person, TEAM } from "#test/appAuth.ts";
-import { drawnBy } from "#test/drawnBy.ts";
 import { feedbackCards } from "#test/feedbackCards.ts";
-import { type OpenPage, openPage } from "#test/openPage.tsx";
+import { type OpenPage, openPage } from "#test/openPage.ts";
 import { press } from "#test/press.ts";
 import { app, startHost } from "#test/startHost.ts";
-import { pageByEffect } from "#test/ui/pageByEffect.ts";
-
-const opensPage = drawnBy === "react" ? openPage : pageByEffect;
 
 const feedbackEngine = Effect.fnUntraced(function* (sendsMail: boolean) {
 	const mail = yield* inbox();
@@ -35,7 +30,7 @@ const feedbackEngine = Effect.fnUntraced(function* (sendsMail: boolean) {
 		Effect.sync(() => reactivity.registerUnsafe(readKeys([errorKeys.list]), () => Queue.offerUnsafe(recorded, undefined))),
 		(stop) => Effect.sync(stop),
 	);
-	const screen: { onCaughtError: (error: unknown) => void; page?: OpenPage } = { onCaughtError: () => undefined };
+	const screen: { page?: OpenPage } = {};
 	return { host, mail, people, recorded, screen };
 });
 type Engine = Effect.Success<ReturnType<typeof feedbackEngine>>;
@@ -50,15 +45,7 @@ function pageOf({ screen: { page } }: Engine) {
 const opens = Effect.fnUntraced(function* (engine: Engine, person: Person, path: string) {
 	yield* engine.screen.page?.close ?? Effect.void;
 	const { protocol, user } = engine.people[person];
-	engine.screen.page = yield* opensPage(
-		{
-			onCaughtError: engine.screen.onCaughtError,
-			protocol,
-			session: { session: { id: person }, user },
-			tell: () => undefined,
-		},
-		path,
-	);
+	engine.screen.page = yield* openPage({ protocol, tell: () => undefined, user }, path);
 });
 
 const deletesAccount = Effect.fnUntraced(function* ({ people }: Engine, person: Person) {
@@ -131,13 +118,3 @@ function feedbackKit(name: string, sendsMail: boolean) {
 
 export const feedbackStory = feedbackKit("an app that asks for feedback", true);
 export const withoutMail = feedbackKit("an app that asks for feedback and sends no mail", false);
-
-export function pageFailsWith(message: string) {
-	return feedbackStory.trait("host", `a page fails with ${message}`, function* ({ screen }) {
-		// Effect UI draws its own words in the place of a broken part, so no boundary of React tells about it.
-		if (drawnBy === "effect-ui") {
-			return;
-		}
-		screen.onCaughtError = yield* expectCaughtError((error) => error instanceof Error && error.message === message);
-	});
-}

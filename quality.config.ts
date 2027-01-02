@@ -25,11 +25,6 @@ export default defineConfig({
 			"rules": ["biome/lint/suspicious/useBaseline"],
 		},
 		{
-			"files": ["packages/react/src/websiteBuild.dom.spec.ts"],
-			"reason": "A website is built on Node, where no window is, from pages with JSX, which only the tests with a page can load.",
-			"rules": ["comments/no-environment-pragma"],
-		},
-		{
 			"files": ["packages/identity/src/server/better-auth/testDatabase.ts"],
 			"reason": "Identity owns Better Auth storage and provider integration.",
 			"rules": ["boundaries/auth-sql"],

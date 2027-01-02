@@ -12,7 +12,7 @@ export const dev = tests;
 	"packages/till/src/colors.config.ts": "export const colors = [];\n",
 	"packages/till/src/prices/format.ts": "export const format = (cents: number) => String(cents);\n",
 	"packages/till/src/prices/taxes.ts": "export const taxes = 7;\n",
-	"packages/till/src/prices/total.ts": `import { Button } from "../../../ui/src/Button.tsx"; // reported: "../../../ui/src/Button.tsx" is a relative import. It reaches into the workspace package @shop/ui; import it by that name, through a path its package.json "exports" lists.
+	"packages/till/src/prices/total.ts": `import { Button } from "../../../ui/src/Button.ts"; // reported: "../../../ui/src/Button.ts" is a relative import. It reaches into the workspace package @shop/ui; import it by that name, through a path its package.json "exports" lists.
 import { format } from "./format.ts"; // reported: "./format.ts" is a relative import. Import it through a "#…" alias from the "imports" of its package.json, and declare one there if none fits.
 import type { Receipt } from "../receipt.ts"; // reported
 import { stock } from "../generated/stock.ts"; // reported
@@ -41,7 +41,7 @@ import { taxes } from "./src/prices/taxes.ts"; // reported
 export default { ...base, taxes };
 `,
 	"packages/ui/package.json": '{ "name": "@shop/ui", "type": "module" }',
-	"packages/ui/src/Button.tsx": `import config from "../vitest.config.ts"; // reported
+	"packages/ui/src/Button.ts": `import config from "../vitest.config.ts"; // reported
 
 export const Button = config;
 `,

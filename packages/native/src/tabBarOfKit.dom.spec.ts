@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { diaryOn, phoneTabs } from "#test/tabbed/story.tsx";
+import { diaryOn, phoneTabs } from "#test/tabbed/story.ts";
 
 for (const system of ["Android", "iOS"] as const) {
 	phoneTabs.it(

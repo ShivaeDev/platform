@@ -27,7 +27,7 @@ export const writePrerendered = Effect.fn("Build.writePrerendered")(function* (o
 		Effect.mapError(
 			(error) =>
 				new BuildFailure({
-					message: `src/client/prerender.ts: \`render\` must resolve to prerenderPages' pages, { path, kind, head, body }[]: ${error.message}`,
+					message: `src/client/prerender.ts: \`render\` must resolve to prerenderApp's pages, { path, kind, head, body }[]: ${error.message}`,
 				}),
 		),
 	);

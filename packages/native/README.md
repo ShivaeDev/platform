@@ -79,8 +79,6 @@ Effect.runFork(start);
 - **Keep the `import()` inside the condition.** Otherwise the website ships the phone's code too.
 - **`openWithRetry` keeps the app running.** When the phone's storage does not answer, the person gets a button to try again.
 
-An app that is still drawn with React follows [Native on React](https://github.com/ShivaeDev/platform/blob/main/packages/native/docs/react.md) in place of this section.
-
 ## Connect the host
 
 The app's page comes from the phone and not from your host, so the host has to admit it. `nativeOrigins` lets it sign in:

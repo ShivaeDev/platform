@@ -4,7 +4,7 @@ import { Compiler } from "#compiler/service.ts";
 import type { MarkdownLine } from "#docs/markdownLines.ts";
 import type { DocumentedImport } from "#docs/proseImports.ts";
 
-const CODE_LANGUAGES: ReadonlySet<string> = new Set(["js", "jsx", "mjs", "mts", "ts", "tsx", "typescript"]);
+const CODE_LANGUAGES: ReadonlySet<string> = new Set(["js", "mjs", "mts", "ts", "typescript"]);
 
 function codeBlocks(lines: readonly MarkdownLine[]): ReadonlyArray<{ readonly first: number; readonly text: string }> {
 	const blocks: Array<{ first: number; text: string[] }> = [];
@@ -47,7 +47,7 @@ export interface MarkdownDocument {
 export const codeImports = Effect.fn("Docs.codeImports")(function* (documents: readonly MarkdownDocument[]) {
 	const compiler = yield* Compiler;
 	const trees = yield* compiler.sourceTrees(
-		documents.flatMap(({ file, lines }) => codeBlocks(lines).map((block) => ({ ...block, file, path: `${file}#${block.first}.tsx` }))),
+		documents.flatMap(({ file, lines }) => codeBlocks(lines).map((block) => ({ ...block, file, path: `${file}#${block.first}.ts` }))),
 	);
 	const found = [...trees].flatMap(([{ file, first }, tree]) =>
 		tree.statements

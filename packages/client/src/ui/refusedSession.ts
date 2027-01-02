@@ -15,23 +15,36 @@ export const sessionWatch = Atom.keepAlive(Atom.make<SessionWatch | undefined>(u
 
 type Query = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
 
-const refusedBySession = new WeakMap<SessionWatch, WeakSet<Query>>();
+type Asked = "asking" | "answered";
 
-function refusedQueries(watch: SessionWatch): WeakSet<Query> {
-	const known = refusedBySession.get(watch) ?? new WeakSet<Query>();
+const refusedBySession = new WeakMap<SessionWatch, WeakMap<Query, Asked>>();
+
+function refusedQueries(watch: SessionWatch): WeakMap<Query, Asked> {
+	const known = refusedBySession.get(watch) ?? new WeakMap<Query, Asked>();
 	refusedBySession.set(watch, known);
 	return known;
 }
 
+// A new password ends the old session before this page has the new one, and until then the server can refuse a query more than once.
 function asksAgain(registry: AtomRegistry, watch: SessionWatch, query: Query) {
 	const queries = refusedQueries(watch);
-	const again = queries.has(query);
-	queries.add(query);
-	const answer = again ? Effect.sync(watch.refusedAgain) : Effect.tap(watch.recheck, () => Effect.sync(() => registry.refresh(query)));
-	afterRead(answer);
+	const asked = queries.get(query);
+	if (asked === "asking") {
+		return;
+	}
+	if (asked === "answered") {
+		afterRead(Effect.sync(watch.refusedAgain));
+		return;
+	}
+	queries.set(query, "asking");
+	afterRead(
+		watch.recheck.pipe(
+			Effect.ensuring(Effect.sync(() => queries.set(query, "answered"))),
+			Effect.tap(() => Effect.sync(() => registry.refresh(query))),
+		),
+	);
 }
 
-// A read that fails leaves what stood there before, unless the person may no longer see it.
 function withPrevious<A, E>(
 	query: Atom.Atom<unknown>,
 	result: AsyncResult.AsyncResult<A, E>,

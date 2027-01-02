@@ -1,4 +1,4 @@
-import type { PhoneBar } from "#client/phoneBar.ts";
+import type { PhoneBar } from "#client/PhoneBar.ts";
 import { type PhoneTab, svgOf } from "#client/phoneTab.ts";
 
 const BESIDE = "svg, .kit-badge, .kit-hidden";

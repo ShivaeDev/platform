@@ -1,5 +1,5 @@
 engine biome(1.0)
-language js(typescript, jsx)
+language js(typescript)
 
 pattern process_state() { r"(?:argv|cwd|exit|exitCode)" }
 

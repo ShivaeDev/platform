@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import * as Atom from "effect/reactivity/Atom";
+import type * as Atom from "effect/reactivity/Atom";
 import type { PushRegistration } from "@shivaedev/push/wire.ts";
 import type { NativeFailed } from "#client/NativeFailed.ts";
 import { pageOffer } from "#client/pageOffer.ts";
@@ -22,5 +22,3 @@ export const offerPush = offered.offer;
 export const pushPermission: Atom.Atom<PushPermission> = offered.atom;
 
 export const askedForPush = offered.act;
-
-export const askForPush = Atom.fn<void>()(() => askedForPush);

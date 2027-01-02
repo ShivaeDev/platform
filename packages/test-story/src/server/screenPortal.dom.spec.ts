@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { refusalOf } from "#test/attempt.ts";
-import { portalScreen } from "#test/portalScreen.tsx";
+import { portalScreen } from "#test/portalScreen.ts";
 
 const SHEET = { name: "News sheet", role: "dialog" } as const;
 

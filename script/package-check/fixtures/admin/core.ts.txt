@@ -18,7 +18,7 @@ import { hostChanges } from "@shivaedev/server/hostChanges.ts";
 
 const require = createRequire(import.meta.url);
 for (const context of [require, createRequire(require.resolve("@shivaedev/admin/page.ts"))]) {
-  for (const peer of ["react", "@effect/atom-react", "@shivaedev/client", "@shivaedev/react"]) {
+  for (const peer of ["@shivaedev/client", "@shivaedev/kit"]) {
     assert.throws(() => context.resolve(peer), { code: "MODULE_NOT_FOUND" });
   }
 }

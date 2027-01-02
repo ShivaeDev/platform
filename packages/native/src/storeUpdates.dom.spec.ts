@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, onTheWeb, phoneParts } from "#test/parts/story.tsx";
+import { installed, onTheWeb, phoneParts } from "#test/parts/story.ts";
 
 const NEWER = { newerVersion: true } as const;
 

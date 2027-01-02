@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "#server/outcomes.ts";
-import { pageRequests } from "#test/pageRequests.tsx";
+import { pageRequests } from "#test/pageRequests.ts";
 
 pageRequests.it(
 	"the page's fetch resolves against its current address until the page closes",
@@ -61,7 +61,7 @@ pageRequests.it(
 		yield* serverCallsProvider();
 		yield* job.waiting;
 
-		yield* click({ name: "Crash", role: "button" });
+		yield* click({ name: "Report a failure", role: "button" });
 		yield* settle();
 
 		yield* outcomes([

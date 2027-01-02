@@ -5,7 +5,7 @@ const DECLARATION = /\.d\.[cm]?ts$/u;
 const DRAWS = /\.children\(/u;
 const REPAIR = "Extract a named function, component or constant.";
 
-// The formatter spends two tabs on each element of Effect UI and one on an element of React.
+// The formatter spends two tabs on each element of Effect UI.
 const SCREEN = {
 	message: `Indentation is 12+ tabs deep. ${REPAIR} A row of a list becomes a function that takes h and the row.`,
 	tooDeep: /^\t{12,}/u,

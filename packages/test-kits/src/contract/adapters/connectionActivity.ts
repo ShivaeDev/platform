@@ -35,7 +35,7 @@ function clientSignal(connection: ActiveClient) {
 	return activityScreenSignal(clientActivity(connection));
 }
 
-// An app connects inside its session boundary, synchronously while React renders, and again for each new session, so the signal and the sync follow whichever connection it made last.
+// An app connects again for each new session, so the signal and the sync follow whichever connection it made last.
 export const connectionActivity = Effect.fnUntraced(function* <
 	TSession,
 	TConnection extends ActiveClient,

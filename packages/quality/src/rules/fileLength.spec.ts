@@ -10,7 +10,7 @@ const LENGTHS = {
 	"packages/shop/src/contract.d.ts": 400,
 	"packages/shop/src/full.ts": 150,
 	"packages/shop/src/module.d.mts": 400,
-	"packages/shop/src/orders.spec.tsx": 301,
+	"packages/shop/src/orders.spec.ts": 301,
 	"packages/shop/src/orders.test.ts": 300,
 	"packages/shop/src/test-support/backends/harness.ts": 301,
 	"packages/shop/src/test-support/shop.ts": 300,
@@ -29,7 +29,7 @@ ruleStory.it(
 		expect(yield* check(maxLines)).toStrictEqual([
 			{ count: 1, file: "e2e/flow.ts", message: "151 lines exceeds the 150-line limit.", threshold: 150 },
 			{ count: 18, file: "packages/shop/src/backend.ts", message: "168 lines exceeds the 150-line limit.", threshold: 150 },
-			{ count: 1, file: "packages/shop/src/orders.spec.tsx", message: "301 lines exceeds the 300-line limit.", threshold: 300 },
+			{ count: 1, file: "packages/shop/src/orders.spec.ts", message: "301 lines exceeds the 300-line limit.", threshold: 300 },
 			{ count: 1, file: "packages/shop/src/test-support/backends/harness.ts", message: "301 lines exceeds the 300-line limit.", threshold: 300 },
 			{ count: 1, file: "src/noLastNewline.ts", message: "151 lines exceeds the 150-line limit.", threshold: 150 },
 			{ count: 1, file: "test/support.ts", message: "151 lines exceeds the 150-line limit.", threshold: 150 },

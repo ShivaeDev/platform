@@ -9,7 +9,6 @@ export const openTeamPage = Effect.fnUntraced(function* ({ team, visit }: Pick<S
 	return yield* openAdminPage(
 		{
 			protocol,
-			roleNames: {},
 			session: rememberedSession(person, team[person].session.id, TEAM[person]),
 			signOut: Effect.void,
 			tell: () => undefined,

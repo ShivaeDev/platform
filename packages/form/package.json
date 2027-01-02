@@ -1,7 +1,7 @@
 {
 	"name": "@shivaedev/form",
 	"version": "0.38.0",
-	"description": "Schema-derived Effect atom forms with optional React hooks",
+	"description": "Forms made from a schema, drawn with Effect UI",
 	"keywords": [
 		"effect"
 	],
@@ -35,7 +35,6 @@
 	},
 	"files": [
 		"dist",
-		"docs",
 		"src",
 		"!src/**/*.test.ts",
 		"!src/**/*.spec.ts",
@@ -56,31 +55,18 @@
 		"@shivaedev/table": "workspace:*"
 	},
 	"devDependencies": {
-		"@effect/atom-react": "catalog:",
 		"@effect/vitest": "catalog:",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
-		"@types/react": "catalog:",
 		"dom-accessibility-api": "catalog:",
 		"effect": "catalog:",
-		"react": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"@effect/atom-react": "catalog:",
-		"effect": "catalog:",
-		"react": "catalog:"
-	},
-	"peerDependenciesMeta": {
-		"@effect/atom-react": {
-			"optional": true
-		},
-		"react": {
-			"optional": true
-		}
+		"effect": "catalog:"
 	},
 	"engines": {
 		"node": ">=24"

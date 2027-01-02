@@ -24,7 +24,7 @@ export function installedOn(system: PhoneSystem) {
 ```
 
 - `app` is the app's `defineNativeApp` declaration, and `host` the address where the story's host listens.
-- `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), and runs once for every page that the phone loads. An app on React [also hands over its client](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/react.md#open-it-on-a-phone).
+- `start` is [the app's own phone entry](https://github.com/ShivaeDev/platform/tree/main/packages/native#start-the-app-on-the-phone), and runs once for every page that the phone loads.
 
 A phone that is locked or silent when the app starts is set up between `installedPhone` and `opens()`. `phone.driver(story.tell)` is the `screenDriver` of whichever page is open, and it waits for the phone and the client as well.
 

@@ -18,7 +18,7 @@ function renderEntry(entry: string): Plugin {
 }
 
 // The server bundle bundles the application and the @shivaedev packages and leaves every other package to Node, so the pages render
-// with the effect, react and react-dom the application itself installed, and @shivaedev/build never depends on @shivaedev/react.
+// with the effect that the application itself installed.
 async function renderedPages(config: ResolvedConfig, entry: string): Promise<unknown> {
 	const outDir = join(config.root, "node_modules", ".shivaedev", "prerender");
 	renders += 1;

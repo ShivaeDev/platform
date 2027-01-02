@@ -64,11 +64,10 @@ export const notesRegistration: AppModule = { services: NotesStore.layer };
 `,
 };
 
-export const NOTES_CLIENT_MODULE: Readonly<Record<string, string>> = {
-	"src/modules/notes/client/module.tsx": `import { clientModule } from "@shivaedev/react/client/module.ts";
-import { Notes } from "#generated/modules/notes/notes.ts";
+export const NOTES_LIST_PAGE: Readonly<Record<string, string>> = {
+	"src/modules/notes/client/ListPage.ts": `import { page } from "@shivaedev/client/ui/page.ts";
 
-export const notesModule = clientModule({ notes: Notes }, () => ({}));
+export const ListPage = page("/notes", { title: "Notes", view: (h) => h.h1("Notes"), who: "signedIn" });
 `,
 };
 

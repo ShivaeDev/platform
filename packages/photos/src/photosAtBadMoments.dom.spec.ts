@@ -1,9 +1,9 @@
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { diaryOnEffectUi } from "#test/diaryStory.ts";
+import { diaryStory } from "#test/diaryStory.ts";
 
 const LOST = "This photo is no longer there. Remove it and add it again.";
 
-diaryOnEffectUi.it(
+diaryStory.it(
 	"when bob closed the app before his photo was made small, his page says that it is gone, and without it his entry is saved",
 	[],
 	function* ({ closesWhileItIsMadeSmall, entries, notices, opens, presses, problem, titles }) {
@@ -25,7 +25,7 @@ diaryOnEffectUi.it(
 	},
 );
 
-diaryOnEffectUi.it(
+diaryStory.it(
 	"bob writes at an entry for nine days, longer than the server keeps its photo, and his page says that the photo is gone",
 	[],
 	function* ({ chooses, daysPass, draft, opens, problem, titles }) {
@@ -44,7 +44,7 @@ diaryOnEffectUi.it(
 	},
 );
 
-diaryOnEffectUi.it(
+diaryStory.it(
 	"when bob removes the photo that his entry waits for, he is told why it was not saved, and saves it without the photo",
 	[],
 	function* ({ entries, notices, opens, presses, removesWhileItsEntryWaits, titles }) {
@@ -63,7 +63,7 @@ diaryOnEffectUi.it(
 	},
 );
 
-diaryOnEffectUi.it("bob presses Try again, leaves the page and comes back: his photo has arrived", [], function* (page) {
+diaryStory.it("bob presses Try again, leaves the page and comes back: his photo has arrived", [], function* (page) {
 	yield* page.opens("bob");
 	yield* page.losesConnectionAfter(0);
 	yield* page.chooses(1);
@@ -72,18 +72,18 @@ diaryOnEffectUi.it("bob presses Try again, leaves the page and comes back: his p
 	yield* outcomes([["what a screen reader says", () => page.told("Photos"), "Photos have arrived"]]);
 });
 
-diaryOnEffectUi.it("a dialog closes while the photo in it is on its way", [], function* ({ closesSheetWhilePhotoIsOnItsWay, opens }) {
+diaryStory.it("a dialog closes while the photo in it is on its way", [], function* ({ closesSheetWhilePhotoIsOnItsWay, opens }) {
 	yield* opens("bob", "/uses");
 	yield* outcomes([["it is gone", () => closesSheetWhilePhotoIsOnItsWay(), true]]);
 });
 
-diaryOnEffectUi.it("a photo whose bytes were read as bob signed out does not stay on the device", [], function* (page) {
+diaryStory.it("a photo whose bytes were read as bob signed out does not stay on the device", [], function* (page) {
 	yield* page.opens("bob");
 	yield* page.signsOutWhileBytesAreRead();
 	yield* outcomes([["on the device", () => page.photosOnDevice(), 0]]);
 });
 
-diaryOnEffectUi.it("a guest is told that photos need an account", [], function* ({ chooses, opensAsGuest, problem }) {
+diaryStory.it("a guest is told that photos need an account", [], function* ({ chooses, opensAsGuest, problem }) {
 	yield* opensAsGuest();
 	yield* chooses(1);
 	yield* outcomes([["what they read", () => problem(), "Create an account to add photos."]]);

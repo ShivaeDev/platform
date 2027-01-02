@@ -10,7 +10,7 @@ const FILES = {
 		"export const cwd = process.cwd();",
 		"use an adapters/ module with explicit imports that exposes Effect values: import process from node:process there. Read environment variables with Config",
 	],
-	"src/feedback.tsx": ["export const feedback = <form><p /></form>;", 'Write method="post"'],
+	"src/feedback.html": ["<form><p>Words</p></form>", 'Write method="post"'],
 	"src/laps.ts": ["export const laps = (count: number) => new Array(count);", "Write Array.from({ length }) or [item]"],
 	"src/opened.ts": ["const open = async () => 1;\nopen();", "yield* an Effect instead"],
 	"src/pages.ts": ['export const pages = JSON.parse("{}").pages;', "narrow it with a type guard"],

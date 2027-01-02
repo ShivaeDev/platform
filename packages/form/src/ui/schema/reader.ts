@@ -1,6 +1,6 @@
 import { Result, Schema, SchemaAST, SchemaParser } from "effect";
 import { formatIssue, formatListIssue } from "#formatIssue.ts";
-import { NumberFromInput } from "#numberFromInput.ts";
+import { NumberFromInput } from "#NumberFromInput.ts";
 import { membersOf } from "#ui/schema/checks.ts";
 import type { Read } from "#ui/schema/Plan.ts";
 

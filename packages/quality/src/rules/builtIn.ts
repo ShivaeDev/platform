@@ -35,7 +35,7 @@ import { manifestsValid } from "#rules/manifestsValid.ts";
 import { maxDepth } from "#rules/maxDepth.ts";
 import { maxLines } from "#rules/maxLines.ts";
 import { noBarrel } from "#rules/noBarrel.ts";
-import { jsxConditionals } from "#rules/react/jsxConditionals.ts";
+import { effectUi } from "#rules/screens/effectUi.ts";
 import { lostChange } from "#rules/screens/lostChange.ts";
 import { adapterOnlyFakes } from "#rules/stories/adapterOnlyFakes.ts";
 import { authSql } from "#rules/stories/authSql.ts";
@@ -69,7 +69,7 @@ export const builtInRules = [
 	manifestsDependencyPins,
 	unusedCode,
 	duplicateFunction,
-	jsxConditionals,
+	effectUi,
 	lostChange,
 	maxLines,
 	maxDepth,

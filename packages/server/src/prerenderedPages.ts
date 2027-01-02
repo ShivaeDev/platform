@@ -27,12 +27,12 @@ function addressesOf(path: string): RegExp {
 	if (path === EVERYWHERE) {
 		return /^/u;
 	}
-	const segments = path.split("/").map((segment) => (/^:|\$/u.test(segment) ? "[^/]+" : RegExp.escape(segment)));
+	const segments = path.split("/").map((segment) => (segment.startsWith(":") ? "[^/]+" : RegExp.escape(segment)));
 	return new RegExp(`^${segments.join("/")}$`, "u");
 }
 
 function openParts(path: string): number {
-	return path === EVERYWHERE ? Number.POSITIVE_INFINITY : path.split(/:|\$/u).length;
+	return path === EVERYWHERE ? Number.POSITIVE_INFINITY : path.split(":").length;
 }
 
 // The build writes the marketing pages, the pages for visitors, the previews of invitations, the app's own page with its preview, the files for search engines and their manifest under prerendered/; a root without one serves index.html everywhere. The pages name the app's address, which the build does not know, so each is completed once here.

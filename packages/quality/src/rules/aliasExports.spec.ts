@@ -15,11 +15,6 @@ export const GATHER_WOOD = ACTION_IDS.GATHER_WOOD; // reported: "./owner.ts"
 export const LIMIT = MAXIMUM; // reported: "./owner.ts"
 export const start = game.start; // reported: "./owner.ts"
 `,
-	"src/client/routing.ts": `import type { SessionRouting } from "@shivaedev/react/client/sessionRouter.ts";
-import { Home } from "./Home.tsx";
-import { Shell } from "./Shell.tsx";
-export const routing = { home: Home, shell: Shell } satisfies SessionRouting;
-`,
 	"src/columns.ts": `import { createColumnHelper } from "library";
 export const plain = () => createColumnHelper(); // reported: "library"
 export const arrow = () => createColumnHelper<Feature>();
@@ -32,7 +27,7 @@ export const configured = (options: Options) => createColumnHelper<Feature>(opti
 	"src/index.ts": `// reported: Name the module after its purpose and import it directly.
 export function index() { return 1; }
 `,
-	"src/indexed.tsx": `export function indexed() { return 1; }
+	"src/indexed.ts": `export function indexed() { return 1; }
 `,
 	"src/names.ts": `import { original, read, write } from "./owner.ts";
 import initial from "./default.ts";
@@ -50,7 +45,7 @@ const direct: typeof original = original;
 const next = direct;
 export const chained = { read: next }; // reported: "./owner.ts"
 `,
-	"src/nested/index.tsx": `// reported: Name the module after its purpose and import it directly.
+	"src/nested/index.ts": `// reported: Name the module after its purpose and import it directly.
 export function index() { return 1; }
 `,
 	"src/server/facades.ts": `import type { AppModule } from "@shivaedev/server/AppModule.ts";

@@ -14,13 +14,13 @@ export default defineConfig({ test: testProjects() });
 | File                         | Runs                                                                                           |
 | ---------------------------- | ---------------------------------------------------------------------------------------------- |
 | `orders.spec.ts`             | in Node                                                                                        |
-| `orders.dom.spec.tsx`        | with a DOM                                                                                     |
+| `orders.dom.spec.ts`         | with a DOM                                                                                     |
 | `parsePrice.unit.test.ts`    | in Node, for pure code; a call to files, the network or another process fails the test         |
 | `build.heavy.spec.ts`        | after all others, one file at a time, for tests that start a compiler or another heavy program |
 | `restore.slow.spec.ts`       | only with `--project slow`                                                                     |
 | `contract.typecheck.test.ts` | never; the compiler checks it                                                                  |
 
-Node loads `*.spec.ts` and `*.heavy.spec.ts` files by itself, so they cannot import what only Vite understands, such as a `.tsx` or a `.css` file. A test of a screen gets `.dom` in its name. A story kit that serves both kinds of story loads its page when a story opens it, with `await import("#client/App.tsx")`.
+Node loads `*.spec.ts` and `*.heavy.spec.ts` files by itself, so they cannot import what only Vite understands, such as a `.css` file. A test of a screen gets `.dom` in its name. A story kit that serves both kinds of story loads its page when a story opens it, with `await import("#client/app.ts")`.
 
 ## State leaks between files
 

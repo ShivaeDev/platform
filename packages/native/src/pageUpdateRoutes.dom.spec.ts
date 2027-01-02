@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, pageUpdates } from "#test/updates/story.tsx";
+import { installed, pageUpdates } from "#test/updates/story.ts";
 
 const DEEP = "/notes/42?view=full#end";
 const NOTICED_ON = "/notes?tag=home";

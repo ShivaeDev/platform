@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { marketingPages, pricingPageWithLoader, project } from "#test/project.ts";
+import { marketingPages, project } from "#test/project.ts";
 
 const SHARE_PICTURE = "%PUBLIC_ORIGIN%/prerendered/assets/share-[hash].png";
 
@@ -15,16 +15,16 @@ project.it(
 		const pictures = files.filter((file) => file.includes("/share-"));
 		const icons = files.filter((file) => file.includes("/icon-"));
 		const manifests = files.filter((file) => file.endsWith(".webmanifest"));
-		const others = ["about.html", "app.html", "index.html", "join/$code.html", "manifest.json", "robots.txt", "sign-up.html", "sitemap.xml"];
+		const others = ["about.html", "app.html", "index.html", "join/:code.html", "manifest.json", "robots.txt", "sign-up.html", "sitemap.xml"];
 		yield* outcomes([
 			["the files beside the pictures", files.filter((file) => !file.startsWith("assets/")), others],
 			[
 				"the welcome page",
 				() => prerenderedPage("index.html"),
 				{
+					heading: "Welcome to Tally",
 					links: expect.not.objectContaining({ stylesheet: expect.anything() }),
 					loadsTheApp: true,
-					root: '<main><h1>Welcome to Tally</h1><a href="/about">About Tally</a></main>',
 					styles: ["h1 { color: teal }"],
 					title: "Tally",
 				},
@@ -40,9 +40,9 @@ project.it(
 				},
 			],
 			[
-				"the invitation, which leads to an account",
-				() => prerenderedPage("join/$code.html"),
-				{ named: { robots: "noindex" }, root: "<h1>Create an account</h1>", title: "You are invited", titleOfOtherPages: "Tally" },
+				"the invitation, which the app itself opens",
+				() => prerenderedPage("join/:code.html"),
+				{ heading: "not prerendered", named: { robots: "noindex" }, shared: { "og:title": "You are invited" }, title: "Tally" },
 			],
 			["any other page, in a chat", () => prerenderedPage("app.html"), { shared: { "og:image": SHARE_PICTURE, "og:title": "Tally" }, styles: [] }],
 			[
@@ -61,7 +61,7 @@ project.it(
 				() => Effect.forEach(pictures, pictureSize),
 				Array.from({ length: 4 }, () => ({ height: 630, type: "PNG", width: 1200 })),
 			],
-			["the pages for search engines", () => pagesForSearchEngines(), ["%PUBLIC_ORIGIN%/", "%PUBLIC_ORIGIN%/about"]],
+			["the pages for search engines", () => pagesForSearchEngines(), ["%PUBLIC_ORIGIN%/about", "%PUBLIC_ORIGIN%/"]],
 			[
 				"where they find that list",
 				() => generatedFile("dist/prerendered/robots.txt"),
@@ -70,9 +70,9 @@ project.it(
 			[
 				"what kind each page is",
 				() => pageKinds(),
-				{ "about.html": "marketing", "app.html": "app", "index.html": "marketing", "join/$code.html": "invitation", "sign-up.html": "signedOut" },
+				{ "about.html": "marketing", "app.html": "app", "index.html": "marketing", "join/:code.html": "invitation", "sign-up.html": "signedOut" },
 			],
-			["the service worker's list", () => prerenderedPaths(), { paths: ["/", "/about"] }],
+			["the service worker's list", () => prerenderedPaths(), { paths: ["/about", "/"] }],
 		]);
 	},
 );
@@ -81,12 +81,13 @@ project.it(
 	"an application that designs no picture still gets one, and a picture that cannot be drawn stops the build with the page's address",
 	[marketingPages],
 	function* ({ builds, edits, pictureSize, prerendered }) {
-		yield* edits("src/client/prerender.ts", "picture: SharePicture, ", "");
+		yield* edits("src/client/prerender.ts", "prerenderApp(app, {", "prerenderApp(app);\nexport const unused = ({");
 		expect(yield* builds()).toBe("built");
 		const pictures = Object.keys(yield* prerendered()).filter((file) => file.endsWith(".png"));
 		expect(yield* Effect.forEach(pictures, pictureSize)).toContainEqual({ height: 630, type: "PNG", width: 1200 });
 
-		yield* edits("src/client/prerender.ts", "prerenderPages([marketing], {", "prerenderPages([marketing], { picture: () => missing.mark,");
+		yield* edits("src/client/prerender.ts", "prerenderApp(app);\nexport const unused = ({", "prerenderApp(app, {");
+		yield* edits("src/client/prerender.ts", ".children(title)", ".children(missing.mark)");
 		expect(yield* builds()).toStrictEqual({ failed: expect.stringContaining("the share picture of / could not be drawn: missing is not defined") });
 	},
 );
@@ -112,12 +113,6 @@ project.it(
 		]);
 	},
 );
-
-project.it("vite build fails with the route and the rule when a marketing page has a loader", [pricingPageWithLoader], function* ({ builds }) {
-	expect(yield* builds()).toStrictEqual({
-		failed: expect.stringContaining("the marketing route /pricing has a loader; a marketing page reads no data"),
-	});
-});
 
 project.it(
 	"vite build prerenders nothing for an installed app, whose phone opens index.html, and only the preview and the icons for an application without src/client/prerender.ts",

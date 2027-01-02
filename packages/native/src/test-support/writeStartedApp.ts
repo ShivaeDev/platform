@@ -4,52 +4,63 @@ import { writeFiles, writeNotesApp } from "#test/notesApp.ts";
 
 // The page's entry and the phone's, as the README shows them. Vite fills in the mode, so a web build drops the branch and what it imports.
 // The screen they share uses every part, whatever the application declares.
-const MAIN = `import { Effect } from "effect";
-import { showNotes } from "./notes.ts";
+const MAIN = `import { Effect, Layer } from "effect";
+import { notesApp } from "./notes.ts";
 import "@shivaedev/native/safe-area.css";
 
 if (import.meta.env.MODE === "native") {
 	Effect.runFork(Effect.flatMap(Effect.promise(() => import("./native.ts")), ({ startPhone }) => startPhone));
 } else {
-	showNotes("Notes on the web");
+	Effect.runFork(Layer.launch(notesApp("Notes on the web")));
 }
 `;
 
-const NOTES = `import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { createElement, useState } from "react";
-import { createRoot } from "react-dom/client";
-import { newerPage, takeNewerPage } from "@shivaedev/contract/newerPage.ts";
+const NOTES = `import { Route } from "effect/ui";
+import { makeAuth } from "@shivaedev/client/adapters/makeAuth.ts";
+import { connect } from "@shivaedev/client/ui/connect.ts";
+import { openApp } from "@shivaedev/client/ui/openApp.ts";
+import { page } from "@shivaedev/client/ui/page.ts";
+import { pageLink } from "@shivaedev/client/ui/pageLink.ts";
+import { send } from "@shivaedev/client/ui/send.ts";
+import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
+import { Badge } from "@shivaedev/kit/Badge.ts";
+import { Button } from "@shivaedev/kit/Button.ts";
+import { TabBar } from "@shivaedev/kit/TabBar.ts";
 import { lightTap } from "@shivaedev/native/client/lightTap.ts";
-import { askForPush, pushPermission } from "@shivaedev/native/client/pushPermission.ts";
-import { TabBar } from "@shivaedev/native/client/TabBar.ts";
+import { share } from "@shivaedev/native/client/share.ts";
+import { AskForNotifications } from "@shivaedev/native/client/ui/AskForNotifications.ts";
+import { Phones } from "@shivaedev/push/generated/Phones.ts";
 
-const TABS = [
-	{ badge: 3, icon: createElement("svg", { viewBox: "0 0 24 24" }, createElement("rect", { height: 16, width: 16, x: 4, y: 4 })), id: "notes", title: "Notes" },
-	{ badge: true, icon: createElement("svg", { viewBox: "0 0 24 24" }, createElement("circle", { cx: 12, cy: 12, r: 8 })), id: "tags", title: "Tags" },
-];
+const NotesRoute = Route.union({ List: Route.make("/"), Missing: Route.make("/*"), Tags: Route.make("/tags") });
 
-function Tabs() {
-	const [selected, setSelected] = useState("notes");
-	const webTabs = TABS.map(({ id, title }) => createElement("button", { key: id, onClick: () => setSelected(id) }, title));
-	return createElement("div", null, createElement("p", null, selected), createElement(TabBar, { onSelect: setSelected, selected, tabs: TABS }, createElement("nav", null, webTabs)));
+function icon(h, shape) {
+	return h.svg.attr("viewBox", "0 0 24 24").children(shape);
 }
 
-export function showNotes(title) {
-	const registry = AtomRegistry.make();
-	const save = document.createElement("button");
-	save.textContent = "Save note";
-	save.onclick = lightTap;
-	const page = document.createElement("button");
-	page.onclick = () => registry.set(takeNewerPage, undefined);
-	registry.mount(takeNewerPage);
-	registry.subscribe(newerPage, (found) => { page.textContent = found?.by ?? "none"; }, { immediate: true });
-	const reminders = document.createElement("button");
-	reminders.onclick = () => registry.set(askForPush, undefined);
-	registry.mount(askForPush);
-	registry.subscribe(pushPermission, ({ status }) => { reminders.textContent = status; }, { immediate: true });
-	const tabs = document.createElement("div");
-	createRoot(tabs).render(createElement(Tabs));
-	document.body.append(title, save, page, reminders, tabs);
+function tabs(h) {
+	return TabBar(h, "Sections").children(
+		pageLink(h, NotesRoute.List).children(icon(h, h.rect.attrs({ height: "16", width: "16", x: "4", y: "4" })), "Notes", Badge(h, "3")),
+		pageLink(h, NotesRoute.Tags).children(icon(h, h.circle.attrs({ cx: "12", cy: "12", r: "8" })), "Tags", Badge(h, "New", { variant: "dot" })),
+	);
+}
+
+export function notesApp(title, options) {
+	function screen(path) {
+		return page(path, {
+			title,
+			view: (h) =>
+				h.main(
+					title,
+					Button(h, "Save note", { runs: send(() => share({ text: "Buy milk" }), {}) }).on("pointerdown", () => lightTap()),
+					AskForNotifications(h, { kind: "reminders" }),
+					tabs(h),
+				),
+			who: "anybody",
+		});
+	}
+	const { client } = connect({ phones: Phones });
+	const pages = { List: screen("/"), Missing: screen("/*"), Tags: screen("/tags") };
+	return openApp(sessionApp(NotesRoute, { auth: makeAuth(options), client, pages }));
 }
 `;
 
@@ -57,15 +68,14 @@ function phoneEntry({ parts = {} }: NativeApp): string {
 	const names = Object.keys(parts);
 	const imports = names.map((name) => `import { ${name} } from "@shivaedev/native/client/parts/${name}.ts";\n`).join("");
 	const started = names.length === 0 ? "" : `, { ${names.join(", ")} }`;
-	return `import { Effect } from "effect";
+	return `import { Layer } from "effect";
+import { openWithRetry } from "@shivaedev/client/ui/openWithRetry.ts";
 ${imports}import { startNative } from "@shivaedev/native/client/startNative.ts";
 import { nativeApp } from "./nativeApp.ts";
-import { showNotes } from "./notes.ts";
+import { notesApp } from "./notes.ts";
 
-export const startPhone = startNative(nativeApp, () => showNotes("Notes on a phone")${started}).pipe(
-	Effect.catchTag("NativeFailed", ({ message }) => Effect.sync(() => document.body.append(message))),
-	Effect.andThen(Effect.never),
-	Effect.scoped,
+export const startPhone = openWithRetry(
+	Layer.unwrap(startNative(nativeApp, ({ credential }) => notesApp("Notes on a phone", { credential })${started})),
 );
 `;
 }

@@ -8,10 +8,14 @@ import { releasePullRequest } from "#release/test-support/pullRequest.ts";
 export const CREATE_APP_BREAKING = "Replace `create --name` → `create <name>`.";
 export const RELEASED_SKILL = "Instructions changed since 0.9.1.";
 
-export const missed = releasePullRequest.trait("main", "react 0.38.0 was released on main but never reached npm", function* ({ push, writePackage }) {
-	yield* writePackage({ name: "@shivaedev/react", version: "0.38.0" });
-	yield* push("Release react");
-});
+export const missed = releasePullRequest.trait(
+	"main",
+	"webhooks 0.38.0 was released on main but never reached npm",
+	function* ({ push, writePackage }) {
+		yield* writePackage({ name: "@shivaedev/webhooks", version: "0.38.0" });
+		yield* push("Release webhooks");
+	},
+);
 
 export const driftedStarter = releasePullRequest.trait(
 	"main",

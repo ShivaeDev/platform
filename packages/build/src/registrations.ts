@@ -122,7 +122,7 @@ function unmarkedIn(name: string, initializer: Expression | undefined, inServerC
 }
 
 function isModuleRegistrationFile(file: string): boolean {
-	return /[\\/]modules[\\/].+[\\/]server[\\/]registration\.tsx?$/u.test(file);
+	return /[\\/]modules[\\/].+[\\/]server[\\/]registration\.ts$/u.test(file);
 }
 
 export function registrationsIn(file: string, source: SourceFile): Omit<FileRegistrations, "file"> {
@@ -146,5 +146,5 @@ export function registrationsIn(file: string, source: SourceFile): Omit<FileRegi
 }
 
 export function mayRegister(file: string): boolean {
-	return !(/[\\/]test-support[\\/]/u.test(file) || /\.(?:test|spec)\.tsx?$/u.test(file));
+	return !(/[\\/]test-support[\\/]/u.test(file) || /\.(?:test|spec)\.ts$/u.test(file));
 }

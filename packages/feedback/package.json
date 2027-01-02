@@ -22,11 +22,6 @@
 			"@shivaedev/source": "./src/*.ts",
 			"types": "./dist/*.d.ts",
 			"default": "./dist/*.js"
-		},
-		"#*.tsx": {
-			"@shivaedev/source": "./src/*.tsx",
-			"types": "./dist/*.d.ts",
-			"default": "./dist/*.js"
 		}
 	},
 	"exports": {
@@ -42,12 +37,9 @@
 		"dist",
 		"src",
 		"!src/**/*.test.ts",
-		"!src/**/*.test.tsx",
 		"!src/**/*.spec.ts",
-		"!src/**/*.spec.tsx",
 		"!src/**/test-support",
 		"CHANGELOG.md",
-		"docs",
 		"README.md",
 		"tailwind.css"
 	],
@@ -70,55 +62,32 @@
 		"@shivaedev/sql": "workspace:*"
 	},
 	"devDependencies": {
-		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@shivaedev/access": "workspace:*",
 		"@shivaedev/build": "workspace:*",
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/kit": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
-		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
-		"@tanstack/react-router": "catalog:",
 		"@types/node": "catalog:",
-		"@types/react": "catalog:",
-		"@types/react-dom": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
 		"happy-dom": "catalog:",
-		"react": "catalog:",
-		"react-dom": "catalog:",
 		"typescript": "catalog:",
 		"vitest": "catalog:"
 	},
 	"peerDependencies": {
-		"@effect/atom-react": "catalog:",
 		"@shivaedev/client": "workspace:*",
 		"@shivaedev/kit": "workspace:*",
-		"@shivaedev/react": "workspace:*",
-		"@tanstack/react-router": "catalog:",
-		"effect": "catalog:",
-		"react": "catalog:"
+		"effect": "catalog:"
 	},
 	"peerDependenciesMeta": {
-		"@effect/atom-react": {
-			"optional": true
-		},
 		"@shivaedev/client": {
 			"optional": true
 		},
 		"@shivaedev/kit": {
-			"optional": true
-		},
-		"@shivaedev/react": {
-			"optional": true
-		},
-		"@tanstack/react-router": {
-			"optional": true
-		},
-		"react": {
 			"optional": true
 		}
 	},

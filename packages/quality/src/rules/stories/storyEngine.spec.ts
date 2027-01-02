@@ -34,10 +34,10 @@ export const makeOrders = () => ({ place: () => {} });
 export const priceOf = (item: string) => item.length;
 export const prisma = { order: { create: () => {} } };
 `,
-	"src/Panel.spec.tsx": `import { render } from "@testing-library/react";
+	"src/Panel.dom.spec.ts": `import { render } from "@testing-library/react";
 import { orders } from "#test/orders.ts";
 
-orders.it("shows a price", [], () => { render(<p>3</p>); }); // reported: Give the kit a verb that renders the component and a trait for the state it shows; use both in the story. See
+orders.it("shows a price", [], () => { render("3"); }); // reported: Give the kit a verb that renders the component and a trait for the state it shows; use both in the story. See
 `,
 	"src/placing.spec.ts": `import { Effect, FileSystem, Schema } from "effect";
 import * as SqlClient from "effect/sql/SqlClient";

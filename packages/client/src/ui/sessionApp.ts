@@ -68,7 +68,7 @@ export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never
 	const twice = sameAddress(routes, options.pages);
 	function shown(changed: Partial<AnyOptions>) {
 		if (routes.catchAll === undefined || twice !== undefined) {
-			return Effect.die(twice ?? 'The routes need one for "/*", which shows that there is no such page');
+			return Effect.die(new Error(twice ?? 'The routes need one for "/*", which shows that there is no such page'));
 		}
 		return Effect.succeed(shownApp(routes, routes.catchAll, { ...options, pages, ...changed }));
 	}

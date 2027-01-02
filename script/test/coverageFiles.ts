@@ -1,4 +1,4 @@
-const SOURCES = "{examples,packages}/*/src/**/*.{ts,tsx}";
+const SOURCES = "{examples,packages}/*/src/**/*.ts";
 
 // `include` makes Vitest parse every source that the run did not load, which takes a shard 5 to 10 seconds. Tally adds the reports of all shards together,
 // so the first shard does it for all of them, and the others say with `exclude` which of the loaded files are sources.

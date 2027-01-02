@@ -87,7 +87,7 @@ export const authEmailsRegistration = AuthEmails.registration satisfies AppModul
 
 Give the mails to the sign-in with `betterAuthMount(AppAuth, { emails: yield* AuthEmails.emails })`.
 
-The links open `/reset-password`, `/sign-in` and `/confirm-email` in your app, so these pages must exist. An app on Effect UI [gets them ready](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme), and React has [the last one](https://github.com/ShivaeDev/platform/blob/main/packages/react/docs/session.md#confirm-the-email-address).
+The links open `/reset-password`, `/sign-in` and `/confirm-email` in your app, so these pages must exist. [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) has them ready.
 
 ## When Resend refuses an email
 

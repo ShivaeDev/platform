@@ -37,8 +37,8 @@ export function exportedModule(exports: unknown, local: string): boolean {
 	}
 	const paths = [
 		`./${local}`,
-		`./${local.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)tsx?$/u, ".$<mode>js")}`,
-		`./${local.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)tsx?$/u, ".d.$<mode>ts")}`,
+		`./${local.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)ts$/u, ".$<mode>js")}`,
+		`./${local.replace(/^src\//u, "dist/").replace(/\.(?<mode>[cm]?)ts$/u, ".d.$<mode>ts")}`,
 	];
 	return Object.entries(exports).some(([key, value]) =>
 		exportTargets(value).some((target) =>

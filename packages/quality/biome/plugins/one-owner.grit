@@ -1,5 +1,5 @@
 engine biome(1.0)
-language js(typescript, jsx)
+language js(typescript)
 
 JsCallExpression(callee=$callee) as $match where {
 	$callee <: r"(?s)(?:Config\.\w+|HttpMiddleware\.cors|.*\.toLayer|expect|contract|(?:.*\.)?TaggedError(?:Class)?(?:(?:<.*>)?\(\))?)",
@@ -29,7 +29,7 @@ JsCallExpression(callee=$callee) as $match where {
 			$message = "HttpMiddleware.cors answers CORS beside the host, so this route's origins can drift from the session policy. Delete it: webHost answers CORS for every route it serves, from identity's trustedOrigins and the auth declaration's nativeOrigins."
 		},
 		`$_.toLayer($...)` where {
-			! $filename <: r".*(?:[/\\]test-support[/\\].*|\.(?:test|spec)\.tsx?)",
+			! $filename <: r".*(?:[/\\]test-support[/\\].*|\.(?:test|spec)\.ts)",
 			! $program <: contains or {
 				`AgUiServer.agent($...)`,
 				`LanguageModel.$_($...)`,
@@ -46,7 +46,7 @@ JsCallExpression(callee=$callee) as $match where {
 		`contract($name, { $members })` where {
 			$name <: r"[\"'].*",
 			! $name <: r"[\"']platform\..*",
-			! $filename <: r".*(?:[/\\](?:generated|test-support)[/\\].*|\.(?:test|spec)\.tsx?)",
+			! $filename <: r".*(?:[/\\](?:generated|test-support)[/\\].*|\.(?:test|spec)\.ts)",
 			$members <: some or {
 				`queries: $_`,
 				`commands: $_`
@@ -55,7 +55,7 @@ JsCallExpression(callee=$callee) as $match where {
 		},
 		`expect($...)` where {
 			$filename <: r".*[/\\]test-support[/\\].*",
-			! $filename <: r".*\.(?:test|spec)\.tsx?",
+			! $filename <: r".*\.(?:test|spec)\.ts",
 			! $match <: within `$_.it($...)`,
 			$message = "Calls expect in test-support. Return the engine's observed state from the verb and put the expectation in the spec; throw if an action cannot run."
 		}

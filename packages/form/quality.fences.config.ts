@@ -21,11 +21,11 @@ export default [
 				folders("packages/identity/src/client"),
 				identity,
 				packages("access", "changes", "client", "contract", "errors", "icon", "kit", "table"),
-				modules("effect", "@effect/atom-react", "react"),
+				modules("effect"),
 			),
 		)
 		.demonstratedBy({
-			illegal: ["packages/form/src/form.ts", external("@effect/sql-pg")],
-			legal: ["packages/form/src/form.ts", "packages/errors/src/rejectedField.ts"],
+			illegal: ["packages/form/src/ui/form.ts", external("@effect/sql-pg")],
+			legal: ["packages/form/src/ui/form.ts", "packages/errors/src/rejectedField.ts"],
 		}),
 ];

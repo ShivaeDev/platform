@@ -122,7 +122,7 @@ A file that a registry such as shadcn owns stands in `package.json`. Quality lea
 	"quality": {
 		"toolOwned": [
 			{
-				"glob": "src/client/ui/button.tsx",
+				"glob": "src/client/ui/button.ts",
 				"reason": "shadcn owns this stock component."
 			}
 		]

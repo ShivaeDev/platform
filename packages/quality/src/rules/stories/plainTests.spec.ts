@@ -5,10 +5,10 @@ import { repositoryShows, ruleStory } from "#test/ruleStory.ts";
 const SHOP = {
 	"package.json": '{ "name": "@shop/orders", "type": "module", "imports": { "#test/*": "./src/test-support/*" }, "workspaces": ["packages/*"] }',
 	"packages/cart/package.json": '{ "name": "@shop/cart" }',
-	"packages/cart/src/adding.dom.spec.tsx": `import { describe, expect, it } from "vitest";
+	"packages/cart/src/adding.dom.spec.ts": `import { describe, expect, it } from "vitest";
 
 describe("a cart", () => {
-	it.skip("adds", () => { // reported: as only adding.unit.spec.tsx may. Drive the engine
+	it.skip("adds", () => { // reported: as only adding.unit.spec.ts may. Drive the engine
 		expect(1 + 1).toBe(2);
 	});
 	it("subtracts", () => expect(2 - 1).toBe(1));

@@ -2,7 +2,6 @@ import {
 	isBindingElement,
 	isFunctionDeclaration,
 	isIdentifier,
-	isJsxAttribute,
 	isParameterDeclaration,
 	isPropertyAccessExpression,
 	isPropertyAssignment,
@@ -34,7 +33,7 @@ export function namesProperty(node: Node): boolean {
 	const { parent } = node;
 	return (
 		isShorthandPropertyAssignment(parent)
-		|| ((isPropertyAccessExpression(parent) || isPropertyAssignment(parent) || isJsxAttribute(parent)) && parent.name === node)
+		|| ((isPropertyAccessExpression(parent) || isPropertyAssignment(parent)) && parent.name === node)
 		|| (isBindingElement(parent) && parent.propertyName === node)
 	);
 }

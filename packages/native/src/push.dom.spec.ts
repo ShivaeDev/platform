@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { installed, onTheWeb, pushPhone } from "#test/push/story.tsx";
+import { installed, onTheWeb, pushPhone } from "#test/push/story.ts";
 
 const KEY = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
 const OFF = "Notifications are off in the phone's settings";
@@ -37,7 +37,7 @@ pushPhone.it("a person who refuses is known to have refused, and no address is m
 	yield* notes.finds(OFF);
 	yield* outcomes([
 		["addresses", () => notes.addresses(), []],
-		["problem", () => notes.problem(), ""],
+		["problem", () => notes.problem(), undefined],
 	]);
 });
 
@@ -93,7 +93,7 @@ pushPhone.it(
 		yield* notes.asksForReminders();
 		yield* notes.personAnswers("allows");
 
-		yield* notes.finds("That did not work");
+		yield* notes.finds("That did not work. Try again later.");
 		yield* outcomes([
 			["screen", () => notes.says(), "No notifications yet"],
 			["error log", () => notes.received(), ["The phone got no address for notifications: no connection (ios build 1)"]],
@@ -118,6 +118,6 @@ pushPhone.it("on the web, the same screen offers no notifications and asking doe
 
 	yield* outcomes([
 		["screen", () => notes.says(), "No notifications here"],
-		["problem", () => notes.problem(), ""],
+		["problem", () => notes.problem(), undefined],
 	]);
 });

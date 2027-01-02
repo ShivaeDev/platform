@@ -19,8 +19,6 @@ const DEPENDENCIES = {
 	"@capacitor/ios": createRequire(import.meta.url).resolve("@capacitor/ios/package.json"),
 	"@shivaedev/platform": join(import.meta.dirname, "../../../platform/package.json"),
 	effect: createRequire(import.meta.url).resolve("effect/package.json"),
-	react: createRequire(import.meta.url).resolve("react/package.json"),
-	"react-dom": createRequire(import.meta.url).resolve("react-dom/package.json"),
 	vite: createRequire(import.meta.url).resolve("vite/package.json"),
 } as const;
 
@@ -29,8 +27,11 @@ function manifestOf(name: string): string {
 }
 
 const HOISTED_BY_PLATFORM = {
+	"@shivaedev/client": join(import.meta.dirname, "../../../client/package.json"),
 	"@shivaedev/contract": join(import.meta.dirname, "../../../contract/package.json"),
+	"@shivaedev/kit": join(import.meta.dirname, "../../../kit/package.json"),
 	"@shivaedev/native": join(import.meta.dirname, "../../package.json"),
+	"@shivaedev/push": join(import.meta.dirname, "../../../push/package.json"),
 } as const;
 
 export const PART_PLUGINS: Readonly<Record<PartName, string>> = {

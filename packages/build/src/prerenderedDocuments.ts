@@ -12,7 +12,6 @@ export const RenderedPage = Schema.Struct({
 		Schema.Struct({
 			description: Schema.optional(Schema.String),
 			draws: Schema.optional(Schema.Unknown),
-			picture: Schema.optional(Schema.Unknown),
 			title: Schema.optional(Schema.String),
 		}),
 	),

@@ -6,7 +6,7 @@ A change that consumers would notice adds one `.changeset/<short-name>.md` to it
 
 ```markdown
 ---
-"@shivaedev/react": minor
+"@shivaedev/client": minor
 ---
 
 ### Added
@@ -19,7 +19,7 @@ The other headings are `### Changed`, `### Fixed`, `### Breaking` and `### Quali
 ```markdown
 ---
 "@shivaedev/releases": minor
-"@shivaedev/react": patch
+"@shivaedev/client": patch
 ---
 
 ### Added
@@ -28,7 +28,7 @@ The other headings are `### Changed`, `### Fixed`, `### Breaking` and `### Quali
 
 ### Fixed
 
-- `@shivaedev/react`: Keep the editor draft during refresh.
+- `@shivaedev/client`: Keep the editor draft during refresh.
 ```
 
 Versions and `CHANGELOG.md` files change in release pull requests only. You may edit or delete a changeset that has not been released. `pnpm lint` checks all of this through `pnpm changelog:check`.
