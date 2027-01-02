@@ -69,6 +69,10 @@ export const unwritablePageExports = [
 	["an end time padded past 20 digits", pageExportWith({ endTimeUnixNano: "000000000000000000001" })],
 	["an integer attribute of 2^63", pageExportWith({ attributes: [{ key: "page.clicks", value: { intValue: "9223372036854775808" } }] })],
 	["an integer attribute of -2^63 - 1", pageExportWith({ attributes: [{ key: "page.clicks", value: { intValue: "-9223372036854775809" } }] })],
+	[
+		"an integer attribute padded past 20 characters",
+		pageExportWith({ attributes: [{ key: "page.clicks", value: { intValue: "-09223372036854775808" } }] }),
+	],
 	["2^32 dropped attributes", pageExportWith({ droppedAttributesCount: 4_294_967_296 })],
 	["a trace id that is not hex", pageExportWith({ traceId: "not-hex-at-all!!not-hex-at-all!!" })],
 	["a trace id of 4 hex digits", pageExportWith({ traceId: "1234" })],
@@ -80,6 +84,7 @@ export const unwritablePageExports = [
 	["a link to a trace id of 4 hex digits", pageExportWith({ links: [{ spanId: "00f067aa0ba902b7", traceId: "1234" }] })],
 	["span kind -1", pageExportWith({ kind: -1 })],
 	["span kind 999", pageExportWith({ kind: 999 })],
+	["status code 3", pageExportWith({ status: { code: 3 } })],
 ] as const;
 export const edgePageExport = pageExport({
 	...pageSpan("00F067AA0BA902B7", ""),

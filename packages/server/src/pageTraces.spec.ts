@@ -114,7 +114,7 @@ const refused = {
 };
 
 notesApp.it(
-	"a page's trace with a number, an id or a span kind that protobuf would write as a different value is refused and never reaches the collector",
+	"a page's trace with an invalid number, id, span kind or status code is refused and never reaches the collector",
 	proxied,
 	function* ({ collected, postsPageTrace }) {
 		yield* outcomes([
@@ -125,19 +125,26 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a page's trace with the largest 64-bit start time, upper-case ids and an empty parent span id reaches the collector with its ids intact",
+	"a page's trace with the largest and smallest 64-bit values, the largest dropped count, upper-case ids and an empty parent span id reaches the collector intact, as a consumer span without a parent",
 	proxied,
 	function* ({ postsPageTrace, spans }) {
 		yield* outcomes([
 			["answer", () => postsPageTrace(edgePageExport), { status: HttpStatus.fromLiteral("OK") }],
 			[
 				"page spans",
-				() =>
-					spans("page click").pipe(
-						Effect.map((found) => found.map(({ parentSpanId, spanId, traceId }) => ({ parentSpanId: parentSpanId ?? null, spanId, traceId }))),
-					),
-				[{ parentSpanId: "", spanId: "00f067aa0ba902b7", traceId: pageTraceIds.traceId }],
+				() => spans("page click"),
+				[
+					{
+						attributes: { "page.clicks": "-9223372036854775808" },
+						droppedAttributesCount: 4_294_967_295,
+						kind: "consumer",
+						spanId: "00f067aa0ba902b7",
+						startTimeUnixNano: "18446744073709551615",
+						traceId: pageTraceIds.traceId,
+					},
+				],
 			],
+			["parent span ids", () => spans("page click").pipe(Effect.map((found) => found.map(({ parentSpanId }) => parentSpanId ?? null))), [null]],
 		]);
 	},
 );

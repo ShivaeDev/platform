@@ -6,18 +6,32 @@ import { collectorOf } from "#test/app-host/collector.ts";
 import type { HostState } from "#test/app-host/state.ts";
 import { spanAttributes } from "#test/spanAttributes.ts";
 
-const KINDS = ["unset", "internal", "server", "client"];
+const KINDS = ["unset", "internal", "server", "client", "producer", "consumer"];
 const STATUSES = ["unset", "ok", "error"];
 
-function spanWords({ attributes, events, kind, name, parentSpanId, resourceAttributes, spanId, status, traceId }: OtlpSpan) {
+function spanWords({
+	attributes,
+	droppedAttributesCount,
+	events,
+	kind,
+	name,
+	parentSpanId,
+	resourceAttributes,
+	spanId,
+	startTimeUnixNano,
+	status,
+	traceId,
+}: OtlpSpan) {
 	return {
 		attributes: spanAttributes(attributes),
+		droppedAttributesCount,
 		events: events.map((event) => ({ attributes: spanAttributes(event.attributes), name: event.name })),
 		kind: KINDS[kind],
 		name,
 		parentSpanId,
 		resource: spanAttributes(resourceAttributes),
 		spanId,
+		startTimeUnixNano,
 		status: STATUSES[status.code],
 		traceId,
 	};

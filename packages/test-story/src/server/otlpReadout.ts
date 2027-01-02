@@ -5,6 +5,7 @@ import { Attribute } from "#server/otlpValue.ts";
 const Attributes = Schema.optionalKey(Schema.Array(Attribute));
 const Span = Schema.Struct({
 	attributes: Attributes,
+	droppedAttributesCount: Schema.optionalKey(Schema.Number),
 	endTimeUnixNano: Schema.optionalKey(Schema.String),
 	events: Schema.optionalKey(
 		Schema.Array(Schema.Struct({ attributes: Attributes, name: Schema.String, timeUnixNano: Schema.optionalKey(Schema.String) })),

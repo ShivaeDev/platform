@@ -118,7 +118,7 @@ function redactSpan(span: typeof Span.Type, sensitive: SensitiveKey): OtlpTracer
 			traceId: link.traceId,
 		})),
 		name: redactText(span.name, sensitive),
-		parentSpanId: span.parentSpanId,
+		parentSpanId: span.parentSpanId === "" ? undefined : span.parentSpanId,
 		spanId: span.spanId,
 		startTimeUnixNano: String(span.startTimeUnixNano),
 		status: {
