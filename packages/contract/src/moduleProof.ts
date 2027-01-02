@@ -1,6 +1,7 @@
 import type { Effect, Schema, Scope } from "effect";
 import type { RpcMiddleware } from "effect/rpc";
 import type { Duplicated } from "#declarationError.ts";
+import type { OneProblem } from "#OneProblem.ts";
 import type { OperationShape } from "#operation.ts";
 import type { RejectionsDiffer } from "#RejectionsDiffer.ts";
 import type { Raised } from "#runProof.ts";
@@ -71,9 +72,16 @@ export type ModuleRequirements<TOperations extends readonly OperationShape[], TM
 	>;
 };
 
+type Stale<TOperations extends readonly OperationShape[], TWire> = {
+	readonly [TIndex in keyof TOperations]: OperationProblem<TOperations[TIndex], TWire>;
+}[number];
+
 type Problems<TOperations extends readonly OperationShape[], TWire> =
-	| { readonly [TIndex in keyof TOperations]: OperationProblem<TOperations[TIndex], TWire> }[number]
-	| (Duplicated<TOperations> extends infer TName extends string ? (TName extends string ? OperationNameRepeated<TName> : never) : never);
+	Duplicated<TOperations> extends infer TName extends string
+		? [TName] extends [never]
+			? OneProblem<Stale<TOperations, TWire>, Regenerate>
+			: OperationNameRepeated<TName>
+		: never;
 
 // The proof sits on the module's name, so the first line of the compiler's message names the operation and its problem.
 // A definition without a wire leaves TWire at its constraint, whose index signature has every name; proving nothing then
