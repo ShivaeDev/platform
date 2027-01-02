@@ -855,12 +855,18 @@ importers:
 
   packages/calendar:
     dependencies:
+      '@shivaedev/contract':
+        specifier: workspace:*
+        version: link:../contract
       '@shivaedev/environment':
         specifier: workspace:*
         version: link:../environment
       '@shivaedev/http':
         specifier: workspace:*
         version: link:../http
+      '@shivaedev/identity':
+        specifier: workspace:*
+        version: link:../identity
       '@shivaedev/service':
         specifier: workspace:*
         version: link:../service
@@ -2633,6 +2639,9 @@ importers:
 
   packages/server:
     dependencies:
+      '@shivaedev/calendar':
+        specifier: workspace:*
+        version: link:../calendar
       '@shivaedev/changes':
         specifier: workspace:*
         version: link:../changes
