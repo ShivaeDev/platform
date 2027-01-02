@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.70.0 - 2027-01-02
+
+### Breaking
+
+- `create-app update` stops at an app that has `src/client/main.tsx` and changes nothing. Move its screens to Effect UI with the packages it has, delete that file, and update then.
+
 ## 0.69.10 - 2027-01-02
 
 ### Changed

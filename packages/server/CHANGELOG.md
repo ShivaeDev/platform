@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.90.0 - 2027-01-02
+
+### Fixed
+
+- A mistake in an operation is no longer reported a second time in `src/server/main.ts`.
+
+### Breaking
+
+- a prerendered page's address names its parameters as `:code`. The form `$code` is no longer understood.
+
 ## 0.89.2 - 2027-01-02
 
 ### Fixed

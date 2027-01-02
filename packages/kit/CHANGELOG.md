@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.11.0 - 2027-01-02
+
+### Added
+
+- A page that names no colors gets a gray of the browser's own, and the words on `--primary` are black or white where you don't say `--primary-foreground`.
+
+### Fixed
+
+- In a built page without a `color-scheme` in its CSS, a button no longer loses its color under the mouse.
+
 ## 0.10.2 - 2027-01-02
 
 ### Changed

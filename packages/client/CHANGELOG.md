@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.15.0 - 2027-01-02
+
+### Added
+
+- The `run` of a command of your own may ask for services of your own, as in a form. The one nearest to the button is used, also by Try again and Undo.
+
+### Fixed
+
+- When another server can't be reached over HTTP, people read that the connection is missing and not "Something went wrong".
+- A mistake in a page is no longer reported a second time in `src/client/main.ts`, where the message did not say what was wrong.
+
+### Breaking
+
+- these files served only React and are gone: `AccountCommands.ts`, `AtomServices.ts`, `adapters/rereadFailedQuery.ts`, `boundOperation.ts`, `offlineProtocol.ts`, `pageAnnouncer.ts`, `queriesFailedWith.ts`, `sessionRecheck.ts` and `signInSearch.ts`.
+
 ## 0.14.1 - 2027-01-02
 
 ### Fixed

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 - 2027-01-02
+
+### Breaking
+
+- `client/FeedbackButton.ts`, `client/feedbackModule.ts` and the other React pieces are gone. Use `feedbackPart`.
+
 ## 0.4.11 - 2027-01-02
 
 ### Changed

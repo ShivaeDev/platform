@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.40.0 - 2027-01-02
+
+### Fixed
+
+- An app whose colors are the browser's own, such as `Canvas`, or are set by a script builds again. The picture for its shared links is drawn without them.
+
+### Breaking
+
+- `shivaedev-build generate` no longer writes `src/generated/client/modules.ts` and `src/generated/client/adminScreens.ts`. Delete what still imports them.
+
 ## 0.39.2 - 2027-01-02
 
 ### Fixed

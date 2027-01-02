@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.93.0 - 2027-01-02
+
+### Added
+
+- The session that an MCP call brings names the calling program in `program`. An app that brings its own session provider returns it too, or its MCP endpoint answers with an error.
+
 ## 0.92.2 - 2027-01-02
 
 ### Changed

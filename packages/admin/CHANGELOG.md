@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.59.0 - 2027-01-02
+
+### Breaking
+
+- `client/adminApp.ts`, `client/screenPage.ts` and the other React pieces under `client` are gone. The area comes with `withAdmin`. `tailwind.css` no longer has the variants `data-horizontal:` and `data-vertical:`; write `data-[orientation=horizontal]:`.
+
 ## 0.58.11 - 2027-01-02
 
 ### Changed
