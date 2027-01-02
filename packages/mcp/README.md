@@ -139,6 +139,16 @@ const ReadNote = Tool.make("read_note", {
 
 Its handler may use any service of your host, and the person who calls. The client gets the message of a failure that is in `failure`, such as `Note not found`. Any other failure becomes the general words of your app, and its cause stays in your log.
 
+One person may connect several programs. A tool reads which of them calls from `CallingProgram`:
+
+```ts
+import { CallingProgram } from "@shivaedev/mcp/CallingProgram.ts";
+
+const { id, name } = yield* CallingProgram; // { id: "k3v…", name: "Claude" }
+```
+
+It is the program as the person's own lists name it: a connected one under its `clientId`, a personal token under the token's `id`. The `id` stays the same from call to call, so you can store it beside what the program made. **A program chooses its own name**, and `name` is `null` when it chose none, so show the name and never decide by it. The same program connected twice may count as two.
+
 Make `success` a `Schema.Struct`, even for a single text, so that the client receives data and not only prose.
 
 When a page of your app does the same as the tool, let both call one function. A check that only the page makes does not protect the tool.
@@ -177,6 +187,8 @@ yield* claude.tools(); // ["list_notes", "read_note"]
 yield* claude.calls("read_note", { id: 7 }); // { answer: { title: "Milk" } }
 yield* claude.calls("read_note", { id: 8 }); // { refused: "Note not found" }
 ```
+
+A third argument is the program that calls, such as `{ id: "evening", name: "Evening" }`. Without it, that is Claude.
 
 When a tool breaks, `cause` beside `refused` says why, which a real client is never told. Your tools take their services from the running app: end the verb that calls them with `Effect.provide(host.context)`.
 

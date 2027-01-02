@@ -2,7 +2,7 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { connected, mcpStory } from "#test/mcpStory.ts";
 
 const ADMIN_TOOLS = ["publish", "ledger", "audit", "reconcile"];
-const MEMBER_TOOLS = ["whoami", "accounts", "meet", "readFile"];
+const MEMBER_TOOLS = ["whoami", "whichProgram", "accounts", "meet", "readFile"];
 
 mcpStory.it(
 	"Alice sees only the tools for everyone, and a guessed administrator tool does not exist for her; Ada sees and uses all",
