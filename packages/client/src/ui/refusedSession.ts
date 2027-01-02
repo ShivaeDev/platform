@@ -15,7 +15,7 @@ export const sessionWatch = Atom.keepAlive(Atom.make<SessionWatch | undefined>(u
 
 type Query = Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>;
 
-type Asked = "asking" | "answered";
+type Asked = "answered" | "asking" | "refused while asking";
 
 const refusedBySession = new WeakMap<SessionWatch, WeakMap<Query, Asked>>();
 
@@ -29,16 +29,18 @@ function refusedQueries(watch: SessionWatch): WeakMap<Query, Asked> {
 function asksAgain(registry: AtomRegistry, watch: SessionWatch, query: Query) {
 	const queries = refusedQueries(watch);
 	const asked = queries.get(query);
-	if (asked === "asking") {
-		return;
-	}
 	if (asked === "answered") {
 		afterRead(Effect.sync(watch.refusedAgain));
+		return;
+	}
+	if (asked !== undefined) {
+		queries.set(query, "refused while asking");
 		return;
 	}
 	queries.set(query, "asking");
 	afterRead(
 		watch.recheck.pipe(
+			Effect.tapError(() => Effect.sync(() => queries.get(query) === "refused while asking" && watch.refusedAgain())),
 			Effect.ensuring(Effect.sync(() => queries.set(query, "answered"))),
 			Effect.tap(() => Effect.sync(() => registry.refresh(query))),
 		),

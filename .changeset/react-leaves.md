@@ -37,9 +37,3 @@
 
 - `@shivaedev/quality`: `screens/effect-ui` refuses every `.tsx` and `.jsx` file and every import of `react` and `react-dom`.
 - `@shivaedev/quality`: The rules about React code are gone: `react/jsx-conditionals`, the check of handler names, and Biome's rules for hooks and components. `tsconfig/app.json` sets no `jsx` and no types of React.
-
-### Fixed
-
-- `@shivaedev/client`: Somebody who sets a new password is no longer sent to sign in when the server refuses the page's old session more than once before the new one arrives.
-- `@shivaedev/client`: The `onConnect` of an app also runs in its stories. Until now a test kit that listened for the connection took its place, so what the app does there was never tried.
-- `@shivaedev/client`: When the picture for shared links breaks while the app is built, the build stops and says why. Until now it left an empty picture, or stopped without a reason.

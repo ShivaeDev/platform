@@ -132,3 +132,10 @@ project.it(
 		]);
 	},
 );
+
+project.it("two pages at one address stop the build, which names both", [marketingPages], function* ({ builds, edits }) {
+	yield* edits("src/client/app.ts", 'Route.make("/about")', 'Route.make("/")');
+	yield* edits("src/client/app.ts", 'page("/about"', 'page("/"');
+
+	expect(yield* builds()).toStrictEqual({ failed: expect.stringContaining("AboutPage and WelcomePage are both at / for the same readers.") });
+});

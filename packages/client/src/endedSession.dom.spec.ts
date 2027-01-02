@@ -45,6 +45,20 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a page the server refuses again leads to sign-in, also when nobody could say whether her session goes on",
+	[hasMilk, opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* theServer.endsTheSessionsOf("alice");
+		yield* theServer.stopsAnswering("session");
+		yield* alice.follows("All notes");
+		yield* alice.presses("Try again");
+		yield* alice.waits("2 seconds");
+
+		expect(yield* alice.page()).toBe("Sign in");
+	},
+);
+
+notesApp.it(
 	"a save that finds her session over keeps her words until the app knows, and then asks her to sign in",
 	[milkIsOpen],
 	function* ({ alice, theServer }) {
