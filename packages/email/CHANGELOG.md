@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.22.9 - 2027-01-01
+
+### Fixed
+
+- A line break in the `subject` of a letter becomes a space, so an app can name in it what a person typed.
+- A long link or address no longer makes a mail wider than the phone in Gmail, and the button keeps its padding in Outlook for Windows.
+
 ## 0.22.8 - 2027-01-01
 
 ### Changed

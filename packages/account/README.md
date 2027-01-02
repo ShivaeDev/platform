@@ -39,7 +39,7 @@ export const app = sessionApp(AppRoute, {
 });
 ```
 
-The server decides which ways to sign in and which rows people see, so there is no option to hide one. `warning` is what somebody reads before they delete their account, so name there what goes with it and what others keep: "Your membership and your photos are removed for good. Expenses stay with your household, without your name."
+The server decides which ways to sign in and which rows people see, so there is no option to hide one. `warning` is what somebody reads before they delete their account, so name there what goes with it and what others keep: "Your membership and your photos are removed for good. Expenses stay with your household, without your name." Somebody who waits for them, such as a teacher whose pupil had booked, hears of it only when you [write to them](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#hand-over-what-others-still-need).
 
 The server needs identity's [ready account module](https://github.com/ShivaeDev/platform/tree/main/packages/identity#build-the-account-pages) and, for the links, [its mails](https://github.com/ShivaeDev/platform/tree/main/packages/email#send-better-auths-emails).
 

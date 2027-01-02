@@ -49,7 +49,7 @@ const watch = Effect.gen(function* () {
 	});
 	function tell(message: string): Effect.Effect<void> {
 		const failures = failuresWith(message);
-		const retry = failures.some(({ retries }) => retries) ? { label: "Retry", run: readAgain(message) } : undefined;
+		const retry = failures.some(({ retries }) => retries) ? { label: "Try again", run: readAgain(message) } : undefined;
 		return notices.post({
 			button: failures.some(({ outdated }) => outdated) ? "newerPage" : retry,
 			id: `read: ${message}`,

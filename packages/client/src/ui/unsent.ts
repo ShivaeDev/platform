@@ -25,7 +25,7 @@ export function isSettledBy(refused: Sending, later: Sending): boolean {
 }
 
 // What another try may bring through, by the notice that offers it. A tunnel stops everything that somebody does in it for the same reason, so
-// all of it shares one notice and one Retry.
+// all of it shares one notice and one second try.
 export function unsentOnes() {
 	const kept = new Map<string, readonly Unsent[]>();
 	return {

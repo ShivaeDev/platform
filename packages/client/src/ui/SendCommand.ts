@@ -1,7 +1,8 @@
 import { Effect, Fiber, Schema, Scope } from "effect";
 import { Command } from "effect/ui";
+import { GoTo } from "#ui/GoTo.ts";
 import { makeSend, type Serve } from "#ui/makeSend.ts";
-import type { Sending } from "#ui/Sending.ts";
+import type { LeadsTo, Sending } from "#ui/Sending.ts";
 import { wayOf } from "#ui/sendWays.ts";
 import type { UnexpectedWords } from "#ui/toldFailure.ts";
 import type { Sender } from "#ui/unsent.ts";
@@ -21,6 +22,7 @@ export class SendCommand extends Command.Service<SendCommand>()("SendCommand", {
 			Effect.gen(function* () {
 				const scope = yield* Scope.Scope;
 				const send = yield* makeSend(words, yield* serve);
+				const goTo = yield* GoTo;
 				// Somebody turned a switch off again and left before the server had heard that it was on.
 				const sendsNext = Effect.fnUntraced(function* ({ control }: Sending, sender: Sender) {
 					const next = control?.of?.next;
@@ -29,13 +31,26 @@ export class SendCommand extends Command.Service<SendCommand>()("SendCommand", {
 					}
 				});
 				return Effect.fnUntraced(function* ({ command, input, way }) {
-					const sending = { command, input, ...(yield* wayOf(way)) };
+					const { succeeds, ...how } = yield* wayOf(way);
+					let next: LeadsTo | undefined;
+					const sending = {
+						command,
+						input,
+						...how,
+						succeeds: (value: unknown) => {
+							next = succeeds?.(value);
+							return next;
+						},
+					};
 					const component: Sender = { gone: false };
 					const left = Effect.suspend(() => {
 						component.gone = true;
 						return component.unheard ?? Effect.void;
 					});
-					const lasts = send(sending, { sender: component }).pipe(Effect.ensuring(Effect.suspend(() => sendsNext(sending, component))));
+					const lasts = send(sending, { sender: component }).pipe(
+						Effect.tap(() => (next === undefined ? Effect.void : goTo(next))),
+						Effect.ensuring(Effect.suspend(() => sendsNext(sending, component))),
+					);
 					const sent = yield* Effect.forkIn(lasts, scope);
 					return yield* Effect.onInterrupt(Fiber.join(sent), () => left);
 				});

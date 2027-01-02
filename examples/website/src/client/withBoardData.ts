@@ -9,7 +9,7 @@ import { type BoardData, statsOfAnswer } from "#client/BoardData.ts";
 import { groupBlocks } from "#client/groupBlocks.ts";
 import type { Board } from "#generated/modules/chalk/Board.ts";
 
-const EMPTY_BOARD: BoardData = { answerStats: [], hasLoaded: false, isFull: false, lines: [], notes: [], wiperPaths: [] };
+const EMPTY_BOARD: BoardData = { answerStats: [], hasLoaded: false, lines: [], notes: [], wiperPaths: [] };
 
 function uniqueBy<T>(rows: readonly T[], keyOf: (row: T) => number | string): readonly T[] {
 	return [...new Map(rows.map((row) => [keyOf(row), row])).values()];
@@ -19,7 +19,7 @@ function uniqueBy<T>(rows: readonly T[], keyOf: (row: T) => number | string): re
 // somebody is drawing or that the janitor, a job on the server, is removing; wiper paths erase chalk. Notes and wiper paths come in blocks, runs of
 // neighbouring ids. The newest blocks have a query each and older ones share one, so the server sends little when a block changes. `answerStats` are
 // figures about the server that came with the answers. The view never waits: until a block is there, its notes are missing and `hasLoaded` is false.
-// Only visitors with a session see chalk, and nobody for whom the board is full: more people are here than the server can keep up to date.
+// Only visitors with a session see chalk.
 export function withBoardData<C extends View.Content<never, unknown>>(
 	board: ContractClient<typeof Board>,
 	session: Atom.Atom<AsyncResult.AsyncResult<unknown, unknown>>,
@@ -32,13 +32,6 @@ export function withBoardData<C extends View.Content<never, unknown>>(
 		const hasSession = AsyncResult.getOrElse(get(session), () => null) !== null;
 		if (!hasSession) {
 			return EMPTY_BOARD;
-		}
-		const [people] = answersTo([board.peopleOnline.query()]);
-		if (people === undefined) {
-			return EMPTY_BOARD;
-		}
-		if (people.isBoardFull) {
-			return { ...EMPTY_BOARD, isFull: true };
 		}
 		const lineQueries = [board.linesBeingDrawn.query()];
 		const lineAnswers = answersTo(lineQueries);
@@ -56,7 +49,6 @@ export function withBoardData<C extends View.Content<never, unknown>>(
 		return {
 			answerStats: answers.map(statsOfAnswer),
 			hasLoaded: answers.length === lineQueries.length + noteQueries.length + pathQueries.length,
-			isFull: false,
 			lines: lineAnswers.flatMap(({ lines }) => lines),
 			// A block that moves from its own query into a shared one is in both answers for a moment.
 			notes: uniqueBy(notes, ({ id }) => id),

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.28.8 - 2027-01-01
+
+### Fixed
+
+- A new personal token is marked that way.
+- The panel of personal tokens says that a new password ends them too.
+
 ## 0.28.7 - 2027-01-01
 
 ### Changed

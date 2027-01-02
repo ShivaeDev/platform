@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { type OpenedAppOptions, openedApp } from "@shivaedev/test-kits/ui/openedApp.ts";
 import type { AppAccess } from "#AppAccess.ts";
 import { app } from "#client/app.ts";
-import { startHost } from "#test-support/host.ts";
+import { startHost } from "#test-support/startHost.ts";
 
 export function openApp(options: Pick<OpenedAppOptions, "host" | "route" | "visitor"> & Partial<Pick<OpenedAppOptions, "app">>) {
 	return openedApp({ app, ...options });

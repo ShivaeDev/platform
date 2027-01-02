@@ -2,7 +2,7 @@ import { Effect, Record, Redacted } from "effect";
 import { publicOrigin } from "@shivaedev/environment/publicOrigin.ts";
 import type { AuthEmail, BetterAuthEmails, LinkEmail } from "@shivaedev/identity/server/better-auth/emails.ts";
 import { type AuthEmailJob, authEmailJobs } from "#authEmailJobs.ts";
-import { type AuthEmailCopies, type AuthEmailKind, defaultAuthEmailCopy, type MailedApp } from "#server/authEmailCopy.ts";
+import { type AuthEmailCopies, type AuthEmailKind, defaultAuthEmailCopy, type MailedFrom } from "#server/authEmailCopy.ts";
 import { defineEmailQueue } from "#server/defineEmailQueue.ts";
 import type { Letter } from "#server/letter.ts";
 import { MailLook } from "#server/MailLook.ts";
@@ -27,8 +27,8 @@ export function authEmailQueue({ copy, ...windows }: AuthEmailQueueOptions = {})
 		authEmailJobs.schema,
 		Effect.fnUntraced(function* (message) {
 			const { origin } = yield* publicOrigin;
-			const { name } = yield* MailLook;
-			return letter(message, copies, { name, site: new URL(origin).host });
+			const { name: app } = yield* MailLook;
+			return letter({ ...message, app, site: new URL(origin).host }, copies);
 		}),
 		{ name: authEmailJobs.name },
 	);
@@ -66,19 +66,16 @@ function job(message: AuthEmail): AuthEmailJob {
 	}
 }
 
-function copyFor<TKind extends Exclude<AuthEmailKind, "SignInCode">>(
-	copies: AuthEmailCopies,
-	kind: TKind,
-	message: AuthEmailJob & { readonly kind: TKind },
-	app: MailedApp,
-) {
-	return copies[kind](message, app);
+type Told = AuthEmailJob & MailedFrom;
+
+function copyFor<TKind extends Exclude<AuthEmailKind, "SignInCode">>(copies: AuthEmailCopies, kind: TKind, message: Told & { readonly kind: TKind }) {
+	return copies[kind](message);
 }
 
-function letter(message: AuthEmailJob, copies: AuthEmailCopies, app: MailedApp): Letter {
+function letter(message: Told, copies: AuthEmailCopies): Letter {
 	if (message.kind === "SignInCode") {
-		return { ...copies.SignInCode(message, app), code: Redacted.value(message.code), to: message.to };
+		return { ...copies.SignInCode(message), code: Redacted.value(message.code), to: message.to };
 	}
-	const { action, ...copy } = copyFor(copies, message.kind, message, app);
+	const { action, ...copy } = copyFor(copies, message.kind, message);
 	return { ...copy, action: { label: action, path: Redacted.value(message.url) }, to: message.to };
 }

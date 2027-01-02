@@ -28,7 +28,7 @@ uses.it("two ticks of one row end where she left it, also when the first takes l
 });
 
 uses.it(
-	"a row that cannot be removed comes back, the corner says why, and Retry takes it away again",
+	"a row that cannot be removed comes back, the corner says why, and Try again takes it away again",
 	[opens("/shopping")],
 	function* ({ ada, theServer }) {
 		yield* theServer.breaks("shopping.remove", new ServiceUnavailable({ message: "Down" }));
@@ -39,7 +39,7 @@ uses.it(
 		expect(yield* ada.finds("Rice\nBob", "Down")).toStrictEqual(["Rice\nBob", "Down"]);
 		yield* theServer.works("shopping.remove");
 		yield* theServer.holds("shopping.remove");
-		yield* ada.pressesOnly("Retry");
+		yield* ada.pressesOnly("Try again");
 		yield* ada.looksAgain();
 		expect(yield* ada.sees()).not.toContain("Rice\nBob");
 		yield* theServer.letsGo("shopping.remove");

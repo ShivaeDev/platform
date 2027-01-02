@@ -19,4 +19,4 @@ export function labelOf(label: string) {
 export const OPENING = drawnBy === "react" ? "Checking your session…" : "Loading…";
 export const LIST_OPENING = drawnBy === "react" ? "Opening…" : "Loading…";
 export const NOT_OPENED = drawnBy === "react" ? undefined : "Could not open this page";
-export const UNREACHED = NOT_OPENED ?? "Something went wrong. Try again. Retry";
+export const UNREACHED = NOT_OPENED ?? "Something went wrong. Try again. Try again";

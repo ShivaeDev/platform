@@ -19,7 +19,7 @@ import { ownModuleIn, servedAlready } from "#ownModuleIn.ts";
 const APP_MODULE = "@shivaedev/server/AppModule.ts";
 
 // What every form of AppModule may carry, held equal to the server's type by this file's type test.
-export const REGISTRATION_PARTS = ["accountHandOver", "admin", "jobs", "migrations", "ports", "retiredJobs", "services"] as const;
+export const REGISTRATION_PARTS = ["beforeAccountDeletion", "admin", "jobs", "migrations", "ports", "retiredJobs", "services"] as const;
 
 export interface FileRegistrations {
 	readonly file: string;

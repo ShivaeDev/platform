@@ -6,15 +6,15 @@
 
 | Setting              | What to put there                                                                                                                  |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | The address of PostgreSQL, the same for the migration, the web server and the worker.                                              |
+| `DATABASE_URL`       | The address of PostgreSQL, the same for the migration, the web server and a worker.                                                |
 | `PUBLIC_URL`         | The address that people open, such as `https://app.example.com`. Signing in at any other address is refused, unless you listed it. |
 | `BETTER_AUTH_SECRET` | A random text of at least 32 characters that signs the sessions                                                                    |
 
-A worker that sends emails also needs the settings of the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#choose-the-mailer-by-environment).
+The process that runs the jobs also needs, if they send emails, the settings of the [mailer](https://github.com/ShivaeDev/platform/tree/main/packages/email#choose-the-mailer-by-environment).
 
 ## Migrate before the release
 
-The web service runs `pnpm migrate` before the new release starts. If it fails, the old release stays. The web server and the worker never migrate, so a release with a new migration does not start without this step.
+The web service runs `pnpm migrate` before the new release starts. If it fails, the old release stays. Neither the web server nor a worker ever migrates, so a release with a new migration does not start without this step.
 
 `database.migrationsTable` names the table that lists the applied migrations. **Never change it in an app that is in use:** the next migration would run all of them again.
 
@@ -46,4 +46,4 @@ Write each value as PostgreSQL shows it with `show`. Read the log after the depl
 
 `database.maxConnections` limits what one process opens for itself, 10 without it. One of these connections always listens for changes. The jobs have up to 10 of their own, which `jobs.maxConnections` limits.
 
-**Leave `max_connections` at PostgreSQL's 100.** During a deployment the old and the new release run side by side, so a web server and a worker may need 80 connections. When none is left, pages and sign-ins fail.
+**Leave `max_connections` at PostgreSQL's 100.** During a deployment the old and the new release run side by side, so a web server that runs the jobs may need 40 connections, and 80 with a worker beside it. When none is left, pages and sign-ins fail.

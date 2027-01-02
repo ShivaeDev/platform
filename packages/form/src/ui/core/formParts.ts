@@ -54,7 +54,12 @@ function idOf({ at, path }: TextBox) {
 	return at === undefined ? path : `${path}.${at}`;
 }
 
-export function formParts(p: Tools, drafts: Values, saving: boolean) {
+interface Shown {
+	readonly isSeen: (path: string) => boolean;
+	readonly saving: boolean;
+}
+
+export function formParts(p: Tools, drafts: Values, { isSeen, saving }: Shown) {
 	function picks(path: string, value: unknown) {
 		return Equal.equals(drafts[path] ?? null, value);
 	}
@@ -62,12 +67,13 @@ export function formParts(p: Tools, drafts: Values, saving: boolean) {
 		chooses: p.part("button", (button, field: string, whose: "mine" | "theirs") =>
 			button.attr("type", "button").on("click", FormMessage.Chose({ field, whose })),
 		),
+		eye: p.part("button", (button, path: string) => button.attr("type", "button").on("click", FormMessage.TurnedEye({ path }))),
 		flag: p.part("input", (box, path: string, sets?: Sets) =>
 			box.checked(drafts[path] === true).on("change", ({ checked }) => changed(path, checked, sets)),
 		),
 		input: p.part(["input", "textarea"], (box, field: TextBox) =>
 			asInput(box)
-				.attrs({ ...field.plan.attrs, name: idOf(field) })
+				.attrs({ ...field.plan.attrs, ...(isSeen(field.path) && { type: "text" }), name: idOf(field) })
 				.value(textIn(drafts, field))
 				.on("blur", FormMessage.Left({ id: idOf(field), path: field.path }))
 				.on("change", FormMessage.Finished())

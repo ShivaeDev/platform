@@ -29,11 +29,13 @@ function focusFirst(form: unknown) {
 	(picked ?? first)?.focus();
 }
 
-// A group that cannot say itself that it is wrong, such as a picker of the app's own, gets the focus on its first control.
+// A group that cannot say itself that it is wrong, such as a calendar or a picker of the app's own, gets the focus where Tab leads to in a grid,
+// or else on its first control.
 function focusWrongGroup(form: Element) {
 	const first = wrongIn(form);
+	const group = first?.matches("[data-wrong]:not(:has([aria-invalid]))") === true ? first : null;
 	const control =
-		first?.matches("[data-wrong]:not(:has([aria-invalid]))") === true ? first.querySelector<HTMLElement>("button, input, textarea, select") : null;
+		group?.querySelector<HTMLElement>('[role="grid"] [tabindex="0"]') ?? group?.querySelector<HTMLElement>("button, input, textarea, select") ?? null;
 	control?.focus();
 	return control !== null;
 }

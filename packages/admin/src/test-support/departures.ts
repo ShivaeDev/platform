@@ -1,6 +1,5 @@
-import { Context, Data, Effect, Layer } from "effect";
+import { Context, Data, Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import type { AppModule } from "@shivaedev/server/AppModule.ts";
 
 class DeskLocked extends Data.TaggedError("DeskLocked") {}
@@ -11,24 +10,24 @@ export class Departures extends Context.Service<
 	{ readonly clearedDesks: string[]; deskLocked: boolean; notesGoTo: string | undefined }
 >()("@shivaedev/admin/test/Departures") {}
 
-class NotesHandOver extends Context.Service<NotesHandOver, AccountHandOver>()("@shivaedev/admin/test/NotesHandOver") {
-	static readonly layer = Layer.effect(
-		NotesHandOver,
-		Effect.map(Effect.all([Departures, SqlClient.SqlClient]), ([departures, sql]) => ({
-			handOver: (userId) =>
-				departures.notesGoTo === undefined ? Effect.void : sql`update notes set user_id = ${departures.notesGoTo} where user_id = ${userId}`,
-		})),
-	);
-}
+export const notesDeparture = {
+	beforeAccountDeletion: Effect.fn("Notes.beforeAccountDeletion")(function* (userId: string) {
+		const { notesGoTo } = yield* Departures;
+		const sql = yield* SqlClient.SqlClient;
+		if (notesGoTo !== undefined) {
+			yield* sql`update notes set user_id = ${notesGoTo} where user_id = ${userId}`;
+		}
+	}),
+	name: "notes-departure",
+} satisfies AppModule;
 
-class DeskHandOver extends Context.Service<DeskHandOver, AccountHandOver>()("@shivaedev/admin/test/DeskHandOver") {
-	static readonly layer = Layer.effect(
-		DeskHandOver,
-		Effect.map(Departures, (departures) => ({
-			handOver: (userId) => (departures.deskLocked ? Effect.fail(new DeskLocked()) : Effect.sync(() => departures.clearedDesks.push(userId))),
-		})),
-	);
-}
-
-export const notesDeparture = { accountHandOver: NotesHandOver, name: "notes-departure", services: NotesHandOver.layer } satisfies AppModule;
-export const deskDeparture = { accountHandOver: DeskHandOver, name: "desk-departure", services: DeskHandOver.layer } satisfies AppModule;
+export const deskDeparture = {
+	beforeAccountDeletion: Effect.fn("Desk.beforeAccountDeletion")(function* (userId: string) {
+		const departures = yield* Departures;
+		if (departures.deskLocked) {
+			return yield* new DeskLocked();
+		}
+		departures.clearedDesks.push(userId);
+	}),
+	name: "desk-departure",
+} satisfies AppModule;

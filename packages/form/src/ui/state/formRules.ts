@@ -1,5 +1,6 @@
 import { Equal, type Schema } from "effect";
 import { defaultsOf } from "#adapters/defaultsOf.ts";
+import { type EarlierDay, earlierDays } from "#ui/drafts/fromEarlierDay.ts";
 import { asksForDates } from "#ui/schema/asksForDates.ts";
 import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
@@ -12,7 +13,7 @@ import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import { stillOffered, unpicked } from "#ui/state/offered.ts";
 import { recordIn } from "#ui/state/recordIn.ts";
-import { recordOf } from "#ui/state/recordOf.ts";
+import { isDay, recordOf } from "#ui/state/recordOf.ts";
 
 export type Read = Pick<FormState, "lastSaved" | "start" | "typed">;
 
@@ -86,10 +87,19 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 			fields.filter((field) => isGiven(props, field) && Equal.equals(props.row[field], before[field])).map((field) => [field, input[field]]),
 		);
 	}
+	function draftKey({ key, row }: Pick<FormProps, "key" | "row">): string {
+		return [name, subject, recordOf(plan, row), key].join(" ");
+	}
+	function draftOn(props: FormProps, today: string, day: string): Omit<EarlierDay, "day"> | undefined {
+		const fields = plan.filter(([field, each]) => isDay(each) && props.row[field] === today && props.drawn.names.has(field));
+		const days = Object.fromEntries(fields.map(([field]) => [field, day]));
+		return fields.length === 0 || isWhole(props) ? undefined : { days, name: draftKey({ key: props.key, row: { ...props.row, ...days } }) };
+	}
 	return {
 		asksForDates: asksForDates(plan),
 		changedOnly: (input: Values, untouched: Values) => changedOnly(plan, input, untouched),
-		draftKey: ({ key, row }: Pick<FormProps, "key" | "row">) => [name, subject, recordOf(plan, row), key].join(" "),
+		draftKey,
+		earlierDays: (props: FormProps) => (now: number) => earlierDays((today, day) => draftOn(props, today, day), now),
 		isGiven,
 		isRecord,
 		isWhole,

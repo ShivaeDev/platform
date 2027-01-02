@@ -131,7 +131,7 @@ shelf.it("what a filter shows never stands under the name of another one that co
 });
 
 shelf.it(
-	"a page whose code does not come leaves the page before it, and Retry opens it once the code comes",
+	"a page whose code does not come leaves the page before it, and Try again opens it once the code comes",
 	[opens("/books/one")],
 	function* ({ ada, theServer }) {
 		yield* theServer.losesItsCode();
@@ -139,7 +139,7 @@ shelf.it(
 		expect(yield* ada.sees()).toContain("Could not reach the server");
 		yield* theServer.hasItsCodeAgain();
 
-		yield* ada.presses("Retry");
+		yield* ada.presses("Try again");
 
 		expect(yield* ada.isAt()).toStrictEqual({ address: "/late", heading: "Late", window: "Late" });
 	},
@@ -153,7 +153,7 @@ shelf.it(
 		yield* ada.landsOn("/late");
 		yield* theServer.breaksItsCode("rows is not a function");
 
-		yield* ada.presses("Retry");
+		yield* ada.presses("Try again");
 
 		expect(yield* theServer.hasHeardOf()).toStrictEqual([expect.stringContaining("rows is not a function")]);
 	},
@@ -224,7 +224,7 @@ for (const [part, address] of [
 	shelf.it(`a page whose ${part} crashes says so and leaves her the menu`, [opens(address)], function* ({ ada }) {
 		yield* outcomes([
 			["menu", () => ada.menu(), ["Your books", "All books", "Search"]],
-			["page", () => ada.sees(), expect.stringContaining("Retry")],
+			["page", () => ada.sees(), expect.stringContaining("Try again")],
 		]);
 	});
 }

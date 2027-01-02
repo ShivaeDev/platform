@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/jobs",
-	"version": "0.69.8",
+	"version": "0.69.9",
 	"description": "Effect-native jobs and lifecycle management for pg-boss",
 	"keywords": [
 		"effect"

@@ -29,7 +29,6 @@ export function peopleOnline(board: ContractClient<typeof Board>) {
 						),
 					hiddenCount > 0 && h.li.key("hidden-count").children(`+${hiddenCount}`),
 					people.watchingCount > 0 && h.li.key("watching").class("watching-count").children(`${people.watchingCount} watching`),
-					people.isBoardFull && h.li.key("full").class("watching-count").children("full right now"),
 				);
 		},
 	});

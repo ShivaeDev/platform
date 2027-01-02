@@ -171,10 +171,15 @@
 		@media (hover: hover) {
 			&:hover:not(:disabled, [aria-disabled="true"]) {
 				&[data-variant="default"] {
-					--kit-fill: color-mix(in oklab, var(--primary) 80%, transparent);
+					/* Away from its words: darker on a light page and lighter on a dark one. Black and white have no room there and go the other way. */
+					--kit-fill: color-mix(
+						in srgb,
+						var(--primary) 80%,
+						light-dark(oklch(from var(--primary) clamp(0, (0.3 - l) * 1000, 1) 0 0), oklch(from var(--primary) clamp(0, (0.95 - l) * 1000, 1) 0 0))
+					);
 				}
 				&[data-variant="outline"] {
-					--kit-fill: light-dark(color-mix(in oklab, var(--input) 50%, transparent), color-mix(in oklab, var(--input) 30%, transparent));
+					--kit-fill: light-dark(oklch(from var(--input) max(l, 0.82) c h / calc(alpha * 0.5)), color-mix(in oklab, var(--input) 30%, transparent));
 					--kit-ink: var(--foreground);
 				}
 				&[data-variant="secondary"] {
@@ -366,6 +371,29 @@
 		}
 	}
 
+	/* A password and the eye that shows it, which stands inside the edge of the box. */
+	.kit-secret {
+		display: grid;
+
+		& .kit-input {
+			grid-area: 1 / 1;
+			padding-inline-end: 2.5rem;
+
+			@media (pointer: coarse) {
+				padding-inline-end: 3rem;
+			}
+			/* Edge has an eye of its own. */
+			&::-ms-reveal {
+				display: none;
+			}
+		}
+		& button {
+			--kit-ink: var(--muted-foreground);
+			grid-area: 1 / 1;
+			place-self: center end;
+		}
+	}
+
 	.kit-textarea {
 		display: block;
 		block-size: auto;
@@ -418,6 +446,147 @@
 		.kit-field > & {
 			inline-size: 100%;
 		}
+	}
+
+	/* Calendar */
+
+	.kit-calendar {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		inline-size: 100%;
+		max-inline-size: 22rem;
+		/* As high as the longest month, so nothing below it moves when it arrives or when somebody turns the month. */
+		min-block-size: 21.625rem;
+		font-size: 0.875rem;
+		outline: none;
+
+		/* On a phone also as high as two lines of words, which most first days need there. */
+		@media (pointer: coarse) {
+			min-block-size: 24.875rem;
+		}
+
+		& table {
+			inline-size: 100%;
+			/* Seven days stand side by side also on a narrow phone with large text. */
+			font-size: min(0.875rem, 4.5vw);
+			table-layout: fixed;
+			border-spacing: 0 0.125rem;
+			border-collapse: separate;
+		}
+		& th {
+			padding-block: 0.25rem;
+			padding-inline: 0;
+			font-size: min(0.75rem, 3.75vw);
+			font-weight: 500;
+			color: var(--muted-foreground);
+			text-align: center;
+		}
+		& td {
+			padding: 0;
+		}
+	}
+
+	.kit-calendar-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+
+		& .kit-button:dir(rtl) {
+			scale: -1 1;
+		}
+		/* At an end of the calendar it is off, and not busy. */
+		& .kit-button[aria-disabled="true"] {
+			--kit-icon-goes: none;
+			cursor: default;
+			opacity: 0.35;
+			animation: none;
+
+			&::after {
+				content: none;
+			}
+		}
+	}
+
+	.kit-calendar-month {
+		font-weight: 600;
+		text-align: center;
+	}
+
+	.kit-calendar td > button {
+		--kit-day: transparent;
+		position: relative;
+		inline-size: 100%;
+		block-size: 2.5rem;
+		padding: 0;
+		font: inherit;
+		font-variant-numeric: tabular-nums;
+		color: inherit;
+		cursor: pointer;
+		background: var(--kit-day);
+		border: 0;
+		border-radius: 0.5rem;
+
+		@media (pointer: coarse) {
+			block-size: 2.75rem;
+		}
+		@media (hover: hover) {
+			&:hover:not(:disabled, [data-in], [data-reach]) {
+				--kit-day: var(--accent);
+			}
+		}
+		&[data-today] {
+			font-weight: 700;
+			text-decoration: underline;
+			text-underline-offset: 0.25rem;
+		}
+		&[data-outside-month] {
+			color: var(--muted-foreground);
+		}
+		&:disabled {
+			cursor: default;
+			opacity: 0.4;
+		}
+		&[data-in] {
+			--kit-day: color-mix(in oklab, var(--primary) 15%, transparent);
+			border-radius: 0;
+		}
+		&[data-reach] {
+			--kit-day: color-mix(in oklab, var(--primary) 12%, transparent);
+			border-radius: 0;
+		}
+		&[data-start] {
+			border-start-start-radius: 0.5rem;
+			border-end-start-radius: 0.5rem;
+		}
+		&[data-end] {
+			border-start-end-radius: 0.5rem;
+			border-end-end-radius: 0.5rem;
+		}
+		&:is([data-start], [data-end]) {
+			--kit-day: var(--primary);
+			color: var(--primary-foreground);
+		}
+		&:focus-visible {
+			z-index: 1;
+			outline: 2px solid var(--ring);
+			outline-offset: 2px;
+		}
+	}
+
+	.kit-calendar td > button[data-unavailable] {
+		color: var(--muted-foreground);
+		cursor: not-allowed;
+		background:
+			linear-gradient(
+				to top left,
+				transparent calc(50% - 0.5px),
+				var(--muted-foreground) calc(50% - 0.5px) calc(50% + 0.5px),
+				transparent calc(50% + 0.5px)
+			)
+			center / 1.75rem 1.75rem no-repeat,
+			var(--muted);
+		border-radius: 0;
 	}
 
 	.kit-check {
@@ -544,7 +713,7 @@
 		}
 		@media (hover: hover) {
 			&:hover {
-				background: color-mix(in oklab, var(--input) 50%, transparent);
+				background: light-dark(oklch(from var(--input) max(l, 0.82) c h / calc(alpha * 0.5)), color-mix(in oklab, var(--input) 50%, transparent));
 			}
 		}
 		&:has(:checked) {
@@ -798,7 +967,8 @@
 
 	/* The corner is a popover, and the browser gives one a place, a border and a background. Its height makes Safari up to 26.5 stretch a grid over the whole screen. */
 	.kit-notices {
-		inset-block: auto calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
+		/* A phone has them below the page's header, because its lowest buttons are the ones that people press. */
+		inset-block: calc(4.5rem + var(--safe-top, env(safe-area-inset-top, 0px))) auto;
 		inset-inline: calc(1rem + var(--safe-left, env(safe-area-inset-left, 0px))) calc(1rem + var(--safe-right, env(safe-area-inset-right, 0px)));
 		display: flex;
 		flex-direction: column;
@@ -812,7 +982,12 @@
 		background: none;
 		border: 0;
 
+		/* A sheet leaves a tenth of the screen free, and the page's header is out of use behind it. */
+		:where(body:has([role$="dialog"]:not(.kit-notice))) & {
+			inset-block-start: calc(0.5rem + var(--safe-top, env(safe-area-inset-top, 0px)));
+		}
 		@media (width >= 40rem) {
+			inset-block: auto calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
 			inset-inline-start: auto;
 			inline-size: 24rem;
 		}
@@ -2359,6 +2534,25 @@
 		}
 		.kit-switch:checked::after {
 			background: HighlightText;
+		}
+		.kit-calendar td > button {
+			&:disabled,
+			&[data-unavailable] {
+				color: GrayText;
+				opacity: 1;
+			}
+			&[data-unavailable] {
+				text-decoration: line-through;
+			}
+			&[data-reach] {
+				border-block: 2px solid Highlight;
+			}
+			&[data-in] {
+				color: HighlightText;
+				outline-color: CanvasText;
+				forced-color-adjust: none;
+				background: Highlight;
+			}
 		}
 		.kit-grip:disabled,
 		:is(.kit-button, .kit-list-row, .kit-menu-item):is([aria-disabled="true"], :disabled, [data-disabled]) {

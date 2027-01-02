@@ -17,6 +17,11 @@ export function isWhole(ast: SchemaAST.AST): boolean {
 	return checksOf(ast).some(({ annotations }) => representation(annotations, "id") === "effect/schema/isInt");
 }
 
+// `Days` of identity, which is one answer and no group of two dates.
+export function isDays(ast: SchemaAST.AST): boolean {
+	return checksOf(ast).some(({ annotations }) => representation(annotations, "id") === "@shivaedev/identity/isDays");
+}
+
 export function limitOf(ast: SchemaAST.AST, name: string): unknown {
 	return checksOf(ast)
 		.map(({ annotations }) => representation(annotations, "payload"))

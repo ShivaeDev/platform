@@ -45,7 +45,7 @@ Installing, the dev server, the tests, `pnpm lint` and `vite build` all generate
 
 ## What `run` may return
 
-Return plain data: text, numbers, `bigint`, objects, arrays, records and unions. `Date`, `DateTime.Utc`, `Option`, branded values and instances of an exported Schema class arrive in the browser as what they are, so do not turn them into text first. Anything that cannot travel exactly, and every `Redacted`, stops the build with a message that says what to write instead.
+Return plain data: text, numbers, `bigint`, objects, arrays, records and unions. `Date`, `DateTime.Utc`, `DateTime.TimeZone.Named`, `Option`, branded values and instances of an exported Schema class arrive in the browser as what they are, so do not turn them into text first. Anything that cannot travel exactly, and every `Redacted`, stops the build with a message that says what to write instead.
 
 ## Fail so that the browser can tell
 

@@ -232,11 +232,11 @@ export const Remove = command("remove", {
 });
 ```
 
-Deleting an account takes away the membership but never calls `Remove`, so the flat of somebody who lived alone would stay. Call `depart` in an [`accountHandOver`](../../identity/docs/personal-data.md#hand-over-what-others-still-need) too:
+Deleting an account takes away the membership but never calls `Remove`, so the flat of somebody who lived alone would stay. Call `depart` in a [`beforeAccountDeletion`](../../identity/docs/personal-data.md#hand-over-what-others-still-need) too:
 
 ```ts
-// src/modules/flat/server/hand-over/handOver.ts
-export const handOver = Effect.fn("FlatHandOver.handOver")(function* (userId: string) {
+// src/modules/flat/server/handOver.ts, and beforeAccountDeletion: handOver in the registration
+export const handOver = Effect.fn("Flat.handOver")(function* (userId: string) {
 	const members = yield* MembersRepository;
 	const member = yield* members.findById(userId).pipe(Effect.catchNoSuchElement);
 	if (Option.isSome(member)) {
@@ -244,7 +244,7 @@ export const handOver = Effect.fn("FlatHandOver.handOver")(function* (userId: st
 		yield* waitForFlat(flatId);
 		yield* depart(flatId, userId);
 	}
-}, transact());
+});
 ```
 
 Then ask what else ends when somebody goes:
@@ -269,7 +269,7 @@ Four stories cover what matters. Ada looks at the screen, and the others act thr
 3. Ada removes Ben. His list is empty, and the old link does not let him back in.
 4. Ben deletes his account. Ada still sees everything she saw before, without his name, and only his photos are gone.
 
-When the group does something per day, such as a plan for the week, [a day is a person's](../../identity/docs/account-day.md), and two flatmates who travel have different ones. Give the flat a time zone of its own and count by that.
+When the group does something per day, such as a plan for the week, [a day is a person's](../../identity/docs/account-day.md), and two flatmates who travel have different ones. Give the flat a time zone of its own and [count by that](../../identity/docs/account-day.md#the-day-at-a-place).
 
 ## When somebody is in several groups
 
@@ -289,6 +289,16 @@ const flatId = yield* memberOf(payload.flatId);
 ```
 
 `memberOf` fails with `Forbidden`, also for a group that does not exist, so that nobody learns which ones do. `Forbidden` takes the list off the screen of somebody who is removed while it is open. After `NotFound` a page keeps showing what it had read before.
+
+`handOver` goes through all of them. It waits for each flat first, so a `depart` that asks what role the person has there reads it after the wait:
+
+```ts
+export const handOver = Effect.fn("Flat.handOver")(function* (userId: string) {
+	const members = yield* MembersRepository;
+	const theirs = yield* members.findMany({ where: { userId } });
+	yield* Effect.forEach(theirs, ({ flatId }) => Effect.andThen(waitForFlat(flatId), depart(flatId, userId)), { discard: true });
+});
+```
 
 Write one story with a stranger who sends the other flat's id, for each command that takes one, `insert` and `delete` included.
 

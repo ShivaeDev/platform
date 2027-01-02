@@ -6,8 +6,8 @@ import { expectTypeOf } from "vitest";
 import { Account } from "@shivaedev/identity/Account.ts";
 import { MaybeAuthenticated } from "@shivaedev/identity/middleware.ts";
 import { AccountDeletion } from "@shivaedev/identity/server/AccountDeletion.ts";
-import type { AccountHandOver } from "@shivaedev/identity/server/AccountHandOvers.ts";
 import { defineAuth } from "@shivaedev/identity/server/better-auth/define.ts";
+import { SessionPolicy } from "@shivaedev/identity/server/SessionPolicy.ts";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { defineQueue } from "@shivaedev/jobs/server/definition.ts";
 import { appModules } from "#appModules.ts";
@@ -88,21 +88,32 @@ const described = { ...plainApp, auth };
 const mounted = Effect.succeed({
 	sessions: { ...sessions, accountDeletion: Layer.succeed(AccountDeletion, { delete: () => Effect.void, erase: () => Effect.void }) },
 });
-const Household = Context.Service<Required, AccountHandOver>("@shivaedev/server/web-host-test/Household");
+function handOver() {
+	return Required;
+}
 const deleting = webHost({ ...described, modules: appModules([{ module: Account }]) }, mounted);
 // Sessions that cannot delete an account leave the Users page and the account page without what they call.
 const undeletable = webHost({ ...described, modules: appModules([{ module: Account }]) }, web);
 const handingOver = webHost(
 	{
 		...described,
-		modules: appModules([
-			{ accountHandOver: Household, module: Account, services: Layer.effect(Household, Outside.pipe(Effect.as({ handOver: () => Effect.void }))) },
-		]),
+		modules: appModules([{ beforeAccountDeletion: handOver, module: Account, services: Layer.effect(Required, Outside) }]),
 	},
 	mounted,
 );
-const handOverMissing = webHost({ ...described, modules: appModules([{ accountHandOver: Household, module: Account }]) }, mounted);
+// @ts-expect-error A hand-over needs a service that no registration provides.
+appModules([{ beforeAccountDeletion: handOver, module: Account }]);
+// @ts-expect-error A hand-over returns an Effect that nobody runs.
+appModules([{ beforeAccountDeletion: () => Effect.succeed(Effect.void) }]);
+// @ts-expect-error A hand-over returns a list of Effects that nobody runs.
+appModules([{ beforeAccountDeletion: () => Effect.succeed([Effect.void]) }]);
+// @ts-expect-error A hand-over leaves an Effect in an Option.
+appModules([{ beforeAccountDeletion: () => Effect.succeedSome(Effect.void) }]);
+// @ts-expect-error A hand-over returns a list in which only some entries are Effects.
+appModules([{ beforeAccountDeletion: () => Effect.succeed([Effect.void, undefined]) }]);
+// @ts-expect-error A worker has no sessions, and a hand-over runs there too.
+appModules([{ beforeAccountDeletion: () => SessionPolicy }]);
+appModules([{ beforeAccountDeletion: () => Effect.all([]) }]);
 expectTypeOf<Layer.Services<typeof deleting>>().toEqualTypeOf<never>();
 expectTypeOf<Layer.Services<typeof undeletable>>().toEqualTypeOf<AccountDeletion>();
 expectTypeOf<Layer.Services<typeof handingOver>>().toEqualTypeOf<Outside>();
-expectTypeOf<Layer.Services<typeof handOverMissing>>().toEqualTypeOf<Required>();

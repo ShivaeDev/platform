@@ -1,7 +1,8 @@
-import type { Cause } from "effect";
+import { type Cause, Schema } from "effect";
 import { Command } from "effect/ui";
 import { inboxOf } from "#adapters/inbox.ts";
 import { chosenFailure } from "#chosenFailure.ts";
+import { Asks } from "#ui/Asks.ts";
 import { failureWords } from "#ui/failureWords.ts";
 import { leadsOn } from "#ui/leadsOn.ts";
 import type { MayRun, NeedsOfRun, SignInToSend } from "#ui/needs.ts";
@@ -12,10 +13,13 @@ import { SendCommand } from "#ui/SendCommand.ts";
 import type { Heard, SendWay } from "#ui/Sending.ts";
 import { noticeOf, type Says } from "#ui/says.ts";
 import { keepWay } from "#ui/sendWays.ts";
+import { WaitBeforeRead } from "#ui/WaitBeforeRead.ts";
 import { WaitBeforeShown } from "#ui/WaitBeforeShown.ts";
 
+const isLeaving = Schema.is(Asks.cases.PageLeft);
+
 interface Options<TInput, A, E, TSilent = true> {
-	// What it answers or sets, such as the id of a row, where the next answer about the same takes the place of this one. Then the Retry of one that
+	// What it answers or sets, such as the id of a row, where the next answer about the same takes the place of this one. Then the second try of one that
 	// could not be sent goes as soon as somebody answers anew. A box or a choice needs none.
 	readonly about?: string;
 	readonly rejections?: Rejections<E, TInput>;
@@ -42,7 +46,7 @@ interface Pressed<A, T> {
 	readonly by: object;
 	readonly of?: NonNullable<SendWay["control"]>["of"];
 	readonly onDone: (value: A) => unknown;
-	readonly onFailure: (words: string, elsewhere: boolean) => T;
+	readonly onFailure: (words: string, elsewhere: boolean, read?: Command.Command<void, WaitBeforeRead>) => T;
 	readonly onSuccess: (value: A, heard: boolean, shown: Command.Command<void, WaitBeforeShown>) => T;
 }
 
@@ -66,8 +70,8 @@ interface AnyOptions<A> {
 }
 
 // A command with its input: a contract's, or a function of your own that returns an Effect. Where that asks for something first, such as a photo,
-// it may return another `send(…)` made of it: that one is sent, and Retry sends it again without asking. A failure shows below the control that was pressed,
-// and in the corner of the page where Retry helps, the control has gone or nobody pressed one.
+// it may return another `send(…)` made of it: that one is sent, and Try again sends it again without asking. A failure shows below the control that was pressed,
+// and in the corner of the page where Try again helps, the control has gone or nobody pressed one.
 export function send<
 	TInput,
 	A,
@@ -103,21 +107,25 @@ export function send<TInput, A, E>(command: Sendable<TInput, A, E, unknown>, inp
 	const sent: Command.Unmatched<A, Cause.Cause<E>, SendCommand, "Effect"> = SendCommand.make(unpressed);
 	return Object.assign(sent, {
 		asked: <T>({ asks, by, of, onDone, onFailure, onSuccess }: Pressed<A, T>) => {
-			const tellsPart = inboxOf(by);
+			const part = inboxOf(by);
 			let failure: Heard | undefined;
 			function hears(heard: Heard) {
 				failure = heard;
 			}
 			function succeeds(value: A) {
 				const message = own(() => onDone(value));
-				if (message !== undefined) {
-					tellsPart?.(message);
+				if (message === undefined || part === undefined || part.tells(message) || part.at === undefined || !isLeaving(message)) {
+					return;
 				}
+				return { from: part.at, href: message.href, instead: message.instead };
 			}
-			return SendCommand.make(sends({ about: about ?? of, control: { asks, hears, of }, succeeds: tellsPart && succeeds })).pipe(
+			return SendCommand.make(sends({ about: about ?? of, control: { asks, hears, of }, succeeds: part && succeeds })).pipe(
 				Command.match({
-					onFailure: (cause: Cause.Cause<E>) => onFailure(failure?.words ?? failureWords(cause), failure?.elsewhere ?? true),
-					onSuccess: (value: A) => onSuccess(value, tellsPart !== undefined, WaitBeforeShown.make({ command: id, input })),
+					onFailure: (cause: Cause.Cause<E>) =>
+						failure === undefined
+							? onFailure(failureWords(cause), true)
+							: onFailure(failure.words, failure.elsewhere, failure.elsewhere ? undefined : WaitBeforeRead.make({ unread: failure.unread })),
+					onSuccess: (value: A) => onSuccess(value, part !== undefined, WaitBeforeShown.make({ command: id, input })),
 				}),
 			);
 		},

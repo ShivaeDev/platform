@@ -80,15 +80,15 @@ uses.it("Undo is offered once the answer is there, so it cannot overtake it", [o
 	]);
 });
 
-uses.it("once she said yes after a no that was not sent, no Retry can bring the no back", [opens("/swipe")], function* ({ ada, theServer }) {
+uses.it("once she said yes after a no that was not sent, no second try can bring the no back", [opens("/swipe")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("items.respond", down);
 	yield* ada.presses("no");
-	expect(yield* ada.sees()).toContain("Retry");
+	expect(yield* ada.sees()).toContain("Try again");
 	yield* theServer.works("items.respond");
 	yield* ada.presses("yes");
 	yield* ada.waits("1 second");
 	yield* outcomes([
-		["on the screen", () => ada.finds("Retry"), []],
+		["on the screen", () => ada.finds("Try again"), []],
 		[
 			"sent",
 			() => theServer.got("items.respond"),
@@ -100,11 +100,11 @@ uses.it("once she said yes after a no that was not sent, no Retry can bring the 
 	]);
 });
 
-uses.it("an answer that was not sent keeps its Retry while she answers the next film", [opens("/swipe")], function* ({ ada, theServer }) {
+uses.it("an answer that was not sent keeps its Try again while she answers the next film", [opens("/swipe")], function* ({ ada, theServer }) {
 	yield* theServer.breaks(`items.respond {"itemId":"alien","value":"no"}`, down);
 	yield* theServer.holds("items.respond");
 	yield* ada.pressesOnly("no");
 	yield* ada.pressesOnly("yes");
 	yield* theServer.letsGo("items.respond");
-	expect(yield* ada.finds("Down.", "Retry")).toStrictEqual(["Down.", "Retry"]);
+	expect(yield* ada.finds("Down.", "Try again")).toStrictEqual(["Down.", "Try again"]);
 });

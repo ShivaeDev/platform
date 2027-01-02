@@ -70,7 +70,7 @@ const Setting = settingRow<Known<unknown>>({
 	content: (h, known, { done }) => [asks(h, known, done)],
 	description: ({ profile: { email, emailVerified } }) =>
 		emailVerified
-			? `First you approve the change in a mail to ${email}. Then you confirm the new address.`
+			? `First you approve the change in an email to ${email}. Then you confirm the new address.`
 			: "We send a link to the new address. Your email changes when you open it.",
 	hash: ({ profile }) => leftDialog(HASH, profile),
 	name: "EmailSetting",

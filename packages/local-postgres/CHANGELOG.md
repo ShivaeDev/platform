@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.21.2 - 2027-01-01
+
+### Changed
+
+- When Docker does not run, `pnpm dev` and `pnpm db:setup` say so in one line, without a stack.
+
 ## 0.21.1 - 2026-12-31
 
 ### Changed

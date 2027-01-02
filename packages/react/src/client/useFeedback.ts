@@ -25,7 +25,7 @@ function canRetry({ kind }: UnexpectedFailure) {
 // An operation's owner presents each settled invocation once, so a failure reaches the screen or the failure host once however many
 // components read the same result. A later try that succeeds means the problem is solved, so the failure notices from before it go.
 // Those of a press that ran beside it stay, because that one is still not done, and so does one that
-// offers Retry until its own input has an answer, or a drink that was not saved would look saved as soon as the next one is.
+// offers Try again until its own input has an answer, or a drink that was not saved would look saved as soon as the next one is.
 export function useFeedback<R, E>(runtime: Atom.AtomRuntime<R, E> | undefined) {
 	const store = useContext(NoticeContext);
 	const host = useContext(FailureHostContext);

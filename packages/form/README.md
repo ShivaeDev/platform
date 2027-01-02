@@ -49,10 +49,15 @@ A form with `autosave("Saves by itself")` in place of `save` saves whenever some
 | An array of numbers or texts             | A box for each and an empty one                                                   | `goal.amounts("Quick amounts")`                   |
 | A boolean                                | A checkbox                                                                        | `note.pinned("Pin it")`                           |
 | A text with `format: "date"` or `"time"` | The phone's own picker                                                            | `plan.day("Day")`                                 |
+| [`Days`][days], a span of them           | A calendar that shows which days are taken                                        | `loan.days("When", { taken, today })`             |
 | A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                                           | `session.startsAt("When", { zone })`              |
-| `Schema.Redacted`                        | A password                                                                        | `own.password("Password", { autocomplete: "…" })` |
+| `Schema.Redacted`                        | A password, with an eye that shows it until it is sent                            | `own.password("Password", { autocomplete: "…" })` |
 | A union of structs                       | The choice, and below it the fields of the chosen case                            | [see below](#ask-for-one-of-several-cases)        |
 | A struct                                 | Nothing by itself: its fields are fields                                          | `move.address.city("City")`                       |
+
+A single day gets the calendar too when you give it `{ taken, today }`. [Book days][days] shows where both come from.
+
+[days]: https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md
 
 Where nothing is an answer, give `null` a word: `{ easy: "Easy", null: "Not said" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
 
@@ -164,4 +169,4 @@ EntryForm(h, { ...entry, person: params.clientId });
 
 ## What stays on the device
 
-Typed text is kept for a week, and goes when it is saved or when anybody signs out. A password is never kept, nor what a visitor types. A field that holds a secret under an ordinary name, such as a recovery phrase in `words`, is kept, so make it `Schema.Redacted`.
+Typed text is kept for a week, and goes when it is saved or when anybody signs out. Where the page suggests today for something new, such as an expense, and the form asks for the day, what somebody began in the evening is there in the morning, still with the day of that evening. A password is never kept, nor what a visitor types. A field that holds a secret under an ordinary name, such as a recovery phrase in `words`, is kept, so make it `Schema.Redacted`.

@@ -9,7 +9,7 @@ const LOST =
 	drawnBy === "react"
 		? {
 				screen: { heading: "Everybody's notes", says: "You may no longer see these notes." },
-				total: "Something went wrong. Try again. Your notes are safe. Retry",
+				total: "Something went wrong. Try again. Your notes are safe. Try again",
 			}
 		: { screen: { heading: "There is no page here", says: undefined }, total: undefined };
 const notes = has("alice", note("Buy milk"), note("Call mum"));

@@ -90,7 +90,7 @@ nativeShell.it(
 				yield* outcomes([["choices at first", () => choices(), {}]]);
 			}),
 		);
-		yield* click("Retry");
+		yield* click("Try again");
 		yield* outcomes([["choices", () => choices(), { [COMMENTS]: "Off", Reminders: "With sound", Tips: "true" }]]);
 	},
 );

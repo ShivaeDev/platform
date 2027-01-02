@@ -27,7 +27,7 @@ export function useFailureLayout(): (failed: Failed) => FailureLayout {
 		const error = Option.getOrUndefined(Cause.findErrorOption(cause));
 		const own = failureKind(error) === "framework" ? "" : wordsOf(error);
 		const failure = unexpectedFailure(cause);
-		const layout = { ...failed, action: "Retry", error: Cause.squash(cause), message: own === "" ? host.word(failure) : own };
+		const layout = { ...failed, action: "Try again", error: Cause.squash(cause), message: own === "" ? host.word(failure) : own };
 		if (own === "" && failure.kind === "outdated" && page !== undefined) {
 			return { ...layout, action: newerPageWords[page.by].action, retry: () => take(), retrying: taken.waiting };
 		}

@@ -52,6 +52,18 @@ export function readerVerbs({ page, pending, signedIn, work }: OpenShelf, tell: 
 			),
 		goesBack: () => moves(-1),
 		goesForward: () => moves(1),
+		hearsThroughout: () => {
+			const said: string[] = [];
+			const listening = new MutationObserver((changes) => {
+				const regions = new Set(changes.map(({ target }) => (target instanceof Element ? target : target.parentElement)?.closest("[aria-live]")));
+				said.push(...[...regions].flatMap((region) => region?.textContent || []));
+			});
+			listening.observe(document.body, { characterData: true, childList: true, subtree: true });
+			return () => {
+				listening.disconnect();
+				return said;
+			};
+		},
 		isAt: () => Effect.sync(() => ({ address: page.href?.(), heading: root().querySelector("h1")?.textContent, window: document.title })),
 		keepsDraft: () => {
 			tell("the device keeps a draft of Ada's");

@@ -49,7 +49,7 @@ const stranger = yield* host.visitor();
 const alice = yield* host.signedIn("alice", { role: "owner" });
 ```
 
-It also stops when a table would hold up [the deletion of an account](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#know-that-no-column-is-forgotten), and names the column.
+It also stops when a table would hold up [the deletion of an account](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#know-that-no-column-is-forgotten), and names the column. And it stops when a table has both `owner` and `sharedWith`, such as the members of a flat, and no registration has a [`beforeAccountDeletion`](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/personal-data.md#hand-over-what-others-still-need) that says what becomes of the group. It can't see a group that an existing function forgets.
 
 `visitor()` is somebody new with a [browser of their own](https://github.com/ShivaeDev/platform/blob/main/packages/test-story/docs/http.md#visit-the-app). `signedIn` is somebody with an account who has signed in already. Ask for the same name again and you get the same person, so a verb can take a name. She is `alice@app.test`, and gives a `password` when the story asks for it later.
 
@@ -63,20 +63,18 @@ The database, the port and the secret of the sign-in are set. Add the settings o
 yield* startedHost(app, web, { behindProxy: true, env: { TRUSTED_PROXY: undefined } });
 ```
 
-`replacements` stands in for what the app must not reach, such as another service. An app that runs its jobs in a worker, as a new app does, starts it the same way:
+`replacements` stands in for what the app must not reach, such as another service or the mail provider. `host.jobs` runs the jobs:
 
 ```ts
-import { startedWorker } from "@shivaedev/test-kits/host/startedWorker.ts";
-
-const worker = yield* startedWorker(app, { replacements: mail.mailerLayer });
-yield* worker.jobs.runUntilIdle();
+const host = yield* startedHost(app, web, { replacements: mail.mailerLayer });
+yield* host.jobs.runUntilIdle();
 ```
 
-`runUntilIdle` runs what is due, retries included, and [fails when a job crashed](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md). A web server that does the jobs itself has the same in `host.jobs`. Both also have `logs`, and `context` with their services.
+`runUntilIdle` runs what is due, retries included, and [fails when a job crashed](https://github.com/ShivaeDev/platform/blob/main/packages/test-kits/docs/jobs.md). The host also has `logs`, and `context` with its services. The worker of an app that [has one](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/worker.md) starts with `startedWorker(app)` from `@shivaedev/test-kits/host/startedWorker.ts` and has the same.
 
 ## Email delivery
 
-`inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` receives what your app sends. **Put its `mailerLayer` into the `replacements` of the process that runs the jobs,** as above. Without it the app only logs its mails, and the inbox stays empty. `nextEmail` waits for the next message, `emails()` lists those that arrived, and `endpoint` makes the provider fail. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` reads the first link of a message, and `emailCode(email)` from `@shivaedev/test-kits/email/code.ts` the six digits of [a code to sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/sign-in-with-a-code.md).
+`inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` receives what your app sends. **Put its `mailerLayer` into the `replacements` of the host,** as above. Without it the app only logs its mails, and the inbox stays empty. `nextEmail` waits for the next message, `emails()` lists those that arrived, and `endpoint` makes the provider fail. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` reads the first link of a message, and `emailCode(email)` from `@shivaedev/test-kits/email/code.ts` the six digits of [a code to sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/sign-in-with-a-code.md).
 
 ## Photos
 

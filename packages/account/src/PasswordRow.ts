@@ -35,7 +35,7 @@ const PasswordForm = form(changePassword, (own, { h, save }, { email }: Pick<Pro
 
 const PasswordSetting = settingRow<Profile>({
 	content: (h, { email }, { done }) => [PasswordForm(h, { email, onDone: done("Password changed. Your other devices are signed out.") })],
-	description: () => "Changing your password signs you out on your other devices.",
+	description: () => "Changing your password signs you out on your other devices and disconnects your programs.",
 	name: "PasswordSetting",
 	row: () => ({ label: "Password" }),
 	title: () => "Change password",

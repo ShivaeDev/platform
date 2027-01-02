@@ -95,7 +95,7 @@ diaryOnEffectUi.it(
 		yield* failsOnce("labels.read");
 		yield* chooses(1, { button: "Photograph the nutrition table" });
 		const shown = pictures();
-		yield* presses("Retry");
+		yield* presses("Try again");
 
 		const read = ["labels.read", { front: "a photo", nutrition: "a photo" }];
 		yield* outcomes([

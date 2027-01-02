@@ -14,8 +14,8 @@ export const deletedAccountNotes = storyKit({
 		const screen = yield* appScreen({ account: { name: "alice", password: ALICE_PASSWORD }, route: "/account" });
 		return {
 			...screen,
-			alice: yield* notesRequests(screen.visitor),
-			bob: yield* notesRequests(yield* screen.host.signedIn("bob")),
+			alice: yield* notesRequests(screen.visitor, screen.host.jobs),
+			bob: yield* notesRequests(yield* screen.host.signedIn("bob"), screen.host.jobs),
 		};
 	},
 	inspect: ({ history, view }) => ({ route: history.location.pathname, ...pageState(view.container) }),

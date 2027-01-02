@@ -12,6 +12,6 @@ export interface Opening<Msg> {
 export function openingWords({ failure, loading, words }: LookOfReads) {
 	return <Msg>(h: Html.H<Msg>, { failed, retry }: Opening<Msg>) =>
 		failed
-			? failure(h, { heading: NOT_OPENED, message: words(unloadedPage()), retry, retrying: false, retryLabel: "Retry", whole: true })
+			? failure(h, { heading: NOT_OPENED, message: words(unloadedPage()), retry, retrying: false, retryLabel: "Try again", whole: true })
 			: loading(h);
 }

@@ -17,7 +17,9 @@ function blankOf(walk: Walk, plan: Common & TextPlan, path: string): unknown {
 	if (plan.nullable) {
 		return null;
 	}
-	const result = plan.kind === "secret" ? { wrong: "Required" } : plan.read(walk.drafts[path]);
+	const read = plan.read(plan.kind === "secret" ? Redacted.make("") : walk.drafts[path]);
+	// A secret of spaces alone counts as blank, also where its schema would take it.
+	const result = plan.kind === "secret" && !("wrong" in read) ? { wrong: "Required" } : read;
 	return plan.optional && "wrong" in result ? undefined : settle(walk, path, result);
 }
 

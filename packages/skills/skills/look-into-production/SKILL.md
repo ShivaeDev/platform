@@ -22,8 +22,8 @@ Never copy people's data or a secret into the chat, a commit or an issue. An id 
 
 1. **Is it up?** `curl -i https://<address>/health` answers 200 when the web server reaches the database. 503 means that the database is the problem. No answer means that the web server is.
 2. **What changed?** Compare the time it began with the last deployments. Most often it is the last one, so read its diff before you search anywhere else.
-3. **What fails?** The Errors page under `/admin` groups every error of the web server, the worker and people's browsers, with how often and since when. An error that began at the right minute is your lead.
-4. **Does the worker work?** Mails that do not arrive, numbers that stand still and imports that never end are jobs. The Jobs page shows what waits and what failed, with the reason.
+3. **What fails?** The Errors page under `/admin` groups every error of the server, its jobs and people's browsers, with how often and since when. An error that began at the right minute is your lead.
+4. **Do the jobs run?** Mails that do not arrive, numbers that stand still and imports that never end are jobs. The Jobs page shows what waits and what failed, with the reason.
 5. **What did one call do?** Take the `requestId` from the log and open its trace. It shows each step, its SQL and its time.
 
 | They say                   | Look first at                                                                                                                                                              |

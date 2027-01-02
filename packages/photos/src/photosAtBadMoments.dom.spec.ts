@@ -63,7 +63,7 @@ diaryOnEffectUi.it(
 	},
 );
 
-diaryOnEffectUi.it("bob presses Retry, leaves the page and comes back: his photo has arrived", [], function* (page) {
+diaryOnEffectUi.it("bob presses Try again, leaves the page and comes back: his photo has arrived", [], function* (page) {
 	yield* page.opens("bob");
 	yield* page.losesConnectionAfter(0);
 	yield* page.chooses(1);

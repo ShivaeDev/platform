@@ -6,7 +6,7 @@ import { diaryOnEffectUi } from "#test/diaryStory.ts";
 const LOST = "Could not reach the server. Check your connection and try again.";
 
 diaryOnEffectUi.it(
-	"when the connection drops after the first of bob's two photos, he cannot save without the second, presses Retry and both are in his entry",
+	"when the connection drops after the first of bob's two photos, he cannot save without the second, presses Try again and both are in his entry",
 	[],
 	function* ({ chooses, connectionReturns, entries, losesConnectionAfter, opens, presses, problem, storedPhotos, titles }) {
 		yield* opens("bob");
@@ -17,7 +17,7 @@ diaryOnEffectUi.it(
 		yield* presses("Save");
 		const early = yield* entries();
 		yield* connectionReturns();
-		yield* presses("Retry photo 2");
+		yield* presses("Try again with photo 2");
 		yield* presses("Save");
 
 		yield* outcomes([
@@ -81,14 +81,14 @@ diaryOnEffectUi.it(
 );
 
 diaryOnEffectUi.it(
-	"a photo that bob took with a button is kept for Retry while the connection is away",
+	"a photo that bob took with a button is kept for a second try while the connection is away",
 	[],
 	function* ({ chooses, connectionReturns, entries, losesConnectionAfter, opens, presses, storedPhotos }) {
 		yield* opens("bob");
 		yield* losesConnectionAfter(0);
 		yield* chooses(1, { button: "Add a photo of today" });
 		yield* connectionReturns();
-		yield* presses("Retry");
+		yield* presses("Try again");
 		yield* outcomes([
 			["the entries", () => entries(), { pictures: 1, words: "Today" }],
 			["stored", () => storedPhotos(), 1],
@@ -97,7 +97,7 @@ diaryOnEffectUi.it(
 );
 
 diaryOnEffectUi.it(
-	"when bob presses the button again instead of Retry, he is asked for a photo again, and closing the picker sends nothing",
+	"when bob presses the button again instead of Try again, he is asked for a photo again, and closing the picker sends nothing",
 	[],
 	function* ({ chooses, connectionReturns, entries, losesConnectionAfter, opens }) {
 		yield* opens("bob");
@@ -149,7 +149,7 @@ diaryOnEffectUi.it(
 		yield* chooses(2);
 		const failed = told("Photos");
 		yield* connectionReturns();
-		yield* presses("Retry photo 2");
+		yield* presses("Try again with photo 2");
 		const retried = [told("Photos"), yield* focused()];
 		yield* presses("Remove photo 1");
 		const removed = yield* focused();
@@ -157,7 +157,7 @@ diaryOnEffectUi.it(
 
 		yield* outcomes([
 			["one did not arrive", failed, `Photo 2: ${LOST}`],
-			["after Retry", retried, ["Photos have arrived", "Add photos"]],
+			["after the second try", retried, ["Photos have arrived", "Add photos"]],
 			["after he removed one of two", removed, "Remove photo 1"],
 			["after he removed the last", () => focused(), "Add photos"],
 		]);

@@ -10,7 +10,7 @@ machine.it(
 			["setup", () => runs("setup"), "Databases ready: local_<unique> and specs_<unique>\n"],
 			["seed", () => runs("seed"), expect.stringContaining("Demo user ready: user@demo.test")],
 			["start", () => signsIn("user@demo.test", "local-demo-password"), { exitCode: 0, role: "user" }],
-			["worker", () => workerRuns(), { exitCode: 0 }],
+			["worker of an app that has one", () => workerRuns(), { exitCode: 0 }],
 		]);
 	},
 	60_000,

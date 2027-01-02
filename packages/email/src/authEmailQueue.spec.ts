@@ -28,7 +28,7 @@ authEmails.it(
 		const { from, html, link, text } = confirmation;
 		const token = expect.stringMatching(/./u);
 		yield* outcomes([
-			["1. confirm the account", confirmation, { address: page(CONFIRMS), subject: "Confirm your account", to: ALICE, token }],
+			["1. confirm the account", confirmation, { address: page(CONFIRMS), subject: "Confirm your Example account", to: ALICE, token }],
 			["1. sender", from, "Accounts <onboarding@resend.dev>"],
 			[
 				"1. text",
@@ -40,14 +40,14 @@ authEmails.it(
 			["2. reset the password", reset, { address: page("/reset-password"), subject: "Reset your Example password", to: ALICE, token }],
 			["2. text", reset.text, `Pick a new Example password.\n\nChoose a password: ${reset.link}`],
 			["2. HTML without a footer", reset.html, expect.not.stringContaining('class="quiet"')],
-			["3. sign up again", existing, { address: page("/sign-in"), subject: "Sign in to your account", to: ALICE, token: null }],
-			["4. approve the new address", approval, { address: page(CONFIRMS), subject: "Approve your email change", to: ALICE, token }],
+			["3. sign up again", existing, { address: page("/sign-in"), subject: "Sign in to Example", to: ALICE, token: null }],
+			["4. approve the new address", approval, { address: page(CONFIRMS), subject: "Approve your Example email change", to: ALICE, token }],
 			["4. the step", approval.link, expect.stringContaining("/confirm-email?step=approve&")],
 			["4. the token", approved, "accepted"],
 			[
 				"5. confirm the new address",
 				newAddress,
-				{ address: page(CONFIRMS), subject: "Confirm your new email address", to: "alice-new@example.test", token },
+				{ address: page(CONFIRMS), subject: "Confirm your new Example email address", to: "alice-new@example.test", token },
 			],
 		]);
 	},
@@ -73,7 +73,7 @@ authEmails.it(
 			["its title", confirmation.html, expect.stringContaining("<title>Confirm &lt;your&gt; Example account</title>")],
 			["its words", confirmation.html, expect.stringContaining("Welcome, &lt;b&gt;Alice&lt;/b&gt; &amp; Bob's friends.")],
 			["its button", confirmation.html, expect.stringContaining(">Say &quot;Confirm&quot;</a>")],
-			["an email without its own copy", reset.subject, "Reset your password"],
+			["an email without its own copy", reset.subject, "Reset your Example password"],
 			["the page that it opens", reset.address, `${APP_ORIGIN}/reset-password`],
 			["a second confirmation request within the default minute", confirmedAgain, "accepted"],
 			["emails after it", confirmationsLater, 2],

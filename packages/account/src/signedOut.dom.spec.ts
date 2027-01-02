@@ -30,6 +30,8 @@ account.it(
 		yield* opens("alice", "/notes");
 		yield* opens("a visitor", "/sign-in?returnTo=%2Fnotes");
 		yield* fills("Email", "alice@app.test");
+		yield* presses("Sign in");
+		yield* outcomes([["nothing typed", () => told(), ["Enter your password."]]]);
 		yield* fills("Password", "not-her-password");
 		yield* presses("Sign in");
 		yield* outcomes([["refused", () => told(), ["The email address or the password is incorrect."]]]);

@@ -9,6 +9,7 @@ import { boundaryCheck } from "#rules/effect/boundaryCheck.ts";
 import { serviceParameterCheck } from "#rules/effect/serviceParameterCheck.ts";
 import { swallowedStorageCheck } from "#rules/effect/swallowedStorageCheck.ts";
 import type { PackageCheck } from "#rules/PackageCheck.ts";
+import { lostChangeCheck } from "#rules/screens/lostChangeCheck.ts";
 import { typedCastCheck } from "#rules/suppressions/typedCastCheck.ts";
 import { serviceModelCheck } from "#serviceModelCheck.ts";
 
@@ -18,6 +19,7 @@ const CHECKS = [
 	{ id: "effect/failure-honesty", prepare: swallowedStorageCheck },
 	{ id: "effect/service-model", prepare: serviceModelCheck },
 	{ id: "effect/service-parameters", prepare: serviceParameterCheck },
+	{ id: "screens/lost-change", prepare: lostChangeCheck },
 	{ id: "suppressions/hidden-casts", prepare: typedCastCheck },
 ] as const;
 

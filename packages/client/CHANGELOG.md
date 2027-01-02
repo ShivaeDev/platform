@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 - 2027-01-01
+
+### Added
+
+- When somebody who is signed in opens an app on Effect UI again, the page they last saw at that address stands there at once, and the app replaces it with the page of today when it is ready. On a slow phone the page shows after 0.3 seconds instead of 0.8 to 1.5, and the app itself is ready up to 0.2 seconds later than before. Links in it work from the start; buttons and fields wait for the app. It stays on the device for this person and this release until they sign out, and pages that read from an `admin.` contract are never kept. An app changes nothing for it.
+- A page with an element marked `data-shown-once` is not kept for the next start, so a text that somebody may read only once never stands in the browser's storage.
+
+### Fixed
+
+- A link to an address under `/api/` opens the app's own route. Before, the app showed its page for a missing address unless the link had `download`.
+
 ## 0.12.0 - 2027-01-01
 
 ### Breaking

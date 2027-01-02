@@ -61,7 +61,7 @@ export const removesWhileItsEntryWaits = Effect.fnUntraced(function* (engine: En
 
 export const leavesDuringRetry = Effect.fnUntraced(function* (engine: Engine) {
 	const arrives = yield* engine.connection.holds();
-	yield* pageOf(engine).click({ name: "Retry photo 1", role: "button" });
+	yield* pageOf(engine).click({ name: "Try again with photo 1", role: "button" });
 	elsewhere();
 	yield* pageOf(engine).click({ name: "Elsewhere", role: "link" });
 	yield* untilShown("[aria-label=Composer]");

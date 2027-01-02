@@ -66,7 +66,7 @@ Does your app keep its own list of members? Then refuse in [a rule of your own](
 | The same, with `signUp: false`       | The People page. Somebody who is not there gets no mail, and the page does not tell them                                                                                                                     |
 | "That code no longer works"          | It was older than 10 minutes, tried three times, used, or asked for in another browser. They ask for another one                                                                                             |
 | "We sent many codes to this address" | Open the link from the mail "More codes for …" in that browser, and ask again. Without that mail, delete `identity:code:<address>` and what begins with `identity:code:<address>:` from `rate_limit_windows` |
-| Nobody gets in, and you neither      | The log of the worker, which says why a mail failed. `The queue refused a mail for signing in` in the log of the web server means that no job was made                                                       |
+| Nobody gets in, and you neither      | The log of the app, or of its worker if it has one, which says why a mail failed. `The queue refused a mail for signing in` there means that no job was made                                                 |
 
 When no mail leaves, your own code is in its job. Ask for one on the sign-in page, and read it in the database:
 
@@ -115,7 +115,7 @@ Undo these steps. Who has not used a code since opens their account with the pas
 ```ts
 typesEmailedCode: Effect.fn("EmailedCodes.typesEmailedCode")(function* () {
 	story.tell("the code from the email is typed");
-	yield* engine.worker.jobs.runUntilIdle();
+	yield* engine.host.jobs.runUntilIdle();
 	yield* screen.enter({ label: "Code" }, yield* emailCode(yield* engine.mail.nextEmail));
 }),
 ```

@@ -8,6 +8,12 @@ import type { PageRegistry } from "#ui/visitor.ts";
 
 export type SendServices = AtomRegistry | ContractsClient | PageRegistry | Reactivity;
 
+export interface LeadsTo {
+	readonly from: string;
+	readonly href: string;
+	readonly instead: boolean | undefined;
+}
+
 interface LeadsOn {
 	readonly href: string;
 	readonly label: string;
@@ -25,6 +31,7 @@ export interface Notice {
 
 export interface Heard {
 	readonly elsewhere: boolean;
+	readonly unread: Effect.Effect<void>;
 	readonly words: string;
 }
 
@@ -52,7 +59,7 @@ export interface SendWay<TInput = unknown, A = unknown> {
 	readonly retries: boolean;
 	readonly run: (input: TInput, alsoSends: (next: OnItsWay) => void) => Effect.Effect<unknown, unknown, SendServices>;
 	readonly says: ((value: A, input: TInput) => Notice | undefined) | undefined;
-	readonly succeeds?: ((value: A) => void) | undefined;
+	readonly succeeds?: ((value: A) => LeadsTo | undefined) | undefined;
 }
 
 export interface Sending extends OnItsWay, SendWay {}

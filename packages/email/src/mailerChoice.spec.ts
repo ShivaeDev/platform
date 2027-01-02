@@ -78,7 +78,9 @@ email.it(
 			[
 				"failed email",
 				() => failedOutputs(),
-				{ [id]: expect.objectContaining({ message: expect.stringContaining("Set RESEND_API_KEY and EMAIL_FROM on the worker") }) },
+				{
+					[id]: expect.objectContaining({ message: expect.stringContaining("Set RESEND_API_KEY and EMAIL_FROM on the service that runs its jobs") }),
+				},
 			],
 			["link in the log", () => logs(), expect.not.stringContaining("secret-link")],
 			["terminal", () => terminal(), ""],

@@ -1,6 +1,6 @@
 # {{appName}}
 
-An app on the [ShivaeDev Platform](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/README.md): people sign in, PostgreSQL keeps their data, and a worker sends the mails. It starts with notes as an example, unless you made it with `--minimal`.
+An app on the [ShivaeDev Platform](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/README.md): people sign in, PostgreSQL keeps their data, and mails go out in the background. It starts with notes as an example, unless you made it with `--minimal`.
 
 ## Run it
 
@@ -51,14 +51,16 @@ Sign in and open `/admin`. It has the people, errors, jobs and sessions of the a
 
 ## Deploy it
 
-[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) goes through the first deploy. `.railway/project.ts` describes the services, and they need these shared variables:
+[Put your app on Railway](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/first-deploy.md) goes through the first deploy. `.railway/project.ts` describes the web server and the database, and they need these shared variables:
 
-| Shared variable      | Used by     | Value                                                                     |
-| -------------------- | ----------- | ------------------------------------------------------------------------- |
-| `BETTER_AUTH_SECRET` | web         | The output of `openssl rand -base64 32`                                   |
-| `EMAIL_FROM`         | worker      | A sender on your Resend domain, such as `Accounts <accounts@example.com>` |
-| `PUBLIC_URL`         | web, worker | The address that people open, such as `https://app.example.com`           |
-| `RESEND_API_KEY`     | worker      | Your Resend API key                                                       |
+| Shared variable      | Value                                                                     |
+| -------------------- | ------------------------------------------------------------------------- |
+| `BETTER_AUTH_SECRET` | The output of `openssl rand -base64 32`                                   |
+| `EMAIL_FROM`         | A sender on your Resend domain, such as `Accounts <accounts@example.com>` |
+| `PUBLIC_URL`         | The address that people open, such as `https://app.example.com`           |
+| `RESEND_API_KEY`     | Your Resend API key                                                       |
+
+The web server also runs the jobs. When the app has grown, [give them a worker of their own](https://github.com/ShivaeDev/platform/blob/main/packages/deploy/docs/worker.md).
 
 ## Keep it up to date
 

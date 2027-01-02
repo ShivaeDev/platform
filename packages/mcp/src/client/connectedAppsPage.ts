@@ -13,7 +13,7 @@ function connectedAppsRoute(root: RootRoute, app: string) {
 		component: () => createElement(ConnectedAppsView, { app }),
 		getParentRoute: () => root,
 		path: "/connected-apps",
-		staticData: { signedIn: true, title: "Connected apps" },
+		staticData: { signedIn: true, title: "Connected programs" },
 	});
 }
 

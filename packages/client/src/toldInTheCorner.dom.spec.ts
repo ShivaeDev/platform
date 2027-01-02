@@ -7,15 +7,15 @@ import { opens, uses } from "#test/uses/story.ts";
 
 const down = new ServiceUnavailable({ message: "Down." });
 
-uses.it("a tick that did not get through has Retry in the corner, and that ticks it", [opens("/shopping")], function* ({ ada, theServer }) {
+uses.it("a tick that did not get through has Try again in the corner, and that ticks it", [opens("/shopping")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("shopping.tick", new ServiceUnavailable({ message: "Down" }));
 	yield* ada.ticks("Milk");
 	yield* outcomes([
 		["Milk is ticked", () => ada.isTicked("Milk"), false],
-		["on the screen", () => ada.finds("Bob\nDown\nRetry", "Ada\nDown"), ["Bob\nDown\nRetry"]],
+		["on the screen", () => ada.finds("Bob\nDown\nTry again", "Ada\nDown"), ["Bob\nDown\nTry again"]],
 	]);
 	yield* theServer.works("shopping.tick");
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	yield* outcomes([
 		["stored", db.entries[0]?.inBasket, true],
 		["Milk is ticked", () => ada.isTicked("Milk"), true],
@@ -62,20 +62,20 @@ uses.it("a refused Undo goes once she has rated anew, which it would take back",
 	expect(yield* ada.finds("Rated 3", "Down.", "Rated 1")).toStrictEqual(["Rated 1"]);
 });
 
-uses.it("Retry that is refused leaves one notice, with the new reason", [opens("/fault/rows")], function* ({ ada, theServer }) {
+uses.it("a second try that is refused leaves one notice, with the new reason", [opens("/fault/rows")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("notes.write", down);
 	yield* ada.presses("a one");
 	yield* theServer.breaks("notes.write", new NotFound({ message: "Gone." }));
-	yield* ada.presses("Retry");
+	yield* ada.presses("Try again");
 	yield* ada.waits("1 second");
-	expect(yield* ada.finds("Gone.", "Down.", "Retry")).toStrictEqual(["Gone."]);
+	expect(yield* ada.finds("Gone.", "Down.", "Try again")).toStrictEqual(["Gone."]);
 });
 
 uses.it("two that were not sent share one notice", [opens("/fault/rows")], function* ({ ada, theServer }) {
 	yield* theServer.breaks("notes.write", down);
 	yield* ada.presses("a one");
 	yield* ada.presses("b two");
-	expect(yield* ada.finds("Retry")).toStrictEqual(["Retry"]);
+	expect(yield* ada.finds("Try again")).toStrictEqual(["Try again"]);
 });
 
 uses.it("nobody hears that a card could not be marked as seen", [opens("/shopping")], function* ({ ada, theServer }) {
@@ -101,6 +101,37 @@ uses.it("a failure is told once, in the row, and in the corner once the row is g
 	});
 	yield* theServer.letsGo("shopping.tick");
 	expect(yield* ada.finds("Remove Milk", "Milk is gone.\nDismiss")).toStrictEqual(["Milk is gone.\nDismiss"]);
+});
+
+uses.it(
+	"whoever came second reads why in the corner, when the row goes right after the refusal",
+	[opens("/shopping")],
+	function* ({ ada, theServer }) {
+		yield* theServer.breaks("shopping.tick", new NotFound({ message: "Bob has it." }));
+		yield* ada.ticks("Milk");
+		yield* theServer.changes(() => {
+			db.entries = db.entries.filter(({ id }) => id !== "milk");
+		});
+		expect(yield* ada.finds("Remove Milk", "Bob has it.\nDismiss")).toStrictEqual(["Bob has it.\nDismiss"]);
+	},
+);
+
+uses.it("a refusal that stood long enough to be read does not come again when its row goes", [opens("/shopping")], function* ({ ada, theServer }) {
+	yield* theServer.breaks("shopping.tick", new NotFound({ message: "Bob has it." }));
+	yield* ada.ticks("Milk");
+	yield* ada.waits("4 seconds");
+	yield* theServer.changes(() => {
+		db.entries = db.entries.filter(({ id }) => id !== "milk");
+	});
+	expect(yield* ada.finds("Remove Milk", "Bob has it.")).toStrictEqual([]);
+});
+
+uses.it("a refusal is over once the same press works, also when that takes the row away", [opens("/shopping")], function* ({ ada, theServer }) {
+	yield* theServer.breaks("shopping.remove", new NotFound({ message: "Not now." }));
+	yield* ada.presses("Remove Milk");
+	yield* theServer.works("shopping.remove");
+	yield* ada.presses("Remove Milk");
+	expect(yield* ada.finds("Remove Milk", "Not now.")).toStrictEqual([]);
 });
 
 uses.it("words from outside stay words: a failure and a notice draw no markup", [opens("/shopping")], function* ({ ada, theServer }) {

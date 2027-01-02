@@ -1,5 +1,5 @@
 import { Schema, SchemaAST } from "effect";
-import { idOf, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
+import { idOf, isDays, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
 import type { CasesPlan, Common, Group, Plan } from "#ui/schema/Plan.ts";
 import { pickReader, reader } from "#ui/schema/reader.ts";
 import { isText, plainText, textPlan } from "#ui/schema/textPlan.ts";
@@ -37,6 +37,11 @@ function arrayPlan(ast: SchemaAST.AST, array: SchemaAST.Arrays, each: SchemaAST.
 		: { item, kind: "list", most: Number(limitOf(array, "maxLength") ?? limitOf(array, "maximum") ?? Number.POSITIVE_INFINITY), read };
 }
 
+function daysPlan(ast: SchemaAST.AST, { propertySignatures }: SchemaAST.Objects): Kind {
+	const unchecked = new SchemaAST.Objects(propertySignatures, []);
+	return { isSpan: Schema.is(Schema.make(unchecked)), kind: "days", read: pickReader(SchemaAST.toType(ast), "Pick the days") };
+}
+
 function singlePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeBlank: boolean): Kind {
 	const typed = SchemaAST.toType(ast);
 	if (SchemaAST.isBoolean(only)) {
@@ -58,6 +63,9 @@ function kindOf(ast: SchemaAST.AST, { nullable, optional }: Common): Kind {
 	const [first] = real;
 	if (first === undefined) {
 		return own(ast);
+	}
+	if (real.length === 1 && SchemaAST.isObjects(first) && isDays(first)) {
+		return daysPlan(ast, first);
 	}
 	if (real.every((member) => literalsOf(member).length > 0)) {
 		const choices = real.flatMap(literalsOf);

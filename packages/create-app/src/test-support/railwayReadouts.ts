@@ -72,14 +72,8 @@ export function railwayReadouts(target: () => string) {
 		documentedRailwayVariables: () =>
 			Effect.sync(() => {
 				const readme = readFileSync(join(target(), "README.md"), "utf8");
-				const byService: Record<string, string[]> = {};
-				for (const row of readme.matchAll(/^\| `(?<variable>[A-Z_]+)` +\| (?<services>web(?:, worker)?|worker) +\|/gmu)) {
-					for (const service of row.groups?.services?.split(", ") ?? []) {
-						byService[service] ??= [];
-						byService[service].push(row.groups?.variable ?? "");
-					}
-				}
-				return Object.fromEntries(Object.entries(byService).map(([service, variables]) => [service, variables.sort()]));
+				const [, table = ""] = readme.split("| Shared variable ");
+				return { web: [...table.matchAll(/^\| `(?<variable>[A-Z_]+)`/gmu)].map(({ groups }) => groups?.variable ?? "") };
 			}),
 		railwayDatabase: () =>
 			Effect.map(railwayResources(target()), (resources) => {

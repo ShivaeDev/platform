@@ -21,7 +21,7 @@ export const eraseOldGuests = Effect.fn("Identity.eraseOldGuests")(function* ({ 
 		where ${sql(user.isAnonymous)} and ${sql(user.createdAt)} <= ${dayAgo}`.pipe(Effect.provideService(SqlClient.SqlClient, sql));
 	yield* Effect.forEach(
 		old,
-		(guest) => deletion.erase(guest).pipe(transact(), Effect.ignore({ log: "Error", message: "A guest could not be erased" })),
+		(guest) => deletion.erase(guest).pipe(transact(), Effect.ignoreCause({ log: "Error", message: "A guest could not be erased" })),
 		{ discard: true },
 	);
 });

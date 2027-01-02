@@ -1,4 +1,4 @@
-import { Effect, Equal, Stream } from "effect";
+import { Array, Effect, Equal, Stream } from "effect";
 import { Subscription } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { afterPress } from "#adapters/afterPress.ts";
@@ -60,7 +60,7 @@ export function formCore(command: FormCommand & Saves) {
 		parts: (p, model) => {
 			function parts() {
 				const { drafts: typedNow, ...shown } = shownForm(rules, model, p.props);
-				return { ...shown, draftAt: (path: string) => typedNow[path], ...formParts(p, typedNow, shown.saving) };
+				return { ...shown, draftAt: (path: string) => typedNow[path], ...formParts(p, typedNow, shown) };
 			}
 			return { ...parts(), again: parts };
 		},
@@ -70,7 +70,7 @@ export function formCore(command: FormCommand & Saves) {
 			seen.set(key, { model, props });
 			const opens = Subscription.make("open", [key, model.opened, [...drafts.shown].join(" ")], ([draft]) =>
 				Stream.unwrap(
-					Effect.map(drafts.open(draft), (found) =>
+					Effect.map(drafts.open(draft, rules.earlierDays(props)), (found) =>
 						!model.opened || Object.keys(found.typed).some((path) => !(path in model.typed))
 							? Stream.succeed(FormMessage.Restored(found))
 							: Stream.empty,
@@ -141,6 +141,7 @@ export function formCore(command: FormCommand & Saves) {
 				const { commands, state } = submitted($.model, $.props);
 				return $.set(state).run(...commands);
 			},
+			TurnedEye: ($, { path }) => $.evolve({ seen: (paths) => (paths.includes(path) ? Array.remove(paths, paths.indexOf(path)) : [...paths, path]) }),
 		},
 	});
 	return { Form, rules, shown: drafts.shown };
