@@ -2,7 +2,7 @@ import { DateTime, type Duration, Effect } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
-import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
+import { type SpanRecorder, spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { groupBlocks } from "#client/groupBlocks.ts";
 import { Board } from "#generated/modules/chalk/Board.ts";
@@ -37,7 +37,7 @@ const readWiperPaths = Effect.fnUntraced(function* (page: Page) {
 	return wiperPaths;
 });
 
-function chalkAttributesOf(recorded: readonly { readonly attributes: ReadonlyMap<string, unknown>; readonly name: string }[], name: string) {
+function chalkAttributesOf(recorded: SpanRecorder["spans"], name: string) {
 	return recorded
 		.filter((span) => span.name === name)
 		.map((span) =>

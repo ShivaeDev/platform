@@ -1,8 +1,9 @@
+import { Array as Arr, Order } from "effect";
 import type { CreatureLook, LineUpdate, WipeUpdate } from "#modules/chalk/shapes.ts";
 
 // The distinct values of one choice, sorted and joined, so that a save with several paths or petals stays one low-cardinality value.
 function distinct(values: readonly (number | string)[]): string {
-	return [...new Set(values.map(String))].sort((left, right) => left.localeCompare(right)).join(" ");
+	return Arr.sort([...new Set(values.map(String))], Order.String).join(" ");
 }
 
 // What a visitor's command did, as span attributes that RailQL can group by: tools, colours, sheets, strengths and counts. Never the text a visitor
