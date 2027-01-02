@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.92.5 - 2027-01-02
+
+### Fixed
+
+- A timeout of your own Effect reads "Something went wrong. Try again." and not Effect's words for it.
+- When several operations have a stale generated file, the first line of the error says to run `pnpm generate` and names them, instead of printing the types of the whole module.
+
 ## 0.92.4 - 2027-01-02
 
 ### Fixed

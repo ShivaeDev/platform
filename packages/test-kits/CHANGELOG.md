@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.74.0 - 2027-01-02
+
+### Added
+
+- `aiClient` takes the calling program as a third argument, and is Claude without it.
+
+### Breaking
+
+- `installedPhone` takes no `client`. Give it `start`, a function that answers a Layer which opens the app. `react/adapters/openedApp.ts` is gone; `openedApp` comes from `ui/openedApp.ts`.
+
 ## 0.73.4 - 2027-01-02
 
 ### Changed

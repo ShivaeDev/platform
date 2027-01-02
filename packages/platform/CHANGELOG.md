@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.132.0 - 2027-01-02
+
+### Breaking
+
+- Platform draws every screen with Effect UI, and `@shivaedev/react` is gone. An app that still draws with React stays on the versions it has, which remain on npm, until its screens have moved. Then it removes `@shivaedev/react`, `react`, `react-dom`, `@effect/atom-react`, `@tanstack/react-router`, `@types/react` and `@types/react-dom` from its `package.json` and its workspace file, and deletes every `.tsx` file.
+- `@shivaedev/site` is gone. An app that imports `@shivaedev/site/site.css` writes those rules into its own stylesheet and removes the package from its `package.json`.
+- `@shivaedev/admin`: `client/adminApp.ts`, `client/screenPage.ts` and the other React pieces under `client` are gone. The area comes with `withAdmin`. `tailwind.css` no longer has the variants `data-horizontal:` and `data-vertical:`; write `data-[orientation=horizontal]:`.
+- `@shivaedev/client`: these files served only React and are gone: `AccountCommands.ts`, `AtomServices.ts`, `adapters/rereadFailedQuery.ts`, `boundOperation.ts`, `offlineProtocol.ts`, `pageAnnouncer.ts`, `queriesFailedWith.ts`, `sessionRecheck.ts` and `signInSearch.ts`.
+- `@shivaedev/feedback`: `client/FeedbackButton.ts`, `client/feedbackModule.ts` and the other React pieces are gone. Use `feedbackPart`.
+- `@shivaedev/form`: what stood directly under `src` for forms with React is gone, such as `form.ts`, `react.ts` and `useFieldAt.ts`. Forms come from `ui/form.ts` and `ui/formFor.ts`. `numberFromInput.ts` is called `NumberFromInput.ts`.
+- `@shivaedev/mcp`: `client/consentPage.ts`, `client/connectedAppsPage.ts` and the React views are gone. The pages come from `client/ui`.
+- `@shivaedev/native`: `client/NotificationRow.ts`, `client/NotificationSection.ts`, `client/NotificationSettingsRow.ts`, `client/TabBar.ts`, `client/phonesModule.ts` and `client/useNotificationOffer.ts` are gone, and so is `askForPush` of `client/pushPermission.ts`. What stands under `client/ui` takes their place.
+- `@shivaedev/photos`: `client/Photo.ts`, `client/PhotoInput.ts` and `client/usePhotos.ts` are gone. What stands under `client/ui` takes their place.
+- `@shivaedev/server`: a prerendered page's address names its parameters as `:code`. The form `$code` is no longer understood.
+
 ## 0.131.0 - 2027-01-02
 
 ### Changed

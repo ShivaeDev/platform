@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.82.0 - 2027-01-02
+
+### Breaking
+
+- `client/reactAct.ts`, `client/adapters/react.ts`, `client/adapters/reactRoot.ts` and `inServerRender` of `server/domDocument.ts` are gone. Run what stood inside them without them.
+
 ## 0.81.15 - 2027-01-02
 
 ### Changed

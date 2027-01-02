@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 - 2027-01-02
+
+### Breaking
+
+- `client/Photo.ts`, `client/PhotoInput.ts` and `client/usePhotos.ts` are gone. What stands under `client/ui` takes their place.
+
 ## 0.4.11 - 2027-01-02
 
 ### Changed

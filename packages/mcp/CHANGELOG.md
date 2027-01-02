@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.0 - 2027-01-02
+
+### Added
+
+- A tool reads which connected program or personal token is calling from `CallingProgram`, by a stable `id` and its `name`.
+
+### Breaking
+
+- `client/consentPage.ts`, `client/connectedAppsPage.ts` and the React views are gone. The pages come from `client/ui`.
+
 ## 0.28.11 - 2027-01-02
 
 ### Changed

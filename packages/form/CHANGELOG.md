@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.40.0 - 2027-01-02
+
+### Added
+
+- The form works in any Effect UI app, without the rest of Platform. Give `formLayer({ person })` beside your own services where you mount the app. [How](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/any-app.md)
+- The `run` of a form may ask for services of your own. The page names them among its requirements, so the app doesn't compile without them.
+
+### Fixed
+
+- Pressing save on a page that a server drew, before the app has started, no longer reloads the page and loses what was typed.
+- Two visitors of one page that a server drew no longer save something new under the same id.
+- A field that the model no longer has is reported where the payload takes it, and not once more by every form that shows it.
+
+### Breaking
+
+- what stood directly under `src` for forms with React is gone, such as `form.ts`, `react.ts` and `useFieldAt.ts`. Forms come from `ui/form.ts` and `ui/formFor.ts`. `numberFromInput.ts` is called `NumberFromInput.ts`.
+
 ## 0.39.0 - 2027-01-02
 
 ### Added

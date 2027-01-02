@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.32.0 - 2027-01-02
+
+### Breaking
+
+- `client/NotificationRow.ts`, `client/NotificationSection.ts`, `client/NotificationSettingsRow.ts`, `client/TabBar.ts`, `client/phonesModule.ts` and `client/useNotificationOffer.ts` are gone, and so is `askForPush` of `client/pushPermission.ts`. What stands under `client/ui` takes their place.
+
 ## 0.31.0 - 2027-01-02
 
 ### Added

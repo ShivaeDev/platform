@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.129.0 - 2027-01-02
+
+### Quality rules
+
+- `screens/effect-ui` refuses every `.tsx` and `.jsx` file and every import of `react` and `react-dom`.
+- The rules about React code are gone: `react/jsx-conditionals`, the check of handler names, and Biome's rules for hooks and components. `tsconfig/app.json` sets no `jsx` and no types of React.
+
 ## 0.128.0 - 2027-01-02
 
 ### Added

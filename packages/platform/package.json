@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/platform",
-	"version": "0.131.0",
+	"version": "0.132.0",
 	"description": "Everything your agent needs to build a full app in Effect, one way for each job",
 	"keywords": [
 		"agents",

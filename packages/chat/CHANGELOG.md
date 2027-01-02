@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.11 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/kit` from 0.10.2 to 0.11.0.
+
 ## 0.2.10 - 2027-01-02
 
 ### Changed
