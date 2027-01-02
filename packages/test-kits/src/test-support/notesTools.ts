@@ -3,6 +3,7 @@ import { Tool, Toolkit } from "effect/ai";
 import { permission } from "@shivaedev/access/permission.ts";
 import { InternalServerError, NotFound, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { LinkedAccounts, SessionUser } from "@shivaedev/identity/identity.ts";
+import { CallingProgram } from "@shivaedev/mcp/CallingProgram.ts";
 import { mcpTools } from "@shivaedev/mcp/mcpTools.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { type AiClient, aiClient, localAiClient } from "#mcp/aiClient.ts";
@@ -27,6 +28,7 @@ const NoteTools = Toolkit.make(
 		failure: Failure,
 		success: Schema.Struct({ accountIds: Schema.Array(Schema.String) }),
 	}),
+	Tool.make("sign_note", { failure: Failure, success: Schema.Struct({ signedBy: Schema.NullOr(Schema.String) }) }),
 	Tool.make("export_notes", { failure: Failure }),
 	Tool.make("search_archive", { failure: Failure }),
 );
@@ -41,6 +43,7 @@ const noteTools = mcpTools(NoteTools, {
 		return title === undefined ? yield* new NotFound({ message: "Note not found" }) : { title };
 	}),
 	"search_archive": () => Effect.fail(new ArchiveDown({ message: "the archive refused the connection" })),
+	"sign_note": () => Effect.map(CallingProgram, ({ name }) => ({ signedBy: name })),
 	"whose_github": Effect.fnUntraced(function* () {
 		const accounts = yield* (yield* LinkedAccounts).list;
 		return { accountIds: accounts.map(({ accountId }) => accountId) };
@@ -68,7 +71,7 @@ export const notesTools = storyKit({
 	*create() {
 		const clients: Record<keyof typeof people | "nobody", AiClient> = {
 			Ada: yield* aiClient(audiences, people.Ada),
-			Bob: yield* aiClient(audiences, people.Bob),
+			Bob: yield* aiClient(audiences, people.Bob, { id: "evening", name: "Evening" }),
 			nobody: yield* localAiClient(weatherTools),
 		};
 		return clients;

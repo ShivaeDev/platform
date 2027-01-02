@@ -40,7 +40,7 @@ consentStory.it(
 		yield* outcomes([
 			["the page", () => opens(), QUESTION],
 			["her answer", () => presses("Allow"), DONE],
-			["the program", () => toolsOfProgram(), ["whoami", "accounts", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
+			["the program", () => toolsOfProgram(), ["whoami", "whichProgram", "accounts", "meet", "readFile", "publish", "ledger", "audit", "reconcile"]],
 		]);
 	},
 );

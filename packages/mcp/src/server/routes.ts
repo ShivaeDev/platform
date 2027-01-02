@@ -4,7 +4,8 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import { problemResponse } from "@shivaedev/errors/problemResponse.ts";
 import type { AuthUnavailable, Forbidden, Unauthorized } from "@shivaedev/errors/taxonomy.ts";
-import { asCaller, requireSession } from "@shivaedev/identity/server/session.ts";
+import { asCaller, requireSession, type Session } from "@shivaedev/identity/server/session.ts";
+import { CallingProgram } from "#CallingProgram.ts";
 import { mergedAudiences } from "#server/audienceTools.ts";
 
 export interface Audience<E = never, R = never> {
@@ -31,6 +32,10 @@ function rejection(error: AuthUnavailable | Forbidden | Unauthorized, metadataUr
 	);
 }
 
+function programOf({ program }: Session) {
+	return program === undefined ? Effect.die("The session provider of an MCP endpoint returns the program beside its user") : Effect.succeed(program);
+}
+
 function endpointRoutes<E, R>(options: McpOptions<Audience<E, R>>) {
 	return HttpRouter.use((router) =>
 		Effect.gen(function* () {
@@ -46,7 +51,7 @@ function endpointRoutes<E, R>(options: McpOptions<Audience<E, R>>) {
 			yield* router.add("*", options.path, (request) =>
 				Effect.matchEffect(requireSession(request.headers, request.url), {
 					onFailure: (error) => Effect.succeed(rejection(error, options.resourceMetadataUrl)),
-					onSuccess: (session) => endpoint.pipe(asCaller(session)),
+					onSuccess: (session) => endpoint.pipe(Effect.provideServiceEffect(CallingProgram, programOf(session)), asCaller(session)),
 				}),
 			);
 		}),

@@ -15,6 +15,7 @@ export interface Session {
 	// asked as for a new call.
 	readonly again?: Effect.Effect<Option.Option<Session>, AuthUnavailable>;
 	readonly linkedAccounts?: LinkedAccounts["Service"]["list"];
+	readonly program?: { readonly id: string; readonly name: string | null };
 	readonly session?: { readonly id: string };
 	readonly user: SessionUserValue;
 }
