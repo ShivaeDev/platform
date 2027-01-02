@@ -44,7 +44,10 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 	if (alone && sameReading(now, untouched)) {
 		return { state };
 	}
-	const tried = { ...state, fresh: alone ? state.fresh : [], refused: null, submitted: true, told: null };
+	if (alone && now.waits) {
+		return { state: { ...state, savesNext: true } };
+	}
+	const tried = { ...state, fresh: alone ? state.fresh : [], refused: null, savesNext: false, submitted: true, told: null };
 	if (Object.keys(now.wrong).length > 0) {
 		if (state.told?.what === "saved" && Object.keys(typed).length === 0) {
 			return { state: { ...state, told: null } };
@@ -55,7 +58,7 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		save: {
 			asked: asks(rules, props, typed),
 			draft: rules.draftKey(props),
-			input: rules.changedOnly(now.input, untouched.input),
+			input: rules.changedOnly(now.input, rules.reading({ ...state, typed: {} }, { ...props, drawn: { ...props.drawn, follows: new Map() } }).input),
 			typed: toKept(rules.plan, typed),
 		},
 		state: {

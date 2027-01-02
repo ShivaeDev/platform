@@ -109,6 +109,14 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 				"the server works again",
 				Effect.sync(() => server.fails(undefined)),
 			),
+		comesWith: (button: string, arrives: () => void) =>
+			act(
+				`press ${button} while something arrives`,
+				Effect.sync(() => {
+					[...openPage(engine).root.querySelectorAll("button")].find((each) => labelled(each, button))?.click();
+					arrives();
+				}),
+			),
 		downloaded: () =>
 			Effect.map(Effect.flatMap(Queue.take(engine.saved), readSheet), ([sheet]) => sheet?.lines.map(({ cells }) => cells.map(shownIn))),
 		focused: () => {
@@ -144,6 +152,10 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		inRow,
 		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
 		isSectionOpen: () => openPage(engine).root.querySelector("details")?.open,
+		labels: () =>
+			[...openPage(engine).root.querySelectorAll("input, select, textarea, [role=group], [role=radiogroup], fieldset")].map((each) =>
+				computeAccessibleName(each).replace(" (optional)", ""),
+			),
 		leaves: (label: string) => then(screen.blur({ label })),
 		moves: () => openPage(engine).root.querySelector("[data-moves]")?.textContent ?? "",
 		notice: () => openPage(engine).root.querySelector("[aria-label=Notices]")?.textContent ?? "",

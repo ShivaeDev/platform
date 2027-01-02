@@ -37,10 +37,12 @@ export function plainText(attrs: Attrs, read: Read, mayBeBlank: boolean) {
 
 function numberText(ast: SchemaAST.AST, mayBeBlank: boolean) {
 	const read = numberReader(SchemaAST.toType(ast));
+	// The number keys of an iPhone have no minus, so a number that may be below zero gets all keys.
+	const keys = "wrong" in read("-1") ? undefined : "text";
 	return isWhole(ast)
-		? plainText({ inputmode: "numeric", step: "1" }, read, mayBeBlank)
+		? plainText({ inputmode: keys ?? "numeric", step: "1" }, read, mayBeBlank)
 		: // Much of Europe types 7,5, while 1,000 is a thousand.
-			plainText({ inputmode: "decimal" }, (draft) => read(String(draft).replace(/,(?!\d{3}$)/u, ".")), mayBeBlank);
+			plainText({ inputmode: keys ?? "decimal" }, (draft) => read(String(draft).replace(/,(?!\d{3}$)/u, ".")), mayBeBlank);
 }
 
 function wordsText(ast: SchemaAST.AST, mayBeBlank: boolean) {
@@ -51,7 +53,6 @@ function wordsText(ast: SchemaAST.AST, mayBeBlank: boolean) {
 	return { ...plainText(rest, read, mayBeBlank), long: !("type" in rest) && Number(maxlength) > ONE_LINE };
 }
 
-// Redacted hides why its text is refused, so the text inside is asked first.
 function secretReader(ast: SchemaAST.AST): Read {
 	const whole = reader(ast);
 	const [text] = SchemaAST.isDeclaration(ast) ? ast.typeParameters : [];

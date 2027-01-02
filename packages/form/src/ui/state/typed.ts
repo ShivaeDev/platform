@@ -13,6 +13,7 @@ import { typedOver } from "#ui/state/overtaken.ts";
 interface Change {
 	readonly also: Values;
 	readonly at: number | null;
+	readonly done?: boolean;
 	readonly path: string;
 	readonly value: unknown;
 }
@@ -39,7 +40,7 @@ export function without(before: Values, filled: Values): Values {
 	return Object.keys(filled).reduce((left, path) => withoutGone(left, path), before);
 }
 
-export function typed(rules: FormRules, state: FormState, props: FormProps, { also, at, path, value }: Change): FormState {
+export function typed(rules: FormRules, state: FormState, props: FormProps, { also, at, done = true, path, value }: Change): FormState {
 	const { drafts } = rules.reading(state, props);
 	const now = { ...also, [path]: at === null ? value : withBox(itemsIn(drafts[path]), at, value) };
 	const stays = withoutGone(without(state.typed, also), path, withGone(value));
@@ -51,5 +52,6 @@ export function typed(rules: FormRules, state: FormState, props: FormProps, { al
 		told: null,
 		typed: next,
 		typedOver: typedOver(rules, { ...state, typed: next }, props),
+		typing: !done && props.drawn.follows.size > 0,
 	};
 }

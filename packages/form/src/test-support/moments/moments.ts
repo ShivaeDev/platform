@@ -1,5 +1,6 @@
 import { Effect, type Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
+import { anyFollower, type followedThrough } from "#test/moments/anyFollower.ts";
 import { anyForm, type Opened } from "#test/moments/anyForm.ts";
 import { anyLife, type World } from "#test/moments/anyLife.ts";
 import { explored, propsOf } from "#test/moments/explored.ts";
@@ -14,6 +15,10 @@ const kit = storyKit({
 	name: "form moments",
 	stages: ["form"],
 	verbs: (_, { tell }) => ({
+		anyFollower: (holds: (world: ReturnType<typeof followedThrough>) => boolean) => {
+			tell("values that follow others live through typing, reloads, saves and newer records");
+			return anyFollower(holds);
+		},
 		anyForm: (holds: (form: Opened) => boolean) => {
 			tell("forms of random schemas open, each with a random record");
 			return anyForm(holds);

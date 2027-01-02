@@ -1,21 +1,23 @@
 # @shivaedev/form
 
-Forms that keep what a person typed and check it with your schema. You name the fields and their words, and the schema of the command says the rest: which control each field gets, what is valid, what the save sends.
+Forms that draw themselves from a command, keep what a person typed and check it with your schema. The schema says which fields there are, which control each gets and what is valid. You write only what is different.
 
 ```ts
 import { form } from "@shivaedev/form/ui/form.ts";
 import { api } from "#client/api.ts";
 
-export const ExerciseForm = form(api.exercises.create, (exercise, { save }) => [
-	exercise.name("Name"),
-	exercise.tracks("Counts", { time: "Time", weightReps: "Weight and reps" }),
-	exercise.perSide("Per side"),
-	exercise.restSeconds("Rest"),
-	save("Save exercise"),
+export const EditExercise = form(api.exercises.save); // every field, and "Save"
+
+export const AddExercise = form(api.exercises.save, (exercise, { rest, save }) => [
+	exercise.name("What is it called?"),
+	rest({ tracks: exercise.tracks("Counts", { time: "Time", weightReps: "Weight and reps" }) }),
+	save("Add exercise"),
 ]);
 ```
 
-Make the form outside the view, and draw it in a page or a dialog with `ExerciseForm(h)`. What the page does with the answer is `onDone`, as on a button: `ExerciseForm(h, { onDone: ({ id }) => set({ picked: id }) })`, or only a message, such as the `close` of a dialog. In place of a contract's command, `form` also takes `{ name, payload, run }` with an Effect of your own.
+`rest` draws what the view doesn't place itself. [Forms that draw themselves](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/draws-itself.md) shows what it takes, where labels come from, how a field gets its choices from a query, and how one value follows another. What follows here holds for every field, whoever draws it.
+
+Make the form outside the view, and draw it in a page or a dialog with `EditExercise(h)`. What the page does with the answer is `onDone`, as on a button: `EditExercise(h, { onDone: ({ id }) => set({ picked: id }) })`, or only a message, such as the `close` of a dialog. In place of a contract's command, `form` also takes `{ name, payload, run }` with an Effect of your own.
 
 The form checks a field when somebody leaves it, saves once however often they press, and tells them when a save fails. Their text stays on the device until it is saved, also through a reload. Once it is saved, a form for something new is empty again. The controls come from [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme).
 
@@ -65,7 +67,7 @@ A single day gets the calendar too when you give it `{ taken, today }`. [Book da
 [lists]: https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/lists.md
 [days]: https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md
 
-Where nothing is an answer, give `null` a word: `{ easy: "Easy", null: "Not said" }`, also for a yes or no: `{ false: "No", null: "Not asked", true: "Yes" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
+Where nothing is an answer, it is called "None". Give `null` another word: `{ easy: "Easy", null: "Not said" }`, also for a yes or no: `{ false: "No", null: "Not asked", true: "Yes" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
 
 Each field takes `hint` and `label: "hidden"`. In a message box, `{ enter: "saves" }` on a text lets Enter send it, and the box grows with the text however short its limit is.
 
@@ -98,7 +100,7 @@ const ChangeAmount = form(api.food.changeAmount, (item, { h, save, set }, { kcal
 ]);
 ```
 
-`set` fills fields from a button. `sets` on a field fills others with each change: `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`. **Both replace what the person typed there.** Where that should stay, look first: `sets: (kind) => (list.name.value ? {} : { name: words[kind] })`.
+`set` fills fields from a button. `sets` on a field fills others with each change: `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`. **Both replace what the person typed there.** Where that should stay, let the other field follow: `list.name("Name", { follows: words[kind] })` stands there until somebody types.
 
 `dirty`, beside `set`, is true while something is not saved.
 

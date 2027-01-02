@@ -1,11 +1,13 @@
 import { Arbitrary, Effect, Schema } from "effect";
 import { propsOf } from "#test/moments/explored.ts";
-import type { Values } from "#ui/schema/Plan.ts";
+import type { Group, Plan, Values } from "#ui/schema/Plan.ts";
 import { emptyState } from "#ui/state/form.ts";
 import { formRules } from "#ui/state/formRules.ts";
 import { typed } from "#ui/state/typed.ts";
 
-const Leaf = Schema.Struct({ kind: Schema.Literals(["choice", "day", "flag", "maybeText", "number", "picks", "text", "texts", "time"]) });
+const Leaf = Schema.Struct({
+	kind: Schema.Literals(["choice", "day", "flag", "maybeOne", "maybeText", "number", "one", "ones", "picks", "text", "texts", "time"]),
+});
 type Leaf = typeof Leaf.Type;
 
 // The shape of a schema, which makes schemas themselves something to draw at random.
@@ -26,12 +28,16 @@ function shapes(depth: number): Schema.Codec<Shape> {
 	]);
 }
 
+const One = Schema.String.pipe(Schema.brand("One"));
 const LEAVES = {
 	choice: () => Schema.Literals(["a", "b"]),
 	day: () => Schema.String.check(Schema.isPattern(/^20[0-2]\d-0[1-9]-1\d$/u)),
 	flag: () => Schema.Boolean,
+	maybeOne: () => Schema.optionalKey(Schema.NullOr(One)),
 	maybeText: () => Schema.optionalKey(Schema.NullOr(Schema.String)),
 	number: () => Schema.Finite,
+	one: () => One,
+	ones: () => Schema.Array(One.check(Schema.isPattern(/^[a-z ]{1,4}[a-z]$/u))),
 	picks: () => Schema.Array(Schema.Literals([1, 2, 3])),
 	text: () => Schema.String,
 	texts: () => Schema.Array(Schema.String.check(Schema.isPattern(/^[a-z ]{1,4}[a-z]$/u))),
@@ -58,6 +64,35 @@ function fieldsOf(fields: Fields): Schema.Struct.Fields {
 	return Object.fromEntries(fields.map((shape, at) => [`f${at}`, schemaOf(shape)]));
 }
 
+function leavesOf(fields: Fields, prefix = ""): readonly (readonly [path: string, isOne: boolean])[] {
+	return fields.flatMap((shape, at) => {
+		const path = `${prefix}f${at}`;
+		if (isLeaf(shape)) {
+			return [[path, ["maybeOne", "one", "ones"].includes(shape.kind)] as const];
+		}
+		return shape.kind === "cases"
+			? shape.of.flatMap((inside, which) => leavesOf(inside, `${path}.case ${which}.`))
+			: leavesOf(shape.of, `${path}.${shape.kind === "maybeGroup" ? "true." : ""}`);
+	});
+}
+function plannedIn(group: Group, prefix = ""): readonly (readonly [path: string, isOne: boolean])[] {
+	return group.flatMap(([name, plan]) => plannedAt(plan, prefix + name));
+}
+function plannedAt(plan: Plan, path: string): readonly (readonly [path: string, isOne: boolean])[] {
+	switch (plan.kind) {
+		case "constant":
+			return [];
+		case "group":
+			return plannedIn(plan.fields, `${path}.`);
+		case "rows":
+			return plannedAt(plan.row, path);
+		case "cases":
+			return [...plan.cases].flatMap(([tag, fields]) => plannedIn(fields, `${path}.${tag}.`));
+		default:
+			return [[path, plan.brand === "One"]];
+	}
+}
+
 function payloadOf(fields: Fields) {
 	return Schema.Struct({ id: Schema.String, ...fieldsOf(fields) });
 }
@@ -71,7 +106,8 @@ const AnyForm = Arbitrary.flatMap(Arbitrary.schema(Schema.Array(shapes(3)).check
 
 function opened({ fields, row }: Drawing) {
 	const rules = formRules({ name: "Form", payload: payloadOf(fields) });
-	return { props: propsOf(rules.recordIn(row)), row, rules, state: emptyState(rules.starting()) };
+	const leaves = { planned: plannedIn(rules.plan.filter(([name]) => name !== "id")), said: leavesOf(fields) };
+	return { leaves, props: propsOf(rules.recordIn(row)), row, rules, state: emptyState(rules.starting()) };
 }
 export type Opened = ReturnType<typeof opened>;
 

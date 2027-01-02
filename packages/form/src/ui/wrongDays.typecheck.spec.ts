@@ -43,7 +43,8 @@ form(saves(Loan.fields), (loan) => [
 // @ts-expect-error The first press would be saved as one day before somebody has pressed the last.
 form(saves(Loan.fields), (loan, { autosave }) => [loan.days("When", { today }), autosave()]);
 form(saves({ day: Day }), (booking, { autosave }) => [booking.day("Day"), autosave()]);
-form(saves({ day: Day }), (booking) => [
+form(saves({ day: Day }), (booking, { save }) => [
+	save(),
 	// @ts-expect-error The phone's own picker would offer the days that are taken.
 	booking.day("Which evening?", { taken }),
 	// @ts-expect-error Without the days that are taken it is the phone's own picker, which needs no today.
@@ -60,20 +61,23 @@ form(saves({ day: Day }), (booking) => [
 	booking.day("Which evening?", { enter: "saves" }),
 	booking.day("Which evening?", [[today, "Today"]]),
 ]);
-form(saves({ from: Day, to: Day }), (loan) => [
+form(saves({ from: Day, to: Day }), (loan, { save }) => [
+	save(),
 	// @ts-expect-error Two days of one span are one field.
 	loan.from("From"),
 ]);
 // An employment that may have no last day yet is no span.
-form(saves({ from: Day, to: Schema.NullOr(Day) }), (job) => [job.from("From"), job.to("Until")]);
-form(saves({ days: Schema.Union([Days, Schema.Literal("always")]), pauses: Schema.Array(Days) }), (shop) => [
+form(saves({ from: Day, to: Schema.NullOr(Day) }), (job, { save }) => [save(), job.from("From"), job.to("Until")]);
+form(saves({ days: Schema.Union([Days, Schema.Literal("always")]), pauses: Schema.Array(Days) }), (shop, { save }) => [
+	save(),
 	// @ts-expect-error A span or a word has no control of its own.
 	shop.days("When", { taken, today }),
 	// @ts-expect-error Neither have many spans.
 	shop.pauses("Closed", { taken, today }),
 ]);
 const Short = Days.check(Schema.makeFilter(({ from, to }) => from === to)).annotate({ title: "One day" });
-form(saves({ maybe: Schema.NullOr(Days), short: Short, sometimes: Schema.optionalKey(Days) }), (plan) => [
+form(saves({ maybe: Schema.NullOr(Days), short: Short, sometimes: Schema.optionalKey(Days) }), (plan, { save }) => [
+	save(),
 	plan.maybe("When", { taken: [], today }),
 	plan.short("When", { taken: [], today }),
 	plan.sometimes("When", { taken: [], today }),

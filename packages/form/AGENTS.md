@@ -1,6 +1,6 @@
 # @shivaedev/form
 
-You are changing the package that makes a form from a schema. Refreshes and saves arrive while someone is still typing. A command and a view are enough for an app to handle that: the view names fields and words, and the schema decides everything else.
+You are changing the package that makes a form from a schema. Refreshes and saves arrive while someone is still typing. A command is enough for an app to handle that: the schema decides everything, and a view says only what is different.
 
 When goals conflict, they win in this order:
 

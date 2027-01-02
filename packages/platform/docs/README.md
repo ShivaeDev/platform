@@ -44,7 +44,7 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 | [server](../../server/README.md)           | The host that serves your modules, your pages and the live updates.                   |
 | [client](../../client/README.md)           | Pages, links and the signed-in session on the screen. [How to write one](./pages.md). |
 | [kit](../../kit/README.md)                 | Buttons, fields, dialogs, menus and lists.                                            |
-| [form](../../form/README.md)               | Forms that keep what a person typed and check it with your schema.                    |
+| [form](../../form/README.md)               | Forms that draw themselves from a command and keep what a person typed.               |
 | [changes](../../changes/README.md)         | The keys that say which rows changed, for code that writes outside a repository.      |
 | [environment](../../environment/README.md) | Whether this process is a deployment, and the address people reach it at.             |
 

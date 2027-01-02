@@ -12,17 +12,24 @@ export function formSteps(rules: FormRules, sends: ReturnType<typeof saveCommand
 	function commandsOf({ focus, save: asked }: Step, { drawn: { says, savesItself } }: FormProps) {
 		return [...(focus === undefined || savesItself ? [] : [moveFocus.make({ to: focus })]), ...(asked === undefined ? [] : [sends(asked, says)])];
 	}
+	function checks(state: FormState) {
+		return { commands: [findHalfTyped.make()], state };
+	}
 	function submitted(state: FormState, props: FormProps) {
 		if (rules.asksForDates) {
-			return { commands: [findHalfTyped.make()], state };
+			return checks(state);
 		}
 		const step = save(rules, state, props, props.drawn.savesItself);
 		return { commands: commandsOf(step, props), state: step.state };
 	}
-	// A form that saves by itself says nothing yet about the new row that somebody is still in.
+	// A form that saves by itself says nothing yet about the new row that somebody is still in. What it may send shows only once it is drawn with
+	// the change: an exercise for the legs is none for the back.
 	function changed(state: FormState, props: FormProps, done: boolean, path?: string) {
 		const fresh = state.fresh.filter((row) => path === undefined || isInside(path, row));
-		return done && props.drawn.savesItself ? submitted({ ...state, fresh }, props) : { commands: [], state };
+		return done && props.drawn.savesItself ? checks({ ...state, fresh }) : { commands: [], state };
 	}
-	return { changed, commandsOf, submitted };
+	function came(state: FormState, { drawn }: FormProps) {
+		return state.savesNext && state.sent === null && drawn.savesItself ? checks(state) : { commands: [], state };
+	}
+	return { came, changed, commandsOf, submitted };
 }

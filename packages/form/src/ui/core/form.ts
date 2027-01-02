@@ -27,7 +27,7 @@ export function formCore(command: FormCommand & Saves) {
 	const drafts = formDrafts(rules.plan, rules.starting);
 	const saves = saveOnce();
 	const sends = saveCommand(command, saves, drafts);
-	const { changed, commandsOf, submitted } = formSteps(rules, sends);
+	const { came, changed, commandsOf, submitted } = formSteps(rules, sends);
 
 	const Form = Html.component({
 		events: FormEvents,
@@ -39,11 +39,16 @@ export function formCore(command: FormCommand & Saves) {
 	}).make({
 		init: () => emptyState(rules.starting()),
 		onPropsChange: (props, previous) => {
-			if (props.turn !== previous.turn) {
-				return FormMessage.Filled({ fills: props.fills.slice(previous.turn - props.turn) });
-			}
 			const before = rules.rowOf(previous);
-			return Equal.equals(rules.rowOf(props), before) ? undefined : FormMessage.ReceivedRow({ before });
+			const isNewer = !Equal.equals(rules.rowOf(props), before);
+			// What came in the same moment is one change of the props, so each message does the work of those after it too.
+			if (props.turn !== previous.turn) {
+				return FormMessage.Filled({ before: isNewer ? before : null, fills: props.fills.slice(previous.turn - props.turn) });
+			}
+			if (isNewer) {
+				return FormMessage.ReceivedRow({ before });
+			}
+			return props.answer === previous.answer ? undefined : FormMessage.Came();
 		},
 		parts: (p, model) => {
 			function parts(state: FormState = model) {
@@ -58,6 +63,10 @@ export function formCore(command: FormCommand & Saves) {
 				const next = addedRow(rules, $.model, $.props, path);
 				return $.set(next).run(moveIntoRows.make({ path, row: next.fresh.at(-1) ?? null }));
 			},
+			Came: ($) => {
+				const { commands, state } = came($.model, $.props);
+				return $.set(state).run(...commands);
+			},
 			Changed: ($, change) => {
 				const { commands, state } = changed(typed(rules, $.model, $.props, change), $.props, change.done, change.path);
 				return $.set(state).run(...commands);
@@ -66,13 +75,14 @@ export function formCore(command: FormCommand & Saves) {
 				const step = half === null ? save(rules, $.model, $.props, $.props.drawn.savesItself) : refused($.model, half.field, half.message);
 				return $.set(step.state).run(...commandsOf(step, $.props));
 			},
-			Filled: ($, { fills }) => {
-				const step = filled(rules, $.model, $.props, fills);
+			Filled: ($, { before, fills }) => {
+				const now = before === null ? $.model : receivedRow(rules, $.model, $.props, before);
+				const step = filled(rules, now, $.props, fills);
 				const { commands, state } = changed(step.state, $.props, true, fills.find((fill) => "path" in fill)?.path);
 				return $.set(state).run(...commandsOf(step, $.props), ...commands);
 			},
 			Finished: ($, { path }) => {
-				const { commands, state } = changed($.model, $.props, true, path);
+				const { commands, state } = changed({ ...$.model, typing: false }, $.props, true, path);
 				return $.set(state).run(...commands);
 			},
 			Judged: ($, field) => left(rules, $.model, $.props, field),
@@ -82,7 +92,10 @@ export function formCore(command: FormCommand & Saves) {
 				const { commands, state } = changed(rowBack(rules, $.model, $.props, path), $.props, true);
 				return $.set(state).run(moveIntoRows.make({ path, row: back === undefined ? null : `${path}.${keyOf(back.row)}` }), ...commands);
 			},
-			ReceivedRow: ($, { before }) => receivedRow(rules, $.model, $.props, before),
+			ReceivedRow: ($, { before }) => {
+				const { commands, state } = came(receivedRow(rules, $.model, $.props, before), $.props);
+				return $.set(state).run(...commands);
+			},
 			Refused: ($, { field, message }) => {
 				const step = refused($.model, rules.keyedAsSent($.model, $.props, field), message);
 				return $.set(step.state).run(...commandsOf(step, $.props));

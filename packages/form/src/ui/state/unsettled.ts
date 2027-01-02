@@ -15,7 +15,8 @@ interface Reads {
 	readonly read: (state: Read, props: FormProps) => Reading;
 }
 
-// Typed text goes once the page's record says the same. The choice around it stays, or a later record with another one would hide it.
+// Typed text goes once the page's record says the same. The choice around it stays, or a later record with another one would hide it. What
+// follows another field is no record, so her text stays there also while both are the same.
 export function unsettled({ plan, read }: Reads, state: Read, props: FormProps): Values {
 	const now = read(state, props);
 	const { drafts } = now;
@@ -32,7 +33,8 @@ export function unsettled({ plan, read }: Reads, state: Read, props: FormProps):
 		);
 	const unsaid = Object.fromEntries(Object.entries(state.typed).filter(([path]) => !settled.some((field) => isInside(path, field))));
 	const open = Object.entries(unsaid).filter(
-		([path]) => lists.some((list) => isInside(path, list)) || !(path in drafts && Equal.equals(drafts[path], without[path])),
+		([path]) =>
+			lists.some((list) => isInside(path, list)) || untouched.following.has(path) || !(path in drafts && Equal.equals(drafts[path], without[path])),
 	);
 	const left = withWhole(plan, Object.fromEntries(open), unsaid);
 	return Object.assign({}, ...Object.keys(left).map((path) => casesAround(plan, path, drafts)), left);

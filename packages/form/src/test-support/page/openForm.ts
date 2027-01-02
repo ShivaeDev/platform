@@ -16,7 +16,7 @@ import { VisitorEmail } from "@shivaedev/client/ui/VisitorEmail.ts";
 import { PageRegistry } from "@shivaedev/client/ui/visitor.ts";
 
 // `turn` counts how often the page has moved on to its next record or handed the form a newer one.
-export type Content = (h: Html.H<never>, turn: number) => View.Content<never, SendCommand>;
+export type Content = (h: Html.H<never>, turn: number) => View.Content<never, AtomRegistry.AtomRegistry | SendCommand>;
 
 const Place = Route.union({ Another: Route.make("/another"), Form: Route.make("/") });
 const Moved = UiSchema.TaggedEnum({ Turned: {}, Went: { place: Place } });

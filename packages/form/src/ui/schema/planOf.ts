@@ -1,8 +1,9 @@
 import { Schema, SchemaAST } from "effect";
 import { THERE } from "#ui/schema/caseIn.ts";
-import { idOf, isDays, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
+import { idOf, isDays, itemOf, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
 import type { CasesPlan, Common, Group, Plan } from "#ui/schema/Plan.ts";
 import { pickReader, reader, rowsReader } from "#ui/schema/reader.ts";
+import { controlOf, saidAtKey, titleOf, titlesOf } from "#ui/schema/saidOn.ts";
 import { isText, plainText, textPlan } from "#ui/schema/textPlan.ts";
 import { accepts } from "#ui/state/accepts.ts";
 
@@ -15,7 +16,6 @@ function own(ast: SchemaAST.AST): Kind {
 	return { ast, kind: "own", read: reader(SchemaAST.toType(ast)) };
 }
 
-// The field that tells the cases apart: the usual names first, else any that holds a word of its own in each case.
 function casesPlan(structs: readonly SchemaAST.Objects[]): CasesPlan | undefined {
 	const names = structs[0]?.propertySignatures.map(({ name }) => name) ?? [];
 	for (const name of ["_tag", "kind", ...names]) {
@@ -25,7 +25,10 @@ function casesPlan(structs: readonly SchemaAST.Objects[]): CasesPlan | undefined
 		});
 		if (new Set(words).size === structs.length) {
 			const cases = new Map(structs.map((struct, index) => [words[index] ?? "", planOf(struct)]));
-			return { cases, kind: "cases", read: pickReader(Schema.Literals(words).ast), tag: String(name) };
+			const titles = new Map(
+				structs.flatMap((struct, index) => (titleOf(struct) === undefined ? [] : [[words[index], titleOf(struct) ?? ""] as const])),
+			);
+			return { cases, kind: "cases", read: pickReader(Schema.Literals(words).ast), tag: String(name), titles };
 		}
 	}
 	return undefined;
@@ -35,18 +38,13 @@ function arrayPlan(ast: SchemaAST.AST, array: SchemaAST.Arrays, each: SchemaAST.
 	const read = reader(SchemaAST.toType(ast));
 	const item = textPlan(each, false);
 	return item === undefined
-		? { ast, choices: membersOf(each).flatMap(literalsOf), kind: "many", read }
+		? { ast, choices: membersOf(each).flatMap(literalsOf), kind: "many", read, titles: titlesOf(membersOf(each)) }
 		: { item, kind: "list", most: Number(limitOf(array, "maxLength") ?? limitOf(array, "maximum") ?? Number.POSITIVE_INFINITY), read };
-}
-
-// What every place of a list holds, also of one that is never empty. A tuple is no list.
-function itemOf(ast: SchemaAST.AST): SchemaAST.AST | undefined {
-	return SchemaAST.isArrays(ast) && ast.elements.every((first) => first === ast.rest[0]) ? ast.rest[0] : undefined;
 }
 
 function rowsPlan(ast: SchemaAST.AST, only: SchemaAST.AST): Kind | undefined {
 	const item = itemOf(only);
-	const row = item === undefined ? undefined : fieldPlan(item);
+	const row = item === undefined ? undefined : { ...fieldPlan(item), title: titleOf(item) };
 	return row?.kind === "cases" || row?.kind === "group"
 		? {
 				accepts: accepts(Schema.make(only)),
@@ -86,7 +84,7 @@ function choicePlan(ast: SchemaAST.AST, members: readonly SchemaAST.AST[]): Kind
 	const choices = members.flatMap(literalsOf);
 	return choices.length === 1 && membersOf(ast).length === 1
 		? { kind: "constant", value: choices[0] }
-		: { ast, choices, kind: "choice", read: pickReader(SchemaAST.toType(ast)) };
+		: { ast, choices, kind: "choice", read: pickReader(SchemaAST.toType(ast)), titles: titlesOf(members) };
 }
 
 function onePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeMissing: boolean): Kind {
@@ -97,7 +95,7 @@ function onePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeMissing: boolean)
 		return daysPlan(ast, only);
 	}
 	return mayBeMissing
-		? { cases: new Map([["true", planOf(only)]]), kind: "cases", read: (there) => ({ value: there }), tag: THERE }
+		? { cases: new Map([["true", planOf(only)]]), kind: "cases", read: (there) => ({ value: there }), tag: THERE, titles: new Map() }
 		: { fields: planOf(only), kind: "group" };
 }
 
@@ -124,9 +122,11 @@ function kindOf(ast: SchemaAST.AST, { nullable, optional }: Common): Kind {
 
 function fieldPlan(ast: SchemaAST.AST): Plan {
 	const common: Common = {
+		byControl: controlOf(ast),
 		nullable: membersOf(ast).some((member) => SchemaAST.isNull(member)),
 		optional: ast.context?.isOptional === true,
 		start: ast.context?.constructorDefault,
+		...saidAtKey(ast),
 	};
 	return { ...common, ...kindOf(ast, common) };
 }

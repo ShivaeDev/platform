@@ -11,9 +11,10 @@ export const Fill = Schema.declare((value): value is Fill => typeof value === "f
 export const Choice = Schema.Struct({ field: Schema.String, whose: Schema.Literals(["mine", "theirs"]) });
 export type Choice = typeof Choice.Type;
 
+const Own = Schema.Struct({ path: Schema.String, to: Fill });
 const Rows = Schema.Struct({ adds: Schema.Array(Schema.Unknown), path: Schema.String });
 
-export const Filled = Schema.Union([Choice, Fill, Pick, Rows]);
+export const Filled = Schema.Union([Choice, Fill, Own, Pick, Rows]);
 export type Filled = typeof Filled.Type;
 
 export function isChoice(fill: Filled): fill is Choice {

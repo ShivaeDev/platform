@@ -1,5 +1,5 @@
 import { expect } from "vitest";
-import { alone, breaks, drawnByServer, offline } from "#test/alone/story.ts";
+import { alone, breaks, drawnByServer, offline, roomsUnknown } from "#test/alone/story.ts";
 
 const TITLE = { label: "Title" };
 
@@ -64,3 +64,16 @@ alone.it(
 		expect(second?.id).not.toBe(first?.id);
 	},
 );
+
+alone.it("the rooms to choose from come from the app's own query, and where they can't be read she tries again", [roomsUnknown], function* (app) {
+	const { added, chooses, connects, presses, text, types } = app;
+	yield* types("Emma");
+	expect(text()).toContain("Could not reach the server");
+
+	yield* connects();
+	yield* presses("Try again");
+	yield* chooses("Attic");
+	yield* presses("Add book");
+
+	expect(added()).toMatchObject([{ room: "Attic", title: "Emma" }]);
+});

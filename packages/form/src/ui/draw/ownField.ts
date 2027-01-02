@@ -40,12 +40,15 @@ export function ownField(drawing: Drawing, drawable: Drawable, control: OwnContr
 	const words = { ...wordsOf(drawing, drawable), error: errorAt(drawing, ...wrong) };
 	function set(to: unknown) {
 		return ViewMessage.Filled({
-			fill: (now, before): Values => {
-				if (!isEdit(to)) {
-					return Object.fromEntries(typedField(path, plan, to));
-				}
-				const texts = to(textsIn(now[path]), textsIn(before[path]));
-				return { [path]: many ? texts.map((text) => pickedAs(plan, text)) : pickedAs(plan, texts[0] ?? "") };
+			fill: {
+				path,
+				to: (now, before): Values => {
+					if (!isEdit(to)) {
+						return Object.fromEntries(typedField(path, plan, to));
+					}
+					const texts = to(textsIn(now[path]), textsIn(before[path]));
+					return { [path]: many ? texts.map((text) => pickedAs(plan, text)) : pickedAs(plan, texts[0] ?? "") };
+				},
 			},
 		});
 	}

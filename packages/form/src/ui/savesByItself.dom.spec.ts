@@ -23,6 +23,7 @@ forms.it(
 			return within({ name: area, role: "radiogroup" }).click({ label: level });
 		}
 		yield* picks("Food", "View");
+		yield* settle();
 		yield* picks("Food", "Manage");
 		yield* picks("Water", "View");
 		yield* settle();
