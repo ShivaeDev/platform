@@ -3,6 +3,7 @@ import type { NativeApp } from "#NativeApp.ts";
 import { certificateIn } from "#server/release/adapters/certificateIn.ts";
 import { allPassed } from "#server/release/allPassed.ts";
 import { javaTool } from "#server/release/android/javaTool.ts";
+import { uploadPassword } from "#server/release/android/uploadPassword.ts";
 import { buildTool } from "#server/release/buildTool.ts";
 import { keyFile } from "#server/release/keyFile.ts";
 import { refuse } from "#server/release/Refused.ts";
@@ -15,19 +16,12 @@ export interface UploadKey {
 	readonly store: string;
 }
 
-const PASSWORD = "ANDROID_UPLOAD_PASSWORD";
+// The variable in which Java's keytool and Gradle get the password.
+export const PASSWORD = "ANDROID_UPLOAD_PASSWORD";
 
-const keychainEntry = Effect.fn("Native.keychainEntry")(function* (app: NativeApp) {
+const signingKey = Effect.fn("Native.signingKey")(function* (app: NativeApp) {
 	const alias = yield* requiredSetting("ANDROID_SIGNING_KEY_ALIAS", "the alias of the upload key in its keystore");
-	const service = `${app.id}-android-upload`;
-	return yield* buildTool("Reading the Keychain", "security", ["find-generic-password", "-s", service, "-a", alias, "-w"]).pipe(
-		Effect.map(({ stdout }) => ({ alias, password: Redacted.make(stdout.trim()) })),
-		Effect.catchTag("ReleaseFailed", ({ message }) =>
-			refuse(
-				`Release an Android app from a Mac, whose login Keychain holds the keystore's password. ${message.replaceAll("\n", " ")} On that Mac, unlock the Keychain and allow the access. If the password is not in it, put it there: security add-generic-password -s ${service} -a ${alias} -w`,
-			),
-		),
-	);
+	return { alias, password: yield* uploadPassword(app, alias) };
 });
 
 // Opens the keystore and uses the key as Gradle will after some minutes of compiling. A certificate request needs the private key.
@@ -39,7 +33,7 @@ const openKeystore = Effect.fn("Native.openKeystore")(function* (store: string, 
 		Effect.andThen(buildTool("Reading the upload key's certificate", keytool, ["-list", "-rfc", ...opened], options)),
 		Effect.flatMap(({ stdout }) => certificateIn(stdout)),
 		Effect.catchTag("ReleaseFailed", ({ message }) =>
-			refuse(`The key ${alias} in ${store} cannot be used with the password in the Keychain. ${message.replaceAll("\n", " ")}`),
+			refuse(`The key ${alias} in ${store} cannot be used with its password. ${message.replaceAll("\n", " ")}`),
 		),
 	);
 });
@@ -50,7 +44,7 @@ const keystoreFile = Effect.fn("Native.keystoreFile")(function* (root: string) {
 
 export const uploadKey = Effect.fn("Native.uploadKey")(function* (root: string, app: NativeApp) {
 	const { file: store, key } = yield* Effect.fromResult(
-		allPassed(yield* Effect.all({ file: keystoreFile(root), key: keychainEntry(app) }, { mode: "result" })),
+		allPassed(yield* Effect.all({ file: keystoreFile(root), key: signingKey(app) }, { mode: "result" })),
 	);
 	const { alias, password } = key;
 	return { alias, fingerprint: yield* openKeystore(store, alias, password), password, store } satisfies UploadKey;

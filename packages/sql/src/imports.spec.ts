@@ -1,4 +1,4 @@
-import { Array as Arr, Option } from "effect";
+import { Array, Option } from "effect";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { accountOne, imports, metersRead, wideRow } from "#test/imports.ts";
 import { attempt } from "#test/outcome.ts";
@@ -41,7 +41,7 @@ imports.it("a new account with a taken email fails instead of being ignored", [a
 const BY_SEQUENCE = { direction: "asc", field: "sequence" } as const;
 
 imports.it("1,001 rows of 71 columns are stored in order, although one statement cannot carry them", [], function* ({ wide }) {
-	const rows = Arr.makeBy(1001, wideRow);
+	const rows = Array.makeBy(1001, wideRow);
 
 	yield* outcomes([
 		["stored rows", () => wide.insertMany(rows), rows],
@@ -89,7 +89,7 @@ imports.it("an import adds only new readings, fills a note it does not have, and
 });
 
 imports.it("one bad row undoes the whole batch, the 1,000 rows before it too", [], function* ({ readings }) {
-	const rows = Arr.makeBy(1001, (sequence) => ({ amount: sequence === 1000 ? -1 : sequence, label: "original", sequence, source: "meter" }));
+	const rows = Array.makeBy(1001, (sequence) => ({ amount: sequence === 1000 ? -1 : sequence, label: "original", sequence, source: "meter" }));
 	const failed = "failed with constraint error (SQLSTATE 23514)";
 
 	yield* outcomes([

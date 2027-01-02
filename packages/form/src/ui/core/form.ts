@@ -1,45 +1,33 @@
-import { Array, Effect, Equal, Stream } from "effect";
-import { Subscription } from "effect/ui";
+import { Array, Equal } from "effect";
 import { Html } from "effect/ui/html";
 import { afterPress } from "#adapters/afterPress.ts";
 import { FormEvents, FormMessage } from "#ui/core/FormMessage.ts";
-import { findHalfTyped } from "#ui/core/findHalfTyped.ts";
 import { formParts } from "#ui/core/formParts.ts";
+import { formSteps } from "#ui/core/formSteps.ts";
+import { formSubscriptions } from "#ui/core/formSubscriptions.ts";
 import { moveFocus } from "#ui/core/moveFocus.ts";
+import { moveIntoRows } from "#ui/core/moveIntoRows.ts";
 import { formDrafts } from "#ui/drafts/form.ts";
 import { type Saves, saveCommand } from "#ui/saving/saveCommand.ts";
 import { saveOnce } from "#ui/saving/saveOnce.ts";
-import { type LastSeen, savesWhatIsLeft } from "#ui/saving/savesWhatIsLeft.ts";
+import { goneLast } from "#ui/schema/goneRows.ts";
+import { keyOf } from "#ui/schema/rows.ts";
 import { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, FormState } from "#ui/state/form.ts";
 import { type FormCommand, formRules } from "#ui/state/formRules.ts";
 import { receivedRow, restored, startedOver } from "#ui/state/receiving.ts";
-import { asks, chose, refused, type Step, save, saved } from "#ui/state/saving.ts";
+import { addedRow, removedRow, rowBack } from "#ui/state/rowEdits.ts";
+import { asks, refused, save, saved } from "#ui/state/saving.ts";
 import { shownForm } from "#ui/state/shownForm.ts";
-import { filled, left, typed } from "#ui/state/typing.ts";
+import { typed } from "#ui/state/typed.ts";
+import { filled, left } from "#ui/state/typing.ts";
 
 export function formCore(command: FormCommand & Saves) {
 	const rules = formRules(command);
 	const drafts = formDrafts(rules.plan, rules.starting);
 	const saves = saveOnce();
 	const sends = saveCommand(command, saves, drafts);
-	const seen = new Map<string, LastSeen>();
-
-	// A form that saves by itself does so while somebody already writes in the next field.
-	function commandsOf({ focus, save: asked }: Step, { drawn: { says, savesItself } }: FormProps) {
-		return [...(focus === undefined || savesItself ? [] : [moveFocus.make({ to: focus })]), ...(asked === undefined ? [] : [sends(asked, says)])];
-	}
-	// Reading the page for a half typed date takes a command, so a form without dates saves at once.
-	function submitted(state: FormState, props: FormProps) {
-		if (rules.asksForDates) {
-			return { commands: [findHalfTyped.make()], state };
-		}
-		const step = save(rules, state, props, props.drawn.savesItself);
-		return { commands: commandsOf(step, props), state: step.state };
-	}
-	function changed(state: FormState, props: FormProps, done: boolean) {
-		return done && props.drawn.savesItself ? submitted(state, props) : { commands: [], state };
-	}
+	const { changed, commandsOf, submitted } = formSteps(rules, sends);
 
 	const Form = Html.component({
 		events: FormEvents,
@@ -58,68 +46,50 @@ export function formCore(command: FormCommand & Saves) {
 			return Equal.equals(rules.rowOf(props), before) ? undefined : FormMessage.ReceivedRow({ before });
 		},
 		parts: (p, model) => {
-			function parts() {
-				const { drafts: typedNow, ...shown } = shownForm(rules, model, p.props);
+			function parts(state: FormState = model) {
+				const { drafts: typedNow, ...shown } = shownForm(rules, state, p.props);
 				return { ...shown, draftAt: (path: string) => typedNow[path], ...formParts(p, typedNow, shown) };
 			}
-			return { ...parts(), again: parts };
+			return { ...parts(), again: () => parts(), atFirst: () => parts({ ...model, typed: {} }) };
 		},
-		subscriptions: ({ model, props }) => {
-			const key = rules.draftKey(props);
-			const kept = drafts.draftOf(model, props.drawn.files);
-			seen.set(key, { model, props });
-			const opens = Subscription.make("open", [key, model.opened, [...drafts.shown].join(" ")], ([draft]) =>
-				Stream.unwrap(
-					Effect.map(drafts.open(draft, rules.earlierDays(props)), (found) =>
-						!model.opened || Object.keys(found.typed).some((path) => !(path in model.typed))
-							? Stream.succeed(FormMessage.Restored(found))
-							: Stream.empty,
-					),
-				),
-			);
-			const keeps = Subscription.make("keep", [key, JSON.stringify(kept)], ([draft]) => Stream.fromEffectDrain(drafts.keep(draft, kept)));
-			const leaves = Subscription.make("leave", [key], ([draft]) =>
-				Stream.unwrap(
-					Effect.as(
-						Effect.addFinalizer(() => {
-							const last = seen.get(draft);
-							seen.delete(draft);
-							return last === undefined ? Effect.void : Effect.forkDetach(savesWhatIsLeft(rules, saves, sends, last), { startImmediately: true });
-						}),
-						Stream.never,
-					),
-				),
-			);
-			return model.opened ? [opens, leaves, keeps] : [opens, leaves];
-		},
+		subscriptions: formSubscriptions({ drafts, rules, saves, sends }),
 		update: {
+			Added: ($, { path }) => {
+				const next = addedRow(rules, $.model, $.props, path);
+				return $.set(next).run(moveIntoRows.make({ path, row: next.fresh.at(-1) ?? null }));
+			},
 			Changed: ($, change) => {
-				const { commands, state } = changed(typed(rules, $.model, $.props, change), $.props, change.done);
+				const { commands, state } = changed(typed(rules, $.model, $.props, change), $.props, change.done, change.path);
 				return $.set(state).run(...commands);
 			},
 			Checked: ($, { half }) => {
 				const step = half === null ? save(rules, $.model, $.props, $.props.drawn.savesItself) : refused($.model, half.field, half.message);
 				return $.set(step.state).run(...commandsOf(step, $.props));
 			},
-			Chose: ($, choice) => {
-				const step = chose(rules, $.model, $.props, choice);
-				const { commands, state } = changed(step.state, $.props, true);
+			Filled: ($, { fills }) => {
+				const step = filled(rules, $.model, $.props, fills);
+				const { commands, state } = changed(step.state, $.props, true, fills.find((fill) => "path" in fill)?.path);
 				return $.set(state).run(...commandsOf(step, $.props), ...commands);
 			},
-			Filled: ($, { fills }) => {
-				const { commands, state } = changed(filled(rules, $.model, $.props, fills), $.props, true);
-				return $.set(state).run(...commands);
-			},
-			Finished: ($) => {
-				const { commands, state } = changed($.model, $.props, true);
+			Finished: ($, { path }) => {
+				const { commands, state } = changed($.model, $.props, true, path);
 				return $.set(state).run(...commands);
 			},
 			Judged: ($, field) => left(rules, $.model, $.props, field),
 			Left: ($, { id, path }) => $.run(afterPress.make({ id, path })),
+			PutBack: ($, { path }) => {
+				const back = goneLast(rules.reading($.model, $.props).drafts[path]);
+				const { commands, state } = changed(rowBack(rules, $.model, $.props, path), $.props, true);
+				return $.set(state).run(moveIntoRows.make({ path, row: back === undefined ? null : `${path}.${keyOf(back.row)}` }), ...commands);
+			},
 			ReceivedRow: ($, { before }) => receivedRow(rules, $.model, $.props, before),
 			Refused: ($, { field, message }) => {
-				const step = refused($.model, field, message);
+				const step = refused($.model, rules.keyedAsSent($.model, $.props, field), message);
 				return $.set(step.state).run(...commandsOf(step, $.props));
+			},
+			Removed: ($, { key, path }) => {
+				const { commands, state } = changed(removedRow(rules, $.model, $.props, { key, path }), $.props, true);
+				return $.set(state).run(moveIntoRows.make({ path, row: null }), ...commands);
 			},
 			Restored: ($, draft) => {
 				const next = restored(rules, $.model, $.props, draft);
@@ -138,7 +108,7 @@ export function formCore(command: FormCommand & Saves) {
 			},
 			StartedOver: ($) => $.set(startedOver(rules, $.model)).run(moveFocus.make({ to: "first" })),
 			Submitted: ($) => {
-				const { commands, state } = submitted($.model, $.props);
+				const { commands, state } = submitted({ ...$.model, fresh: [] }, $.props);
 				return $.set(state).run(...commands);
 			},
 			TurnedEye: ($, { path }) => $.evolve({ seen: (paths) => (paths.includes(path) ? Array.remove(paths, paths.indexOf(path)) : [...paths, path]) }),

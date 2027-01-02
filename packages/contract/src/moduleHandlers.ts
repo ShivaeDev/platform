@@ -1,4 +1,4 @@
-import { Effect, Layer, type Schema, String as Str } from "effect";
+import { Effect, Layer, type Schema, String } from "effect";
 import { Rpc, RpcGroup, RpcSchema } from "effect/rpc";
 import { ReadRecorder } from "@shivaedev/changes/readRecorder.ts";
 import type { Declared } from "#contract.ts";
@@ -53,7 +53,7 @@ export function moduleHandlers({ application, declaration }: AnyModule): Layer.L
 		if (!isEffectRpc(rpc) || run === undefined) {
 			return Layer.effectContext(Effect.die(new Error(`Module ${declaration.name} cannot serve ${tag}: it has no RPC or no run`)));
 		}
-		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(operation, run, `${Str.capitalize(declaration.name)}.${operation.name}`));
+		const handler = RpcGroup.make(rpc).toLayerHandler(tag, served(operation, run, `${String.capitalize(declaration.name)}.${operation.name}`));
 		return operation.kind === "query" && operation.readPolicy !== undefined
 			? handler.pipe(Layer.provide(Layer.succeed(ServedReadPolicy, true)))
 			: handler;

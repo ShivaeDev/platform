@@ -1,14 +1,17 @@
-import { String as Str } from "effect";
+import { String } from "effect";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
+import { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { type Drawn, isInside } from "#ui/state/Drawn.ts";
 
 const A_LINE = 60;
 const GIVES_UP = { confirm: "Take theirs", description: "What you wrote is then gone.", title: "Give up your text?" };
 
-function isLong(mine: unknown) {
-	return typeof mine === "string" && mine.length > A_LINE;
+// A list may stand in one of several cases, which is then the field.
+function isLong({ drawn, form }: Drawing, field: string) {
+	const mine = form.draftAt(field);
+	return typeof mine === "string" ? mine.length > A_LINE : [...drawn.rows].some((list) => isInside(list, field));
 }
 
 // The form draws no name for a control that the page draws by itself, so "heroImage" is then "Hero image".
@@ -17,7 +20,7 @@ function nameOf({ names }: Drawn, field: string): string {
 		.slice(field.lastIndexOf(".") + 1)
 		.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, " ")
 		.toLowerCase();
-	return [...names].find(([path]) => isInside(path, field))?.[1] ?? Str.capitalize(words);
+	return [...names].find(([path]) => isInside(path, field))?.[1] ?? String.capitalize(words);
 }
 
 export function overtakenWords({ drawn, form }: Pick<Drawing, "drawn" | "form">): string {
@@ -32,7 +35,6 @@ function theirsOf({ drawn, form, h }: Drawing, field: string) {
 	return text !== undefined && h.p.children(text);
 }
 
-// Stands beside the button that saves, which waits for the answers.
 export function asksWhose(drawing: Drawing) {
 	const { drawn, form, h } = drawing;
 	if (form.overtaken.length === 0) {
@@ -49,11 +51,10 @@ export function asksWhose(drawing: Drawing) {
 					h.strong(`${name}, theirs`),
 					theirsOf(drawing, field),
 					Row(h).children(
-						form.chooses(Button(h, "Keep mine", { size: "sm", variant: "outline" }), field, "mine"),
-						form.chooses(
-							Button(h, "Take theirs", { asks: isLong(form.draftAt(field)) && GIVES_UP, size: "sm", variant: "outline" }),
-							field,
-							"theirs",
+						Button(h, "Keep mine", { size: "sm", variant: "outline" }).on("click", ViewMessage.Filled({ fill: { field, whose: "mine" } })),
+						Button(h, "Take theirs", { asks: isLong(drawing, field) && GIVES_UP, size: "sm", variant: "outline" }).on(
+							"click",
+							ViewMessage.Filled({ fill: { field, whose: "theirs" } }),
 						),
 					),
 				);

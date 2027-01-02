@@ -1,38 +1,17 @@
-import { Option, Schema, type SchemaAST } from "effect";
+import { Option } from "effect";
 import { isSensitiveKey } from "@shivaedev/errors/sensitive.ts";
-import { TypedMoment } from "#ui/schema/moment.ts";
-import type { Group, Plan, Values } from "#ui/schema/Plan.ts";
-
-type Turn = (value: unknown) => Option.Option<unknown>;
-
-interface Kept {
-	readonly from: Turn;
-	readonly to: Turn;
-}
-
-function isString(value: unknown): value is string {
-	return typeof value === "string";
-}
-
-function asItIs(fits: (value: unknown) => boolean): Kept {
-	const turn = Option.liftPredicate(fits);
-	return { from: turn, to: turn };
-}
-
-function asJson(ast: SchemaAST.AST): Kept {
-	const codec = Schema.toCodecJson(Schema.toType(Schema.make<Schema.Codec<unknown>>(ast)));
-	return { from: Schema.decodeUnknownOption(codec), to: Schema.encodeUnknownOption(codec) };
-}
-
-function asMoment(picked: Kept): Kept {
-	const typed = Option.liftPredicate(Schema.is(TypedMoment));
-	return {
-		from: (value) => Option.orElse(typed(value), () => picked.from(value)),
-		to: (value) => Option.orElse(typed(value), () => picked.to(value)),
-	};
-}
+import { keptRows } from "#ui/drafts/keptRows.ts";
+import { keptStart } from "#ui/drafts/keptStart.ts";
+import { asItIs, asJson, asMoment, isString, type Kept } from "#ui/drafts/turns.ts";
+import { holdsSecret } from "#ui/schema/holdsSecret.ts";
+import type { CasesPlan, Common, Group, Plan, Values } from "#ui/schema/Plan.ts";
+import { isRows } from "#ui/schema/rows.ts";
+import { isInside } from "#ui/state/Drawn.ts";
 
 function keptAs(plan: Plan): readonly Kept[] {
+	if (holdsSecret(plan)) {
+		return [];
+	}
 	switch (plan.kind) {
 		case "text":
 			return [asItIs(isString)];
@@ -45,6 +24,8 @@ function keptAs(plan: Plan): readonly Kept[] {
 		case "many":
 		case "own":
 			return [asJson(plan.ast)];
+		case "rows":
+			return [keptRows(plan)];
 		case "moment":
 			return [asMoment(asJson(plan.ast))];
 		default:
@@ -52,36 +33,52 @@ function keptAs(plan: Plan): readonly Kept[] {
 	}
 }
 
+function isCase({ cases, nullable, optional }: CasesPlan & Common, tag: unknown): boolean {
+	return tag === null ? nullable || optional : tag === false || ((isString(tag) || tag === true) && cases.has(String(tag)));
+}
+
+function keptIn(plan: Plan, at: string, path: string, values: Values): readonly Kept[] {
+	switch (plan.kind) {
+		case "group":
+			return keptAt(plan.fields, path, values, `${at}.`);
+		case "rows": {
+			const [key = ""] = path.slice(at.length + 1).split(".");
+			return keptIn(plan.row, `${at}.${key}`, path, values);
+		}
+		case "cases": {
+			const tagAt = `${at}.${plan.tag}`;
+			if (path === tagAt) {
+				return [asItIs((tag) => isCase(plan, tag))];
+			}
+			const chosen = plan.cases.get(String(values[tagAt]));
+			return (chosen ? [chosen] : [...plan.cases.values()]).flatMap((fields) => keptAt(fields, path, values, `${at}.`));
+		}
+		default:
+			return [];
+	}
+}
+
 // How the text of a field is kept on the device, and nothing where it must not be: a password, or a field with the name of one.
-function keptAt(group: Group, path: string): readonly Kept[] {
+function keptAt(group: Group, path: string, values: Values, prefix = ""): readonly Kept[] {
 	return group.flatMap(([name, plan]): readonly Kept[] => {
-		const inside = path.startsWith(`${name}.`);
-		if (isSensitiveKey(name) || !(inside || path === name)) {
+		const at = prefix + name;
+		if (isSensitiveKey(name) || !isInside(path, at)) {
 			return [];
 		}
-		if (!inside) {
-			return keptAs(plan);
-		}
-		const rest = path.slice(name.length + 1);
-		if (plan.kind === "group") {
-			return keptAt(plan.fields, rest);
-		}
-		if (plan.kind !== "cases") {
-			return [];
-		}
-		return rest === plan.tag
-			? [asItIs((tag) => (tag === null ? plan.nullable : isString(tag) && plan.cases.has(tag)))]
-			: [...plan.cases.values()].flatMap((fields) => keptAt(fields, rest));
+		return path === at ? keptAs(plan) : keptIn(plan, at, path, values);
 	});
 }
 
 function turned(group: Group, values: Values, way: keyof Kept): Values {
-	return Object.fromEntries(
+	const kept = Object.fromEntries(
 		Object.entries(values).flatMap(([path, value]) => {
-			const found = keptAt(group, path).flatMap((kept) => Option.toArray(kept[way](value)));
+			const found = keptAt(group, path, values).flatMap((each) => Option.toArray(each[way](value)));
 			return found.length === 0 ? [] : [[path, found[0]]];
 		}),
 	);
+	// Text whose row is not kept would stand in the next row that somebody adds.
+	const lost = Object.keys(values).filter((path) => isRows(values[path]) && !(path in kept));
+	return Object.fromEntries(Object.entries(kept).filter(([path]) => !lost.some((list) => isInside(path, list))));
 }
 
 export function toKept(group: Group, values: Values): Values {
@@ -90,4 +87,8 @@ export function toKept(group: Group, values: Values): Values {
 
 export function fromKept(group: Group, values: Values): Values {
 	return turned(group, values, "from");
+}
+
+export function startKept(fields: Group, start: Values, way: keyof Kept): Values {
+	return keptStart({ fields, kind: "group", nullable: false, optional: false, start: undefined }, way, start);
 }

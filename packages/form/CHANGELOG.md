@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.39.0 - 2027-01-02
+
+### Added
+
+- A list of structs asks for its rows one by one: `recipe.ingredients("Ingredients", "Ingredient", (each) => [each.foodId("Food", foods), each.grams("Amount")])`. A person adds, moves and removes rows and puts a removed one back, what is wrong is said in its row, and drafts, newer records and refusals of the server follow each row. Rows may be one of several cases and hold lists of their own. `value` reads the rows while somebody writes them, and `add` puts rows below them.
+- A group that may be missing, `Schema.NullOr(Schema.Struct(…))`, is a box to tick with its fields below it: `order.gift("This is a gift", (gift) => [gift.from("From")])`. Until now it needed `.draw`.
+- A struct drawn with a label is a group with a heading, `customer.address("Address", address)`, and the same `viewOf` fits a group, a group that may be missing and a row. `casesOf` from `@shivaedev/form/ui/casesOf.ts` shares the cases of a union.
+- Pairs for a choice are searched by typing above fifteen. A third text in a pair is found as well, and tells two of the same name apart. A pair with `undefined` in it is not offered.
+
+### Changed
+
+- A text with `{ enter: "saves" }` is always a box that grows with what somebody types. With a limit of 200 letters or fewer it was one line, and the start of a longer text went out of sight.
+
+### Fixed
+
+- A form whose payload has a field of `Schema.Any` saves by itself again, where the compiler had asked for a save button because of days that the form doesn't have. Such a field is no longer taken for a yes or no: drawn without `.draw` it says "No control fits this by itself", and a form that doesn't draw it asks the page for its value. If that error is new, the value was missing in what the form sent.
+- A saved choice that the page no longer offers because of what somebody changed in the form is told as "Pick again", where it was sent all the same.
+- "Take theirs" asks before it gives up a text of more than 60 characters. Until now one press threw the text away.
+
+### Breaking
+
+- A view made with `viewOf` has no third argument. Make it a function that takes what it needs from the page and returns the view: `const lineOf = (products) => viewOf(Line, (line) => […])`. Its `ui` has `h`, `row` and `set`, and no `save`.
+- A case that asks for nothing is its word alone: write `rest: "Rest"` in place of `rest: ["Rest", () => null]`.
+- Pairs for a field that may be `null` need one that says what nothing is called, `[[null, "None"], ...pairs]`, and a yes or no that may be `null` needs its three words, `{ false: "No", null: "Not asked", true: "Yes" }`. Before, nobody could take such a choice back, and "not asked" looked like a no.
+
 ## 0.38.0 - 2027-01-02
 
 ### Added

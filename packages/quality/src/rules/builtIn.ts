@@ -20,6 +20,7 @@ import { otherNames } from "#rules/files/otherNames.ts";
 import { adminPaths } from "#rules/imports/adminPaths.ts";
 import { importsAliased } from "#rules/imports/aliased.ts";
 import { importCycles } from "#rules/imports/cycles.ts";
+import { effectNames } from "#rules/imports/effectNames.ts";
 import { importFences } from "#rules/imports/fences.ts";
 import { importsManifest } from "#rules/imports/manifest.ts";
 import { noTestCode } from "#rules/imports/noTestCode.ts";
@@ -91,6 +92,7 @@ export const builtInRules = [
 	importsRuntime,
 	importsManifest,
 	importsAliased,
+	effectNames,
 	adminPaths,
 	noTestCode,
 	manifestsValid,

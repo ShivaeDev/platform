@@ -27,6 +27,7 @@ export function serverVerbs(world: World) {
 		endsTheSessionsOf: (person: Person) => Effect.sync(() => people.endsSessions(person)),
 		errorsHeard: () => world.host.browserErrors,
 		fails: (...[call, failure]: Parameters<StoreFaults["fails"]>) => faults.fails(call, failure),
+		hears: (call: HostCall) => Effect.asVoid(faults.reaches(call)),
 		holdsNext: (call: HostCall, at?: HoldPoint) => faults.holdsNext(call, at ?? "before it runs"),
 		letsGo: (call: HostCall) =>
 			Effect.sync(() => world.tell(`the server lets the held ${call} go`)).pipe(

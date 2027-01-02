@@ -16,7 +16,8 @@ export function textField(drawing: Drawing, drawable: Drawable, plan: Common & T
 	const words = wordsOf(drawing, drawable);
 	const field = { path, plan, saves: enter === "saves", sets };
 	drawing.drawn.reads.set(path, plan.write);
-	return plan.long || form.hasLines(path)
+	const isMessage = enter === "saves" && !("type" in plan.attrs) && !("inputmode" in plan.attrs);
+	return plan.long || isMessage || form.hasLines(path)
 		? form.input(Textarea(h, label, words), field).attrs(attrs)
 		: form.input(Input(h, label, words), field).attrs(attrs);
 }

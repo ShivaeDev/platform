@@ -1,4 +1,4 @@
-import { Array as Arr, Effect } from "effect";
+import { Array, Effect } from "effect";
 import { expect } from "vitest";
 import { invalidationKeys } from "@shivaedev/changes/keys.ts";
 import { expectPublished } from "@shivaedev/test-kits/sql/testing.ts";
@@ -100,7 +100,7 @@ records.it(
 	"1,001 records take two statements and are all announced",
 	[],
 	function* ({ announced, records: { delete: remove, insertMany, insertManyOrIgnore, upsertMany } }) {
-		const rows = Arr.makeBy(1002, (index) => ({ ...forAlice, slug: `record ${index}` }));
+		const rows = Array.makeBy(1002, (index) => ({ ...forAlice, slug: `record ${index}` }));
 		function announcing(write: () => Effect.Effect<unknown, unknown>) {
 			return Effect.fnUntraced(function* () {
 				yield* write();

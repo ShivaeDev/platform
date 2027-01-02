@@ -19,7 +19,6 @@ export interface Offered {
 
 const MOST = 50;
 
-// Effect's list knows its items by a text, so each value has one of its own: `null`, "" and "null" are three.
 function keyOf(value: Value) {
 	return JSON.stringify(value);
 }
@@ -29,24 +28,30 @@ export function valuesOf<V extends Value>(keys: readonly string[]) {
 }
 
 // Only the few that are shown become items, because a form with twenty fields is drawn again for each letter typed in
-// any of them. What is chosen and stands among the choices no more is called by its value, and is always among the first, so the arrow keys start from it.
-export function offered<V extends Value>(choices: Findable<V>, values: readonly V[]): Offered {
+// any of them. What is chosen and stands among the choices no more is called by its value, and is always among the first, so the arrow keys start
+// from it. Two of one name are told apart also once one of them is picked.
+function read<V extends Value>(choices: Findable<V>, values: readonly V[]): Offered {
 	function itemOf([value, label, more]: Findable<V>[number]): Item {
 		return { label, more: more || "", value: keyOf(value) };
 	}
-	function read() {
+	function names() {
 		return choices.map((choice) => ({ choice, label: choice[1], more: choice[2] || "" }));
 	}
-	const chosen = values.map((value) => itemOf(choices.find(([each]) => each === value) ?? [value, `${value ?? ""}`]));
+	function pickOf(value: V): Item {
+		const [, label, more] = choices.find(([each]) => each === value) ?? [value, `${value ?? ""}`];
+		const isTwin = more && choices.some(([each, other]) => each !== value && other === label);
+		return itemOf(isTwin ? [value, `${label}, ${more}`] : [value, label, more]);
+	}
+	const chosen = values.map(pickOf);
 	return {
 		called: (typed) => {
-			const one = called(read(), typed);
+			const one = called(names(), typed);
 			return one && itemOf(one.choice);
 		},
 		chosen,
 		finds: (typed) => {
 			if (typed !== "") {
-				const all = found(read(), typed);
+				const all = found(names(), typed);
 				return { count: all.length, items: all.slice(0, MOST).map(({ choice }) => itemOf(choice)) };
 			}
 			const first = choices.slice(0, MOST);
@@ -55,4 +60,15 @@ export function offered<V extends Value>(choices: Findable<V>, values: readonly 
 		},
 		hasNone: choices.some(([value]) => value === null),
 	};
+}
+
+const known = new WeakMap<object, Map<string, Offered>>();
+
+// The same for the same choices, so that of forty fields that offer them only the one in which somebody types is drawn again.
+export function offered<V extends Value>(choices: Findable<V>, values: readonly V[]): Offered {
+	const before = known.get(choices) ?? new Map<string, Offered>();
+	const key = JSON.stringify(values);
+	const all = before.get(key) ?? read(choices, values);
+	known.set(choices, before.set(key, all));
+	return all;
 }

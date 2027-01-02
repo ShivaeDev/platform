@@ -75,6 +75,7 @@ export interface World {
 		readonly version?: string;
 	};
 	readonly notInstalled: Set<string>;
+	passwordIn1Password: string | undefined;
 	readonly play: { readonly apps: Map<string, PlayApp>; readonly edits: Map<string, OpenEdit>; invited: boolean; opened: number };
 	produced: { readonly build: number; readonly content: Buffer } | undefined;
 	readonly reached: Deferred.Deferred<string>;

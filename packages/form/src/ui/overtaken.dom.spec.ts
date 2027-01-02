@@ -46,6 +46,35 @@ forms.it(
 	},
 );
 
+const LONG = "Flour, yeast, salt and the good butter from the market, not the one in the fridge";
+
+forms.it(
+	"alice is asked before her long text makes way for bob's, and keeps it when she cancels",
+	[noteFrom([first, theirs])],
+	function* ({ presses, turns, types, value }) {
+		yield* types("Text (optional)", LONG);
+		yield* turns();
+
+		yield* presses("Take theirs");
+		yield* presses("Cancel");
+		expect(value({ label: "Text (optional)" })).toBe(LONG);
+	},
+);
+
+forms.it(
+	"alice gives up her long text once she has said so, and can save at once",
+	[noteFrom([first, theirs])],
+	function* ({ dialog, focused, presses, settle, turns, types, value }) {
+		yield* types("Text (optional)", LONG);
+		yield* turns();
+
+		yield* presses("Take theirs");
+		yield* dialog({ name: "Give up your text?", role: "alertdialog" }).click({ name: "Take theirs", role: "button" });
+		yield* settle();
+		expect([value({ label: "Text (optional)" }), focused()]).toStrictEqual(["Flour", "Save"]);
+	},
+);
+
 forms.it(
 	"what alice left half written asks her too when bob has changed it before she comes back, and again when he changes it once more",
 	[noteFrom([first, theirs, { ...theirs, title: "Bake bread", version: 3 }])],

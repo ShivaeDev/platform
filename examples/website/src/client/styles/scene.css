@@ -49,7 +49,7 @@ the place where they type it. `.kit-button` is a button of Platform's interface 
 .flower-touch-area {
 	-webkit-user-select: none;
 }
-.chalkboard :is(input, [contenteditable]) {
+.chalkboard :is(input, textarea, [contenteditable]) {
 	-webkit-user-select: text;
 }
 .scene {

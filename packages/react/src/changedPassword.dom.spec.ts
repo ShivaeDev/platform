@@ -50,6 +50,7 @@ notesApp.it(
 	function* ({ alice, alicesPhone, theServer }) {
 		yield* theServer.holdsNext("change-password", "after it is stored");
 		yield* alice.presses("Change password");
+		yield* theServer.hears("change-password");
 		yield* alicesPhone.adds("Buy bread");
 
 		yield* theServer.letsGo("change-password");

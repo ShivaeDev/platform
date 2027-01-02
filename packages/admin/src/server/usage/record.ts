@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Effect } from "effect";
+import { Array, DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { anyone } from "@shivaedev/sql/anyone.ts";
@@ -41,10 +41,10 @@ export const recordUsage = Effect.fn("Usage.recordUsage")(function* (uses: reado
 			return use.kind === "operation" ? [] : [{ ...use, personId: "" }];
 		}),
 	);
-	if (!Arr.isArrayNonEmpty(rows)) {
+	if (!Array.isArrayNonEmpty(rows)) {
 		return;
 	}
-	const days = Arr.dedupe(Arr.map(rows, ({ day }) => day));
+	const days = Array.dedupe(Array.map(rows, ({ day }) => day));
 	yield* sql`insert into app_usage ${sql.insert(rows)} on conflict (day, person_id, kind, name) do update
 		set amount = app_usage.amount + excluded.amount, last_at = greatest(app_usage.last_at, excluded.last_at)`;
 	yield* sql`delete from app_usage where ${anyone} and day <= ${days[0]}::date - 90`;

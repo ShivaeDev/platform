@@ -1,45 +1,47 @@
 import { Equal } from "effect";
 import type { Values } from "#ui/schema/Plan.ts";
-import { itemsIn } from "#ui/schema/valuesIn.ts";
 import type { Drawn } from "#ui/state/Drawn.ts";
 
-// A choice that the page no longer offers, such as a deleted exercise, is not one that somebody can have picked.
-export function stillOffered(typed: Values, { offers }: Drawn, untouched: Values): Values {
+export function isIn(among: readonly unknown[], value: unknown) {
+	return among.some((each) => Equal.equals(each, value));
+}
+
+// What a record holds stays although the page does not offer it, such as an archived exercise. It goes when the page would offer it for the record
+// as it was saved, because then something that somebody typed took it away: another word has other meanings. With
+// nothing typed nobody has.
+function isLost(among: readonly unknown[], atFirst: readonly unknown[] | undefined, saved: unknown) {
+	return [saved].flat().some((each) => !isIn(among, each) && isIn(atFirst ?? [], each));
+}
+
+export function lostChoices(typed: Values, { atFirst, offers }: Drawn, untouched: Values): Values {
+	if (Object.keys(typed).length === 0) {
+		return {};
+	}
 	return Object.fromEntries(
-		Object.entries(typed).flatMap(([path, draft]) => {
+		[...offers].flatMap(([path, { among }]) =>
+			!(path in typed) && isLost(among, atFirst.get(path)?.among, untouched[path]) ? [[path, untouched[path]]] : [],
+		),
+	);
+}
+
+// A choice that the page no longer offers, such as a deleted exercise, is not one that somebody can have picked. She picks again, because the one
+// from before her pick is not what she wanted.
+export function stillOffered(typed: Values, drawn: Drawn, untouched: Values): Values {
+	const { atFirst, offers } = drawn;
+	return Object.fromEntries(
+		Object.entries({ ...lostChoices(typed, drawn, untouched), ...typed }).flatMap(([path, draft]) => {
 			const offer = offers.get(path);
 			if (offer === undefined) {
 				return [[path, draft]];
 			}
-			const { among } = offer;
+			const { among, none } = offer;
 			function stands(value: unknown) {
-				return [...among, ...[untouched[path]].flat()].some((each) => Equal.equals(each, value));
+				return isIn(among, value) || (isIn([untouched[path]].flat(), value) && !isIn(atFirst.get(path)?.among ?? [], value));
 			}
 			if (Array.isArray(draft)) {
 				return [[path, draft.filter(stands)]];
 			}
-			return stands(draft) ? [[path, draft]] : [];
+			return [[path, stands(draft) ? draft : none]];
 		}),
-	);
-}
-
-// A file that can't be sent yet says why in place of its rows.
-export function unread({ files, names }: Drawn, typed: Values, row: Values) {
-	return Object.fromEntries(
-		[...files]
-			.filter(([path]) => names.has(path))
-			.flatMap(([path, must]) => {
-				const held = typed[path];
-				if (typeof held === "string") {
-					return [[path, held]];
-				}
-				return must && itemsIn(held).length === 0 && !(path in row) ? [[path, "Choose a file"]] : [];
-			}),
-	);
-}
-
-export function unpicked({ offers }: Drawn, drafts: Values) {
-	return Object.fromEntries(
-		[...offers].flatMap(([path, { among, must }]) => (must && drafts[path] === "" && !among.includes("") ? [[path, "Pick one"]] : [])),
 	);
 }

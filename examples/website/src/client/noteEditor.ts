@@ -15,7 +15,7 @@ interface Messages<M> {
 // thousandths of the sheet's width and height.
 export function noteEditor(visitor: ContractClient<typeof Visitor>) {
 	const TextForm = form(visitor.writeText, (fields, { save }) => [
-		fields.text("What you write", { label: "hidden", placeholder: "Write something" }),
+		fields.text("What you write", { enter: "saves", label: "hidden", placeholder: "Write something" }),
 		save("Put it up"),
 	]);
 	return <M>(h: Html.H<M>, { colour, sheet, x, y }: typeof Placement.Type, { onClose, onSaved }: Messages<M>) =>

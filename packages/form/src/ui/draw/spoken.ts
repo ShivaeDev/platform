@@ -29,6 +29,9 @@ function wordsNow(form: FormParts, drawn: Drawn): string {
 	if (saving) {
 		return "One moment…";
 	}
+	if (told?.what === "added") {
+		return `${drawn.names.get(told.id)} added`;
+	}
 	if (told !== null && told.what !== "saved") {
 		return wrongWords(form, drawn.names, told);
 	}

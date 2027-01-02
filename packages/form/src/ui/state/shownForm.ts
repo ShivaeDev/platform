@@ -1,16 +1,18 @@
 import { Equal } from "effect";
-import type { Values } from "#ui/schema/Plan.ts";
+import type { Plan, Values } from "#ui/schema/Plan.ts";
 import type { Wrong } from "#ui/schema/readPlan.ts";
+import { byPlace } from "#ui/schema/rowPaths.ts";
 import { itemsIn, valueAt } from "#ui/schema/valuesIn.ts";
-import { isInside } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
-import type { FormState } from "#ui/state/form.ts";
+import { type FormState, judges } from "#ui/state/form.ts";
 import { type FormRules, sameReading } from "#ui/state/formRules.ts";
 import { overtaken, theirsAt } from "#ui/state/overtaken.ts";
 import { ownAt } from "#ui/state/ownAt.ts";
+import { soFar } from "#ui/state/soFar.ts";
 
-function wrongNow({ asked, refused, submitted }: FormState, wrong: Wrong) {
-	const own = Object.entries(wrong).filter(([path]) => submitted || asked.includes(path));
+function wrongNow(state: FormState, wrong: Wrong) {
+	const { refused } = state;
+	const own = Object.entries(wrong).filter(([path]) => judges(state, path));
 	if (refused === null || refused.field === null) {
 		return own;
 	}
@@ -22,7 +24,7 @@ function wrongNow({ asked, refused, submitted }: FormState, wrong: Wrong) {
 export function shownForm(rules: FormRules, state: FormState, props: FormProps) {
 	const now = rules.reading(state, props);
 	const untouched = rules.reading({ ...state, typed: {} }, props);
-	const { drafts, input, wrong } = now;
+	const { drafts, wrong } = now;
 	const fields = overtaken(rules, state, props);
 	const dirty = !sameReading(now, untouched);
 	return {
@@ -34,12 +36,13 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 		heldAt: (path: string) => state.typed[path],
 		isSeen: (path: string) => state.seen.includes(path),
 		overtaken: fields,
-		ownAt: ownAt(rules, state, props, drafts),
+		ownAt: ownAt(rules, state, props, drafts, untouched.drafts),
 		place: rules.draftKey(props),
+		savedAt: (path: string) => untouched.drafts[path],
 		saving: state.sent !== null,
 		theirsAt: (path: string) => theirsAt(state, props, fields, path),
 		told: state.told,
-		valueAt: (path: string) => (Object.keys(wrong).some((at) => isInside(at, path)) ? undefined : valueAt(input, path)),
+		valueAt: (path: string, plan: Plan) => soFar(now, plan, path, valueAt(now.input, byPlace(drafts, path))),
 		wrong: wrongNow(state, wrong),
 	};
 }

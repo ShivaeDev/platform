@@ -1,4 +1,4 @@
-import { Codegen, Option, String as Str } from "effect";
+import { Codegen, Option, String } from "effect";
 import type { DeclaredClass, WireForm } from "#facts.ts";
 import { formCode, SCHEMA } from "#formCode.ts";
 import { generatedFile } from "#generatedFile.ts";
@@ -40,7 +40,7 @@ export function generatedFrom(text: string): Option.Option<string> {
 
 function identifierOf(name: string): string {
 	const words = name.split(/[^A-Za-z0-9_$]+/u).filter((word) => word !== "");
-	const camel = words.map((word, index) => (index === 0 ? word : Str.capitalize(word))).join("");
+	const camel = words.map((word, index) => (index === 0 ? word : String.capitalize(word))).join("");
 	return /^[0-9]/u.test(camel) || camel === "" ? `_${camel}` : camel;
 }
 

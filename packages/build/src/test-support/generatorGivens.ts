@@ -1,4 +1,4 @@
-import { Path, Record as Records } from "effect";
+import { Path, Record } from "effect";
 import { accountsModule } from "#test/accountsModule.ts";
 import { catalogProject } from "#test/catalogProject.ts";
 import { CREDENTIAL_MODEL } from "#test/credentialModel.ts";
@@ -89,7 +89,7 @@ export const loansApplication = project.trait(
 type Mistakes = Readonly<Record<string, readonly [code: string, message: string]>>;
 
 function codeOf(mistakes: Mistakes) {
-	return Records.map(mistakes, ([code]) => code);
+	return Record.map(mistakes, ([code]) => code);
 }
 
 export function refusedOperations(operations: Mistakes) {

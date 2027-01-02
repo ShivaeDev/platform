@@ -4,6 +4,7 @@ import type { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, type FormState } from "#ui/state/form.ts";
 import type { FormRules } from "#ui/state/formRules.ts";
 import { typedOver } from "#ui/state/overtaken.ts";
+import { stood } from "#ui/state/stood.ts";
 
 export function restored(rules: FormRules, state: FormState, props: FormProps, { byHand, start, typed, typedOver: over }: Draft): FormState {
 	const both = { ...state, start: { ...state.start, ...start }, typed: { ...typed, ...state.typed }, typedOver: { ...over, ...state.typedOver } };
@@ -21,7 +22,7 @@ export function restored(rules: FormRules, state: FormState, props: FormProps, {
 // A field that she put back as it was before is not hers to keep, unless a save under way still says otherwise.
 export function receivedRow(rules: FormRules, state: FormState, props: FormProps, before: FormProps["row"]): FormState {
 	const typed = state.sent === null ? rules.unsettled(state, { ...props, row: before }) : state.typed;
-	const next = { ...state, lastSaved: {}, typed };
+	const next = { ...state, lastSaved: {}, stood: stood(rules, state, { ...props, row: before }), typed };
 	const left = rules.unsettled(next, props);
 	return { ...next, sent: state.sent && { ...state.sent, newer: true }, typed: left, typedOver: typedOver(rules, { ...next, typed: left }, props) };
 }

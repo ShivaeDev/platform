@@ -1,12 +1,11 @@
 import { Result, Schema, SchemaAST, SchemaParser } from "effect";
-import { formatIssue, formatIssueWith, formatListIssue } from "#formatIssue.ts";
+import { formatIssue, formatIssueWith, formatListIssue, formatRowsIssue } from "#formatIssue.ts";
 import { NonEmptyInput } from "#numberFromInput.ts";
 import { membersOf } from "#ui/schema/checks.ts";
 import type { Read } from "#ui/schema/Plan.ts";
 
-function reads(schema: Schema.Codec<unknown, unknown>, own?: typeof formatIssue): Read {
+function reads(schema: Schema.Codec<unknown, unknown>, format: typeof formatIssue = formatIssue): Read {
 	const decode = SchemaParser.decodeUnknownResult(schema);
-	const format = own ?? (membersOf(schema.ast).some((member) => SchemaAST.isArrays(member)) ? formatListIssue : formatIssue);
 	return (draft) => {
 		const typed = decode(draft);
 		// A space that the phone's keyboard left at the end is no reason to refuse the text, unless the text without it is refused as well.
@@ -16,7 +15,11 @@ function reads(schema: Schema.Codec<unknown, unknown>, own?: typeof formatIssue)
 }
 
 export function reader(ast: SchemaAST.AST): Read {
-	return reads(Schema.make<Schema.Codec<unknown>>(ast));
+	return reads(Schema.make<Schema.Codec<unknown>>(ast), membersOf(ast).some((member) => SchemaAST.isArrays(member)) ? formatListIssue : formatIssue);
+}
+
+export function rowsReader(ast: SchemaAST.AST): Read {
+	return reads(Schema.make<Schema.Codec<unknown>>(ast), formatRowsIssue);
 }
 
 // The limits of the schema are words for a person too, so they are written the way that the person types.

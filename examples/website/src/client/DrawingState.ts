@@ -1,4 +1,4 @@
-import { Number as Num, Schema } from "effect";
+import { Number, Schema } from "effect";
 import { isDotOfLine } from "#client/isDotOfLine.ts";
 import type { ChalkTouch } from "#client/trackChalkPointer.ts";
 import { Brush, Placement } from "#modules/chalk/shapes.ts";
@@ -62,8 +62,8 @@ function startLine(
 		sheet,
 		strength,
 		tool,
-		x: Num.clamp(x, START_POSITION_RANGE),
-		y: Num.clamp(yInHeightUnits, START_POSITION_RANGE),
+		x: Number.clamp(x, START_POSITION_RANGE),
+		y: Number.clamp(yInHeightUnits, START_POSITION_RANGE),
 		yInWidthUnits,
 	};
 	return { ...drawing, lineCount: drawing.lineCount + 1, lines: [...drawing.lines, line], noteEditorPlacement: null };

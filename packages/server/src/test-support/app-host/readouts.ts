@@ -9,7 +9,7 @@ import { spanAttributes } from "#test/spanAttributes.ts";
 const KINDS = ["unset", "internal", "server", "client"];
 const STATUSES = ["unset", "ok", "error"];
 
-function spanWords({ attributes, events, kind, name, parentSpanId, resourceAttributes, status, traceId }: OtlpSpan) {
+function spanWords({ attributes, events, kind, name, parentSpanId, resourceAttributes, spanId, status, traceId }: OtlpSpan) {
 	return {
 		attributes: spanAttributes(attributes),
 		events: events.map((event) => ({ attributes: spanAttributes(event.attributes), name: event.name })),
@@ -17,6 +17,7 @@ function spanWords({ attributes, events, kind, name, parentSpanId, resourceAttri
 		name,
 		parentSpanId,
 		resource: spanAttributes(resourceAttributes),
+		spanId,
 		status: STATUSES[status.code],
 		traceId,
 	};

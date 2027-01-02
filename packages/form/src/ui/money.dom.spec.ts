@@ -14,6 +14,7 @@ const Limited = Cents.check(Schema.isBetween({ maximum: 50_000, minimum: 500 }))
 const Above = Cents.check(Schema.isGreaterThan(0));
 const Fee = Schema.Struct({ fee: Limited, id: Schema.Number, tip: Schema.NullOr(Cents) });
 const Quick = Schema.Struct({ amount: Cents, several: Schema.Array(Cents) });
+const Bill = Schema.Struct({ lines: Schema.Array(Schema.Struct({ price: Cents, what: Schema.String })) });
 const Fees = Schema.Struct({ members: Schema.Array(Schema.Struct({ fee: Limited, name: Schema.String })) });
 const Goal = Schema.Struct({
 	limit: Schema.NullOr(Cents),
@@ -233,5 +234,28 @@ forms.it(
 				],
 			},
 		]);
+	},
+);
+
+forms.it(
+	"the price in each line of a bill is an amount, and the line with dollars in it says that it wants euros",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Bill), (x, { save }) => [
+				x.lines("Lines", "Line", (line) => [line.what("What"), line.price("Price", euros)]),
+				save("Save"),
+			]);
+			return (h) => Form(h, { lines: [{ price: c(1250), what: "Oil" }] });
+		}),
+	],
+	function* ({ got, presses, text, types, value }) {
+		expect(value({ label: "Price (€)" })).toBe("12.50");
+		yield* types("Price (€)", "$14");
+		yield* presses("Save");
+		expect(text()).toContain("Enter the amount in €");
+		expect(got()).toStrictEqual([]);
+		yield* types("Price (€)", "14.5");
+		yield* presses("Save");
+		expect(got()).toStrictEqual([{ lines: [{ price: 1450, what: "Oil" }] }]);
 	},
 );
