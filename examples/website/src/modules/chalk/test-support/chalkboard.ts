@@ -40,9 +40,7 @@ const readWiperPaths = Effect.fnUntraced(function* (page: Page) {
 function chalkAttributesOf(recorded: SpanRecorder["spans"], name: string) {
 	return recorded
 		.filter((span) => span.name === name)
-		.map((span) =>
-			Object.fromEntries([...span.attributes].filter(([key]) => key.startsWith("chalk.")).sort(([left], [right]) => left.localeCompare(right))),
-		);
+		.map((span) => Object.fromEntries([...span.attributes].filter(([key]) => key.startsWith("chalk."))));
 }
 
 function describeNotes(notes: readonly (typeof PublicNote.Type)[]) {

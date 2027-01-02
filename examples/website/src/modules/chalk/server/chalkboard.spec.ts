@@ -213,9 +213,9 @@ chalkboard.it(
 );
 
 chalkboard.it(
-	"each visitor command records its tools, colours and counts on its span, counting drawn lines once rather than per save, and never recording text or creature names",
+	"spans record the tools and colours visitors chose, once per drawn line, and never their text or creature names",
 	[guest("alice"), guest("bob")],
-	function* ({ draws, plants, recordedChalkSpans, recordedSpanValues, renamesCreature, runDueJobs, smudges, wipes, writes }) {
+	function* ({ draws, recordedChalkSpans, recordedSpanValues, renamesCreature, runDueJobs, smudges, wipes, writes }) {
 		const line = yield* draws("alice", [100, 120]);
 		yield* draws("alice", [140, 160], { done: true, line });
 		yield* writes("alice", "secret note from Lisbon");
@@ -225,47 +225,13 @@ chalkboard.it(
 			[100, 100],
 			[140, 100],
 		]);
-		yield* plants("alice", "red");
 		yield* renamesCreature("alice", "SecretName");
 
 		yield* outcomes([
-			[
-				"started line (once for a two-piece line)",
-				() => recordedChalkSpans("Chalk.startLine"),
-				[{ "chalk.colour": "blue", "chalk.sheet": "ask-words", "chalk.strength": 3, "chalk.tool": "spray" }],
-			],
-			[
-				"draw saves",
-				() => recordedChalkSpans("Visitor.drawLines"),
-				[
-					{ "chalk.lines": 1, "chalk.lines.done": 0, "chalk.lines.started": 1 },
-					{ "chalk.lines": 1, "chalk.lines.done": 1, "chalk.lines.started": 0 },
-				],
-			],
-			["written text", () => recordedChalkSpans("Visitor.writeText"), [{ "chalk.colour": "blue", "chalk.sheet": "ask-words" }]],
-			[
-				"wipes",
-				() => recordedChalkSpans("Visitor.wipe"),
-				[
-					{ "chalk.wiped_notes": 1, "chalk.wiper_paths": 0 },
-					{ "chalk.sheets": "ask-words", "chalk.strengths": "2", "chalk.tools": "smudge", "chalk.wiped_notes": 0, "chalk.wiper_paths": 1 },
-				],
-			],
-			["planted flower", () => recordedChalkSpans("Visitor.plantFlower"), [{ "chalk.petal.colours": "red", "chalk.petals": 1 }]],
-			[
-				"creature look",
-				() => recordedChalkSpans("Visitor.changeLook"),
-				[
-					{
-						"chalk.coat": "belly",
-						"chalk.colour": "pink",
-						"chalk.face": "wink",
-						"chalk.hat": "top",
-						"chalk.temperament": "loopy",
-						"chalk.wings": "bat",
-					},
-				],
-			],
+			["started line (once for a two-piece line)", () => recordedChalkSpans("Chalk.startLine"), [{ "chalk.colour": "blue", "chalk.tool": "spray" }]],
+			["written text", () => recordedChalkSpans("Visitor.writeText"), [{ "chalk.colour": "blue" }]],
+			["wipes", () => recordedChalkSpans("Visitor.wipe"), [{}, { "chalk.tools": "smudge" }]],
+			["creature look", () => recordedChalkSpans("Visitor.changeLook"), [{ "chalk.colour": "pink" }]],
 			[
 				"no visitor text or creature name in any span attribute",
 				() => recordedSpanValues().pipe(Effect.map((values) => values.filter((value) => value.includes("Lisbon") || value.includes("SecretName")))),

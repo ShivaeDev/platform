@@ -9,7 +9,6 @@ import { countAgainstRateLimit } from "#modules/chalk/server/countAgainstRateLim
 import { insertNote } from "#modules/chalk/server/insertNote.ts";
 import { SweepNoteQueue } from "#modules/chalk/server/jobs.ts";
 import { LineRepository, NoteRepository } from "#modules/chalk/server/repositories.ts";
-import { drawBatchAttributes, startLineAttributes } from "#modules/chalk/server/visitorSpanAttributes.ts";
 import { type LineUpdate, LineUpdates, MAX_PIECES_PER_LINE } from "#modules/chalk/shapes.ts";
 
 type Update = typeof LineUpdate.Type;
@@ -21,7 +20,7 @@ function enqueueSweep(noteId: number, pieceCount: number) {
 }
 
 const startLine = Effect.fn("Chalk.startLine")(function* (update: Update, savedAt: DateTime.Utc) {
-	yield* Effect.annotateCurrentSpan(startLineAttributes(update));
+	yield* Effect.annotateCurrentSpan({ "chalk.colour": update.colour, "chalk.tool": update.tool });
 	const { beganAt, done, noteId: _noteId, piece, ...placementAndBrush } = update;
 	const lines = yield* LineRepository;
 	const pieces = [piece];
@@ -67,7 +66,6 @@ const continueLine = Effect.fn("Chalk.continueLine")(function* (noteId: number, 
 export const DrawLines = command("drawLines", {
 	payload: LineUpdates,
 	*run({ lines }) {
-		yield* Effect.annotateCurrentSpan(drawBatchAttributes(lines));
 		const savedAt = yield* DateTime.now;
 		const { savesLeft } = yield* countAgainstRateLimit;
 		const noteIds = yield* Effect.forEach(lines, (line) =>
