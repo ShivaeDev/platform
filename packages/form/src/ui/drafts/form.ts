@@ -3,7 +3,7 @@ import { type DraftSession, draftOperation } from "@shivaedev/client/adapters/dr
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
 import { VisitorEmail } from "@shivaedev/client/ui/VisitorEmail.ts";
 import { draftOfEarlierDay, type EarlierDay } from "#ui/drafts/fromEarlierDay.ts";
-import { fromKept, toKept } from "#ui/drafts/kept.ts";
+import { fromKept, startKept, toKept } from "#ui/drafts/kept.ts";
 import { type Draft, encoded, NO_DRAFT, storedDraft, withDraft, withoutSent } from "#ui/drafts/stored.ts";
 import { fieldAt } from "#ui/schema/fieldAt.ts";
 import type { Group, Values } from "#ui/schema/Plan.ts";
@@ -62,13 +62,13 @@ export function formDrafts(plan: Group, starting: () => Values) {
 		}
 		const fresh = starting();
 		const made = Object.fromEntries(Object.entries(start).filter(([path, value]) => !Equal.equals(value, fresh[path])));
-		return { byHand: byHand.filter((path) => path in kept), start: toKept(plan, made), typed: kept, typedOver: over };
+		return { byHand: byHand.filter((path) => path in kept), start: startKept(plan, made, "to"), typed: kept, typedOver: over };
 	}
 	return {
 		draftOf,
 		keep: Effect.fnUntraced(function* (name: string, draft: Draft) {
 			const session = yield* PersonDrafts;
-			session?.run(changes(session, name, (raw, now) => withDraft(raw, draft, shown, now)));
+			session?.run(changes(session, name, (raw, now) => withDraft(plan, raw, draft, shown, now)));
 			const visitor = yield* VisitorEmail;
 			if (visitor !== undefined && typeof draft.typed[EMAIL] === "string") {
 				visitor.value = draft.typed[EMAIL];
@@ -87,11 +87,11 @@ export function formDrafts(plan: Group, starting: () => Values) {
 			});
 			const { byHand, start, typed, typedOver } = storedDraft(Option.getOrNull(yield* session.inTurn(read)));
 			const here = Object.fromEntries(Object.entries(typed).filter(([path]) => isShown(path) || !byHand.includes(path)));
-			return { byHand, start: fromKept(plan, start), typed: fromKept(plan, here), typedOver };
+			return { byHand, start: startKept(plan, start, "from"), typed: fromKept(plan, here), typedOver };
 		}),
 		settle: Effect.fnUntraced(function* (name: string, sent: Values) {
 			const session = yield* PersonDrafts;
-			session?.run(changes(session, name, (raw, now) => withoutSent(raw, sent, now)));
+			session?.run(changes(session, name, (raw, now) => withoutSent(plan, raw, sent, now)));
 		}),
 		shown,
 	};

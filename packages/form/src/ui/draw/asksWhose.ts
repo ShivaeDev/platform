@@ -8,8 +8,10 @@ import { type Drawn, isInside } from "#ui/state/Drawn.ts";
 const A_LINE = 60;
 const GIVES_UP = { confirm: "Take theirs", description: "What you wrote is then gone.", title: "Give up your text?" };
 
-function isLong(mine: unknown) {
-	return typeof mine === "string" && mine.length > A_LINE;
+// A list may stand in one of several cases, which is then the field.
+function isLong({ drawn, form }: Drawing, field: string) {
+	const mine = form.draftAt(field);
+	return typeof mine === "string" ? mine.length > A_LINE : [...drawn.rows].some((list) => isInside(list, field));
 }
 
 // The form draws no name for a control that the page draws by itself, so "heroImage" is then "Hero image".
@@ -33,7 +35,6 @@ function theirsOf({ drawn, form, h }: Drawing, field: string) {
 	return text !== undefined && h.p.children(text);
 }
 
-// Stands beside the button that saves, which waits for the answers.
 export function asksWhose(drawing: Drawing) {
 	const { drawn, form, h } = drawing;
 	if (form.overtaken.length === 0) {
@@ -51,7 +52,7 @@ export function asksWhose(drawing: Drawing) {
 					theirsOf(drawing, field),
 					Row(h).children(
 						Button(h, "Keep mine", { size: "sm", variant: "outline" }).on("click", ViewMessage.Filled({ fill: { field, whose: "mine" } })),
-						Button(h, "Take theirs", { asks: isLong(form.draftAt(field)) && GIVES_UP, size: "sm", variant: "outline" }).on(
+						Button(h, "Take theirs", { asks: isLong(drawing, field) && GIVES_UP, size: "sm", variant: "outline" }).on(
 							"click",
 							ViewMessage.Filled({ fill: { field, whose: "theirs" } }),
 						),

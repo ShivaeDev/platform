@@ -5,6 +5,7 @@ import type { CheckedCommand } from "@shivaedev/contract/Bound.ts";
 import type { Pieces } from "#ui/draw/pieces.ts";
 import { type AnyCommand, type AnyView, makeForm } from "#ui/makeForm.ts";
 import type { Values } from "#ui/schema/Plan.ts";
+import type { Fills } from "#ui/types/Fills.ts";
 import type { FormFields } from "#ui/types/FormFields.ts";
 import type { Fields } from "#ui/types/fieldKinds.ts";
 import type { Form } from "#ui/types/Placed.ts";
@@ -22,7 +23,7 @@ interface ForNobody {
 	readonly subject?: "Write formFor((person) => api.diary.of(person).write, view) outside the view" | undefined;
 }
 
-export type Ui<F extends Fields> = Pieces<Partial<Schema.Struct.Type<F>>>;
+export type Ui<F extends Fields> = Pieces<Fills<Schema.Struct.Type<F>>>;
 
 export function form<
 	F extends Fields,

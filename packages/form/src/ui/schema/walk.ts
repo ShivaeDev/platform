@@ -1,10 +1,11 @@
 import { Redacted } from "effect";
 import { isInstant } from "#ui/schema/moment.ts";
-import type { Plan, Read, Values } from "#ui/schema/Plan.ts";
+import type { Common, Plan, Read, Values } from "#ui/schema/Plan.ts";
 
 export interface Walk {
 	readonly defaults: Values;
 	readonly drafts: Record<string, unknown>;
+	readonly stood: Values;
 	readonly typed: Values;
 	readonly wrong: Record<string, string>;
 }
@@ -16,7 +17,6 @@ export interface Place {
 	readonly path: string;
 }
 
-// Text that was typed before the schema changed may no longer be of the field's kind.
 function fits(plan: Plan, draft: unknown): boolean {
 	switch (plan.kind) {
 		case "text":
@@ -25,6 +25,8 @@ function fits(plan: Plan, draft: unknown): boolean {
 			return Redacted.isRedacted(draft);
 		case "list":
 			return Array.isArray(draft) && draft.every((each) => typeof each === "string");
+		case "rows":
+			return (draft === null && plan.nullable) || Array.isArray(draft);
 		case "many":
 			return Array.isArray(draft);
 		case "days":
@@ -42,6 +44,11 @@ function fits(plan: Plan, draft: unknown): boolean {
 
 export function isTyped({ typed }: Walk, path: string, plan: Plan): boolean {
 	return path in typed && (typed[path] === undefined || fits(plan, typed[path]));
+}
+
+// Where nothing was before, nothing is left again, so that a field that may be left out is not sent as an emptied one.
+export function nothingIn({ nullable, optional }: Common, from: unknown): null | undefined {
+	return nullable && !(optional && from === undefined) ? null : undefined;
 }
 
 export function settle({ wrong }: Walk, path: string, result: ReturnType<Read>): unknown {

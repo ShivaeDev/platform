@@ -10,5 +10,5 @@ export function itemsIn(value: unknown): readonly unknown[] {
 }
 
 export function valueAt(values: Values, path: string): unknown {
-	return path.split(".").reduce<unknown>((from, name) => valuesIn(from)?.[name], values);
+	return path.split(".").reduce<unknown>((from, name) => (Array.isArray(from) ? from[Number(name)] : valuesIn(from)?.[name]), values);
 }

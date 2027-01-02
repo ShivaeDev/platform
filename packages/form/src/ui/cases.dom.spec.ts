@@ -148,7 +148,7 @@ forms.it(
 		shows((server) => {
 			const Form = form(server.saves(Deal), (deal, { save }) => [
 				deal.box.rule("Rule", {
-					None: ["None", () => null],
+					None: "None",
 					null: "Any",
 					One: ["One", ({ price }) => price("Price", { fixed: ["Fixed", ({ n }) => n("Euro")], free: ["Free", ({ why }) => why("Why")] })],
 				}),

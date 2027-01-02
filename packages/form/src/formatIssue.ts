@@ -35,6 +35,13 @@ const OF_A_LIST: ReadonlyMap<string, Words> = new Map<string, Words>([
 	...WORDS,
 	["isMaxLength", ({ maxLength }) => `Choose at most ${shown(maxLength)}`],
 	["isMinLength", ({ minLength }) => (minLength === 1 ? REQUIRED : `Choose at least ${shown(minLength)}`)],
+	["isUnique", () => "Two of these are the same"],
+]);
+
+const OF_ROWS: ReadonlyMap<string, Words> = new Map<string, Words>([
+	...OF_A_LIST,
+	["isMaxLength", ({ maxLength }) => `Leave at most ${shown(maxLength)}`],
+	["isMinLength", ({ minLength }) => `Add at least ${shown(minLength)}`],
 ]);
 
 // Effect's own words are for developers, such as "Expected a value between 500 and 10000". A message of the schema's own wins.
@@ -62,6 +69,7 @@ function formatter(all: ReadonlyMap<string, Words>) {
 
 export const formatIssue = formatter(WORDS);
 export const formatListIssue = formatter(OF_A_LIST);
+export const formatRowsIssue = formatter(OF_ROWS);
 
 function messageOf(annotations: Schema.Annotations.Annotations | undefined): string | undefined {
 	return typeof annotations?.message === "string" ? annotations.message : undefined;
