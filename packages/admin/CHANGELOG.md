@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.58.9 - 2027-01-02
+
+### Changed
+
+- Somebody who has not used the app in the last 90 days has "No activity lately" in place of "Not in 90 days".
+
 ## 0.58.8 - 2027-01-01
 
 ### Changed

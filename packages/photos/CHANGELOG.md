@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.9 - 2027-01-02
+
+### Changed
+
+- A photo that was not sent has "Try again". With several photos its name for a screen reader is "Try again with photo 2".
+
 ## 0.4.8 - 2027-01-01
 
 ### Changed
