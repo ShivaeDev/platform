@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Effect, Option } from "effect";
+import { Array, DateTime, Effect, Option } from "effect";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { BY_ID } from "#test/Generated.ts";
@@ -134,7 +134,7 @@ const types = { a: "text", b: "text" } as const;
 
 // 33,000 pairs are 66,000 values. A statement takes at most 65,535 parameters, and a lookup beyond that once took production down.
 queries.it("33,000 pairs fit into one lookup", [], function* ({ pairs }) {
-	const wanted = Arr.makeBy(33_000, (index) => [`row-${index}`, index] as const);
+	const wanted = Array.makeBy(33_000, (index) => [`row-${index}`, index] as const);
 	yield* pairs.insertMany([
 		{ a: "row-32999", b: 32_999, kind: "X" },
 		{ a: "row-32999", b: 1, kind: "X" },

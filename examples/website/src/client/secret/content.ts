@@ -1,4 +1,4 @@
-import { Array as Arr, Schema } from "effect";
+import { Array, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { UiSchema } from "effect/ui";
 import { asResult } from "@shivaedev/client/ui/asResult.ts";
@@ -23,7 +23,7 @@ export function secretContent(board: ContractClient<typeof Board>) {
 			const { newest: newestFlowers, ownFlower } = AsyncResult.getOrElse(flowersResult, () => ({ newest: [], ownFlower: null }));
 			const online = AsyncResult.getOrElse(peopleResult, () => ({ creatures: [], watchingCount: 0 }));
 			const creatures = [...online.creatures, ...newestFlowers.map((flower) => flower.creature)];
-			const otherCreatures = Arr.dedupeWith(creatures, (a, b) => a.id === b.id).filter(({ id }) => id !== ownFlower?.creature.id);
+			const otherCreatures = Array.dedupeWith(creatures, (a, b) => a.id === b.id).filter(({ id }) => id !== ownFlower?.creature.id);
 			const isSomebodyElseOnline = online.creatures.length + online.watchingCount > 1;
 			const flowerWords = isSomebodyElseOnline ? "Everybody watched you draw that flower." : "Everybody who comes by finds the flower you just drew.";
 			const drawButton = Button(h, hasToolInHand ? "Now draw. Anywhere." : "Desecrate it with them", { icon: (icon) => toolIcon(icon, "chalk") })

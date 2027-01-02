@@ -1,4 +1,4 @@
-import { Hash, Record, String as Str } from "effect";
+import { Hash, Record, String } from "effect";
 import type { ContractClient } from "@shivaedev/contract/makeClient.ts";
 import { form } from "@shivaedev/form/ui/form.ts";
 import { Button } from "@shivaedev/kit/Button.ts";
@@ -12,7 +12,7 @@ type LookWithoutName = Omit<typeof CreatureLook.Type, "name">;
 
 const OPTION_NAMES = {
 	coat: { belly: "Belly", dipped: "Dipped", plain: "Plain", spots: "Spots", stripes: "Stripes" },
-	colour: Record.map(CHALK_COLOURS, (_, colour) => Str.capitalize(colour)),
+	colour: Record.map(CHALK_COLOURS, (_, colour) => String.capitalize(colour)),
 	face: { cyclops: "One eye", glasses: "Glasses", grumpy: "Grumpy", laugh: "Laughs", shy: "Shy", smile: "Smiles", wink: "Winks" },
 	hat: {
 		beanie: "Beanie",

@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Effect, Option, Order, Schema } from "effect";
+import { Array, DateTime, Effect, Option, Order, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { UserDirectory } from "@shivaedev/identity/server/UserDirectory.ts";
 import { anyone } from "@shivaedev/sql/anyone.ts";
@@ -16,7 +16,7 @@ const byAmount = Order.mapInput(Order.Number, ({ amount }: { readonly amount: nu
 
 // The last 30 days with today, each one present, so a chart has a place for a day on which nobody came.
 const lastDays = Effect.map(DateTime.now, (now) =>
-	Arr.makeBy(30, (index) => DateTime.formatIsoDateUtc(DateTime.subtract(now, { days: 29 - index }))),
+	Array.makeBy(30, (index) => DateTime.formatIsoDateUtc(DateTime.subtract(now, { days: 29 - index }))),
 );
 
 function eachDay(days: readonly string[], rows: readonly { readonly day: string; readonly value: number }[]) {
@@ -31,8 +31,8 @@ const operationsUsed = Effect.fnUntraced(function* (since: string) {
 		where kind = 'operation' and name <> '' and day >= ${since} group by name`;
 	const amounts = new Map(rows.map(({ amount, name }) => [name, amount]));
 	const served = (yield* AppOperations).map((name) => ({ amount: amounts.get(name) ?? 0, name }));
-	const [mostUsed, rest] = Arr.splitAt(Arr.sort(served, Order.flip(byAmount)), SHOWN);
-	return { leastUsed: Arr.take(Arr.reverse(rest), SHOWN), mostUsed: mostUsed.filter(({ amount }) => amount > 0) };
+	const [mostUsed, rest] = Array.splitAt(Array.sort(served, Order.flip(byAmount)), SHOWN);
+	return { leastUsed: Array.take(Array.reverse(rest), SHOWN), mostUsed: mostUsed.filter(({ amount }) => amount > 0) };
 });
 
 const heavyUsers = Effect.fnUntraced(function* (since: string) {

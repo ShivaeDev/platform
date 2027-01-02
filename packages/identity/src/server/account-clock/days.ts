@@ -1,4 +1,4 @@
-import { Array as Arr, DateTime, Effect } from "effect";
+import { Array, DateTime, Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { accountDays } from "#accountDays.ts";
 import { addDays, type Day, daysBetween } from "#day.ts";
@@ -29,9 +29,9 @@ export const days = Effect.fn("AccountClock.days")(function* (account: string, {
 		return yield* new DayWindowLimit({ from, limit: MAX_WINDOW_DAYS, to });
 	}
 	const { boundsOfDay } = accountDays(yield* (yield* AccountPreferencesStore).get(account));
-	const bounds = Arr.makeBy(count, (index) => {
+	const bounds = Array.makeBy(count, (index) => {
 		const day = addDays(from, index);
 		return { day, ...boundsOfDay(day) };
 	});
-	return { days: bounds, end: Arr.lastNonEmpty(bounds).end, start: Arr.headNonEmpty(bounds).start, table: table(bounds) };
+	return { days: bounds, end: Array.lastNonEmpty(bounds).end, start: Array.headNonEmpty(bounds).start, table: table(bounds) };
 });

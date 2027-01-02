@@ -1,4 +1,4 @@
-import { Array as Arr, Order } from "effect";
+import { Array, Order } from "effect";
 
 export interface Span {
 	readonly from: string;
@@ -25,5 +25,5 @@ export function holds(span: Span | null, day: string) {
 // The first day of `span` that somebody else has.
 export function takenIn(taken: readonly Span[], span: Span): string | undefined {
 	const shared = taken.filter((each) => sharesDay(each, span));
-	return Arr.isReadonlyArrayNonEmpty(shared) ? later(Arr.min(shared, byFirstDay).from, span.from) : undefined;
+	return Array.isReadonlyArrayNonEmpty(shared) ? later(Array.min(shared, byFirstDay).from, span.from) : undefined;
 }

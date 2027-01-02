@@ -1,4 +1,4 @@
-import { Array as Arr, Schema } from "effect";
+import { Array, Schema } from "effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { UiAtom, type View } from "effect/ui";
@@ -27,7 +27,7 @@ export function withBoardData<C extends View.Content<never, unknown>>(
 ) {
 	const boardData = Atom.make((get): BoardData => {
 		function answersTo<A>(queries: readonly ContractQuery<A, unknown, unknown>[]) {
-			return Arr.getSomes(queries.map((query) => AsyncResult.value(get(query))));
+			return Array.getSomes(queries.map((query) => AsyncResult.value(get(query))));
 		}
 		const hasSession = AsyncResult.getOrElse(get(session), () => null) !== null;
 		if (!hasSession) {

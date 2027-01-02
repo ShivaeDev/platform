@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect";
+import { Array } from "effect";
 import type { HtmlSubscription } from "effect/ui/html";
 import { toCqw } from "#client/lineAnimation.ts";
 import { type AnimatedMark, animationProgress, isSameMark, isSettled, resumeLength } from "#client/painting/AnimatedMark.ts";
@@ -83,7 +83,7 @@ export function createChalkPainter(canvas: HTMLCanvasElement, frames: HtmlSubscr
 		const paintingStartedAtMs = frames.now();
 		const sheetToCanvas = fitCanvases();
 		const allMarks = marks.map((mark) => animateMark(mark, timeMs));
-		const [settled, changing] = Arr.span(allMarks, (animatedMark) => isSettled(animatedMark, timeMs));
+		const [settled, changing] = Array.span(allMarks, (animatedMark) => isSettled(animatedMark, timeMs));
 		const hasPaintedArea = canvas.width > 0 && canvas.height > 0;
 		if (hasPaintedArea) {
 			if (!cachedMarks.every((mark, index) => isSameMark(mark, settled[index]?.mark))) {

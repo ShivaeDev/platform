@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Path, Schema } from "effect";
+import { Array, Effect, Option, Path, Schema } from "effect";
 import { readIfPresent } from "#files.ts";
 import { foldersFrom } from "#foldersFrom.ts";
 
@@ -41,7 +41,7 @@ const manifestsAbove = Effect.fn("Build.manifestsAbove")(function* (file: string
 
 export const packageScopeOf = Effect.fn("Build.packageScopeOf")(function* (file: string) {
 	const manifests: readonly PackageScope[] = yield* manifestsAbove(file);
-	return Arr.findFirst(manifests, ({ manifest }) => manifest.name !== undefined);
+	return Array.findFirst(manifests, ({ manifest }) => manifest.name !== undefined);
 });
 
 export const manifestsOf = Effect.fn("Build.manifestsOf")(function* (files: readonly string[]) {

@@ -1,4 +1,4 @@
-import { Number as Num } from "effect";
+import { Number } from "effect";
 import type { Html } from "effect/ui/html";
 import { art } from "#client/scenes/art.ts";
 import { FLOWER_X, flowerHeadPosition, type Garden, GROUND_Y, isOnFlower, STEM_HEIGHT } from "#client/scenes/bugs/Garden.ts";
@@ -71,7 +71,7 @@ export function daisy<M>(h: Html.H<M>, garden: Garden) {
 	const { fixNoteCount, health, time } = garden;
 	const { angle, x, y } = flowerHeadPosition(health);
 	const swayAngle = Math.sin(time * 1.3) * 1.6;
-	const remainingPetals = Math.round(PETAL_COUNT * Num.clamp(health * 1.08 - 0.04, { maximum: 1, minimum: 0 }));
+	const remainingPetals = Math.round(PETAL_COUNT * Number.clamp(health * 1.08 - 0.04, { maximum: 1, minimum: 0 }));
 	const stem = stemPath(health);
 	return h.g
 		.key("daisy")

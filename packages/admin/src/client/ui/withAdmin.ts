@@ -1,4 +1,4 @@
-import { Record as Rec } from "effect";
+import { Record } from "effect";
 import type { Permission } from "@shivaedev/access/permission.ts";
 import type { AppPage } from "@shivaedev/client/ui/page.ts";
 import { leadsTo, type Page } from "@shivaedev/client/ui/pages.ts";
@@ -24,12 +24,12 @@ export function withAdmin<const TPages extends Readonly<Record<string, object>>>
 export function withAdmin(written: Readonly<Record<string, AnyPage>>): unknown {
 	const at = new Map(Object.values(written).map((page) => [shapeOf(page), page]));
 	const ready: Readonly<Record<string, AnyPage>> = readyPages();
-	const pages = { ...Rec.map(ready, (page) => at.get(shapeOf(page)) ?? page), ...written };
+	const pages = { ...Record.map(ready, (page) => at.get(shapeOf(page)) ?? page), ...written };
 	const each = [...new Set(Object.values(pages))];
 	const { framed, menu } = adminArea(each);
 	const inFrame = new Map(each.map((page) => [page, framed(page)]));
 	return {
-		...Rec.map(pages, (page) => inFrame.get(page)),
+		...Record.map(pages, (page) => inFrame.get(page)),
 		AdminPage: { ...leadsTo((session) => menu(session)[0]?.path), path: ADMIN_INDEX },
 	};
 }

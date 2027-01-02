@@ -1,4 +1,4 @@
-import { String as Str } from "effect";
+import { String } from "effect";
 
 export function nameTitle(name: string): string {
 	const words = name
@@ -7,5 +7,5 @@ export function nameTitle(name: string): string {
 		.filter((word) => word !== "")
 		.join(" ")
 		.toLowerCase();
-	return Str.capitalize(words);
+	return String.capitalize(words);
 }

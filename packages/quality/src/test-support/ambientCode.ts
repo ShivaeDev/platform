@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect";
+import { Array } from "effect";
 import type { SeedFile } from "#testing/adapters/tree.ts";
 
 const RUNTIME_READS = [
@@ -70,7 +70,7 @@ function refused(path: string, code: readonly string[], ...lines: readonly strin
 }
 
 // For every line it refuses, the plugin searches the whole file, so one file with all of them takes seconds.
-const PARTS = Arr.chunksOf(CODE, 10);
+const PARTS = Array.chunksOf(CODE, 10);
 const FEW = CODE.slice(0, 3);
 
 // Each entry pairs a file with the lines on which the preset refuses it.

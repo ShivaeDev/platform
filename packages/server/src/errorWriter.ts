@@ -1,18 +1,18 @@
-import { Array as Arr, Effect, Layer, Logger, Queue } from "effect";
+import { Array, Effect, Layer, Logger, Queue } from "effect";
 import { recordError, type SeenError } from "@shivaedev/admin/server/appErrors.ts";
 import { transact } from "@shivaedev/sql/transact.ts";
 import { ErrorLines } from "#errorLines.ts";
 import { queueErrorMail } from "#MailNewErrors.ts";
 
-const record = Effect.fnUntraced(function* (same: Arr.NonEmptyReadonlyArray<SeenError>) {
-	const { isNews } = yield* recordError({ ...Arr.lastNonEmpty(same), firstAt: Arr.headNonEmpty(same).at, times: same.length });
+const record = Effect.fnUntraced(function* (same: Array.NonEmptyReadonlyArray<SeenError>) {
+	const { isNews } = yield* recordError({ ...Array.lastNonEmpty(same), firstAt: Array.headNonEmpty(same).at, times: same.length });
 	if (isNews) {
 		yield* queueErrorMail;
 	}
 }, transact());
 
 function write(lines: readonly SeenError[]) {
-	return Effect.forEach(Object.values(Arr.groupBy(lines, ({ kind }) => kind)), (same) => Effect.ignoreCause(record(same), { log: "Warn" }), {
+	return Effect.forEach(Object.values(Array.groupBy(lines, ({ kind }) => kind)), (same) => Effect.ignoreCause(record(same), { log: "Warn" }), {
 		discard: true,
 	});
 }
