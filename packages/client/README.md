@@ -247,13 +247,13 @@ Such a page may share its address with one for people who are signed in, such as
 
 Failures, loading and notices look like the rest of [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme), so an app that imports `@shivaedev/kit/kit.css` says nothing about them. What is different in yours you add:
 
-- **Notices are yours in CSS.** `.kit-notices` is the corner: at the top of a phone, 4.5rem below the clock so that a header of one row stays free, at the edge while a dialog is open, and at the bottom of a computer. To move it, set both ends of `inset-block`, because a place for only one stretches it. One notice is `.kit-notices > .kit-notice`, because `.kit-notice` alone is also every `Notice` on a page. Its `data-type` is `"success"` for a command that worked, `"failure"`, `"newVersion"`, which is the one with Reload, or `"news"` for everything else. `--kit-notice-stays` is the time until it goes. It is missing on a notice that stays, and while a mouse, a finger or the keyboard is in the corner, because the time starts again afterwards. So a bar that runs down from it is `scale: 0 1` by itself and `1 1` where its animation begins.
+- **Notices are yours in CSS.** `.kit-notices` is the corner: at the top of a phone, over the page's header, and at the bottom of a computer. To move it, set both ends of `inset-block`, because a place for only one stretches it. One notice is `.kit-notices > .kit-notice`, because `.kit-notice` alone is also every `Notice` on a page. Its `data-type` is `"success"` for a command that worked, `"failure"`, `"newVersion"`, which is the one with Reload, or `"news"` for everything else. `--kit-notice-stays` is the time until it goes. It is missing on a notice that stays, and while a mouse, a finger or the keyboard is in the corner, because the time starts again afterwards. So a bar that runs down from it is `scale: 0 1` by itself and `1 1` where its animation begins.
 
   ```css
-  /* Below a header of two rows. */
+  /* Above a toolbar at the bottom of a phone. */
   @media (width < 40rem) {
   	.kit-notices {
-  		inset-block: calc(var(--safe-top, 0px) + 7rem) auto;
+  		inset-block: auto calc(var(--safe-bottom, 0px) + 5rem);
   	}
   }
   /* Filled. Its buttons take their colors from these too. */
