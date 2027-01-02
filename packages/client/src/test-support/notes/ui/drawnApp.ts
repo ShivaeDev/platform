@@ -41,7 +41,6 @@ export const drawnApp = Effect.fnUntraced(function* ({ auth, device, parts, path
 		client,
 		device,
 		onConnect: (made) => {
-			persons = made;
 			work.connected(client, made);
 			made.mount(
 				Atom.make((get) =>
@@ -58,7 +57,12 @@ export const drawnApp = Effect.fnUntraced(function* ({ auth, device, parts, path
 	sent?.arrives();
 	const components = yield* componentWork;
 	const { announced, container, history, unmount } = yield* Effect.provide(
-		mountedApp(app, path, sent === undefined ? {} : { root: sent.container }),
+		mountedApp(app, path, {
+			onConnect: (made) => {
+				persons = made;
+			},
+			...(sent !== undefined && { root: sent.container }),
+		}),
 		components.services,
 	);
 	if (registry === undefined) {
