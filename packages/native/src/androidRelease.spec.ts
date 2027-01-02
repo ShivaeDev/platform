@@ -5,6 +5,7 @@ import {
 	builds,
 	draftInPlay,
 	inReview,
+	onLinux,
 	pluginWithOwnPermission,
 	rejectedInPlay,
 	releases,
@@ -32,6 +33,21 @@ releases.it(
 			["signed files", () => signedFiles(), [KEPT]],
 			["unfinished drafts in Google Play", () => openEdits(), 0],
 			["temporary files", () => temporaryFiles(), []],
+			["secrets in the output", () => secretsIn(printed), []],
+			["secrets in arguments", () => secretsInArguments(), []],
+			["secrets in files", () => secretsInFiles(), []],
+		]);
+	},
+);
+
+releases.it(
+	"a release from Linux signs with the password that 1Password gives, and puts it into no argument and no file",
+	[onLinux("gives the password")],
+	function* ({ releases: release, secretsIn, secretsInArguments, secretsInFiles }) {
+		const printed = yield* release("android");
+
+		expect(printed).toContain("Google Play released build 8 (1.2.0) of app.acme.notes to the testers of its internal testing");
+		yield* outcomes([
 			["secrets in the output", () => secretsIn(printed), []],
 			["secrets in arguments", () => secretsInArguments(), []],
 			["secrets in files", () => secretsInFiles(), []],
