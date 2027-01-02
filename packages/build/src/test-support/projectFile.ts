@@ -1,11 +1,11 @@
-import { Effect, FileSystem, type Option, Path } from "effect";
+import { Effect, FileSystem, Path, type Result } from "effect";
 import { writeAtomically } from "#files.ts";
 import type { GenerateOutcome } from "#test/generateRun.ts";
 import type { HeldRun } from "#test/heldRuns.ts";
 import type { DevServer } from "#test/viteRuns.ts";
 
 export interface ProjectEngine {
-	devServer: Option.Option<DevServer>;
+	devServer: Result.Result<DevServer, string>;
 	readonly held: Map<string, HeldRun<GenerateOutcome>>;
 	lastEdited: string;
 	readonly lists: Map<string, string>;

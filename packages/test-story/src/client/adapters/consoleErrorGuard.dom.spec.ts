@@ -13,8 +13,12 @@ guardScreen.it(
 	},
 );
 
-guardScreen.it("an update outside React's act leaves the story to its screen's own waits", [], function* ({ status, updatesOutsideAct }) {
-	yield* updatesOutsideAct();
+guardScreen.it(
+	"an update outside React's act leaves the story to its screen's own waits",
+	[],
+	function* ({ statusAfterTheUpdate, updatesOutsideAct }) {
+		yield* updatesOutsideAct();
 
-	expect(yield* status()).toBe("updated");
-});
+		expect(yield* statusAfterTheUpdate()).toBe("updated");
+	},
+);

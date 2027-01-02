@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Layer, Option, Path, Queue, Schema } from "effect";
+import { Effect, FileSystem, Layer, Path, Queue, Result, Schema } from "effect";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Compiler } from "#compiler/service.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
@@ -21,13 +21,23 @@ const PageKinds = Schema.fromJsonString(Schema.Struct({ pages: Schema.Array(Sche
 const PathList = Schema.fromJsonString(Schema.Struct({ paths: Schema.Array(Schema.String) }));
 
 const runningDevServer = Effect.fn("BuildStory.runningDevServer")(function* (engine: ProjectEngine) {
-	return Option.isSome(engine.devServer) ? engine.devServer.value : yield* Effect.die(new Error("no dev server is running"));
+	return yield* Effect.fromResult(engine.devServer).pipe(
+		Effect.mapError((reason) => new Error(`no dev server is running: ${reason}`)),
+		Effect.orDie,
+	);
 });
 
 export const project = storyKit({
 	*create() {
 		const root = yield* emptyProject();
-		const engine: ProjectEngine = { devServer: Option.none(), held: new Map(), lastEdited: "", lists: new Map(), root, viteRoot: root };
+		const engine: ProjectEngine = {
+			devServer: Result.fail("the story has not started one"),
+			held: new Map(),
+			lastEdited: "",
+			lists: new Map(),
+			root,
+			viteRoot: root,
+		};
 		return engine;
 	},
 	inspect: ({ root }) => ({ root }),
@@ -147,10 +157,13 @@ export const project = storyKit({
 		startsTheDevServer: Effect.fn("BuildStory.startsTheDevServer")(function* () {
 			const started = yield* viteDevServer(engine.viteRoot).pipe(
 				Effect.map((devServer) => {
-					engine.devServer = Option.some(devServer);
+					engine.devServer = Result.succeed(devServer);
 					return "started" as const;
 				}),
-				Effect.catch((failure) => Effect.succeed(failure)),
+				Effect.catch((failure) => {
+					engine.devServer = Result.fail("failed" in failure ? failure.failed : failure.message);
+					return Effect.succeed(failure);
+				}),
 			);
 			for (const side of ["client", "server"] as const) {
 				engine.lists.set(side, yield* fileText(engine, LISTS[side]));
