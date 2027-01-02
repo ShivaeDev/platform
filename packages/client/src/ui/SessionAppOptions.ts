@@ -8,6 +8,7 @@ import type { AppClient } from "#ui/connect.ts";
 import type { FailureView } from "#ui/failureView.ts";
 import type { GoBack } from "#ui/GoBack.ts";
 import type { GoTo } from "#ui/GoTo.ts";
+import type { Known } from "#ui/Known.ts";
 import type { LoadingView } from "#ui/look.ts";
 import type { NameOf, NeedsAuth, NeedsContract, PageAt } from "#ui/needs.ts";
 import type { Opening } from "#ui/openingWords.ts";
@@ -43,6 +44,6 @@ export type Given<TUnion, TAuth, TContracts> =
 	(TAuth extends Auth ? NeedsAuth : never) | NeedsContract<NameOf<TContracts[keyof TContracts]>> | PageAt<PathsOf<TUnion>>;
 
 export type SessionAppNeeds<TPages, TShell> = Exclude<
-	PageServices<TPages> | Exclude<View.Requirements<TShell>, PersonOnly>,
+	Known<PageServices<TPages> | Exclude<View.Requirements<TShell>, PersonOnly>>,
 	AtomRegistry.AtomRegistry | GoBack | GoTo | PageRegistry
 >;

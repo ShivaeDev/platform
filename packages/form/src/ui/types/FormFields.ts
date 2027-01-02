@@ -120,13 +120,15 @@ interface Read<out T, out V = T | undefined> {
 	readonly value: V;
 }
 export type FormFields<F extends Fields, P extends string = "", All = Schema.Struct.Type<F>> = {
-	readonly [K in keyof F & string as true extends Constant<F[K]["Type"]> | IsAny<F[K]> ? never : K]: [StructOf<F[K]>] extends [never]
-		? ([RowOf<F[K]>] extends [never]
-				? SpanInTwo<F, K> extends true
-					? OneField<`${P}${K}`>
-					: Labelled<`${P}${K}`, F[K], All>
-				: FromFile<`${P}${K}`, StructOf<RowOf<F[K]>>> & Adds<RowOf<F[K]>> & RowsByHand<`${P}${K}`, RowOf<F[K]>>) & {
-				readonly draw: Draw<`${P}${K}`, F[K]["Type"], KindOf<F[K]>>;
-			} & ([RowOf<F[K]>] extends [never] ? Read<F[K]["Type"]> : Read<F[K]["Type"], Held<F[K]>>)
-		: FormFields<StructOf<F[K]>, `${P}${K}.`, All> & GroupField<`${P}${K}`, StructOf<F[K]>>;
+	readonly [K in keyof F & string as true extends Constant<F[K]["Type"]> ? never : K]: IsAny<F[K]> extends true
+		? F[K]
+		: [StructOf<F[K]>] extends [never]
+			? ([RowOf<F[K]>] extends [never]
+					? SpanInTwo<F, K> extends true
+						? OneField<`${P}${K}`>
+						: Labelled<`${P}${K}`, F[K], All>
+					: FromFile<`${P}${K}`, StructOf<RowOf<F[K]>>> & Adds<RowOf<F[K]>> & RowsByHand<`${P}${K}`, RowOf<F[K]>>) & {
+					readonly draw: Draw<`${P}${K}`, F[K]["Type"], KindOf<F[K]>>;
+				} & ([RowOf<F[K]>] extends [never] ? Read<F[K]["Type"]> : Read<F[K]["Type"], Held<F[K]>>)
+			: FormFields<StructOf<F[K]>, `${P}${K}.`, All> & GroupField<`${P}${K}`, StructOf<F[K]>>;
 };

@@ -58,6 +58,7 @@ const STALE_REJECTIONS = {
 const STALE_MODULES = {
 	missingAnswer: `OperationMissingFromWire<"read", ${FIX}>`,
 	missingRejection: `OperationMissingFromWire<"read", ${FIX}>`,
+	several: `OperationsStale<${FIX}, "newest" | "read">`,
 	...Record.map(STALE_ANSWERS, ([now, declared]) => `WireSuccessStale<"read", ${FIX}, ${now}, ${declared}>`),
 	...Record.map(STALE_REJECTIONS, ([now, declared]) => `WireRejectionsStale<"read", ${FIX}, ${now}, ${declared}>`),
 };
