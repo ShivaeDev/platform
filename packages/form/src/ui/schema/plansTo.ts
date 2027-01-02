@@ -1,3 +1,4 @@
+import { rowPlan } from "#ui/schema/entryRows.ts";
 import type { Common, Group, Plan, RowsPlan, Values } from "#ui/schema/Plan.ts";
 import { isInside } from "#ui/state/Drawn.ts";
 
@@ -11,7 +12,7 @@ function from(plan: Plan, at: string, path: string, drafts: Values): readonly St
 			return [[at, plan], ...plansTo(plan.cases.get(String(drafts[`${at}.${plan.tag}`])) ?? [], path, drafts, `${at}.`)];
 		case "rows": {
 			const [key = ""] = path.slice(at.length + 1).split(".");
-			return [[at, plan], ...(path === at ? [] : from(plan.row, `${at}.${key}`, path, drafts))];
+			return [[at, plan], ...(path === at ? [] : from(rowPlan(plan, key), `${at}.${key}`, path, drafts))];
 		}
 		default:
 			return [[at, plan]];

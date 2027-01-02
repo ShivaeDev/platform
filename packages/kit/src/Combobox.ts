@@ -19,16 +19,17 @@ type Stored<C, V> = [V] extends [string | null] ? (string extends (C extends rea
 
 export type ComboboxOptions<M, V, C, A, R> = FieldOptions &
 	Picking<M, Alike<C, V>, A, R> & {
+		// The names of those that cannot be picked here because something beside this has them, so whoever looks for one learns why.
+		readonly elsewhere?: readonly string[] | undefined;
 		readonly required?: boolean | undefined;
 		readonly value: C & (NoInfer<V> | null | readonly NoInfer<V>[] | Stored<C, NoInfer<V>>);
 	};
 
-// One of so many that somebody types to find it, or several of them. It takes what `Select` takes.
 export function Combobox<M, const V extends number | string | null, const C, A = never, R = never>(
 	h: Html.H<M>,
 	words: string,
 	choices: Findable<V>,
-	{ error, hint, label, quiet, required, value, ...pick }: ComboboxOptions<M, V, C, A, R>,
+	{ elsewhere = [], error, hint, label, quiet, required, value, ...pick }: ComboboxOptions<M, V, C, A, R>,
 ) {
 	const several = Array.isArray(value);
 	const picking = { ...trusted<Picking<M, V | readonly V[], A, R>>(pick), value: trusted<V | readonly V[] | null>(value) };
@@ -44,7 +45,12 @@ export function Combobox<M, const V extends number | string | null, const C, A =
 						const to = valuesOf<V>(values);
 						return several ? onPick(to) : to.map((one) => onPick(one))[0];
 					},
-					props: { attributes: { ...attributes, "aria-busy": busy, "aria-required": required ? "true" : undefined }, offered: offer, several },
+					props: {
+						attributes: { ...attributes, "aria-busy": busy, "aria-required": required ? "true" : undefined },
+						elsewhere,
+						offered: offer,
+						several,
+					},
 				}),
 				nameOf(h, { about, kind: "find", said: "", words }),
 			),

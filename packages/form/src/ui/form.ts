@@ -23,7 +23,7 @@ interface ForNobody {
 	readonly subject?: "Write formFor((person) => api.diary.of(person).write, view) outside the view" | undefined;
 }
 
-export type Ui<F extends Fields> = Pieces<Fills<Schema.Struct.Type<F>>>;
+export type Ui<F extends Fields> = Pieces<Fills<F>>;
 
 export function form<
 	F extends Fields,
@@ -34,7 +34,7 @@ export function form<
 	R = unknown,
 >(
 	command: Apart<F, X> & CheckedCommand<TChecks> & CommandOf<F, A, R> & ForNobody,
-	view: (fields: FormFields<F>, ui: Ui<F>, page: X) => C,
+	view: (fields: FormFields<F>, ui: Ui<NoInfer<F>>, page: X) => C,
 ): Form<Types.Simplify<PropsFor<F, C> & X>, A, Left<C[number]> | NeedsOfRun<R> | SignInFor<TChecks>>;
 export function form(command: AnyCommand, view: AnyView): Form<Values, unknown, never> {
 	return makeForm(command, view);

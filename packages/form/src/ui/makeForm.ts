@@ -25,19 +25,19 @@ export type AnyCommand = FormCommand & Saves;
 export type AnyView = (fields: Controls, ui: Pieces<Values>, page: Values) => View.Children<ViewMessage, never>;
 
 const MOST_FILLS_AT_ONCE = 9;
-const Given = Schema.Struct({ key: Schema.String, says: Schema.Any, values: Values });
+const Given = Schema.Struct({ key: Schema.String, readOnly: Schema.Boolean, says: Schema.Any, startAt: FormProps.fields.startAt, values: Values });
 const Model = Schema.Struct({ drawn: FormProps.fields.drawn, fills: FormProps.fields.fills, turn: FormProps.fields.turn });
 
-function whatIsDrawn({ atFirst, names, offers }: Drawn) {
-	return [new Map(atFirst), new Map(names), new Map(offers)];
+function whatIsDrawn({ atFirst, entries, names, offers }: Drawn) {
+	return [new Map(atFirst), new Map(entries), new Map(names), new Map(offers)];
 }
 
 export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unknown, never> {
 	const { Form: Core, rules, shown } = formCore(command);
 	function draw(h: Drawing["h"] & { readonly props: typeof Given.Type }, drawn: Drawn, parts: Drawing["form"]) {
 		forgetDrawn(drawn);
-		const drawing = { drawn, form: parts, h, scope: { group: rules.plan, prefix: "" } };
-		const ui = pieces(drawing, (values) => ViewMessage.Filled({ fill: () => typedAs(rules.plan, values) }));
+		const drawing = { drawn, form: parts, h, readOnly: h.props.readOnly, scope: { group: rules.plan, prefix: "" } };
+		const ui = pieces(drawing, (values) => ViewMessage.Filled({ fill: () => typedAs(rules.plan, values, "", drawn.entries) }));
 		return { content: view(controls(drawing, rules.plan), ui, h.props.values), drawing };
 	}
 	const Component = Html.component({
@@ -50,12 +50,22 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 	}).make({
 		init: () => ({ drawn: nothingDrawn(), fills: [], turn: 0 }),
 		update: {
-			Filled: ($, { fill }) => $.evolve({ fills: (fills) => [...fills, fill].slice(-MOST_FILLS_AT_ONCE), turn: (turn) => turn + 1 }),
+			// A button of the page may still press `set` while the form only shows, and what it says would come out once the form may be changed again.
+			Filled: ($, { fill }) =>
+				$.props.readOnly ? $.model : $.evolve({ fills: (fills) => [...fills, fill].slice(-MOST_FILLS_AT_ONCE), turn: (turn) => turn + 1 }),
 			Saved: ($, { value }) => $.emit(FormEvents.Saved({ value })),
 		},
 		view: (h, { drawn, fills, turn }) => {
 			drawn.says = h.props.says;
-			const props = { drawn, fills, key: h.props.key, row: rules.recordIn(h.props.values), turn };
+			const props = {
+				drawn,
+				fills,
+				key: h.props.key,
+				readOnly: h.props.readOnly,
+				row: rules.recordIn(h.props.values),
+				startAt: h.props.startAt,
+				turn,
+			};
 			return Core(h, {
 				onEmit: { Saved: ({ value }) => ViewMessage.Saved({ value }) },
 				props,
@@ -68,16 +78,18 @@ export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unkno
 					for (const path of drawn.names.keys()) {
 						shown.add(path);
 					}
+					if (h.props.readOnly) {
+						return h.div(parts.root(formElement(h).class("kit-form-reads")).children(content));
+					}
 					return h.div(parts.root(formElement(h)).children(fromBefore(drawing), content, untold(drawing), asksWhose(drawing)), spoken(drawing));
 				},
 			});
 		},
 	});
-	// Two rows of a list may have their form open at once, so each record has a form of its own without a `key` from the page.
-	return <M>(h: Html.H<M>, { key = "", onDone, says, ...values }: Placed<Values, unknown, M> = {}) =>
+	return <M>(h: Html.H<M>, { key = "", onDone, readOnly = false, says, startAt = null, ...values }: Placed<Values, unknown, M> = {}) =>
 		Component(h, {
 			key: rules.draftKey({ key, row: rules.recordIn(values) }),
 			onEmit: { Saved: ({ value }) => messageOf(onDone, value) },
-			props: { key, says, values },
+			props: { key, readOnly, says, startAt, values },
 		});
 }

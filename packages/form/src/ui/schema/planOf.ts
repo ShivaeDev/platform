@@ -1,15 +1,14 @@
 import { Schema, SchemaAST } from "effect";
 import { THERE } from "#ui/schema/caseIn.ts";
-import { idOf, isDays, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
-import type { CasesPlan, Common, Group, Plan } from "#ui/schema/Plan.ts";
-import { pickReader, reader, rowsReader } from "#ui/schema/reader.ts";
+import { idOf, isDays, isUnionOfOne, limitOf, literalsOf, membersOf } from "#ui/schema/checks.ts";
+import type { CasesPlan, Common, Group, Kind, Plan } from "#ui/schema/Plan.ts";
+import { pickReader, reader } from "#ui/schema/reader.ts";
+import { rowsPlan } from "#ui/schema/rowsPlan.ts";
+import { tablePlan } from "#ui/schema/tablePlan.ts";
 import { isText, plainText, textPlan } from "#ui/schema/textPlan.ts";
-import { accepts } from "#ui/state/accepts.ts";
 
 const DATE = "effect/schema/Date";
 const UTC = "effect/schema/DateTimeUtc";
-
-type Kind = Plan extends infer P ? (P extends Plan ? Omit<P, keyof Common> : never) : never;
 
 function own(ast: SchemaAST.AST): Kind {
 	return { ast, kind: "own", read: reader(SchemaAST.toType(ast)) };
@@ -39,30 +38,14 @@ function arrayPlan(ast: SchemaAST.AST, array: SchemaAST.Arrays, each: SchemaAST.
 		: { item, kind: "list", most: Number(limitOf(array, "maxLength") ?? limitOf(array, "maximum") ?? Number.POSITIVE_INFINITY), read };
 }
 
-// What every place of a list holds, also of one that is never empty. A tuple is no list.
-function itemOf(ast: SchemaAST.AST): SchemaAST.AST | undefined {
-	return SchemaAST.isArrays(ast) && ast.elements.every((first) => first === ast.rest[0]) ? ast.rest[0] : undefined;
-}
-
-function rowsPlan(ast: SchemaAST.AST, only: SchemaAST.AST): Kind | undefined {
-	const item = itemOf(only);
-	const row = item === undefined ? undefined : fieldPlan(item);
-	return row?.kind === "cases" || row?.kind === "group"
-		? {
-				accepts: accepts(Schema.make(only)),
-				ast,
-				kind: "rows",
-				least: Number(limitOf(only, "minLength") ?? limitOf(only, "minimum") ?? (SchemaAST.isArrays(only) ? only.elements.length : 0)),
-				most: Number(limitOf(only, "maxLength") ?? limitOf(only, "maximum") ?? Number.POSITIVE_INFINITY),
-				read: rowsReader(SchemaAST.toType(only)),
-				row,
-			}
-		: undefined;
-}
-
 function daysPlan(ast: SchemaAST.AST, { propertySignatures }: SchemaAST.Objects): Kind {
 	const unchecked = new SchemaAST.Objects(propertySignatures, []);
 	return { isSpan: Schema.is(Schema.make(unchecked)), kind: "days", read: pickReader(SchemaAST.toType(ast), "Pick the days") };
+}
+
+// What every place of a list holds, also of one that is never empty. A tuple is no list.
+function itemOf(ast: SchemaAST.AST): SchemaAST.AST | undefined {
+	return SchemaAST.isArrays(ast) && ast.elements.every((first) => first === ast.rest[0]) ? ast.rest[0] : undefined;
 }
 
 function singlePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeBlank: boolean): Kind {
@@ -70,11 +53,11 @@ function singlePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeBlank: boolean
 	if (SchemaAST.isBoolean(only)) {
 		return { ast, kind: "flag", read: reader(typed) };
 	}
-	const rows = rowsPlan(ast, only);
+	const item = itemOf(only);
+	const rows = rowsPlan(ast, only, item && fieldPlan(item));
 	if (rows !== undefined) {
 		return rows;
 	}
-	const item = itemOf(only);
 	if (!mayBeBlank && SchemaAST.isArrays(only) && item !== undefined) {
 		return arrayPlan(ast, only, item);
 	}
@@ -90,6 +73,10 @@ function choicePlan(ast: SchemaAST.AST, members: readonly SchemaAST.AST[]): Kind
 }
 
 function onePlan(ast: SchemaAST.AST, only: SchemaAST.AST, mayBeMissing: boolean): Kind {
+	const [table, ...others] = SchemaAST.isObjects(only) && only.propertySignatures.length === 0 ? only.indexSignatures : [];
+	if (SchemaAST.isObjects(only) && table !== undefined && others.length === 0) {
+		return tablePlan(ast, only, table, fieldPlan);
+	}
 	if (!SchemaAST.isObjects(only) || only.indexSignatures.length > 0) {
 		return singlePlan(ast, only, mayBeMissing);
 	}
@@ -110,6 +97,10 @@ function kindOf(ast: SchemaAST.AST, { nullable, optional }: Common): Kind {
 	if (real.every((member) => literalsOf(member).length > 0)) {
 		return choicePlan(ast, real);
 	}
+	const cases = isUnionOfOne(ast) && SchemaAST.isObjects(first) ? casesPlan([first]) : undefined;
+	if (cases !== undefined) {
+		return cases;
+	}
 	if (real.length === 1) {
 		return onePlan(ast, first, nullable || optional);
 	}
@@ -122,10 +113,10 @@ function kindOf(ast: SchemaAST.AST, { nullable, optional }: Common): Kind {
 		: own(ast);
 }
 
-function fieldPlan(ast: SchemaAST.AST): Plan {
+function fieldPlan(ast: SchemaAST.AST, optional = ast.context?.isOptional === true): Plan {
 	const common: Common = {
 		nullable: membersOf(ast).some((member) => SchemaAST.isNull(member)),
-		optional: ast.context?.isOptional === true,
+		optional,
 		start: ast.context?.constructorDefault,
 	};
 	return { ...common, ...kindOf(ast, common) };

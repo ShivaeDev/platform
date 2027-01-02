@@ -1,7 +1,6 @@
 import { Equal, Redacted } from "effect";
 import type { Component, View } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import { hasFinger } from "@shivaedev/kit/pressing/hasFinger.ts";
 import { FormMessage } from "#ui/core/FormMessage.ts";
 import { formRef } from "#ui/core/formRef.ts";
 import { addRowRef, putBackRef, rowRef } from "#ui/core/moveIntoRows.ts";
@@ -56,11 +55,14 @@ function idOf({ at, path }: TextBox) {
 }
 
 interface Shown {
+	readonly dirty: boolean;
 	readonly isSeen: (path: string) => boolean;
+	readonly place: string;
 	readonly saving: boolean;
 }
 
-export function formParts(p: Tools, drafts: Values, { isSeen, saving }: Shown) {
+export function formParts(p: Tools, drafts: Values, { dirty, isSeen, place, saving }: Shown) {
+	const { readOnly } = p.props;
 	function picks(path: string, value: unknown) {
 		return Equal.equals(drafts[path] ?? null, value);
 	}
@@ -68,22 +70,24 @@ export function formParts(p: Tools, drafts: Values, { isSeen, saving }: Shown) {
 		adds: p.part("button", (button, path: string) => button.ref(addRowRef.at(path)).attr("type", "button").on("click", FormMessage.Added({ path }))),
 		eye: p.part("button", (button, path: string) => button.attr("type", "button").on("click", FormMessage.TurnedEye({ path }))),
 		flag: p.part("input", (box, path: string, sets?: Sets) =>
-			box.checked(drafts[path] === true).on("change", ({ checked }) => changed(path, checked, sets)),
+			box
+				.attrs({ disabled: readOnly ? "" : undefined, name: path })
+				.checked(drafts[path] === true)
+				.on("change", ({ checked }) => changed(path, checked, sets)),
 		),
 		input: p.part(["input", "textarea"], (box, field: TextBox) =>
 			asInput(box)
-				.attrs({ ...field.plan.attrs, ...(isSeen(field.path) && { type: "text" }), name: idOf(field) })
+				.attrs({
+					...field.plan.attrs,
+					...(isSeen(field.path) && { type: "text" }),
+					"data-enter": field.saves === true ? "saves" : undefined,
+					name: idOf(field),
+					readonly: readOnly ? "" : undefined,
+				})
 				.value(textIn(drafts, field))
 				.on("blur", FormMessage.Left({ id: idOf(field), path: field.path }))
 				.on("change", FormMessage.Finished({ path: field.path }))
-				.on("input", ({ value }) => typedInto(field, value))
-				// The keyboard of a phone has no Shift to hold, so its return begins a line, as in every other chat there, and the button saves.
-				.on(
-					"keydown",
-					({ composing, key, shift }) =>
-						field.saves === true && key === "Enter" && !shift && !composing && !hasFinger() ? FormMessage.Submitted() : undefined,
-					{ preventDefault: true },
-				),
+				.on("input", ({ value }) => typedInto(field, value)),
 		),
 		moment: p.part("input", (box, path: string, part: "date" | "time", zone: string) => {
 			const shown = typedMoment(drafts[path], zone);
@@ -102,8 +106,13 @@ export function formParts(p: Tools, drafts: Values, { isSeen, saving }: Shown) {
 			button.ref(putBackRef.at(path)).attr("type", "button").on("click", FormMessage.PutBack({ path })),
 		),
 		removes: p.part("button", (button, path: string, key: string) => button.attr("type", "button").on("click", FormMessage.Removed({ key, path }))),
-		root: p.part("form", (form) => form.ref(formRef).attr("novalidate", "").on("submit", FormMessage.Submitted())),
-		row: p.part("div", (div, place: string) => div.ref(rowRef.at(place)).attr("role", "group")),
+		root: p.part("form", (form) =>
+			form
+				.ref(formRef)
+				.attrs({ ...(!readOnly && { "data-saves": place, "data-unsaved": dirty ? "" : undefined }), novalidate: "" })
+				.on("submit", () => (readOnly ? undefined : FormMessage.Submitted()), { preventDefault: true }),
+		),
+		row: p.part("div", (div, at: string) => div.ref(rowRef.at(at)).attrs({ "data-field": at, role: "group" })),
 		// Not the button's own `disabled`, which drops the focus of whoever pressed it. A dialog stays open while something in it is busy.
 		save: p.part("button", (button) =>
 			button.attrs({ "aria-busy": saving ? "true" : undefined, "aria-disabled": saving ? "true" : undefined, type: "submit" }),

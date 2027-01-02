@@ -9,7 +9,7 @@ Say what the list is called, what one row is called, and which fields a row has:
 ```ts
 const EditRecipe = form(api.recipes.update, (recipe, { save }) => [
 	recipe.title("Title"),
-	recipe.ingredients("Ingredients", "Ingredient", (each) => [each.foodId("Food", foods), each.grams("Amount"), each.note("Note")]),
+	recipe.ingredients("Ingredients", "Ingredient", (line) => [line.foodId("Food", foods), line.grams("Amount"), line.note("Note")]),
 	save("Save"),
 ]);
 ```
@@ -30,9 +30,22 @@ recipe.steps("Steps", "Step", {
 
 **What a row holds and the form does not ask for goes back to the server as it came.** So a field that this person may not change, such as who paid for the line, belongs in no payload of theirs.
 
-What a person removes can be put back until the save, with all that they wrote in it. When somebody else saves the list meanwhile, it counts as one field: "Keep mine" keeps all rows as they stand here.
+What a person removes can be put back until the save, with all that they wrote in it. When somebody else saves the list meanwhile, it counts as one field: "Keep mine" keeps all rows as they stand here. In a [table by key](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/tables.md), each key counts by itself.
 
 A list is typed or [comes from a file](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/spreadsheets.md). Where an app wants both, the file gets a form of its own, whose command adds its rows.
+
+## Take an answer only once
+
+Say it in the schema, where the server checks it too: `Schema.isUnique()` where the whole item comes once, and `isUniqueBy` of `@shivaedev/contract/isUniqueBy.ts` where a part of it does:
+
+```ts
+members: Schema.Array(Member).check(
+	isUniqueBy(({ personId }) => personId, { message: "This person is in the band already" }),
+	isUniqueBy(({ plays }) => (plays === "voice" ? plays : undefined), { message: "The band has a singer already" }),
+);
+```
+
+An answer that another row has can't be picked then, and a text that is there twice gets the message in its row. An item for which the function returns nothing may come as often as it likes. Where exactly one is special, such as who leads a team, ask for it beside the list, with the people in the list as its choices.
 
 ## Read the rows, and add some
 

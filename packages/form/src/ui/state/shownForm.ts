@@ -5,8 +5,8 @@ import { byPlace } from "#ui/schema/rowPaths.ts";
 import { itemsIn, valueAt } from "#ui/schema/valuesIn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import { type FormState, judges } from "#ui/state/form.ts";
-import { type FormRules, sameReading } from "#ui/state/formRules.ts";
-import { overtaken, theirsAt } from "#ui/state/overtaken.ts";
+import type { FormRules } from "#ui/state/formRules.ts";
+import { disputedIn, overtaken, theirsAt } from "#ui/state/overtaken.ts";
 import { ownAt } from "#ui/state/ownAt.ts";
 import { soFar } from "#ui/state/soFar.ts";
 
@@ -26,10 +26,11 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 	const untouched = rules.reading({ ...state, typed: {} }, props);
 	const { drafts, wrong } = now;
 	const fields = overtaken(rules, state, props);
-	const dirty = !sameReading(now, untouched);
+	const dirty = !rules.sameReading(now, untouched);
 	return {
 		before: state.before && dirty,
 		dirty,
+		disputedAt: (path: string) => disputedIn(rules, state, props, path),
 		drafts,
 		failed: state.refused !== null,
 		hasLines: (path: string) => String(untouched.drafts[path] ?? "").includes("\n"),

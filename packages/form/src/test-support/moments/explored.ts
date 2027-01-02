@@ -14,7 +14,7 @@ import type { FormState } from "#ui/state/form.ts";
 
 export function propsOf(row: Values) {
 	const drawn = { ...nothingDrawn(), names: new Map(Object.keys(row).map((name) => [name, name])) };
-	return { drawn, fills: [], key: "", row, turn: 0 };
+	return { drawn, fills: [], key: "", readOnly: false, row, startAt: null, turn: 0 };
 }
 
 // Tries every order of these messages, together with a save and its answers. `closed` says that it has seen them all: no order lost what she

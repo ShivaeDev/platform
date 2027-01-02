@@ -139,9 +139,9 @@ const talk = shows((server) => {
 	return (h) => Form(h, { placeId: null });
 });
 
-forms.it("Enter sends a message at a computer", [talk], function* ({ got, strikesEnter, types }) {
+forms.it("Enter sends a message at a computer", [talk], function* ({ got, pressesKeyIn, types }) {
 	yield* types("Message", "Hello");
-	yield* strikesEnter("Message");
+	yield* pressesKeyIn("Message", "Enter");
 	expect(got()).toStrictEqual([{ body: "Hello", placeId: null }]);
 });
 
@@ -157,9 +157,9 @@ forms.it("a short message can have lines too", [onPhone, shout], function* ({ go
 	expect(got()).toStrictEqual([{ words: "Hello\nAda" }]);
 });
 
-forms.it("Enter of a phone's keyboard, which has no Shift, starts a new line", [onPhone, talk], function* ({ got, strikesEnter, types }) {
+forms.it("Enter of a phone's keyboard, which has no Shift, starts a new line", [onPhone, talk], function* ({ got, pressesKeyIn, types }) {
 	yield* types("Message", "Hello");
-	yield* strikesEnter("Message");
+	yield* pressesKeyIn("Message", "Enter");
 	expect(got()).toStrictEqual([]);
 });
 

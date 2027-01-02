@@ -14,6 +14,8 @@ export const FormState = Schema.Struct({
 	byHand: Paths,
 	fresh: Paths,
 	lastSaved: Values,
+	// The record as it was when the form began to only show.
+	locked: Schema.NullOr(Values),
 	opened: Schema.Boolean,
 	refused: Schema.NullOr(Refusal),
 	savesNext: Schema.Boolean,
@@ -35,6 +37,7 @@ export function emptyState(start: FormState["start"]): FormState {
 		byHand: [],
 		fresh: [],
 		lastSaved: {},
+		locked: null,
 		opened: false,
 		refused: null,
 		savesNext: false,
@@ -49,7 +52,12 @@ export function emptyState(start: FormState["start"]): FormState {
 	};
 }
 
-// Whether the form may say already what is wrong there.
+// A form that only shows is one that nobody has touched. What somebody did here before waits until it may be changed again. The page may show another
+// version of the same record, such as the published one, so what was just saved doesn't stand over it.
+export function onlyShown({ start }: FormState): FormState {
+	return emptyState(start);
+}
+
 export function judges({ asked, fresh, submitted }: FormState, path: string): boolean {
 	return asked.includes(path) || (submitted && !fresh.some((row) => isInside(path, row)));
 }

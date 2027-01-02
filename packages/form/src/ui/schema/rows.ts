@@ -6,9 +6,14 @@ export const KEY = "~row";
 
 // A row of a list while somebody edits it. Its key stays when the rows above it go, `from` is what it held before, and `start` what a new one
 // begins with. One that somebody removed stays in its place as `gone` until the save, so that it can be put back with all that was typed into it.
+// `back` is one that was put back, which outlives a save that took it out of the record, `filled` came from a button with the whole list, and
+// `hidden` is under a key that the page does not name.
 export interface RowDraft {
+	readonly back?: boolean;
+	readonly filled?: boolean;
 	readonly from?: unknown;
 	readonly gone?: number;
+	readonly hidden?: boolean;
 	readonly start?: Values | undefined;
 	readonly [KEY]: string;
 }
@@ -33,7 +38,6 @@ export function withHeld(rows: readonly RowDraft[], held: readonly unknown[]): r
 	return rows.map((row, at) => ({ from: held[at], ...(row.gone !== undefined && { gone: row.gone }), [KEY]: keyOf(row) }));
 }
 
-// The rows that are gone stay behind the ones that stand.
 export function withMoved(draft: unknown, from: number, to: number): readonly RowDraft[] {
 	return [...moved(rowsIn(draft), from, to), ...withGone(draft).filter(({ gone }) => gone !== undefined)];
 }

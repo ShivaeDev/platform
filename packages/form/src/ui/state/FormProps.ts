@@ -15,7 +15,9 @@ export const FormProps = Schema.Struct({
 	drawn: DrawnLast,
 	fills: Fills,
 	key: Schema.String,
+	readOnly: Schema.Boolean,
 	row: Values,
+	startAt: Schema.NullOr(Schema.String),
 	turn: Schema.Number,
 });
 export type FormProps = typeof FormProps.Type;

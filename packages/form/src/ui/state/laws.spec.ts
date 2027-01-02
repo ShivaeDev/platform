@@ -6,11 +6,12 @@ import { throughJson } from "#test/moments/throughJson.ts";
 import { fromKept, toKept } from "#ui/drafts/kept.ts";
 import { keyOf, rowsIn } from "#ui/schema/rows.ts";
 import { typedAs } from "#ui/schema/typedAs.ts";
-import { emptyState, type FormState } from "#ui/state/form.ts";
+import { emptyState, type FormState, onlyShown } from "#ui/state/form.ts";
 import { tookTheirs } from "#ui/state/overtaken.ts";
 import { receivedRow } from "#ui/state/receiving.ts";
 import { addedRow, removedRow, rowBack } from "#ui/state/rowEdits.ts";
 import { save, saved } from "#ui/state/saving.ts";
+import { shownForm } from "#ui/state/shownForm.ts";
 import { typed } from "#ui/state/typed.ts";
 
 moments.it("in any life of a form, adding a row and removing it again changes nothing", [], function* ({ anyLife }) {
@@ -154,6 +155,19 @@ moments.it("in any life of a form, what the device kept reads as it did before",
 		const state = livedIn(world);
 		const kept = throughJson(toKept(rules.plan, state.typed));
 		return Equal.equals(seen({ ...state, typed: fromKept(rules.plan, kept) }, world.shop), seen(state, world.shop));
+	});
+	expect(failure).toBeUndefined();
+});
+
+moments.it("in any life of a form, one that only shows looks as if nobody had touched it", [], function* ({ anyLife }) {
+	const failure = yield* anyLife((world) => {
+		const props = { ...onScreen(world.shop), readOnly: true };
+		function told(state: FormState) {
+			const { before, dirty, drafts, failed, overtaken, saving, told: words, wrong } = shownForm(rules, state, props);
+			return { before, dirty, drafts, failed, overtaken, saving, words, wrong };
+		}
+		const lived = { ...livedIn(world), refused: { field: null, message: "No" }, submitted: true };
+		return Equal.equals(told(onlyShown(lived)), told(emptyState(rules.starting())));
 	});
 	expect(failure).toBeUndefined();
 });

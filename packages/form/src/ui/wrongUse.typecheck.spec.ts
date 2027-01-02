@@ -5,6 +5,7 @@ import type { Exercise, NewExercise, Saves } from "#test/apps/exercise.ts";
 import type { Plate, plateForm } from "#test/apps/plate.ts";
 import { form } from "#ui/form.ts";
 import { formFor } from "#ui/formFor.ts";
+import { viewOf } from "#ui/viewOf.ts";
 
 declare const h: Html.H<never>;
 declare const create: Saves<typeof NewExercise>;
@@ -95,3 +96,12 @@ const WriteNote = formFor(
 WriteNote(h, { id: 1, person: "cleo" });
 // @ts-expect-error Nothing says for whom.
 WriteNote(h, { id: 1 });
+
+// One view stands in the form that adds and in the one that edits, whose command takes an id as well.
+const Entry = Schema.Struct({ title: Schema.String });
+const Edited = Schema.Struct({ ...Entry.fields, id: Schema.String });
+declare const edit: Saves<typeof Edited>;
+form(
+	edit,
+	viewOf(Entry, (entry, { row }) => [row(entry.title("Title"))]),
+);

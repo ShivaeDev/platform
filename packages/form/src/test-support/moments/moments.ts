@@ -4,6 +4,7 @@ import { anyForm, type Opened } from "#test/moments/anyForm.ts";
 import { anyLife, type World } from "#test/moments/anyLife.ts";
 import { explored, propsOf } from "#test/moments/explored.ts";
 import { lived, ordersOf } from "#test/moments/lived.ts";
+import { twoWriters } from "#test/moments/twoWriters.ts";
 import type { FormMessage } from "#ui/core/FormMessage.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { emptyState } from "#ui/state/form.ts";
@@ -42,6 +43,10 @@ const kit = storyKit({
 				const rules = formRules({ name: "Form", payload });
 				return { props: propsOf(rules.recordIn(row)), rules, state: emptyState(rules.starting()) };
 			}),
+		twoWrite: () => {
+			tell("two people write in one table, in random ways");
+			return twoWriters;
+		},
 	}),
 });
 

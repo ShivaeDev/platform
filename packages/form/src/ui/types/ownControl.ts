@@ -12,6 +12,7 @@ interface Control<out T, in Held, out Kind, out M> {
 	readonly h: Html.H<M>;
 	readonly many: [Value<T>] extends [readonly unknown[]] ? true : false;
 	readonly place: string;
+	readonly readOnly: boolean;
 	// Makes the message for the control's event: the value that stands in the field from then on, where `null` empties it, or a function that gets
 	// the texts that stand there `now` and those that stood there `before` somebody touched the form.
 	readonly set: (to: Held | null) => M;

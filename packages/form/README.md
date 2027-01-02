@@ -15,7 +15,7 @@ export const ExerciseForm = form(api.exercises.create, (exercise, { save }) => [
 ]);
 ```
 
-Make the form outside the view, and draw it in a page or a dialog with `ExerciseForm(h)`. What the page does with the answer is `onDone`, as on a button: `ExerciseForm(h, { onDone: ({ id }) => set({ picked: id }) })`, or only a message, such as the `close` of a dialog. In place of a contract's command, `form` also takes `{ name, payload, run }` with an Effect of your own.
+Make the form outside the view, and draw it in a page or a dialog with `ExerciseForm(h)`. What the page does with the answer is `onDone`, as on a button: `ExerciseForm(h, { onDone: ({ id }) => set({ picked: id }) })`, or only a message, such as the `close` of a dialog. A function of yours that draws a form is `function settingsPage<M>(h: Html.H<M>, …)`, with `Html` from `effect/ui/html`. In place of a contract's command, `form` also takes `{ name, payload, run }` with an Effect of your own.
 
 The form checks a field when somebody leaves it, saves once however often they press, and tells them when a save fails. Their text stays on the device until it is saved, also through a reload. Once it is saved, a form for something new is empty again. The controls come from [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme).
 
@@ -55,6 +55,7 @@ A form with `autosave("Saves by itself")` in place of `save` saves whenever some
 | A union of structs                       | The choice, and below it the fields of the chosen case                            | [see below](#ask-for-one-of-several-cases)                         |
 | A list of structs                        | Its rows, which a person adds, moves and removes                                  | [see Lists][lists]                                                 |
 | A list of structs, from a file           | A button for an Excel or CSV file                                                 | `club.members.fromFile("Your list", …)`                            |
+| A record by key                          | A row or a field for each key                                                     | [see Tables][tables]                                               |
 | A struct that may be missing             | A box to tick, and below it its fields                                            | `order.gift("This is a gift", gift)`                               |
 | A struct                                 | Nothing by itself: its fields are fields. With a heading it is a group            | `move.address.city("City")`, or `move.address("Address", address)` |
 
@@ -63,6 +64,7 @@ A form with `autosave("Saves by itself")` in place of `save` saves whenever some
 A single day gets the calendar too when you give it `{ taken, today }`. [Book days][days] shows where both come from.
 
 [lists]: https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/lists.md
+[tables]: https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/tables.md
 [days]: https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md
 
 Where nothing is an answer, give `null` a word: `{ easy: "Easy", null: "Not said" }`, also for a yes or no: `{ false: "No", null: "Not asked", true: "Yes" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
@@ -72,6 +74,14 @@ Each field takes `hint` and `label: "hidden"`. In a message box, `{ enter: "save
 ## Say what is valid
 
 The schema is the only place that says what is valid, in its own words: `Schema.String.check(Schema.isNonEmpty({ message: "Enter the order name" }))`. The usual checks have words without it, such as "Enter 500 to 10,000 mL" for `Schema.isBetween({ maximum: 10_000, minimum: 500 }, { unit: "mL" })`. A pattern has none that help, so give it a message.
+
+Where two fields have to fit together, check the struct, and `path` names the field that shows the message:
+
+```ts
+const Hours = Schema.Struct({ closes: Time, opens: Time }).check(
+	Schema.makeFilter(({ closes, opens }) => closes > opens || { issue: "Closes before it opens", path: ["closes"] }),
+);
+```
 
 What only the server can know, such as a name that is taken, is a `Conflict` or a `BadRequest` that [names its `field`](https://github.com/ShivaeDev/platform/tree/main/packages/errors#choose-a-failure). Its words stand beside that field.
 
@@ -91,6 +101,8 @@ Only the chosen case is sent. The cases are told apart by a field that holds one
 `field.value` is what the field holds right now, and `undefined` while that is not valid. What the view needs from the page is its third argument, and the page hands it in beside the record, `ChangeAmount(h, { ...item, kcalPerGram })`:
 
 ```ts
+import { Button } from "@shivaedev/kit/Button.ts";
+
 const ChangeAmount = form(api.food.changeAmount, (item, { h, save, set }, { kcalPerGram }: { readonly kcalPerGram: number }) => [
 	item.amount("Amount (g)", { hint: item.amount.value !== undefined && `${Math.round(item.amount.value * kcalPerGram)} kcal` }),
 	Button(h, "50 g").on("click", set({ amount: 50 })),
@@ -101,6 +113,32 @@ const ChangeAmount = form(api.food.changeAmount, (item, { h, save, set }, { kcal
 `set` fills fields from a button. `sets` on a field fills others with each change: `list.kind("Kind", words, { sets: (kind) => ({ name: words[kind] }) })`. **Both replace what the person typed there.** Where that should stay, look first: `sets: (kind) => (list.name.value ? {} : { name: words[kind] })`.
 
 `dirty`, beside `set`, is true while something is not saved.
+
+## Suggest what somebody may be writing
+
+`suggests` on a text offers names after a sign. The first of each pair is what then stands in the text, and begins with the sign that opens the list, such as `@` or `[[`. Where you join lists, each pair needs `as const`:
+
+```ts
+comment.text("Comment", { suggests: [["@all", "Everybody"], ...people.map(({ handle, name }) => [`@${handle}`, name] as const)] });
+```
+
+`Input` and `Textarea` of the kit take it too.
+
+## Show a record that this person may not change
+
+```ts
+EditShop(h, { ...shop, readOnly: !mayEdit });
+```
+
+The same fields then show what is saved as words, with no save. The view gets `readOnly` to leave out buttons of its own. **The form protects nothing:** the server has to refuse the command, and a field that this person may not read must not be in the record.
+
+## Open the page at a field
+
+`startAt` unfolds what is around a field, scrolls there and puts the cursor in. It is written as a refusal of the server names a field: `EditQuest(h, { ...quest, startAt: "rewards.1.itemId" })`. Rows move, so a link in a mail holds the `id` of a row, and the page finds its place:
+
+```ts
+startAt: `lines.${order.lines.findIndex(({ id }) => id === params.line)}.quantity`,
+```
 
 ## Lay it out
 
@@ -137,7 +175,7 @@ label.colour.draw("Colour", ({ attributes, h, set, texts }) =>
 
 ## Save it
 
-`save` takes the look of a button: `save("Delete for good", { variant: "destructive" })`, or `save("Send", { icon: SendIcon, label: "hidden" })`. It is a `<button>`, so a class goes onto it: `save("Send").class("rounded-full")`. A command that asks for no field needs no form: that is a button with `runs`.
+`save` takes the look of a button: `save("Delete for good", { variant: "destructive" })`, or `save("Send", { icon: SendIcon, label: "hidden" })`. It is a `<button>`, so a class goes onto it: `save("Send").class("rounded-full")`. A command that asks for no field needs no form: that is a button with `runs`. Ctrl+S and Cmd+S save every form without a word from you.
 
 `says` tells in the corner of the page what the save did, as on [`send`](https://github.com/ShivaeDev/platform/tree/main/packages/client#send-a-command). An Undo sends the record from before with the `version` that the save made, or the server would refuse it as out of date:
 

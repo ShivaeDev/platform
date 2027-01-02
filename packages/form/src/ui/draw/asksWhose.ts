@@ -3,6 +3,7 @@ import { Button } from "@shivaedev/kit/Button.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
 import { ViewMessage } from "#ui/draw/ViewMessage.ts";
+import { wordsAt } from "#ui/draw/wordsAt.ts";
 import { type Drawn, isInside } from "#ui/state/Drawn.ts";
 
 const A_LINE = 60;
@@ -31,8 +32,10 @@ export function overtakenWords({ drawn, form }: Pick<Drawing, "drawn" | "form">)
 
 function theirsOf({ drawn, form, h }: Drawing, field: string) {
 	const theirs = form.theirsAt(field);
-	const text = theirs === null || theirs === "" ? "They left it empty." : drawn.reads.get(field)?.(theirs);
-	return text !== undefined && h.p.children(text);
+	if (theirs === null || theirs === "") {
+		return h.p.children("They left it empty.");
+	}
+	return [...drawn.reads.keys()].some((path) => isInside(path, field)) && h.p.children(wordsAt(drawn, field, theirs));
 }
 
 export function asksWhose(drawing: Drawing) {

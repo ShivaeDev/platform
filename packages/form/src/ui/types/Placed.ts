@@ -6,14 +6,16 @@ import type { Says } from "@shivaedev/client/ui/says.ts";
 interface Around<A, Msg> {
 	readonly key?: string | undefined;
 	readonly onDone?: Msg | ((value: A) => Msg) | undefined;
-	// A part of client has events of its own, so this is what somebody who knows a part writes first.
 	readonly onEmit?: "write onDone: it is a message, or a function of what the server answered";
+	// The same fields with what the record holds, where this person or this record may change nothing. The form has no save then.
+	readonly readOnly?: boolean | undefined;
 	readonly says?: Says<A> | undefined;
+	// The field that the cursor starts in, as a refusal of the server names it: "lines.2.text".
+	readonly startAt?: string | null | undefined;
 }
 
 export type Placed<P, A, Msg> = Around<A, Msg> & P;
 
-// The compiler prints this name where nobody provides what a form is sent with.
 export interface FormLayer extends SendCommand {}
 
 export type Form<P, A, R> = <Msg>(

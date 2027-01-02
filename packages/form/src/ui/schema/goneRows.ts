@@ -20,7 +20,7 @@ export function withRowBack(rows: readonly RowDraft[]): readonly RowDraft[] {
 	const back = goneLast(rows)?.row;
 	return rows.map((row) => {
 		const { gone: _, ...stays } = row;
-		return row === back ? stays : row;
+		return row === back ? { ...stays, back: true } : row;
 	});
 }
 

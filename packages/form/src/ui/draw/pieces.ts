@@ -32,6 +32,7 @@ export interface Pieces<TFills, M = never> {
 	readonly autosave: (...words: string extends WordsFor<TFills> ? [words?: string] : [WordsFor<TFills>]) => View.BuilderRef<M, Shows<Itself>>;
 	readonly dirty: boolean;
 	readonly h: Html.H<M>;
+	readonly readOnly: boolean;
 	readonly row: ReturnType<typeof rowOf>;
 	readonly save: (words: string, look?: SaveLook) => Html.Element<M, never, Html.EventsOf<"button">, HTMLButtonElement, "button">;
 	readonly set: (values: TFills) => M;
@@ -43,9 +44,12 @@ function saveButton(h: Drawing["h"], words: string, { icon, label, ...look }: Sa
 
 // An app's view sends no messages of its own, so what `set` returns is a message that its types can't name.
 export function pieces(drawing: Drawing, set: (values: Values) => ViewMessage): Pieces<Values>;
-export function pieces({ drawn, form, h }: Drawing, set: (values: Values) => ViewMessage): Pieces<Values, ViewMessage> {
+export function pieces({ drawn, form, h, readOnly }: Drawing, set: (values: Values) => ViewMessage): Pieces<Values, ViewMessage> {
 	return {
 		autosave: (words = "Saves by itself") => {
+			if (readOnly) {
+				return h.p.attr("hidden", "");
+			}
 			drawn.savesItself = true;
 			if (form.failed && !form.saving) {
 				return Row(h).children(h.p.class("kit-error").children("Not saved."), form.save(Button(h, "Try again", { size: "sm", variant: "outline" })));
@@ -55,8 +59,9 @@ export function pieces({ drawn, form, h }: Drawing, set: (values: Values) => Vie
 		},
 		dirty: form.dirty,
 		h,
+		readOnly,
 		row: rowOf(h),
-		save: (words, look) => form.save(saveButton(h, words, look)),
+		save: (words, look) => form.save(saveButton(h, words, look)).attr("hidden", readOnly ? "" : undefined),
 		set,
 	};
 }

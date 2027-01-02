@@ -1,5 +1,6 @@
 import { caseIn, THERE } from "#ui/schema/caseIn.ts";
 import type { Group, Plan, Values } from "#ui/schema/Plan.ts";
+import { rowsFor } from "#ui/schema/records.ts";
 import { valuesIn } from "#ui/schema/valuesIn.ts";
 
 function heldIn(group: Group, values: Values): Values {
@@ -17,7 +18,8 @@ export function valueFor(plan: Plan, value: unknown): unknown {
 		return plan.nullable ? null : undefined;
 	}
 	if (plan.kind === "rows") {
-		return Array.isArray(value) ? value.map((row) => valueFor(plan.row, row)) : value;
+		const rows = rowsFor(plan, value);
+		return Array.isArray(rows) ? rows.map((row) => valueFor(plan.row, row)) : rows;
 	}
 	const values = valuesIn(value);
 	if (values === undefined) {

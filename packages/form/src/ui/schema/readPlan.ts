@@ -20,6 +20,7 @@ export interface Reading {
 export interface Sources {
 	readonly base: Values;
 	readonly defaults: Values;
+	readonly entries?: Walk["entries"] | undefined;
 	readonly stood?: Values;
 	readonly typed: Values;
 }
@@ -48,7 +49,7 @@ function readCase(walk: Walk, plan: CasesPlan & Common, { from, home, path }: Pl
 	}
 	const fields = plan.cases.get(String(chosen)) ?? [];
 	const inside = inCase(home, String(chosen));
-	return readGroup(walk, fields, {
+	return readGroup({ ...walk, isPart: true }, fields, {
 		from: before === undefined || given === tag ? before : carried(walk, plan, before, fields, inside),
 		home: inside,
 		path: `${path}.`,
@@ -102,12 +103,16 @@ function readGroup(walk: Walk, group: Group, { from, home, path }: Place): Value
 }
 
 // What nobody typed goes out as it came in, so a round trip through text changes nothing.
-export function readPlan(group: Group, { base, defaults, stood = {}, typed }: Sources, accepts: (input: Values) => Wrong): Reading {
-	const walk: Walk = { defaults, drafts: {}, stood, typed, wrong: {} };
+export function readPlan(
+	group: Group,
+	{ base, defaults, entries = new Map(), stood = {}, typed }: Sources,
+	accepts: (input: Values) => Wrong,
+): Reading {
+	const walk: Walk = { defaults, drafts: {}, entries, isPart: false, stood, typed, wrong: {} };
 	const input = readGroup(walk, group, { from: base, home: "", path: "" });
 	if (Object.keys(walk.wrong).length > 0) {
 		return { drafts: walk.drafts, input, wrong: walk.wrong };
 	}
-	const wrong = Object.entries(accepts(input)).map(([path, words]) => [byKey(walk.drafts, path), words]);
+	const wrong = Object.entries(accepts(input)).map(([path, words]) => [byKey(group, walk.drafts, path), words]);
 	return { drafts: walk.drafts, input, wrong: Object.fromEntries(wrong) };
 }

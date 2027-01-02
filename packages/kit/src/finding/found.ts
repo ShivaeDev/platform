@@ -1,6 +1,8 @@
 import { makeComboboxFilter } from "effect/ui/kit";
 
 interface Item {
+	// What somebody may look for that the list does not show.
+	readonly hidden?: string;
 	readonly label: string;
 	readonly more: string;
 }
@@ -11,7 +13,10 @@ function isCalled({ label, more }: Item, typed: string) {
 	return [label, more].some((part) => startsWith(part, typed) && startsWith(typed, part));
 }
 
-// The one item that is called just what somebody typed.
+function isShown({ label, more }: Item, word: string) {
+	return contains(label, word) || contains(more, word);
+}
+
 export function called<I extends Item>(items: readonly I[], typed: string): I | undefined {
 	const [one, other] = typed.trim() === "" ? [] : items.filter((item) => isCalled(item, typed.trim()));
 	return other === undefined ? one : undefined;
@@ -26,13 +31,16 @@ export function found<I extends Item>(items: readonly I[], typed: string): reado
 		if (isCalled(item, all)) {
 			return 0;
 		}
-		return startsWith(item.label, first) ? 1 : 2;
+		if (startsWith(item.label, first)) {
+			return 1;
+		}
+		return words.every((word) => isShown(item, word)) ? 2 : 3;
 	}
 	if (first === "") {
 		return items;
 	}
 	return items
-		.filter(({ label, more }) => words.every((word) => contains(label, word) || contains(more, word)))
+		.filter((item) => words.every((word) => isShown(item, word) || contains(item.hidden ?? "", word)))
 		.map((item) => ({ item, rank: rank(item) }))
 		.toSorted((one, other) => one.rank - other.rank)
 		.map(({ item }) => item);

@@ -25,7 +25,7 @@ export function sheetField(drawing: Drawing, drawable: Drawable, { ast }: Pick<P
 	const said = wordsOf(drawing, drawable);
 	// An open file says by itself why it can't be sent.
 	const stops = said.error !== undefined && typeof held === "string";
-	return Group(h, titled(drawable), stops ? { ...said, error: undefined } : said, (attributes) =>
+	return Group(h, titled(drawing, drawable), stops ? { ...said, error: undefined } : said, (attributes) =>
 		SheetField(h, {
 			key: `${form.place}/${path}`,
 			onEmit: { Holds: ({ value }) => ViewMessage.Filled({ fill: () => ({ [path]: value }) }) },
