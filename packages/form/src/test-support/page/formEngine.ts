@@ -1,4 +1,4 @@
-import { Effect, Exit, Option, Scope } from "effect";
+import { Effect, Exit, Option, type Queue, Scope } from "effect";
 import type { TestFiles } from "effect/ui/html/testing";
 import { type DraftPersistence, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import type { browser } from "#test/order/browser.ts";
@@ -14,6 +14,7 @@ export interface FormEngine {
 	readonly files: ReturnType<typeof TestFiles.make>;
 	page: Page | undefined;
 	readonly persistence: DraftPersistence;
+	readonly saved: Queue.Queue<File>;
 	readonly server: FormServer;
 	session: ReturnType<typeof draftSession>;
 	visitor: boolean;

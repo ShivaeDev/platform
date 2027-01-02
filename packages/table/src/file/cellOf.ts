@@ -26,7 +26,7 @@ function localTime(date: Date) {
 	return date.getTime() - date.getTimezoneOffset() * 60_000;
 }
 
-function textCell(words: string, style: number) {
+export function textCell(words: string, style: number) {
 	const plain = printable(words);
 	const text = escaped(FORMULA.test(plain) ? `'${plain}` : plain);
 	return text === "" ? `<c s="${style}"/>` : `<c t="inlineStr" s="${style}"><is><t xml:space="preserve">${text}</t></is></c>`;

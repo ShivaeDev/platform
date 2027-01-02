@@ -29,7 +29,16 @@ export function sheetField(drawing: Drawing, drawable: Drawable, { ast }: Pick<P
 		SheetField(h, {
 			key: `${form.place}/${path}`,
 			onEmit: { Holds: ({ value }) => ViewMessage.Filled({ fill: () => ({ [path]: value }) }) },
-			props: { attributes, holds: held !== undefined, mayBeLeft: !drawn.files.get(path), refused, saving: form.saving, stops, wanted },
+			props: {
+				attributes,
+				holds: held !== undefined,
+				label: drawable.label,
+				mayBeLeft: !drawn.files.get(path),
+				refused,
+				saving: form.saving,
+				stops,
+				wanted,
+			},
 		}),
 	);
 }

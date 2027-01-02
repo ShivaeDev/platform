@@ -1,8 +1,10 @@
 import { computeAccessibleDescription, computeAccessibleName } from "dom-accessibility-api";
-import { type Duration, Effect } from "effect";
+import { type Duration, Effect, Queue } from "effect";
 import { TestClock } from "effect/testing";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { type FormEngine, loadsAgain, openPage } from "#test/page/formEngine.ts";
+import { shownIn } from "#ui/sheet/Cell.ts";
+import { readSheet } from "#ui/sheet/read.ts";
 
 type Lines = readonly (string | Uint8Array<ArrayBuffer>)[];
 
@@ -65,6 +67,8 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 				"the server works again",
 				Effect.sync(() => server.fails(undefined)),
 			),
+		downloaded: () =>
+			Effect.map(Effect.flatMap(Queue.take(engine.saved), readSheet), ([sheet]) => sheet?.lines.map(({ cells }) => cells.map(shownIn))),
 		focused: () => {
 			const { activeElement } = document;
 			return activeElement === null || activeElement === document.body

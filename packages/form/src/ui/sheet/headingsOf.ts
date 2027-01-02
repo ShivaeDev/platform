@@ -5,7 +5,7 @@ import type { Line } from "#ui/sheet/Line.ts";
 const LETTERS = 26;
 const LONGEST = 24;
 
-function letter(place: number): string {
+export function letter(place: number): string {
 	return (place < LETTERS ? "" : letter(Math.floor(place / LETTERS) - 1)) + String.fromCharCode("A".charCodeAt(0) + (place % LETTERS));
 }
 

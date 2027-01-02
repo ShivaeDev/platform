@@ -6,9 +6,12 @@ import type { Wanted } from "#ui/sheet/readLine.ts";
 import type { Found } from "#ui/sheet/readRows.ts";
 import { counted, listed } from "#ui/sheet/spoken.ts";
 
+// The column that a template adds for Excel, which nobody misses.
+export const CHECK = "Check in Excel";
+
 // What the file holds and the app does not get, or not as it stands there. Nobody would miss it until it is needed.
 export function notesOn({ columns }: Wanted, { lines, unsure }: Sheet, { numbers, others, timesLeft }: Found, { head, places }: Told) {
-	const left = leftOut(lines, { head, places });
+	const left = leftOut(lines, { head, places }).filter((name) => name !== CHECK);
 	const hidden = lines.slice(head + 1).filter((line) => line.hidden).length;
 	const missing = columns.filter(({ path }) => (places[path] ?? NOT_HERE) < 0);
 	return [

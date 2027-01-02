@@ -1,8 +1,8 @@
 import type { Typed } from "#ui/sheet/cells/Typed.ts";
 import type { Words } from "#ui/sheet/columnsOf.ts";
 
-const YES = new Set(["1", "j", "ja", "oui", "true", "wahr", "x", "y", "yes", "✓", "✔"]);
-const NO = new Set(["", "0", "-", "false", "falsch", "n", "nein", "no", "non"]);
+export const YES = new Set(["1", "j", "ja", "oui", "true", "wahr", "x", "y", "yes", "✓", "✔"]);
+export const NO = new Set(["", "0", "-", "false", "falsch", "n", "nein", "no", "non"]);
 
 // The app's own words go first: a list may say "x" where somebody has left.
 export function readFlag(shown: string, words: Words): Typed {

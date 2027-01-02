@@ -9,7 +9,7 @@ import { areSame } from "#ui/sheet/columnsOf.ts";
 import { drawColumns, drawLeave, drawOpened, needsRepair } from "#ui/sheet/drawOpened.ts";
 import { FieldEvents, FieldMessage } from "#ui/sheet/FieldMessage.ts";
 import { Opened } from "#ui/sheet/Opened.ts";
-import { AnyWanted, ReadAgain, ReadFile } from "#ui/sheet/ReadFile.ts";
+import { AnyWanted, ReadAgain, ReadFile, SaveTemplate } from "#ui/sheet/ReadFile.ts";
 import { listed, readyWords, spokenLines } from "#ui/sheet/spoken.ts";
 
 const ACCEPT = [".xlsx", ".csv", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
@@ -26,6 +26,7 @@ const NOTHING: typeof Model.Type = { left: "", opened: null, reading: "", wrong:
 const Props = Schema.Struct({
 	attributes: Schema.Any,
 	holds: Schema.Boolean,
+	label: Schema.String,
 	mayBeLeft: Schema.Boolean,
 	refused: Schema.Record(Schema.String, Schema.String),
 	saving: Schema.Boolean,
@@ -73,6 +74,7 @@ export const SheetField = Html.component({
 	init: () => NOTHING,
 	onPropsChange: newsOf,
 	update: {
+		Asked: ($) => $.run(SaveTemplate.make({ label: $.props.label, wanted: $.props.wanted })),
 		Chosen: ($, { files: [file] }) =>
 			file === undefined
 				? $.model
@@ -124,7 +126,9 @@ export const SheetField = Html.component({
 				.key("presses")
 				.children(
 					Button(h, chooseWords(opened), { variant: "outline" }).key("choose").ref(Choose).attrs(attributes).on("click", FieldMessage.Pressed()),
-					opened !== null && drawLeave(h, opened),
+					opened === null
+						? Button(h, "Download a template", { variant: "ghost" }).key("template").on("click", FieldMessage.Asked())
+						: drawLeave(h, opened),
 					mayBeLeft
 						&& (opened !== null || wrong !== "")
 						&& Button(h, "Remove file", { variant: "ghost" }).key("remove").on("click", FieldMessage.Dropped()),

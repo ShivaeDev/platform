@@ -1,5 +1,6 @@
 import { Effect, Schema } from "effect";
-import { Command } from "effect/ui";
+import { Command, Component } from "effect/ui";
+import { HtmlFiles } from "effect/ui/html";
 import { loadCode } from "@shivaedev/client/ui/loadCode.ts";
 import { FieldMessage } from "#ui/sheet/FieldMessage.ts";
 import { Opened, Said } from "#ui/sheet/Opened.ts";
@@ -33,4 +34,15 @@ export const ReadAgain = Command.make(
 			onFailure: () => FieldMessage.Failed({ words: NOT_LOADED }),
 			onSuccess: ({ openAgain }) => FieldMessage.Read({ moves: "answers" in said || "leavesOut" in said, opened: openAgain(wanted, opened, said) }),
 		}),
+);
+
+const TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const writer = loadCode({ load: () => import("#ui/sheet/template/write.ts") });
+
+export const SaveTemplate = Command.make("form/SaveTemplate", { args: { label: Schema.String, wanted: AnyWanted } }, ({ label, wanted }) =>
+	writer.pipe(
+		Effect.flatMap(({ writeTemplate }) => writeTemplate(wanted)),
+		Effect.flatMap((bytes) => HtmlFiles.download(new File([new Uint8Array(bytes)], `${label} template.xlsx`, { type: TYPE }))),
+		Effect.match({ onFailure: () => FieldMessage.Failed({ words: NOT_LOADED }), onSuccess: () => Component.noop }),
+	),
 );

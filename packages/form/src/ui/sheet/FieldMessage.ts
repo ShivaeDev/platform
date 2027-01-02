@@ -5,6 +5,7 @@ import { Opened, Said } from "#ui/sheet/Opened.ts";
 
 // `moves` brings a person to what the file now says, because the control that was pressed is often gone.
 export const FieldMessage = UiSchema.TaggedEnum({
+	Asked: {},
 	Chosen: { files: Schema.Array(Schema.instanceOf(File)) },
 	Dropped: {},
 	Failed: { words: Schema.String },

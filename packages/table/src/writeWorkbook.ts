@@ -1,13 +1,7 @@
-import { Effect, Stream } from "effect";
-import { Zip } from "effect/encoding";
 import { cellOf, escaped, OWN_STYLES, STYLES } from "#file/cellOf.ts";
+import { HEAD, MAIN, packed } from "#file/packed.ts";
 import { isFormatted, type SheetCell } from "#SheetCell.ts";
 
-const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
-const MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
-const PARTS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-const PACKAGE = "http://schemas.openxmlformats.org/package/2006";
-const TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml";
 const WIDEST = 60;
 // Excel keeps the numbers below for its own formats.
 const FIRST_FORMAT = 200;
@@ -42,29 +36,5 @@ function stylesOf(formats: readonly string[]) {
 // An Excel file of one sheet whose first row holds the headings.
 export function writeWorkbook(rows: Cells) {
 	const formats = [...new Set(rows.flat().flatMap((cell) => (isFormatted(cell) ? [cell.format] : [])))];
-	const files: readonly (readonly [path: string, text: string])[] = [
-		[
-			"[Content_Types].xml",
-			`${HEAD}<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${TYPE}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${TYPE}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${TYPE}.styles+xml"/></Types>`,
-		],
-		[
-			"_rels/.rels",
-			`${HEAD}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${PARTS}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-		],
-		[
-			"xl/_rels/workbook.xml.rels",
-			`${HEAD}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${PARTS}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${PARTS}/styles" Target="styles.xml"/></Relationships>`,
-		],
-		["xl/styles.xml", stylesOf(formats)],
-		[
-			"xl/workbook.xml",
-			`${HEAD}<workbook xmlns="${MAIN}" xmlns:r="${PARTS}"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-		],
-		["xl/worksheets/sheet1.xml", sheetOf(rows, formats)],
-	];
-	return Stream.fromIterable(files.map(([path, text]) => Zip.file(path, text))).pipe(
-		Stream.pipeThroughChannel(Zip.encode()),
-		Stream.mkUint8Array,
-		Effect.orDie,
-	);
+	return packed([{ isHidden: false, name: "Sheet1", xml: sheetOf(rows, formats) }], stylesOf(formats));
 }
