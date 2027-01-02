@@ -6,6 +6,7 @@ import type { Choices, Typed } from "#ui/types/Choices.ts";
 import type { DayField, DaysField, IsDay, IsDays } from "#ui/types/dayFields.ts";
 import type { Constant, ElementOf, Fields, Fixed, IsCents, IsText, Key, KindOf, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
 import type { IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets, Typing } from "#ui/types/fieldOptions.ts";
+import type { Money } from "#ui/types/Money.ts";
 import type { Own } from "#ui/types/ownControl.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
 import type { Always, Left, Piece, ShownIn, Shows } from "#ui/types/Shows.ts";
@@ -51,10 +52,6 @@ type ItemsField<P extends string, T> =
 					: NoControl<P>;
 
 type SaysMoney = 'Say the currency after the label: euros, which is money("EUR") from @shivaedev/money/money.ts';
-interface Money {
-	readonly unit: string;
-	(value: number): string;
-}
 interface MoneyField<P extends string, T, All> {
 	(label: SaysMoney): Piece<P>;
 	(label: string, words: Choices<T> | Money, more?: Look & Looks<T> & Sets<T, All> & Typing): Piece<P>;

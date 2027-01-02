@@ -26,7 +26,7 @@ The column is `double precision not null check (amount = amount::bigint)`, and `
 
 ## Ask for it
 
-`expense.amount("Amount", euros)` in a form takes what people write: `12`, `12.5`, `12,50`, `1,234.50`, `1.234,50` or `€12`. It takes `1.234` for a thousand only if every language of the browser writes it so, and else asks: "Enter 1234.00 or 1.23". In a story the field is called `Amount (€)`, and a `\u00a0` stands in "CHF 12.50".
+`expense.amount("Amount", euros)` in a form takes what people write: `12`, `12.5`, `12,50`, `1,234.50`, `1.234,50` or `€12`. It takes `1.234` for a thousand only if every language of the browser writes it so, and else asks: "Enter 1234.00 or 1.23". An amount in another currency, such as `$12`, gets "Enter the amount in €". In a story the field is called `Amount (€)`, and a `\u00a0` stands in "CHF 12.50".
 
 Where each club has its own currency, the page hands it to the form:
 

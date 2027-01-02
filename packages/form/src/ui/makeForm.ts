@@ -27,8 +27,8 @@ const MOST_FILLS_AT_ONCE = 9;
 const Given = Schema.Struct({ key: Schema.String, says: Schema.Any, values: Values });
 const Model = Schema.Struct({ drawn: FormProps.fields.drawn, fills: FormProps.fields.fills, turn: FormProps.fields.turn });
 
-function whatIsDrawn({ names, offers }: Drawn) {
-	return [new Map(names), new Map(offers)];
+function whatIsDrawn({ moneys, names, offers }: Drawn) {
+	return [new Map(moneys), new Map(names), new Map(offers)];
 }
 
 export function makeForm(command: AnyCommand, view: AnyView): Form<Values, unknown, never> {

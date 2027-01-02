@@ -5,6 +5,7 @@ import type { Options } from "#ui/draw/Drawing.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import type { Plan, Values } from "#ui/schema/Plan.ts";
 import { valuesIn } from "#ui/schema/valuesIn.ts";
+import type { Money } from "#ui/types/Money.ts";
 
 export type Controls = Readonly<Record<string, unknown>>;
 type CaseView = readonly [word: string, view: (fields: Controls) => View.Content<ViewMessage> | View.Children<ViewMessage, never> | null];
@@ -25,7 +26,7 @@ function isOptions(given: unknown): given is Options {
 }
 
 // Words for an amount of money, such as `euros`. The boxes take numbers, so only the sign of the currency stands at the label.
-function isMoney(given: unknown): given is { readonly unit: string } {
+function isMoney(given: unknown): given is Money {
 	return Predicate.isFunction(given) && "unit" in given;
 }
 
@@ -39,7 +40,7 @@ export function givenTo({ kind }: Plan, given: unknown, more: unknown): Given {
 		return { offered: given, options: last, words: {} };
 	}
 	if (isMoney(given)) {
-		return { options: { ...last, unit: given.unit }, words: {} };
+		return { options: { ...last, money: given, unit: given.unit }, words: {} };
 	}
 	return kind === "choice" || kind === "cases" || kind === "many"
 		? { options: last, words: valuesIn(given) ?? {} }

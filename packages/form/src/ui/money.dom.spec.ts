@@ -51,7 +51,11 @@ forms.it(
 		yield* types("Fee (zł)", "1,234");
 		yield* presses("Save");
 		expect(got()).toStrictEqual([]);
-		yield* types("Fee (zł)", "99,5");
+		yield* types("Fee (zł)", "€99,50");
+		yield* presses("Save");
+		expect(text("form")).toContain("Enter the amount in zł");
+		expect(got()).toStrictEqual([]);
+		yield* types("Fee (zł)", "99,5 zł");
 		yield* presses("Save");
 		expect(got()).toStrictEqual([{ fee: 9950, id: 1, tip: null }]);
 	},
@@ -124,6 +128,9 @@ forms.it(
 		yield* types("Quick 3", "0");
 		yield* presses("Save");
 		expect(text()).toContain("Enter more than 0.00");
+		yield* types("Quick 3", "$1,000.50");
+		yield* presses("Save");
+		expect(text()).toContain("Enter the amount in €");
 		yield* types("Quick 3", "1,000.5");
 		yield* types("Limit (€, optional)", "12,5");
 		yield* reloads();

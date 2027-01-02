@@ -2,8 +2,9 @@ import { Effect, Equal, Option } from "effect";
 import { type DraftSession, draftOperation } from "@shivaedev/client/adapters/draftSession.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
 import { VisitorEmail } from "@shivaedev/client/ui/VisitorEmail.ts";
+import { draftOfEarlierDay, type EarlierDay } from "#ui/drafts/fromEarlierDay.ts";
 import { fromKept, toKept } from "#ui/drafts/kept.ts";
-import { type Draft, NO_DRAFT, storedDraft, withDraft, withoutSent } from "#ui/drafts/stored.ts";
+import { type Draft, encoded, NO_DRAFT, storedDraft, withDraft, withoutSent } from "#ui/drafts/stored.ts";
 import { fieldAt } from "#ui/schema/fieldAt.ts";
 import type { Group, Values } from "#ui/schema/Plan.ts";
 import { isInside } from "#ui/state/Drawn.ts";
@@ -23,6 +24,21 @@ function changes(session: DraftSession, name: string, change: (raw: string | nul
 		yield* draftOperation(() => (next === null ? storage.removeItem(key) : storage.setItem(key, next)));
 	});
 }
+
+const movesToToday = Effect.fnUntraced(function* (session: DraftSession, name: string, earlier: readonly EarlierDay[]) {
+	const storage = yield* draftOperation(session.storage);
+	for (const each of earlier) {
+		const from = session.keyOf(each.name);
+		const draft = draftOfEarlierDay(yield* draftOperation(() => storage.getItem(from)), each);
+		const next = draft && encoded(draft, session.now());
+		if (next && session.active) {
+			yield* draftOperation(() => storage.setItem(session.keyOf(name), next));
+			yield* draftOperation(() => storage.removeItem(from));
+			return next;
+		}
+	}
+	return null;
+});
 
 export type FormDrafts = ReturnType<typeof formDrafts>;
 
@@ -58,13 +74,17 @@ export function formDrafts(plan: Group, starting: () => Values) {
 				visitor.value = draft.typed[EMAIL];
 			}
 		}),
-		open: Effect.fnUntraced(function* (name: string) {
+		open: Effect.fnUntraced(function* (name: string, earlier: (now: number) => readonly EarlierDay[]) {
 			const session = yield* PersonDrafts;
 			if (session === undefined) {
 				const { value = "" } = (yield* VisitorEmail) ?? {};
 				return value === "" ? NO_DRAFT : { ...NO_DRAFT, start: fromKept(plan, { [EMAIL]: value }) };
 			}
-			const read = Effect.flatMap(draftOperation(session.storage), (storage) => draftOperation(() => storage.getItem(session.keyOf(name))));
+			const read = Effect.gen(function* () {
+				const storage = yield* draftOperation(session.storage);
+				const raw = yield* draftOperation(() => storage.getItem(session.keyOf(name)));
+				return raw ?? (yield* movesToToday(session, name, earlier(session.now())));
+			});
 			const { byHand, start, typed, typedOver } = storedDraft(Option.getOrNull(yield* session.inTurn(read)));
 			const here = Object.fromEntries(Object.entries(typed).filter(([path]) => isShown(path) || !byHand.includes(path)));
 			return { byHand, start: fromKept(plan, start), typed: fromKept(plan, here), typedOver };

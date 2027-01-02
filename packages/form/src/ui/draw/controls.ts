@@ -82,6 +82,9 @@ export function controls(drawing: Drawing, group: Group, prefix = ""): Controls 
 			const { offered, options, words } = givenTo(plan, given, more);
 			const drawable = { label, options: inScope(options), path, plan };
 			drawn.names.set(path, label);
+			if (options.money !== undefined) {
+				drawn.moneys.set(path, options.money);
+			}
 			return offered === undefined ? implied(drawing, drawable, words) : choiceField(drawing, drawable, offered);
 		}
 		function draw(label: string, control: OwnControl, options: Options = {}) {

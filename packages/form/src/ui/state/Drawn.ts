@@ -1,5 +1,6 @@
 import type { Says } from "@shivaedev/client/ui/says.ts";
 import type { Values } from "#ui/schema/Plan.ts";
+import type { Money } from "#ui/types/Money.ts";
 
 interface Offer {
 	readonly among: readonly unknown[];
@@ -8,6 +9,7 @@ interface Offer {
 
 // What the form's view drew last. A view decides by itself which fields it shows, so the form learns it only by drawing.
 export interface Drawn {
+	readonly moneys: Map<string, Money>;
 	readonly names: Map<string, string>;
 	readonly offers: Map<string, Offer>;
 	readonly reads: Map<string, (value: unknown) => string>;
@@ -18,10 +20,11 @@ export interface Drawn {
 }
 
 export function nothingDrawn(): Drawn {
-	return { names: new Map(), offers: new Map(), reads: new Map(), said: new Set(), savesItself: false, sendsMore: false };
+	return { moneys: new Map(), names: new Map(), offers: new Map(), reads: new Map(), said: new Set(), savesItself: false, sendsMore: false };
 }
 
 export function forgetDrawn(drawn: Drawn) {
+	drawn.moneys.clear();
 	drawn.names.clear();
 	drawn.offers.clear();
 	drawn.reads.clear();

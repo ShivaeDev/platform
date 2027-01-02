@@ -102,6 +102,23 @@ describe("reading what somebody wrote", () => {
 		]);
 	});
 
+	it("knows its own currency in each language, and what people write for it", () => {
+		holds(
+			Schema.Struct({ currency: Currency, locale: Locale }),
+			({ currency, locale }) => !money(currency, { locale }).isForeign(money(currency, { locale })(1250)),
+		);
+		const written = [
+			["EUR", "12", "12 euros", "12 Eur", "€12"],
+			["USD", "US$12", "12 $US"],
+			["SEK", "12 kr.", "12 Skr"],
+			["INR", "Rs. 12"],
+			["CAD", "C$12", "$12"],
+		] as const;
+		expect(written.flatMap(([currency, ...texts]) => texts.filter(money(currency).isForeign))).toStrictEqual([]);
+		expect(["$12", "12 zł", "£12", "12 CHF", "₩12"].filter((text) => !money("EUR").isForeign(text))).toStrictEqual([]);
+		expect(money("SEK").isForeign("12 Nkr")).toBe(true);
+	});
+
 	it("is certain of a thousand only where each language of the person parts thousands alike", () => {
 		expect([["en-US", "en"], ["de-DE"], ["en-US", "de-DE"], ["de-CH"], ["pl-PL"]].map(certainMark)).toStrictEqual([
 			".",

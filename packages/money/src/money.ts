@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { isForeign } from "#isForeign.ts";
 
 // The currencies whose amounts have two digits behind the mark. Yen have none and dinars three, so `Cents` cannot hold them.
 export const Currency = Schema.Literals([
@@ -47,6 +48,7 @@ export type Currency = typeof Currency.Type;
 
 export interface Money {
 	readonly currency: Currency;
+	readonly isForeign: (text: string) => boolean;
 	readonly unit: string;
 	(cents: number): string;
 }
@@ -61,9 +63,11 @@ function make(currency: Currency, locale: string | undefined): Money {
 		signDisplay: "negative",
 		style: "currency",
 	});
+	const unit = format.formatToParts(0).find(({ type }) => type === "currency")?.value ?? currency;
 	return Object.assign((cents: number) => format.format(cents / 100), {
 		currency,
-		unit: format.formatToParts(0).find(({ type }) => type === "currency")?.value ?? currency,
+		isForeign: (text: string) => isForeign(text, currency, unit),
+		unit,
 	});
 }
 
