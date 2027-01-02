@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.38.0 - 2027-01-02
+
+### Added
+
+- `fromFile` remembers on the person's device which columns they picked, so that next month's file from the same bank needs no picks. It goes when they sign out.
+- A list of structs in a command takes its rows from an Excel or CSV file: `club.members.fromFile("Your list", (member) => [member.name("Name"), member.feeCents("Fee", euros)])`. The form finds the headings, asks for what the file leaves open, and says which lines need a repair. Beside it stands a template to download, which says what goes into each column and checks the lines in Excel. The new guide [Lists from Excel](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/spreadsheets.md) has the rest.
+
 ## 0.37.0 - 2027-01-02
 
 ### Added

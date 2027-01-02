@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.130.0 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/access` from 0.11.2 to 0.11.3.
+- Update `@shivaedev/account` from 0.7.1 to 0.7.2.
+- Update `@shivaedev/admin` from 0.58.9 to 0.58.10.
+- Update `@shivaedev/calendar` from 0.3.4 to 0.3.5.
+- Update `@shivaedev/chat` from 0.2.8 to 0.2.9.
+- Update `@shivaedev/client` from 0.13.1 to 0.14.0.
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/discord` from 0.12.10 to 0.12.11.
+- Update `@shivaedev/email` from 0.22.10 to 0.22.11.
+- Update `@shivaedev/errors` from 0.26.5 to 0.26.6.
+- Update `@shivaedev/feedback` from 0.4.9 to 0.4.10.
+- Update `@shivaedev/files` from 0.1.9 to 0.1.10.
+- Update `@shivaedev/form` from 0.37.0 to 0.38.0.
+- Update `@shivaedev/github` from 0.34.6 to 0.34.7.
+- Update `@shivaedev/http` from 0.30.0 to 0.30.1.
+- Update `@shivaedev/identity` from 0.92.0 to 0.92.1.
+- Update `@shivaedev/jobs` from 0.69.10 to 0.69.11.
+- Update `@shivaedev/kit` from 0.10.0 to 0.10.1.
+- Update `@shivaedev/mcp` from 0.28.9 to 0.28.10.
+- Update `@shivaedev/native` from 0.29.7 to 0.30.0.
+- Update `@shivaedev/photos` from 0.4.9 to 0.4.10.
+- Update `@shivaedev/push` from 0.10.4 to 0.10.5.
+- Update `@shivaedev/rate-limit` from 0.12.4 to 0.12.5.
+- Update `@shivaedev/react` from 0.110.1 to 0.110.2.
+- Update `@shivaedev/server` from 0.89.0 to 0.89.1.
+- Update `@shivaedev/sql` from 0.82.0 to 0.82.1.
+- Update `@shivaedev/table` from 0.3.4 to 0.4.0.
+- Update `@shivaedev/webhooks` from 0.19.13 to 0.19.14.
+
+### Breaking
+
+- `@shivaedev/native`: `release android` reads the password of the upload key from the Mac's Keychain again, from the same entry as before 0.27: service `<app id>-android-upload`, with the key's alias as the account. Run `sync`, and delete the `.password` file beside your keystore if you wrote one. A release for Android needs a Mac again and stops on Linux.
+
 ## 0.129.0 - 2027-01-02
 
 ### Changed

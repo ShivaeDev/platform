@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.30.0 - 2027-01-02
+
+### Added
+
+- What an app downloads opens the phone's share sheet. Until now a download in the installed app did nothing. Android needs a new build of the app for it.
+
+### Breaking
+
+- `release android` reads the password of the upload key from the Mac's Keychain again, from the same entry as before 0.27: service `<app id>-android-upload`, with the key's alias as the account. Run `sync`, and delete the `.password` file beside your keystore if you wrote one. A release for Android needs a Mac again and stops on Linux.
+
 ## 0.29.7 - 2027-01-02
 
 ### Changed
