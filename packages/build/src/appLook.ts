@@ -4,6 +4,8 @@ import type { PictureElement } from "#defaultPicture.ts";
 
 const LINK = /<link\b[^>]*>/giu;
 const FONT_FACE = /@font-face\s*\{(?<rules>[^}]*)\}/giu;
+// Colors such as `Canvas` are the browser's, which a picture doesn't have. Without them it takes the color that it names as its second choice.
+const BROWSER_COLOR = /(?:--[\w-]+|initial-value)\s*:[^;{}]*\bCanvas(?:Text)?\b[^;{}]*/giu;
 const WEIGHTS = [100, 200, 300, 400, 500, 600, 700, 800, 900] as const;
 type Weight = (typeof WEIGHTS)[number];
 const MARK_TYPES = [
@@ -85,13 +87,13 @@ const markOf = Effect.fn("Build.markOf")(function* (outDir: string, template: st
 	return undefined;
 });
 
-// The app's own stylesheet, fonts and icon, as the build just wrote them, so a picture has the app's colors and classes.
 export const appLook = Effect.fn("Build.appLook")(function* (outDir: string, template: string) {
 	const sheets = yield* Effect.forEach(linked(template, "stylesheet"), (address) => fileIn(outDir, address));
 	const styles = sheets
 		.flatMap(Option.toArray)
 		.map((sheet) => new TextDecoder().decode(sheet))
-		.join("\n");
+		.join("\n")
+		.replaceAll(BROWSER_COLOR, "");
 	const theme = /<html\b[^>]*\bdata-theme=["']dark["']/iu.test(template) ? "dark" : "light";
 	return {
 		dressed: (content: PictureElement): PictureElement => ({
