@@ -51,7 +51,7 @@ A form with `autosave("Saves by itself")` in place of `save` saves whenever some
 | A text with `format: "date"` or `"time"` | The phone's own picker                                                            | `plan.day("Day")`                                 |
 | [`Days`][days], a span of them           | A calendar that shows which days are taken                                        | `loan.days("When", { taken, today })`             |
 | A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                                           | `session.startsAt("When", { zone })`              |
-| `Schema.Redacted`                        | A password                                                                        | `own.password("Password", { autocomplete: "…" })` |
+| `Schema.Redacted`                        | A password, with an eye that shows it until it is sent                            | `own.password("Password", { autocomplete: "…" })` |
 | A union of structs                       | The choice, and below it the fields of the chosen case                            | [see below](#ask-for-one-of-several-cases)        |
 | A struct                                 | Nothing by itself: its fields are fields                                          | `move.address.city("City")`                       |
 

@@ -1468,6 +1468,9 @@ importers:
       '@shivaedev/errors':
         specifier: workspace:*
         version: link:../errors
+      '@shivaedev/icon':
+        specifier: workspace:*
+        version: link:../icon
       '@shivaedev/kit':
         specifier: workspace:*
         version: link:../kit

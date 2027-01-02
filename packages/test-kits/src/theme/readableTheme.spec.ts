@@ -21,7 +21,6 @@ appTheme.it(
 			"light: destructive on destructive/0.2 over muted: 4.23:1 (requires 4.5:1)",
 			"light: destructive on destructive/0.2 over secondary: 4.23:1 (requires 4.5:1)",
 			"light: destructive on destructive/0.2 over accent: 4.23:1 (requires 4.5:1)",
-			"light: destructive on destructive/0.2 over input/0.3: 4.13:1 (requires 4.5:1)",
 			"dark: destructive on destructive/0.3 over background: 4.46:1 (requires 4.5:1)",
 			"dark: destructive on destructive/0.3 over card: 3.91:1 (requires 4.5:1)",
 			"dark: destructive on destructive/0.3 over popover: 3.91:1 (requires 4.5:1)",
@@ -46,6 +45,22 @@ appTheme.it(
 );
 
 appTheme.it(
+	"white words on a green button are readable also under the pointer, where it gets darker",
+	[declares("primary", "light-dark(#0f766e, #fafafa)")],
+	function* ({ unreadableColors }) {
+		expect(yield* unreadableColors()).toStrictEqual([]);
+	},
+);
+
+appTheme.it(
+	"dark words on a button that gets too dark for them under the pointer are listed",
+	[declares("primary", "light-dark(#8f8f8f, #fafafa)"), declares("primary-foreground", "light-dark(#171717, #171717)")],
+	function* ({ unreadableColors }) {
+		expect(yield* unreadableColors()).toStrictEqual(["light: primary-foreground on primary/0.8 over #000000: 3.75:1 (requires 4.5:1)"]);
+	},
+);
+
+appTheme.it(
 	"a focus ring that fades into the surfaces is listed although the text stays readable",
 	[declares("ring", "light-dark(#9a9a9a, #d4d4d4)")],
 	function* ({ unreadableColors }) {
@@ -56,7 +71,6 @@ appTheme.it(
 			"light: ring on muted: 2.58:1 (requires 3:1)",
 			"light: ring on secondary: 2.58:1 (requires 3:1)",
 			"light: ring on accent: 2.58:1 (requires 3:1)",
-			"light: ring on input/0.3: 2.52:1 (requires 3:1)",
 		]);
 	},
 );

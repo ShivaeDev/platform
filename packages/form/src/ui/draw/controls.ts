@@ -7,6 +7,7 @@ import { daysField } from "#ui/draw/daysField.ts";
 import { type Controls, givenTo, isCaseView, wordFor } from "#ui/draw/given.ts";
 import { listField, momentField } from "#ui/draw/groupFields.ts";
 import { type OwnControl, ownField } from "#ui/draw/ownField.ts";
+import { secretField } from "#ui/draw/secretField.ts";
 import { textField } from "#ui/draw/textField.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { errorAt, wordsOf } from "#ui/draw/words.ts";
@@ -40,8 +41,9 @@ function implied(drawing: Drawing, drawable: Drawable, words: Values): View.Cont
 	const { form, h } = drawing;
 	const { label, options, path, plan } = drawable;
 	switch (plan.kind) {
-		case "text":
 		case "secret":
+			return secretField(drawing, drawable, plan);
+		case "text":
 			return options.today === undefined ? textField(drawing, drawable, plan) : daysField(drawing, drawable, options.today);
 		case "days":
 			return daysField(drawing, drawable, options.today ?? "");

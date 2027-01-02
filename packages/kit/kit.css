@@ -171,10 +171,15 @@
 		@media (hover: hover) {
 			&:hover:not(:disabled, [aria-disabled="true"]) {
 				&[data-variant="default"] {
-					--kit-fill: color-mix(in oklab, var(--primary) 80%, transparent);
+					/* Away from its words: darker on a light page and lighter on a dark one. Black and white have no room there and go the other way. */
+					--kit-fill: color-mix(
+						in srgb,
+						var(--primary) 80%,
+						light-dark(oklch(from var(--primary) clamp(0, (0.3 - l) * 1000, 1) 0 0), oklch(from var(--primary) clamp(0, (0.95 - l) * 1000, 1) 0 0))
+					);
 				}
 				&[data-variant="outline"] {
-					--kit-fill: light-dark(color-mix(in oklab, var(--input) 50%, transparent), color-mix(in oklab, var(--input) 30%, transparent));
+					--kit-fill: light-dark(oklch(from var(--input) max(l, 0.82) c h / calc(alpha * 0.5)), color-mix(in oklab, var(--input) 30%, transparent));
 					--kit-ink: var(--foreground);
 				}
 				&[data-variant="secondary"] {
@@ -354,6 +359,29 @@
 		&:disabled {
 			cursor: not-allowed;
 			opacity: 0.5;
+		}
+	}
+
+	/* A password and the eye that shows it, which stands inside the edge of the box. */
+	.kit-secret {
+		display: grid;
+
+		& .kit-input {
+			grid-area: 1 / 1;
+			padding-inline-end: 2.5rem;
+
+			@media (pointer: coarse) {
+				padding-inline-end: 3rem;
+			}
+			/* Edge has an eye of its own. */
+			&::-ms-reveal {
+				display: none;
+			}
+		}
+		& button {
+			--kit-ink: var(--muted-foreground);
+			grid-area: 1 / 1;
+			place-self: center end;
 		}
 	}
 
@@ -676,7 +704,7 @@
 		}
 		@media (hover: hover) {
 			&:hover {
-				background: color-mix(in oklab, var(--input) 50%, transparent);
+				background: light-dark(oklch(from var(--input) max(l, 0.82) c h / calc(alpha * 0.5)), color-mix(in oklab, var(--input) 50%, transparent));
 			}
 		}
 		&:has(:checked) {
@@ -930,7 +958,8 @@
 
 	/* The corner is a popover, and the browser gives one a place, a border and a background. Its height makes Safari up to 26.5 stretch a grid over the whole screen. */
 	.kit-notices {
-		inset-block: auto calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
+		/* A phone has them below the page's header, because its lowest buttons are the ones that people press. */
+		inset-block: calc(4.5rem + var(--safe-top, env(safe-area-inset-top, 0px))) auto;
 		inset-inline: calc(1rem + var(--safe-left, env(safe-area-inset-left, 0px))) calc(1rem + var(--safe-right, env(safe-area-inset-right, 0px)));
 		display: flex;
 		flex-direction: column;
@@ -944,7 +973,12 @@
 		background: none;
 		border: 0;
 
+		/* A sheet leaves a tenth of the screen free, and the page's header is out of use behind it. */
+		:where(body:has([role$="dialog"]:not(.kit-notice))) & {
+			inset-block-start: calc(0.5rem + var(--safe-top, env(safe-area-inset-top, 0px)));
+		}
 		@media (width >= 40rem) {
+			inset-block: auto calc(1rem + var(--safe-bar-bottom, env(safe-area-inset-bottom, 0px)));
 			inset-inline-start: auto;
 			inline-size: 24rem;
 		}

@@ -35,7 +35,7 @@ googleVisit.it(
 		yield* account.settle();
 		yield* account.closes();
 		const next = yield* opensApp("/sign-in");
-		yield* outcomes([["buttons", () => next.controlTexts("main button"), ["Sign in", "Continue with GoogleLast used"]]]);
+		yield* outcomes([["buttons", () => next.controlTexts("main button:not(.kit-icon-button)"), ["Sign in", "Continue with GoogleLast used"]]]);
 	},
 );
 
