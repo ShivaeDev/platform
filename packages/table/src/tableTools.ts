@@ -1,6 +1,7 @@
 import type { Html } from "effect/ui/html";
 import { choicesFor } from "#arrange.ts";
 import type { ArrangedTable } from "#arrangeTable.ts";
+import { DownloadButton } from "#DownloadButton.ts";
 import { heard } from "#heard.ts";
 import type { Content } from "#Look.ts";
 import { wordsPicked } from "#TableState.ts";
@@ -10,6 +11,8 @@ type Button<M> = ReturnType<Html.H<M>["button"]["attr"]>;
 type Input<M> = ReturnType<Html.H<M>["input"]["attr"]>;
 
 interface Asked {
+	readonly downloads: boolean;
+	readonly group: ((row: object) => string) | undefined;
 	readonly label: string;
 	readonly search: boolean;
 }
@@ -33,7 +36,8 @@ const SEARCH = {
 } as const;
 
 // The browser opens and closes the lists itself, so Escape, a press outside and Android's back work.
-export function tableTools<M>(h: Html.H<M>, { columns, lines, matching, state }: ArrangedTable<M>, asked: Asked, parts: Parts<M>) {
+export function tableTools<M>(h: Html.H<M>, table: ArrangedTable<M>, asked: Asked, parts: Parts<M>) {
+	const { columns, lines, matching, state } = table;
 	const { label } = asked;
 	const search = asked.search || state.search !== "";
 	const lists = columns.map(({ key, look, name }, place) => {
@@ -57,7 +61,7 @@ export function tableTools<M>(h: Html.H<M>, { columns, lines, matching, state }:
 				),
 		);
 	});
-	if (!search && lists.every((list) => list === false)) {
+	if (!(asked.downloads || search) && lists.every((list) => list === false)) {
 		return false;
 	}
 	const narrowed = matching.length < lines.length;
@@ -71,6 +75,14 @@ export function tableTools<M>(h: Html.H<M>, { columns, lines, matching, state }:
 			.class("table-count", !narrowed && "table-total")
 			.attr("aria-hidden", "true")
 			.children(narrowed ? `${matching.length} of ${lines.length}` : `${lines.length}`),
+		asked.downloads
+			&& DownloadButton(h, {
+				props: {
+					name: label,
+					shown: () => ({ group: asked.group, table }),
+					words: `Save ${matching.length} ${matching.length === 1 ? "row" : "rows"} for Excel`,
+				},
+			}),
 		h.output.class("table-heard").children(said),
 	);
 }

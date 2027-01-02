@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.8 - 2027-01-02
+
+### Changed
+
+- Notices leave room for the composer only on a computer, because a phone has them at the top.
+
 ## 0.2.7 - 2027-01-01
 
 ### Fixed

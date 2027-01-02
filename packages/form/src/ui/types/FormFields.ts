@@ -9,6 +9,7 @@ import type { IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets, T
 import type { Money } from "#ui/types/Money.ts";
 import type { Own } from "#ui/types/ownControl.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
+import type { RowsField } from "#ui/types/RowFields.ts";
 import type { Always, Left, Piece, ShownIn, Shows } from "#ui/types/Shows.ts";
 
 type Inside<C> = View.Requirements<C extends readonly unknown[] ? C[number] : C>;
@@ -108,6 +109,15 @@ type Implied<P extends string, S extends Fields[string], All> = [CaseNames<S>] e
 		: ItemsField<P, ElementOf<S>>
 	: CasesField<P, S>;
 
+type OfRows<S> = S extends { readonly schema: infer Inner }
+	? OfRows<Inner>
+	: S extends { readonly members: readonly (infer Member)[] }
+		? OfRows<Member>
+		: S extends Schema.$Array<Schema.Struct<infer I extends Fields>>
+			? I
+			: never;
+type ListOfRows<P extends string> = (label: "Rows come from a file: write .fromFile(label, columns)", ...columns: readonly unknown[]) => Piece<P>;
+
 interface Read<out T> {
 	readonly theirs: T | null | undefined;
 	readonly value: T | undefined;
@@ -115,7 +125,11 @@ interface Read<out T> {
 
 export type FormFields<F extends Fields, P extends string = "", All = Schema.Struct.Type<F>> = {
 	readonly [K in keyof F & string as Constant<F[K]["Type"]> extends true ? never : K]: [StructOf<F[K]>] extends [never]
-		? (SpanInTwo<F, K> extends true ? OneField<`${P}${K}`> : Labelled<`${P}${K}`, F[K], All>) & {
+		? ([OfRows<F[K]>] extends [never]
+				? SpanInTwo<F, K> extends true
+					? OneField<`${P}${K}`>
+					: Labelled<`${P}${K}`, F[K], All>
+				: ListOfRows<`${P}${K}`> & { readonly fromFile: RowsField<Piece<`${P}${K}`>, OfRows<F[K]>> }) & {
 				readonly draw: Draw<`${P}${K}`, F[K]["Type"], KindOf<F[K]>>;
 			} & Read<F[K]["Type"]>
 		: FormFields<StructOf<F[K]>, `${P}${K}.`, All>;

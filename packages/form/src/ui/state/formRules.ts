@@ -12,7 +12,7 @@ import { changedOnly } from "#ui/state/changedOnly.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import { inOtherMoney } from "#ui/state/inOtherMoney.ts";
-import { stillOffered, unpicked } from "#ui/state/offered.ts";
+import { stillOffered, unpicked, unread } from "#ui/state/offered.ts";
 import { recordIn } from "#ui/state/recordIn.ts";
 import { isDay, recordOf } from "#ui/state/recordOf.ts";
 
@@ -37,13 +37,20 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 	function read({ lastSaved, start, typed }: Read, { row }: Pick<FormProps, "row">): Reading {
 		return readPlan(plan, { base: { ...start, ...row, ...lastSaved }, defaults: start, typed }, check);
 	}
-	function reading(state: Read, props: FormProps): Reading {
-		const { drawn } = props;
-		if (drawn.offers.size === 0 && drawn.moneys.size === 0) {
+	function reading(state: Read, given: FormProps): Reading {
+		const { drawn } = given;
+		const props =
+			drawn.files.size === 0
+				? given
+				: { ...given, row: Object.fromEntries(Object.entries(given.row).filter(([field]) => !(drawn.files.has(field) && drawn.names.has(field)))) };
+		if ([drawn.files, drawn.moneys, drawn.offers].every(({ size }) => size === 0)) {
 			return read(state, props);
 		}
 		const now = read({ ...state, typed: stillOffered(state.typed, drawn, read({ ...state, typed: {} }, props).drafts) }, props);
-		return { ...now, wrong: { ...unpicked(drawn, now.drafts), ...inOtherMoney(drawn, now.drafts), ...now.wrong } };
+		return {
+			...now,
+			wrong: { ...unpicked(drawn, now.drafts), ...inOtherMoney(drawn, now.drafts), ...unread(drawn, state.typed, props.row), ...now.wrong },
+		};
 	}
 	function rowOf({ row }: FormProps): Values {
 		return Object.fromEntries(plan.flatMap(([field]) => (field in row ? [[field, row[field]]] : [])));

@@ -250,6 +250,12 @@
 				opacity: 1;
 			}
 		}
+		& .table-download {
+			display: inline-flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			align-items: center;
+		}
 		& .table-count {
 			margin-inline-start: auto;
 			font-variant-numeric: tabular-nums;

@@ -27,3 +27,14 @@ form(change, (fee, { save }) => [
 	fee.extras("Extras", money("EUR")),
 	save("Save"),
 ]);
+
+const Members = Schema.Struct({ members: Schema.Array(Schema.Struct({ fee: Cents })) });
+const add = { name: "addMembers", payload: Members, run: (_input: typeof Members.Type) => Effect.void };
+form(add, (club, { save }) => [
+	club.members.fromFile("Your list", (member) => [
+		// @ts-expect-error A column of a file says its currency too.
+		member.fee("Fee"),
+	]),
+	save("Save"),
+]);
+form(add, (club, { save }) => [club.members.fromFile("Your list", (member) => [member.fee("Fee", money("EUR"))]), save("Save")]);

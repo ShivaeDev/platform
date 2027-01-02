@@ -1,4 +1,5 @@
-import { Clock, Effect, Semaphore } from "effect";
+import { Clock, Effect, Queue, Semaphore } from "effect";
+import { TestFiles } from "effect/ui/html/testing";
 import { vi } from "vitest";
 import { type DraftPersistence, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
@@ -17,6 +18,8 @@ const kit = storyKit({
 	*create() {
 		const clock = yield* Clock.Clock;
 		const device = browser();
+		const files = TestFiles.make();
+		const saved = yield* Queue.unbounded<File>();
 		const persistence: DraftPersistence = {
 			files: noFiles,
 			now: () => clock.currentTimeMillisUnsafe(),
@@ -26,8 +29,10 @@ const kit = storyKit({
 		const engine: FormEngine = {
 			content: undefined,
 			device,
+			files: { ...files, download: (file) => Effect.andThen(files.download(file), Queue.offer(saved, file)) },
 			page: undefined,
 			persistence,
+			saved,
 			server: yield* formServer,
 			session: draftSession("ada", persistence),
 			visitor: false,

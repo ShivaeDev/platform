@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1 - 2027-01-02
+
+### Changed
+
+- The form for a new password says that it also disconnects the person's programs, and the one for a new address says "email" where it said "mail". An empty password field says "Enter your password." on every page that asks for one, where it said "Required".
+
 ## 0.7.0 - 2027-01-01
 
 ### Breaking

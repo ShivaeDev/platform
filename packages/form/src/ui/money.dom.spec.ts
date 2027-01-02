@@ -14,6 +14,7 @@ const Limited = Cents.check(Schema.isBetween({ maximum: 50_000, minimum: 500 }))
 const Above = Cents.check(Schema.isGreaterThan(0));
 const Fee = Schema.Struct({ fee: Limited, id: Schema.Number, tip: Schema.NullOr(Cents) });
 const Quick = Schema.Struct({ amount: Cents, several: Schema.Array(Cents) });
+const Fees = Schema.Struct({ members: Schema.Array(Schema.Struct({ fee: Limited, name: Schema.String })) });
 const Goal = Schema.Struct({
 	limit: Schema.NullOr(Cents),
 	most: Schema.optional(Cents),
@@ -205,5 +206,32 @@ forms.it(
 		expect(value({ label: "Limit (€)" })).toBe("100.00");
 		yield* presses("Save");
 		expect(got()).toStrictEqual([{ limit: 10_000, month: "2026-12" }]);
+	},
+);
+
+forms.it(
+	"the fees in a file come in to the cent, and the one in dollars is not taken for euros",
+	[
+		shows((server) => {
+			const Form = form(server.saves(Fees), (x, { save }) => [
+				x.members.fromFile("Your list", (member) => [member.name("Name"), member.fee("Fee", euros)]),
+				save("Save"),
+			]);
+			return (h) => Form(h);
+		}),
+	],
+	function* ({ chooses, got, presses, text }) {
+		yield* chooses("Your list", "dollars.csv", "Name,Fee", "Ada,$12.50");
+		expect(text()).toContain("1 of 1 line in dollars.csv needs a repair.");
+		yield* chooses("Your list", "fees.csv", "Name,Fee", "Ada,€12.50", "Ben,8");
+		yield* presses("Save");
+		expect(got()).toStrictEqual([
+			{
+				members: [
+					{ fee: 1250, name: "Ada" },
+					{ fee: 800, name: "Ben" },
+				],
+			},
+		]);
 	},
 );

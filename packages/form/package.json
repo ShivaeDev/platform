@@ -1,6 +1,6 @@
 {
 	"name": "@shivaedev/form",
-	"version": "0.36.4",
+	"version": "0.37.0",
 	"description": "Schema-derived Effect atom forms with optional React hooks",
 	"keywords": [
 		"effect"
@@ -52,7 +52,8 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/icon": "workspace:*",
-		"@shivaedev/kit": "workspace:*"
+		"@shivaedev/kit": "workspace:*",
+		"@shivaedev/table": "workspace:*"
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",

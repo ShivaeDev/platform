@@ -7,6 +7,7 @@ interface SayTheFirstOrderOnItsColumn {
 }
 
 export interface TableOptions<Row, E> {
+	readonly downloads?: boolean | undefined;
 	readonly empty?: E | undefined;
 	readonly group?: ((row: Row) => string) | undefined;
 	// For tables with the same label, or one whose label changes.

@@ -1474,6 +1474,9 @@ importers:
       '@shivaedev/kit':
         specifier: workspace:*
         version: link:../kit
+      '@shivaedev/table':
+        specifier: workspace:*
+        version: link:../table
     devDependencies:
       '@effect/atom-react':
         specifier: 'catalog:'
