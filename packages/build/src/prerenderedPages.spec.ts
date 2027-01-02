@@ -4,6 +4,8 @@ import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { marketingPages, project } from "#test/project.ts";
 
 const SHARE_PICTURE = "%PUBLIC_ORIGIN%/prerendered/assets/share-[hash].png";
+const BROWSER_COLORS = `:root { --border: color-mix(in oklab, CanvasText 16%, Canvas); --background: Canvas }
+* { border-color: var(--border) }`;
 
 project.it(
 	"vite build writes each marketing page, the page to sign up and an invitation as a page of its own that the browser hydrates, with its title, its styles and a picture for shared links, and lists the marketing pages for the server, the service worker and search engines",
@@ -78,10 +80,11 @@ project.it(
 );
 
 project.it(
-	"an application that designs no picture still gets one, and a picture that cannot be drawn stops the build with the page's address",
+	"an application that designs no picture still gets one, also where its colors are the browser's own, and a picture that cannot be drawn stops the build with the page's address",
 	[marketingPages],
 	function* ({ builds, edits, pictureSize, prerendered }) {
 		yield* edits("src/client/prerender.ts", "prerenderApp(app, {", "prerenderApp(app);\nexport const unused = ({");
+		yield* edits("src/client/main.css", "h1 { color: teal }", BROWSER_COLORS);
 		expect(yield* builds()).toBe("built");
 		const pictures = Object.keys(yield* prerendered()).filter((file) => file.endsWith(".png"));
 		expect(yield* Effect.forEach(pictures, pictureSize)).toContainEqual({ height: 630, type: "PNG", width: 1200 });

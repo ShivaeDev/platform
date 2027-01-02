@@ -69,8 +69,12 @@ export const betterAuthMcp = Effect.fn("Mcp.betterAuthMcp")(function* <TAudience
 			return Option.none();
 		}
 		if (Option.isSome(personalTokens) && (yield* personalTokens.value.recognizes(token))) {
-			const owner = yield* personalTokens.value.use(token).pipe(Effect.catch(providerFailure));
-			return Option.isNone(owner) ? Option.none() : yield* admitted(owner.value);
+			const used = yield* personalTokens.value.use(token).pipe(Effect.catch(providerFailure));
+			if (Option.isNone(used)) {
+				return Option.none();
+			}
+			const { owner, ...program } = used.value;
+			return Option.map(yield* admitted(owner), (session) => ({ ...session, program }));
 		}
 		const claims = yield* verify(token);
 		if (Option.isNone(claims)) {

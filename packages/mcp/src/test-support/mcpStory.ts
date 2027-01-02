@@ -223,6 +223,14 @@ function appStory(address: Address) {
 					await engine.auth.api.updateOAuthConsent({ body: { id: consent?.id ?? "", update: { scopes } }, headers });
 				});
 			},
+			programOf: Effect.fnUntraced(function* (device: Device) {
+				const program = yield* callTool(held(engine.clients, device), "whichProgram");
+				if (typeof program === "string" || !("name" in program)) {
+					return program;
+				}
+				const signedInClient = [...engine.signedIn].find(([, { clientId }]) => clientId === program.id);
+				return { device: signedInClient?.[0], name: program.name };
+			}),
 			renews: Effect.fnUntraced(function* (person: Member) {
 				story.tell(`${person}'s Claude renews its token`);
 				const renewed = yield* refreshClient(engine.resource, held(engine.signedIn, person));
