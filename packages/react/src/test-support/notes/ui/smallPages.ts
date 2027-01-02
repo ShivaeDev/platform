@@ -1,14 +1,30 @@
 import { page } from "@shivaedev/client/ui/page.ts";
 import { part } from "@shivaedev/client/ui/part.ts";
+import type { AppParts } from "#test/notes/appParts.ts";
+import type { BrowserAuth } from "#test/notes/browserAuth.ts";
 import { ReadEverything } from "#test/notes/ReadEverything.ts";
 import type { NotesApi } from "#test/notes/ui/Api.ts";
 import { notebookList } from "#test/notes/ui/notebookList.ts";
+import { ownPassword } from "#test/notes/ui/ownPassword.ts";
 
-export const AccountPage = page("/account", {
-	title: "Your account",
-	view: (h, { session }) => h.main(h.h1("Your account"), h.output.attr("aria-label", "Signed in as").children(session.user.name)),
-	who: "signedIn",
-});
+export function accountPage({ notes }: NotesApi, auth: Pick<BrowserAuth, "changePassword">, { own }: AppParts) {
+	const Written = part("Written", {
+		queries: () => ({ mine: notes.list.query() }),
+		view: (h, { mine }) => h.output.attr("aria-label", "Written").children(`You wrote ${mine.length} notes`),
+	});
+	const OwnPassword = ownPassword(auth);
+	return page("/account", {
+		title: "Your account",
+		view: (h, { session }) =>
+			h.main(
+				h.h1("Your account"),
+				h.output.attr("aria-label", "Signed in as").children(session.user.name),
+				own.has("note count in the menu") && Written(h),
+				OwnPassword(h, {}),
+			),
+		who: "signedIn",
+	});
+}
 
 export const FiguresPage = page("/about/figures", { title: "Notes per person", view: (h) => h.main(h.h1("Notes per person")), who: ReadEverything });
 

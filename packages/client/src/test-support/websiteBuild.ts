@@ -79,7 +79,10 @@ export const websiteBuild = storyKit({
 	verbs: () => ({
 		theBuild: {
 			drawsPicture: () =>
-				Effect.flatMap(built(About), ([first]) => first?.share?.draws?.({ description: "Who we are", title: "Salt & pepper" }) ?? Effect.void),
+				Effect.flatMap(
+					built(About),
+					([first]) => first?.share?.draws?.({ description: "Who we are", title: "Salt & pepper" }) ?? Effect.succeed(undefined),
+				),
 			previews: () =>
 				Effect.map(built(About), (pages) =>
 					pages.flatMap(({ body, head, kind, path }) => {

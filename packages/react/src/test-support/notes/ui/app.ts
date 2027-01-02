@@ -15,7 +15,7 @@ import { AboutPage, WelcomePage } from "#test/notes/ui/marketingPages.ts";
 import { menu } from "#test/notes/ui/menu.ts";
 import { NotesRoute } from "#test/notes/ui/Route.ts";
 import { signInPages } from "#test/notes/ui/signInPages.ts";
-import { AccountPage, everythingPage, FiguresPage, MissingPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
+import { accountPage, everythingPage, FiguresPage, MissingPage, notebooksPage } from "#test/notes/ui/smallPages.ts";
 
 interface NotesAppOptions extends Connected<{ readonly notes: typeof Notes }> {
 	readonly auth: BrowserAuth;
@@ -49,7 +49,7 @@ export function notesApp({ api, auth, client, device, onConnect, parts }: NotesA
 			: {}),
 		pages: {
 			About: AboutPage,
-			Account: AccountPage,
+			Account: accountPage(api, auth, parts),
 			Everything: everythingPage(api),
 			Figures: FiguresPage,
 			Find: findPage(api),
