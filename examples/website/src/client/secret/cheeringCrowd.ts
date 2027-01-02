@@ -1,4 +1,4 @@
-import { Array as Arr } from "effect";
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 import { creature } from "#client/creature/creature.ts";
 import { repeatedPetals } from "#client/scenes/flower/repeatedPetals.ts";
@@ -34,7 +34,7 @@ export function cheeringCrowd<M>(h: Html.H<M>, fans: readonly (typeof PublicCrea
 		.class("cheering-crowd")
 		.attrs({ "aria-hidden": "true", viewBox: "0 0 376 236" })
 		.children(
-			Arr.zip(fans, FAN_PLACES).map(([fan, { scale, x, y }], index) => {
+			Array.zip(fans, FAN_PLACES).map(([fan, { scale, x, y }], index) => {
 				const placedFan = h.g
 					.attr("transform", `translate(${x} ${y}) scale(${scale})`)
 					.children(flowerOnStem(h, petals), creature(h, fan, { pose: "still" }).attrs({ height: "59", width: "66" }));

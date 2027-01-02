@@ -4,6 +4,7 @@ import { biomeReport } from "#biome/report.ts";
 import { lint } from "#cli/lint.ts";
 import { loadConfig } from "#config/load.ts";
 import { SetupFailure, setupFailure } from "#failure.ts";
+import { restoreEffectNames } from "#imports/restoreEffectNames.ts";
 import { orWhenAbsent } from "#inventory/filesystem.ts";
 import { posix } from "#inventory/ignoreScope.ts";
 import { ownedPaths } from "#inventory/ownedPaths.ts";
@@ -74,6 +75,8 @@ export const fix = Effect.fn("Cli.fix")(function* (
 	yield* Console.log(`quality: sort-package-json rewrote ${plural(sorted, "manifest")}.`);
 	const files = yield* Effect.mapError(walk(root), setupFailure);
 	const owned = yield* Effect.mapError(ownedPaths(root, files), setupFailure);
+	const renamed = yield* Effect.mapError(restoreEffectNames(root, paths, files, owned), setupFailure);
+	yield* Console.log(`quality: Effect's own module names came back in ${plural(renamed, "file")}.`);
 	yield* settle(root, paths, files, { ...loaded, owned });
 	// Whoever fixes the whole repository is about to run its tests, and a finding that only the gate names costs a second gate.
 	if (named.length === 0) {

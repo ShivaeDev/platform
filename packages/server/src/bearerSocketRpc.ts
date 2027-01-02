@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Option, Schema, type Scope } from "effect";
+import { Array, Effect, Option, Schema, type Scope } from "effect";
 import { Headers, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as Socket from "effect/socket/Socket";
 import { SocketAuthentication } from "@shivaedev/contract/socketAuthentication.ts";
@@ -31,7 +31,7 @@ export const bearerSocketRpc = Effect.fnUntraced(function* (
 		const pull = Effect.suspend(() => {
 			const waiting = arrived;
 			arrived = [];
-			return Arr.isReadonlyArrayNonEmpty(waiting) ? Effect.succeed(waiting) : reader.pull;
+			return Array.isReadonlyArrayNonEmpty(waiting) ? Effect.succeed(waiting) : reader.pull;
 		});
 		const upgrade = Effect.succeed({ ...socket, reader: Effect.succeed({ ...reader, pull }) });
 		return yield* handler.pipe(

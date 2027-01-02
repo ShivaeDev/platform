@@ -1,4 +1,4 @@
-import { Array as Arr, Effect, Schema } from "effect";
+import { Array, Effect, Schema } from "effect";
 import { expect } from "vitest";
 import { collection, compositeId } from "@shivaedev/changes/keys.ts";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
@@ -63,11 +63,11 @@ records.it("a row with a two-part key is announced under the key its reader list
 });
 
 records.it("a read never listens on more than 1,000 keys", [], function* ({ listened, records: { findMany } }) {
-	const owners = Arr.makeBy(1001, (index) => `owner ${index}`);
+	const owners = Array.makeBy(1001, (index) => `owner ${index}`);
 	const thousand = { in: owners.slice(1) };
 
 	yield* outcomes([
-		["1,000 owners", () => Effect.map(listened(findMany({ where: { owner: thousand } })), Arr.length), 1000],
+		["1,000 owners", () => Effect.map(listened(findMany({ where: { owner: thousand } })), Array.length), 1000],
 		["1,001 owners", () => listened(findMany({ where: { owner: { in: owners } } })), TABLE],
 		["1,001 owners in one list", () => listened(findMany({ where: { listId: 1, owner: { in: owners } } })), ["listId 1"]],
 	]);

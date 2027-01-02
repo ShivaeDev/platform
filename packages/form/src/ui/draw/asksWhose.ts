@@ -1,4 +1,4 @@
-import { String as Str } from "effect";
+import { String } from "effect";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { Row } from "@shivaedev/kit/Row.ts";
 import type { Drawing } from "#ui/draw/Drawing.ts";
@@ -17,7 +17,7 @@ function nameOf({ names }: Drawn, field: string): string {
 		.slice(field.lastIndexOf(".") + 1)
 		.replaceAll(/(?<=[a-z\d])(?=[A-Z])/gu, " ")
 		.toLowerCase();
-	return [...names].find(([path]) => isInside(path, field))?.[1] ?? Str.capitalize(words);
+	return [...names].find(([path]) => isInside(path, field))?.[1] ?? String.capitalize(words);
 }
 
 export function overtakenWords({ drawn, form }: Pick<Drawing, "drawn" | "form">): string {
