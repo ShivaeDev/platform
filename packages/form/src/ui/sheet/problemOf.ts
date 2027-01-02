@@ -1,3 +1,4 @@
+import { MOST_SENT } from "@shivaedev/contract/MostSent.ts";
 import { leftOut } from "#ui/sheet/headingsOf.ts";
 import type { Sheet } from "#ui/sheet/Line.ts";
 import type { Told } from "#ui/sheet/Opened.ts";
@@ -6,8 +7,8 @@ import type { Wanted } from "#ui/sheet/readLine.ts";
 import type { Found } from "#ui/sheet/readRows.ts";
 import { counted, listed } from "#ui/sheet/spoken.ts";
 
-// A server of ours refuses a request above 1 MiB, and what stands around the rows is small.
-const MOST_BYTES = 1_000_000;
+// The other fields of the form, and what an RPC writes around them.
+const BESIDE_ROWS = 48 * 1024;
 
 // Why the columns are not all known yet.
 export function unplaced({ columns }: Wanted, file: string, { lines }: Sheet, { head, places }: Told) {
@@ -36,5 +37,7 @@ export function unsent({ row: { most } }: Wanted, file: string, { broken, count,
 	if (wrong !== "") {
 		return wrong;
 	}
-	return new Blob([JSON.stringify(rows)]).size > MOST_BYTES ? `${file} is too large to come in at once. Split it into several files` : undefined;
+	return new Blob([JSON.stringify(rows)]).size > MOST_SENT - BESIDE_ROWS
+		? `${file} is too large to come in at once. Split it into several files`
+		: undefined;
 }
