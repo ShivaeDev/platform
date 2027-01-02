@@ -1,10 +1,14 @@
 import { Schema } from "effect";
+import type { OtlpTracer } from "effect/observability";
 import { redactBrowserText } from "@shivaedev/errors/redactBrowserText.ts";
 import { redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { redactAttributes } from "#redactAttributes.ts";
 
 // Only the fields modeled here reach the collector: decoding drops any other field, so nothing passes through unredacted.
-const Fixed64 = Schema.Union([Schema.String, Schema.Number]);
+// Protobuf throws while encoding a timestamp or an integer attribute that is not an integer.
+const Integer = Schema.Union([Schema.String.check(Schema.isPattern(/^-?\d+$/u)), Schema.Int]);
+const StatusCode = Schema.Literals([0, 1, 2]);
+const Dropped = Schema.optional(Schema.Number);
 
 interface AnyValue {
 	readonly arrayValue?: { readonly values: readonly AnyValue[] };
@@ -24,44 +28,39 @@ const AnyValue: Schema.Codec<AnyValue> = Schema.Struct({
 	boolValue: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
 	bytesValue: Schema.optionalKey(Schema.String),
 	doubleValue: Schema.optionalKey(Schema.NullOr(Schema.Number)),
-	intValue: Schema.optionalKey(Schema.NullOr(Fixed64)),
+	intValue: Schema.optionalKey(Schema.NullOr(Integer)),
 	kvlistValue: Schema.optionalKey(Schema.Struct({ values: Schema.Array(Schema.suspend(() => KeyValue)) })),
 	stringValue: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 const KeyValue: Schema.Codec<KeyValue> = Schema.Struct({ key: Schema.String, value: AnyValue });
 const Attributes = Schema.optional(Schema.Array(KeyValue));
-const Dropped = Schema.optional(Schema.Number);
 
 const Span = Schema.Struct({
 	attributes: Attributes,
 	droppedAttributesCount: Dropped,
 	droppedEventsCount: Dropped,
 	droppedLinksCount: Dropped,
-	endTimeUnixNano: Fixed64,
+	endTimeUnixNano: Integer,
 	events: Schema.optional(
-		Schema.Array(Schema.Struct({ attributes: Attributes, droppedAttributesCount: Dropped, name: Schema.String, timeUnixNano: Fixed64 })),
+		Schema.Array(Schema.Struct({ attributes: Attributes, droppedAttributesCount: Dropped, name: Schema.String, timeUnixNano: Integer })),
 	),
-	flags: Schema.optional(Schema.Number),
 	kind: Schema.optional(Schema.Number),
 	links: Schema.optional(
 		Schema.Array(
 			Schema.Struct({
 				attributes: Attributes,
 				droppedAttributesCount: Dropped,
-				flags: Schema.optional(Schema.Number),
 				spanId: Schema.String,
 				traceId: Schema.String,
-				traceState: Schema.optional(Schema.String),
 			}),
 		),
 	),
 	name: Schema.String,
 	parentSpanId: Schema.optional(Schema.String),
 	spanId: Schema.String,
-	startTimeUnixNano: Fixed64,
-	status: Schema.optional(Schema.Struct({ code: Schema.optional(Schema.Number), message: Schema.optional(Schema.String) })),
+	startTimeUnixNano: Integer,
+	status: Schema.optional(Schema.Struct({ code: Schema.optional(StatusCode), message: Schema.optional(Schema.String) })),
 	traceId: Schema.String,
-	traceState: Schema.optional(Schema.String),
 });
 
 export const OtlpTraceRequest = Schema.Struct({
@@ -74,8 +73,6 @@ export const OtlpTraceRequest = Schema.Struct({
 					schemaUrl: Schema.optional(Schema.String),
 					scope: Schema.optional(
 						Schema.Struct({
-							attributes: Attributes,
-							droppedAttributesCount: Dropped,
 							name: Schema.optional(Schema.String),
 							version: Schema.optional(Schema.String),
 						}),
@@ -88,36 +85,52 @@ export const OtlpTraceRequest = Schema.Struct({
 });
 export type OtlpTraceRequest = typeof OtlpTraceRequest.Type;
 
-function redactOptional<T extends { readonly attributes?: readonly KeyValue[] | undefined }>(
-	item: T,
-	sensitive: SensitiveKey,
-	mask?: typeof redactBrowserText,
-): T {
-	return item.attributes === undefined ? item : { ...item, attributes: redactAttributes(item.attributes, { mask, sensitive }) };
-}
-
-function redactSpan(span: typeof Span.Type, sensitive: SensitiveKey): typeof Span.Type {
+function redactSpan(span: typeof Span.Type, sensitive: SensitiveKey): OtlpTracer.OtlpSpan {
 	return {
-		...redactOptional(span, sensitive),
-		...(span.events === undefined
-			? {}
-			: {
-					events: span.events.map((event) => ({ ...redactOptional(event, sensitive, redactBrowserText), name: redactText(event.name, sensitive) })),
-				}),
-		...(span.links === undefined ? {} : { links: span.links.map((link) => redactOptional(link, sensitive)) }),
-		...(span.status?.message === undefined ? {} : { status: { ...span.status, message: redactBrowserText(span.status.message, sensitive) } }),
+		attributes: redactAttributes(span.attributes ?? [], { sensitive }),
+		droppedAttributesCount: span.droppedAttributesCount ?? 0,
+		droppedEventsCount: span.droppedEventsCount ?? 0,
+		droppedLinksCount: span.droppedLinksCount ?? 0,
+		endTimeUnixNano: String(span.endTimeUnixNano),
+		events: (span.events ?? []).map((event) => ({
+			attributes: redactAttributes(event.attributes ?? [], { mask: redactBrowserText, sensitive }),
+			droppedAttributesCount: event.droppedAttributesCount ?? 0,
+			name: redactText(event.name, sensitive),
+			timeUnixNano: String(event.timeUnixNano),
+		})),
+		kind: span.kind ?? 0,
+		links: (span.links ?? []).map((link) => ({
+			attributes: redactAttributes(link.attributes ?? [], { sensitive }),
+			droppedAttributesCount: link.droppedAttributesCount ?? 0,
+			spanId: link.spanId,
+			traceId: link.traceId,
+		})),
 		name: redactText(span.name, sensitive),
+		parentSpanId: span.parentSpanId,
+		spanId: span.spanId,
+		startTimeUnixNano: String(span.startTimeUnixNano),
+		status: {
+			code: span.status?.code ?? 0,
+			...(span.status?.message === undefined ? {} : { message: redactBrowserText(span.status.message, sensitive) }),
+		},
+		traceId: span.traceId,
 	};
 }
 
-export function redactTraceRequest(request: OtlpTraceRequest, sensitive: SensitiveKey): OtlpTraceRequest {
+export function redactTraceRequest(request: OtlpTraceRequest, sensitive: SensitiveKey): OtlpTracer.TraceData {
 	return {
 		resourceSpans: request.resourceSpans.map((resourceSpan) => ({
-			...resourceSpan,
-			...(resourceSpan.resource === undefined ? {} : { resource: redactOptional(resourceSpan.resource, sensitive) }),
+			resource: {
+				attributes: redactAttributes(resourceSpan.resource?.attributes ?? [], { sensitive }),
+				droppedAttributesCount: resourceSpan.resource?.droppedAttributesCount ?? 0,
+			},
+			...(resourceSpan.schemaUrl === undefined ? {} : { schemaUrl: resourceSpan.schemaUrl }),
 			scopeSpans: resourceSpan.scopeSpans.map((scopeSpan) => ({
-				...scopeSpan,
-				...(scopeSpan.scope === undefined ? {} : { scope: redactOptional(scopeSpan.scope, sensitive) }),
+				...(scopeSpan.schemaUrl === undefined ? {} : { schemaUrl: scopeSpan.schemaUrl }),
+				scope: {
+					name: scopeSpan.scope?.name ?? "",
+					...(scopeSpan.scope?.version === undefined ? {} : { version: scopeSpan.scope.version }),
+				},
 				spans: scopeSpan.spans.map((span) => redactSpan(span, sensitive)),
 			})),
 		})),

@@ -1,7 +1,7 @@
 import { ByteSize, Effect, Layer, Schema } from "effect";
 import { HttpClientRequest, HttpIncomingMessage, HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import * as HttpStatus from "effect/http/HttpStatus";
-import { OtlpProxy } from "effect/observability";
+import { OtlpProxy, OtlpSerialization } from "effect/observability";
 import { BROWSER_TRACES_PATH } from "@shivaedev/contract/browserTraces.ts";
 import { BadRequest, UnsupportedMediaType } from "@shivaedev/errors/taxonomy.ts";
 import { readBoundedBody } from "@shivaedev/http/server/boundedBody.ts";
@@ -18,7 +18,8 @@ function isJson(contentType: string | undefined) {
 	return contentType?.split(";")[0]?.trim().toLowerCase() === "application/json";
 }
 
-// Protobuf would reach the collector unread, so only a JSON export is decoded, redacted and re-encoded.
+// Protobuf from the browser would reach the collector unread, so the route accepts only JSON, masks it, and forwards it as protobuf so collectors
+// that decode OTLP/JSON ids as base64 keep the trace and span ids intact.
 const redactedExport = Effect.gen(function* () {
 	const { headers } = yield* HttpServerRequest.HttpServerRequest;
 	if (!isJson(headers["content-type"])) {
@@ -28,21 +29,22 @@ const redactedExport = Effect.gen(function* () {
 	const decoded = yield* Schema.decodeUnknownEffect(TraceRequestJson)(new TextDecoder().decode(body)).pipe(
 		Effect.mapError(() => new BadRequest({ message: "The body is not an OTLP JSON trace export" })),
 	);
-	return yield* Schema.encodeEffect(TraceRequestJson)(redactTraceRequest(decoded, yield* RedactionPolicy)).pipe(Effect.orDie);
+	return redactTraceRequest(decoded, yield* RedactionPolicy);
 });
 
 const forwardedExport = Effect.fnUntraced(function* (endpoint: URL) {
 	const timeout = yield* otlpRequestTimeout;
 	const url = endpoint.toString();
+	const serialization = yield* OtlpSerialization.OtlpSerialization;
 	const { traces } = yield* OtlpProxy.make({ baseUrl: url, headers: yield* otlpHeaders, timeout, urls: { traces: url } }).pipe(
 		Effect.provide(otlpHttpClient(timeout)),
 	);
-	// OtlpProxy reads the export from the request, so it receives a request that carries only the redacted body.
+	// OtlpProxy reads the export from the request, so it receives a request that carries only the masked protobuf body.
 	return Effect.flatMap(redactedExport, (redacted) =>
 		Effect.provideService(
 			traces,
 			HttpServerRequest.HttpServerRequest,
-			HttpServerRequest.fromClientRequest(HttpClientRequest.post(url).pipe(HttpClientRequest.bodyText(redacted, "application/json"))),
+			HttpServerRequest.fromClientRequest(HttpClientRequest.post(url).pipe(HttpClientRequest.setBody(serialization.traces(redacted)))),
 		),
 	);
 });
@@ -57,4 +59,4 @@ export const browserTraceRoute = HttpRouter.use((router) =>
 				: yield* forwardedExport(endpoint);
 		yield* router.add("POST", BROWSER_TRACES_PATH, admitted(received));
 	}).pipe(Effect.orDie),
-).pipe(Layer.provide(browserRateLimiter));
+).pipe(Layer.provide([browserRateLimiter, OtlpSerialization.layerProtobuf]));
