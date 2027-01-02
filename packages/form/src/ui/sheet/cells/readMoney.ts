@@ -56,5 +56,5 @@ export function readMoney(cell: Cell, writing: Writing, currency: string): Typed
 	const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en", { currency, style: "currency" }).resolvedOptions();
 	const units = Number(read.text) * 10 ** maximumFractionDigits;
 	const whole = Math.round(units);
-	return Math.abs(units - whole) < 1e-6 ? { typed: String(whole) } : { wrong: `${wrong} with at most ${maximumFractionDigits} decimals` };
+	return Math.abs(units - whole) < 1e-6 ? { typed: whole } : { wrong: `${wrong} with at most ${maximumFractionDigits} decimals` };
 }

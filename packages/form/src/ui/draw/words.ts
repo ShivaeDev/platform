@@ -9,9 +9,11 @@ export function errorAt({ drawn, form }: Drawing, ...paths: readonly string[]): 
 	return wrong.length === 0 ? undefined : [...new Set(wrong.map(([, words]) => words))].join(". ");
 }
 
-export function titled({ label, plan }: Drawable): string {
+export function titled({ label, options, plan }: Drawable): string {
 	const text = plan.kind === "list" ? plan.item : plan;
-	const more = ["unit" in text ? text.unit : undefined, mayBeBlank(plan) ? "optional" : undefined].filter((word) => word !== undefined);
+	const more = [options.unit ?? ("unit" in text ? text.unit : undefined), mayBeBlank(plan) ? "optional" : undefined].filter(
+		(word) => word !== undefined,
+	);
 	return more.length > 0 ? `${label} (${more.join(", ")})` : label;
 }
 

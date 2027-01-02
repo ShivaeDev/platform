@@ -42,6 +42,35 @@ The clock answers for any person, so a job can use it too. `dayOfMoment(personId
 
 A `Day` from `@shivaedev/identity/day.ts` is text such as `2026-12-31`, which sorts by time, and a schema for payloads and rows. The same file has `addDays`, `daysBetween`, `weekdayOf` and `formatDay`, and the schema `Weekday`. `Days` is from one day to another, which people [book in a calendar](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md).
 
+## Show a month
+
+`Month` from `@shivaedev/identity/month.ts` is text such as `2026-12`, which sorts by time, and a schema. The same file has:
+
+- `monthOf(day)` and `addMonths(month, -1)`
+- `daysOfMonth(month)`, its first and last day as `{ from, to }`
+- `formatMonth(month)`, "December 2026" in the language of the device. A mail adds `{ locale }`, a chart `{ month: "short" }` for "Dec", and for more than a year also `year: "2-digit"`.
+
+A page keeps the month in its address and leads to the others:
+
+```ts
+// in page(…)
+search: { month: Schema.optional(Month) },
+// in its view: arrows to the month before and the one after
+MonthLinks(h, month, { href: (other) => AppRoute.BudgetPage.href({ search: { month: other } }) }),
+```
+
+The query takes that month, or the one of `today` from `AccountClock`:
+
+```ts
+const month = asked ?? monthOf(today);
+const { from, to } = daysOfMonth(month);
+// where: { spentOn: { gte: from, lte: to }, userId }
+```
+
+For a chart of twelve months, ask for all of them at once and fill those without a row, which `group by` leaves out: `Array.makeBy(12, (index) => addMonths(month, index - 11))`.
+
+**Do not cut the month from a `timestamptz`,** because that is the month in UTC. Take the `start` and `end` of `clock.days(userId, daysOfMonth(month))`, or for totals join [its days](#count-per-day) and group by `to_char(days.day, 'YYYY-MM')`.
+
 ## The day at a place
 
 A flat's cleaning plan, a studio's lessons and a shop's opening hours follow the clock where they are, wherever the reader is. Give the place a text column for its zone, `zone: Schema.TimeZoneNamedFromString` in the model and in the payload, which refuses a zone that does not exist. Then ask for its day:

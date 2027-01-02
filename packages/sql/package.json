@@ -57,6 +57,7 @@
 		"@effect/sql-pg": "catalog:",
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/jobs": "workspace:*",
+		"@shivaedev/money": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-sql": "workspace:*",

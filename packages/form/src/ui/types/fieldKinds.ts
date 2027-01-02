@@ -1,4 +1,4 @@
-import type { Redacted, Schema } from "effect";
+import type { Brand, Redacted, Schema } from "effect";
 import type { Days } from "@shivaedev/kit/calendar/Day.ts";
 import type { IsAny } from "#ui/types/IsAny.ts";
 
@@ -18,6 +18,9 @@ export type IsText<T> = [T] extends [string] | [number]
 	: [T] extends [Redacted.Redacted<string>]
 		? true
 		: false;
+
+type Cents = Brand.Branded<number, "@shivaedev/money/Cents">;
+export type IsCents<T> = [T] extends [never] ? false : [Value<T>] extends [Cents] ? true : false;
 
 // Without what stands around a schema, such as `optional`, or what it is stored as: a form asks for what the command gets.
 export type Bare<S> = S extends { readonly schema: infer Inner } | { readonly from: Schema.Top; readonly to: infer Inner } ? Bare<Inner> : S;

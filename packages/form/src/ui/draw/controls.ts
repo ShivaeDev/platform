@@ -95,6 +95,9 @@ export function controls(drawing: Drawing, group: Group, prefix = ""): Controls 
 			const { offered, options, words } = givenTo(plan, given, more);
 			const drawable = { label, options: inScope(options), path, plan };
 			names(path, label);
+			if (options.money !== undefined) {
+				drawn.moneys.set(path, options.money);
+			}
 			if (plan.kind === "cases") {
 				return caseField(drawing, drawable, plan, given);
 			}

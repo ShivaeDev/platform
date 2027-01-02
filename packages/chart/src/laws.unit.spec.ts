@@ -31,7 +31,7 @@ function draws({ decimals, kinds: [first, second, third] }: Pick<Case, "decimals
 	function amount(field: "a" | "b" | "c") {
 		return (row: Row) => (row[field] === null ? null : row[field] / decimals);
 	}
-	return (draw: Marks<Row, true, never, false>): readonly Mark<Row, number>[] => [
+	return (draw: Marks<Row, true, never, false, never>): readonly Mark<Row, number>[] => [
 		draw[first]("a", amount("a")),
 		draw[second]("b", amount("b")),
 		third === "band" ? draw.band("c", (row) => [amount("c")(row), amount("a")(row)]) : draw.line("c", amount("c")),

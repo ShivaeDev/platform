@@ -1,10 +1,10 @@
 import { Result, Schema, SchemaAST, SchemaParser } from "effect";
-import { formatIssue, formatListIssue, formatRowsIssue } from "#formatIssue.ts";
-import { NumberFromInput } from "#numberFromInput.ts";
+import { formatIssue, formatIssueWith, formatListIssue, formatRowsIssue } from "#formatIssue.ts";
+import { NonEmptyInput } from "#numberFromInput.ts";
 import { membersOf } from "#ui/schema/checks.ts";
 import type { Read } from "#ui/schema/Plan.ts";
 
-function reads(schema: Schema.Codec<unknown, unknown>, format = formatIssue): Read {
+function reads(schema: Schema.Codec<unknown, unknown>, format: typeof formatIssue = formatIssue): Read {
 	const decode = SchemaParser.decodeUnknownResult(schema);
 	return (draft) => {
 		const typed = decode(draft);
@@ -22,8 +22,10 @@ export function rowsReader(ast: SchemaAST.AST): Read {
 	return reads(Schema.make<Schema.Codec<unknown>>(ast), formatRowsIssue);
 }
 
-export function numberReader(ast: SchemaAST.AST): Read {
-	return reads(NumberFromInput.pipe(Schema.decodeTo(Schema.make<Schema.Codec<number>>(ast))));
+// The limits of the schema are words for a person too, so they are written the way that the person types.
+export function numberReader(ast: SchemaAST.AST, asText: Schema.Codec<number, string> = Schema.FiniteFromString): Read {
+	const text = NonEmptyInput.pipe(Schema.decodeTo(asText), Schema.decodeTo(Schema.make<Schema.Codec<number>>(ast)));
+	return reads(text, asText === Schema.FiniteFromString ? undefined : formatIssueWith(SchemaParser.encodeSync(asText)));
 }
 
 export function pickReader(ast: SchemaAST.AST, empty = "Pick one"): Read {

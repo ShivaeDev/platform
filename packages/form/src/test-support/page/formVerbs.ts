@@ -144,6 +144,7 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		inRow,
 		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
 		isSectionOpen: () => openPage(engine).root.querySelector("details")?.open,
+		keys: () => [...openPage(engine).root.querySelectorAll("input")].map(({ inputMode }) => inputMode),
 		leaves: (label: string) => then(screen.blur({ label })),
 		moves: () => openPage(engine).root.querySelector("[data-moves]")?.textContent ?? "",
 		notice: () => openPage(engine).root.querySelector("[aria-label=Notices]")?.textContent ?? "",

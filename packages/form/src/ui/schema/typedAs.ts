@@ -18,13 +18,13 @@ export function typedField(path: string, plan: Plan, value: unknown): readonly E
 			return [[`${path}.${plan.tag}`, tag], ...Object.entries(typedAs(plan.cases.get(String(tag)) ?? [], chosen, `${path}.`, true))];
 		}
 		case "list":
-			return [[path, itemsIn(value).map(String)]];
+			return [[path, itemsIn(value).map(plan.item.write)]];
 		case "rows":
 			return [[path, value === null || value === undefined ? value : rowsOf(itemsIn(value))]];
 		case "many":
 			return [[path, itemsIn(value)]];
 		case "text":
-			return [[path, String(value ?? "")]];
+			return [[path, plan.write(value)]];
 		default:
 			return [[path, value]];
 	}

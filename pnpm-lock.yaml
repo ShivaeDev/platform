@@ -1487,6 +1487,9 @@ importers:
       '@shivaedev/identity':
         specifier: workspace:*
         version: link:../identity
+      '@shivaedev/money':
+        specifier: workspace:*
+        version: link:../money
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality
@@ -1942,6 +1945,24 @@ importers:
       react-dom:
         specifier: 'catalog:'
         version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@24.19.5)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(vite@8.4.6(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
+
+  packages/money:
+    devDependencies:
+      '@shivaedev/quality':
+        specifier: workspace:*
+        version: link:../quality
+      '@types/node':
+        specifier: 'catalog:'
+        version: 24.19.5
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.2
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -2852,6 +2873,9 @@ importers:
       '@shivaedev/jobs':
         specifier: workspace:*
         version: link:../jobs
+      '@shivaedev/money':
+        specifier: workspace:*
+        version: link:../money
       '@shivaedev/quality':
         specifier: workspace:*
         version: link:../quality

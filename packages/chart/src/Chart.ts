@@ -24,16 +24,17 @@ export function Chart<
 	const Zero extends boolean = true,
 	At extends Date | DateTime.DateTime | Duration.Duration | number = never,
 	const Sideways extends boolean = false,
+	Says extends string = never,
 >(
 	h: Html.H<M>,
 	given: readonly Row[],
-	options: ChartOptions<M, NoInfer<Row>, T, Zero, At, Sideways>,
-	marksOf: (draw: Marks<NoInfer<Row>, NoInfer<Zero>, NoInfer<At>, NoInfer<Sideways>>) => readonly (Mark<NoInfer<Row>, A> | Nothing)[],
+	options: ChartOptions<M, NoInfer<Row>, T, Zero, At, Sideways, Says>,
+	marksOf: (draw: Marks<NoInfer<Row>, NoInfer<Zero>, NoInfer<At>, NoInfer<Sideways>, NoInfer<Says>>) => readonly (Mark<NoInfer<Row>, A> | Nothing)[],
 ): View.WithRequirements<Placed<M>, View.Requirements<T>>;
 export function Chart<M>(
 	h: Html.H<M>,
 	given: readonly object[],
-	options: ChartOptions<M, object, Content<M>, boolean, Place, boolean>,
+	options: ChartOptions<M, object, Content<M>, boolean, Place, boolean, string>,
 	marksOf: (draw: never) => readonly unknown[],
 ) {
 	const { details, href, label, onPick, sideways = false, zero = true } = options;

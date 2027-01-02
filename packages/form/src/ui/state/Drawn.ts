@@ -1,5 +1,6 @@
 import type { Says } from "@shivaedev/client/ui/says.ts";
 import type { Values } from "#ui/schema/Plan.ts";
+import type { Money } from "#ui/types/Money.ts";
 
 interface Offer {
 	readonly among: readonly unknown[];
@@ -12,6 +13,7 @@ export interface Drawn {
 	atFirst: ReadonlyMap<string, Offer>;
 	readonly files: Map<string, boolean>;
 	readonly found: Map<string, readonly (readonly [at: number, word: string, more?: string | undefined])[]>;
+	readonly moneys: Map<string, Money>;
 	readonly names: Map<string, string>;
 	readonly offers: Map<string, Offer>;
 	readonly reads: Map<string, (value: unknown) => string>;
@@ -27,6 +29,7 @@ export function nothingDrawn(): Drawn {
 		atFirst: new Map(),
 		files: new Map(),
 		found: new Map(),
+		moneys: new Map(),
 		names: new Map(),
 		offers: new Map(),
 		reads: new Map(),
@@ -38,6 +41,7 @@ export function nothingDrawn(): Drawn {
 }
 
 export function forgetDrawn(drawn: Drawn) {
+	drawn.moneys.clear();
 	drawn.names.clear();
 	drawn.offers.clear();
 	drawn.reads.clear();

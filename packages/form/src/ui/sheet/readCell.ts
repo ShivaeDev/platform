@@ -16,7 +16,11 @@ function readTextField(plan: TextPlan, { money, words }: Column, cell: Cell, wri
 		const found = pick(shown, [], words);
 		return "wrong" in found ? found : { typed: String(found.typed) };
 	}
-	return money === undefined ? typedOr(readText(plan, cell, writing)) : readMoney(cell, writing, money.currency);
+	if (money === undefined) {
+		return typedOr(readText(plan, cell, writing));
+	}
+	const read = readMoney(cell, writing, money.currency);
+	return "wrong" in read ? read : { typed: plan.write(read.typed) };
 }
 
 function isBlankNull({ kind, nullable }: Plan) {
@@ -31,7 +35,7 @@ export function readCell(column: Column, cell: Cell, writing: Writing, fallback:
 	}
 	const shown = shownIn(cell);
 	if (shown === "" && (fallback !== undefined || isBlankNull(plan))) {
-		return { typed: plan.kind === "text" ? String(fallback ?? "") : (fallback ?? null) };
+		return { typed: plan.kind === "text" ? plan.write(fallback) : (fallback ?? null) };
 	}
 	switch (plan.kind) {
 		case "flag":

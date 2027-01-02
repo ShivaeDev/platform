@@ -10,6 +10,7 @@ import type {
 	ElementOf,
 	Fields,
 	Fixed,
+	IsCents,
 	IsText,
 	ItemOf,
 	Key,
@@ -22,6 +23,7 @@ import type {
 } from "#ui/types/fieldKinds.ts";
 import type { IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets } from "#ui/types/fieldOptions.ts";
 import type { IsAny } from "#ui/types/IsAny.ts";
+import type { MoneyField } from "#ui/types/MoneyField.ts";
 import type { Own } from "#ui/types/ownControl.ts";
 import type { GroupField, MaybeField } from "#ui/types/partFields.ts";
 import type { RowsField } from "#ui/types/RowFields.ts";
@@ -51,11 +53,13 @@ type ItemsField<P extends string, S, T = ElementOf<S>> = IsAny<T> extends true ?
 type TypedItemsField<P extends string, S, T> =
 	Fixed<T> extends true
 		? (label: string, words: Readonly<Record<T & Key, string>>, look?: Look & Looks<T>) => Piece<P>
-		: [T] extends [Key]
-			? (label: string, given?: Offers<T> | Look, look?: Look & Looks<T>) => Piece<P>
-			: IsMoment<T> extends true
-				? (label: string, choices: Choices<T>, look?: Look) => Piece<P>
-				: Refused<P, ItemOf<Present<S>>>;
+		: IsCents<T> extends true
+			? MoneyField<P, T, never>
+			: [T] extends [Key]
+				? (label: string, given?: Offers<T> | Look, look?: Look & Looks<T>) => Piece<P>
+				: IsMoment<T> extends true
+					? (label: string, choices: Choices<T>, look?: Look) => Piece<P>
+					: Refused<P, ItemOf<Present<S>>>;
 
 type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]> = IsAny<T> extends true ? NoControl<P> : TypedField<P, S, All, T>;
 
@@ -74,15 +78,20 @@ type WrittenField<P extends string, S extends Fields[string], All, T> =
 		? MomentField<T, Piece<P>>
 		: IsSecret<T> extends true
 			? SecretField<Piece<P>>
-			: IsText<Value<T>> extends true
-				? TextField<P, T, All>
-				: [Value<T>] extends [Key]
-					? (
-							label: string,
-							words: Readonly<Record<Extract<Value<T>, Key> | Open<S>, string>>,
-							more?: Look & Looks<Value<T> | Empty<S>> & Sets<T, All>,
-						) => Piece<P>
-					: Refused<P, S>;
+			: IsCents<T> extends true
+				? MoneyField<P, T, All>
+				: KeyField<P, S, All, T>;
+
+type KeyField<P extends string, S extends Fields[string], All, T> =
+	IsText<Value<T>> extends true
+		? TextField<P, T, All>
+		: [Value<T>] extends [Key]
+			? (
+					label: string,
+					words: Readonly<Record<Extract<Value<T>, Key> | Open<S>, string>>,
+					more?: Look & Looks<Value<T> | Empty<S>> & Sets<T, All>,
+				) => Piece<P>
+			: Refused<P, S>;
 
 type Labelled<P extends string, S extends Fields[string], All> = [KindOf<S>] extends [never]
 	? Implied<P, S, All>

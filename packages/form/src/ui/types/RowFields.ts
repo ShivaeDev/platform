@@ -1,5 +1,5 @@
 import type { Choices } from "#ui/types/Choices.ts";
-import type { Constant, ElementOf, Fields, Fixed, IsText, Key, KindOf, StructOf, Value } from "#ui/types/fieldKinds.ts";
+import type { Constant, ElementOf, Fields, Fixed, IsCents, IsText, Key, KindOf, StructOf, Value } from "#ui/types/fieldKinds.ts";
 import type { IsMoment, IsSecret, Look } from "#ui/types/fieldOptions.ts";
 import type { IsAny } from "#ui/types/IsAny.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
@@ -29,6 +29,11 @@ type MomentField<P extends string> = <const TGiven extends readonly [its?: { rea
 	...its: TGiven
 ) => Column<P, H>;
 
+type MoneyField<P extends string> = <const TGiven extends readonly [money?: Money], const H extends string>(
+	heading: Said<H, TGiven, 'Say the currency after the heading: euros, which is money("EUR") from @shivaedev/money/money.ts'>,
+	...money: TGiven
+) => Column<P, H>;
+
 type OneField<P extends string, T> = IsAny<T> extends true ? NoColumn<P, TooMuch> : TypedField<P, T>;
 
 type TypedField<P extends string, T> = [T] extends [boolean]
@@ -37,11 +42,13 @@ type TypedField<P extends string, T> = [T] extends [boolean]
 		? MomentField<P>
 		: IsSecret<T> extends true
 			? NoColumn<P, "A file is no place for a password">
-			: IsText<T> extends true
-				? <const H extends string>(heading: H, written?: Written<T>) => Column<P, H>
-				: Fixed<T> extends true
-					? WordsField<P, T>
-					: NoColumn<P, TooMuch>;
+			: IsCents<T> extends true
+				? MoneyField<P>
+				: IsText<T> extends true
+					? <const H extends string>(heading: H, written?: Written<T>) => Column<P, H>
+					: Fixed<T> extends true
+						? WordsField<P, T>
+						: NoColumn<P, TooMuch>;
 
 type SeveralField<P extends string, T> =
 	IsAny<T> extends true

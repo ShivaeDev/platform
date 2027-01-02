@@ -59,6 +59,7 @@
 		"@effect/atom-react": "catalog:",
 		"@effect/vitest": "catalog:",
 		"@shivaedev/identity": "workspace:*",
+		"@shivaedev/money": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",

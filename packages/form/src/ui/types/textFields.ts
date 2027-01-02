@@ -9,7 +9,7 @@ export type Offers<T> = readonly (readonly [value: T | undefined, word: string |
 export type TextField<P extends string, T, All> = null extends T
 	? <const G extends Offers<T> | TextLook<T, All>>(label: NoWayBack<G>, given?: G, more?: Look & Looks<T> & Sets<T, All>) => Piece<P>
 	: (label: string, given?: Offers<T> | TextLook<T, All>, more?: Look & Looks<T> & Sets<T, All>) => Piece<P>;
-type NoWayBack<G> = G extends readonly (readonly [infer V, ...unknown[]])[]
+export type NoWayBack<G> = G extends readonly (readonly [infer V, ...unknown[]])[]
 	? null extends V
 		? string
 		: 'Say what it is called when nothing is picked: [[null, "None"], …]'

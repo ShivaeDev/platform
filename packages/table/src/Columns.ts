@@ -1,3 +1,4 @@
+import type { Brand } from "effect";
 import type { View } from "effect/ui";
 import type { Column } from "#Column.ts";
 import type { Content, Look } from "#Look.ts";
@@ -7,6 +8,8 @@ type Codes<V> = V extends true ? "true" : V extends false ? "false" : V extends 
 type Unread<V> = 0 extends 1 & V ? never : V extends Capitalize<string> | `${string} ${string}` ? never : V extends string ? Codes<V> : never;
 
 type AddWords = "Say how the value reads, after the heading: (value) => `…`";
+type Cents = Brand.Branded<number, "@shivaedev/money/Cents">;
+type AddMoney = 'Say the currency after the heading: euros, which is money("EUR") from @shivaedev/money/money.ts';
 interface GiveEachValueItsWordAfterTheHeading<K extends string> {
 	readonly never: K;
 }
@@ -21,8 +24,8 @@ interface TextField<M, Row, V> {
 	<const C extends Content<M> = never>(name: string, words: Look<M> | SayHowItReads<Row, V, C>): Column<View.Requirements<C>>;
 	<const C extends Content<M>>(name: string, words: SayHowItReads<Row, V, C>, look: Look<M>): Column<View.Requirements<C>>;
 }
-interface ShownField<M, Row, V> {
-	(name: AddWords): Column<never>;
+interface ShownField<M, Row, V, Words extends string = AddWords> {
+	(name: Words): Column<never>;
 	<const C extends Content<M>>(name: string, words: SayHowItReads<Row, V, C>, look?: Look<M>): Column<View.Requirements<C>>;
 }
 interface CodeField<M, Row, V, K extends string> {
@@ -32,30 +35,44 @@ interface CodeField<M, Row, V, K extends string> {
 
 type Field<M, Row, V> = 0 extends 1 & V
 	? ShownField<M, Row, V>
-	: [V] extends [readonly (number | string)[]]
-		? TextField<M, Row, V>
-		: [V] extends [boolean | number | string]
-			? [Codes<V>] extends [never]
-				? TextField<M, Row, V>
-				: [V] extends [boolean | string]
-					? CodeField<M, Row, V, Codes<V>>
-					: ShownField<M, Row, V>
-			: ShownField<M, Row, V>;
+	: [V] extends [Cents]
+		? ShownField<M, Row, V, AddMoney>
+		: [V] extends [readonly (number | string)[]]
+			? TextField<M, Row, V>
+			: [V] extends [boolean | number | string]
+				? [Codes<V>] extends [never]
+					? TextField<M, Row, V>
+					: [V] extends [boolean | string]
+						? CodeField<M, Row, V, Codes<V>>
+						: ShownField<M, Row, V>
+				: ShownField<M, Row, V>;
 
 type Fields<M, Row> = { readonly [K in keyof Row & string]-?: Field<M, Row, NonNullable<Row[K]>> };
 
 type WordsOrSay<Row, V, C> =
 	(unknown extends V ? WordForEach<string> : [Codes<V>] extends [never] ? never : WordForEach<Codes<V>>) | SayHowItReads<Row, NonNullable<V>, C>;
-type LookFor<M, V> = unknown extends V ? Look<M> : [V] extends [TextOrElseSayHowItReads<M>] ? ([Unread<V>] extends [never] ? Look<M> : never) : never;
+type LookFor<M, V> = unknown extends V
+	? Look<M>
+	: [V] extends [Cents]
+		? never
+		: [V] extends [TextOrElseSayHowItReads<M>]
+			? [Unread<V>] extends [never]
+				? Look<M>
+				: never
+			: never;
 type HeadingFor<C> = [unknown] extends [C]
 	? string
-	: C extends readonly string[]
-		? number extends C["length"]
-			? AddWords
-			: string
-		: [Unread<C>] extends [never]
-			? string
-			: GiveEachValueItsWordAfterTheHeading<Unread<C>>;
+	: [C] extends [never]
+		? string
+		: [C] extends [Cents]
+			? AddMoney
+			: C extends readonly string[]
+				? number extends C["length"]
+					? AddWords
+					: string
+				: [Unread<C>] extends [never]
+					? string
+					: GiveEachValueItsWordAfterTheHeading<Unread<C>>;
 
 interface WorkedOut<M, Row> {
 	<const C extends TextOrElseSayHowItReads<M>>(name: HeadingFor<C>, value: (row: Row) => C): Column<View.Requirements<C>>;

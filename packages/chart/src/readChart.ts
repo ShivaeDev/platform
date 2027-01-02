@@ -7,7 +7,7 @@ import { evenStops, placeRows, shareStops } from "#rowStops.ts";
 import { sharePlace } from "#sharePlace.ts";
 import { timeAloud, timeInWords } from "#timeInWords.ts";
 
-type Asked<M, Row> = Pick<ChartOptions<M, Row, unknown, boolean, Place, boolean>, "at" | "picked" | "words" | "x">;
+type Asked<M, Row> = Pick<ChartOptions<M, Row, unknown, boolean, Place, boolean, string>, "at" | "picked" | "words" | "x">;
 
 const PRECISE = { maximumFractionDigits: 2, roundingPriority: "morePrecision", signDisplay: "negative" } as const;
 const grouped = new Intl.NumberFormat("en", { ...PRECISE, maximumSignificantDigits: 3 });
