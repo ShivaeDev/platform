@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.69.10 - 2027-01-02
+
+### Changed
+
+- Publish internal changes that other packages of this release build on.
+
 ## 0.69.9 - 2027-01-02
 
 ### Changed

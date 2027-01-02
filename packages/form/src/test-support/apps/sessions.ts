@@ -31,10 +31,12 @@ export const SendTimes = Schema.Struct({
 
 const places = { online: "Online", phone: "Phone", place: "In person" };
 const asks = { online: "Link", phone: "Number", place: "Address" };
-const wherePlace = viewOf(Where, ({ minutes, placeDetail, placeKind }, { row }, known: Known) => [
-	placeKind("Where", places, { sets: (kind) => ({ placeDetail: known[kind] ?? "" }) }),
-	row(placeDetail(asks[placeKind.value ?? "online"]), minutes("Minutes")),
-]);
+function wherePlace(known: Known) {
+	return viewOf(Where, ({ minutes, placeDetail, placeKind }, { row }) => [
+		placeKind("Where", places, { sets: (kind) => ({ placeDetail: known[kind] ?? "" }) }),
+		row(placeDetail(asks[placeKind.value ?? "online"]), minutes("Minutes")),
+	]);
+}
 
 // Marginalia's forms for a coach's sessions.
 export function bookSession(book: Saves<typeof Booking, typeof Booking.Type>) {
@@ -42,7 +44,7 @@ export function bookSession(book: Saves<typeof Booking, typeof Booking.Type>) {
 		session.clientId("Client", clients),
 		session.startsAt("When", { zone }),
 		session.weeks("Repeat", { 0: "Once", 1: "2 weeks", 3: "4 weeks", 7: "8 weeks" }),
-		...wherePlace(session, ui, known),
+		...wherePlace(known)(session, ui),
 		session.word("Word to them"),
 		ui.save(session.weeks.value ? `Book ${session.weeks.value + 1} sessions` : "Book session"),
 	]);

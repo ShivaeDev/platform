@@ -17,7 +17,6 @@ const NAMED = {
 	"apps/web/.railway/railway.ts": "export default function infrastructure() {}",
 	"packages/app/script/seed-data.ts": "export function seed() {}",
 	"packages/app/src/available.ts": "export const MAX_ITEMS = 10; export function available() { return MAX_ITEMS; }",
-	"packages/app/src/client/useClient.ts": "export function useClient() {}",
 	"packages/app/src/env.d.ts": "export interface Bindings {}",
 	"packages/app/src/game/plan/commitAndStart.ts": "export function commitPlanAndStart() {}",
 	"packages/app/src/helpers.ts": "export const MAX_ITEMS = 10; export function list() {} export function count() {}",

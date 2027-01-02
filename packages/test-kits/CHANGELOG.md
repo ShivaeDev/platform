@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.73.4 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/admin` from 0.58.10 to 0.58.11.
+- Update `@shivaedev/client` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+- Update `@shivaedev/email` from 0.22.11 to 0.22.12.
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/mcp` from 0.28.10 to 0.28.11.
+- Update `@shivaedev/native` from 0.30.0 to 0.31.0.
+- Update `@shivaedev/photos` from 0.4.10 to 0.4.11.
+- Update `@shivaedev/react` from 0.110.2 to 0.110.3.
+- Update `@shivaedev/server` from 0.89.1 to 0.89.2.
+- Update `@shivaedev/test-story` from 0.81.14 to 0.81.15.
+- Update `@shivaedev/webhooks` from 0.19.14 to 0.19.15.
+
 ## 0.73.3 - 2027-01-02
 
 ### Changed

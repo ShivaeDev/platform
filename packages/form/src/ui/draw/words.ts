@@ -15,7 +15,16 @@ export function titled({ label, plan }: Drawable): string {
 	return more.length > 0 ? `${label} (${more.join(", ")})` : label;
 }
 
-// What the kit draws around a control: its hint, its error, and whether its label is only heard. `spoken` says the error.
+// Among many rows, or beside another group of the same questions, "City" alone would not say which one is meant.
+export function inside({ row }: Drawing, label: string): string {
+	return row === undefined ? label : `${row}, ${label}`;
+}
+
 export function wordsOf(drawing: Drawing, { options: { hint, label }, path }: Drawable) {
 	return { error: errorAt(drawing, path), hint, label, quiet: true };
+}
+
+// "Ingredient" inside a sentence. "FAQ entry" stays.
+export function inSentence(words: string): string {
+	return words.replace(/^\p{Lu}(?!\p{Lu})/u, (letter) => letter.toLowerCase());
 }

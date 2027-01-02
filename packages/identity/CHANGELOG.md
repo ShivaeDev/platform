@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.92.2 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+
 ## 0.92.1 - 2027-01-02
 
 ### Changed

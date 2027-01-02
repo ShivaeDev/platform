@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.14.1 - 2027-01-02
+
+### Fixed
+
+- Somebody who sets a new password is no longer sent to sign in when the server refuses the page's old session more than once before the new one arrives.
+- The `onConnect` of an app also runs in its stories. Until now a test kit that listened for the connection took its place, so what the app does there was never tried.
+- Two pages at one address, or a missing page for `/*`, stop the build with the reason. Until now it stopped without one.
+- A picture for shared links that breaks while the app is built stops the build. Until now the build wrote an empty picture.
+- When a form goes after somebody tapped into it and typed, no focus ring appears around the words or the whole part of the page that stood beside it. People who go by Tab still see the ring.
+
 ## 0.14.0 - 2027-01-02
 
 ### Added

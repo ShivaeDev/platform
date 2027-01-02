@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.2 - 2027-01-02
+
+### Changed
+
+- On a screen narrower than 40rem notices stand over the page's header, just below the clock, instead of below the header. What stands right under your header stays free, and your app no longer has to know how high its header is: delete a rule of yours that moves `.kit-notices` below it.
+
+### Fixed
+
+- Once one of two choices of the same name is picked in a `Combobox`, the field shows the text that tells them apart.
+- A `Textarea` no longer grows out of its form sideways when somebody pastes a long link.
+
 ## 0.10.1 - 2027-01-02
 
 ### Changed

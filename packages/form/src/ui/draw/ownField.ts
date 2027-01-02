@@ -2,6 +2,7 @@ import { Predicate, SchemaAST } from "effect";
 import type { View } from "effect/ui";
 import { Group } from "@shivaedev/kit/Group.ts";
 import type { Drawable, Drawing } from "#ui/draw/Drawing.ts";
+import { heldIn } from "#ui/draw/heldIn.ts";
 import { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { errorAt, titled, wordsOf } from "#ui/draw/words.ts";
 import { membersOf } from "#ui/schema/checks.ts";
@@ -28,12 +29,6 @@ function pickedAs(plan: Plan, text: string): unknown {
 
 function isEdit(to: unknown): to is Edit {
 	return Predicate.isFunction(to);
-}
-
-// What is no text stays with the control that made it while the schema refuses it, or nobody could repair it.
-function heldIn({ form }: Drawing, { path, plan }: Drawable): unknown {
-	const value = form.valueAt(path);
-	return value === undefined && (plan.kind === "many" || plan.kind === "own") ? (form.draftAt(path) ?? undefined) : value;
 }
 
 export function ownField(drawing: Drawing, drawable: Drawable, control: OwnControl) {

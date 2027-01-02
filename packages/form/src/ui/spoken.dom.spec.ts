@@ -96,8 +96,8 @@ forms.it(
 	],
 	function* ({ got, group, picks, presses, said }) {
 		yield* presses("Save rating");
-		expect(group("Your rating")).toBe("invalid: Required");
-		expect(said()).toBe("Your rating: Required.");
+		expect(group("Your rating")).toBe("invalid: Pick one");
+		expect(said()).toBe("Your rating: Pick one.");
 
 		yield* picks("3 stars");
 		yield* presses("Not now");

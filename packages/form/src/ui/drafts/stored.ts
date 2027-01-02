@@ -1,5 +1,6 @@
 import { Equal, Option, Schema } from "effect";
-import { Values } from "#ui/schema/Plan.ts";
+import { type Group, Values } from "#ui/schema/Plan.ts";
+import { withWhole } from "#ui/schema/withWhole.ts";
 import { isInside } from "#ui/state/Drawn.ts";
 
 export const TypedOver = Schema.Record(Schema.String, Schema.Array(Schema.Number));
@@ -28,7 +29,13 @@ export function encoded(draft: Draft, updatedAt: number, began = updatedAt): str
 }
 
 // Two forms on one page may ask for different fields of the same record. Each one keeps the text of the other.
-export function withDraft(raw: string | null, { byHand, start, typed, typedOver }: Draft, shown: ReadonlySet<string>, now: number): string | null {
+export function withDraft(
+	plan: Group,
+	raw: string | null,
+	{ byHand, start, typed, typedOver }: Draft,
+	shown: ReadonlySet<string>,
+	now: number,
+): string | null {
 	const before = storedDraft(raw);
 	const others = Object.fromEntries(
 		Object.entries(before.typed).filter(([path]) => before.byHand.includes(path) && ![...shown].some((name) => isInside(path, name))),
@@ -36,14 +43,14 @@ export function withDraft(raw: string | null, { byHand, start, typed, typedOver 
 	const next: Draft = {
 		byHand: [...new Set([...Object.keys(others), ...byHand])],
 		start: Object.keys(typed).length === 0 ? before.start : { ...before.start, ...start },
-		typed: { ...others, ...typed },
+		typed: { ...withWhole(plan, others, before.typed), ...typed },
 		typedOver: { ...before.typedOver, ...typedOver },
 	};
 	return encoded(next, now, beganAt(raw));
 }
 
-export function withoutSent(raw: string | null, sent: Values, now: number): string | null {
+export function withoutSent(plan: Group, raw: string | null, sent: Values, now: number): string | null {
 	const { byHand, typed, typedOver } = storedDraft(raw);
 	const left = Object.fromEntries(Object.entries(typed).filter(([path, value]) => !Equal.equals(value, sent[path])));
-	return encoded({ byHand, start: {}, typed: left, typedOver }, now, beganAt(raw));
+	return encoded({ byHand, start: {}, typed: withWhole(plan, left, typed), typedOver }, now, beganAt(raw));
 }
