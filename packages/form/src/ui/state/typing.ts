@@ -3,11 +3,12 @@ import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { itemsIn } from "#ui/schema/valuesIn.ts";
 import { isInside } from "#ui/state/Drawn.ts";
-import type { Fill, Filled } from "#ui/state/Fill.ts";
+import { type Fill, type Filled, isChoice } from "#ui/state/Fill.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
 import type { FormRules } from "#ui/state/formRules.ts";
-import { typedOver } from "#ui/state/overtaken.ts";
+import { keptMine, overtaken, tookTheirs, typedOver } from "#ui/state/overtaken.ts";
+import type { Step } from "#ui/state/saving.ts";
 
 interface Change {
 	readonly also: Values;
@@ -56,11 +57,17 @@ function filledBy(rules: FormRules, state: FormState, props: FormProps, fill: Fi
 	};
 }
 
-export function filled(rules: FormRules, state: FormState, props: FormProps, fills: readonly Filled[]): FormState {
-	return fills.reduce(
-		(now, fill) => (typeof fill === "function" ? filledBy(rules, now, props, fill) : typed(rules, now, props, { ...fill, at: null })),
-		state,
-	);
+function filledWith(rules: FormRules, state: FormState, props: FormProps, fill: Filled): FormState {
+	if (isChoice(fill)) {
+		return (fill.whose === "mine" ? keptMine : tookTheirs)(rules, state, props, fill.field);
+	}
+	return typeof fill === "function" ? filledBy(rules, state, props, fill) : typed(rules, state, props, { ...fill, at: null });
+}
+
+export function filled(rules: FormRules, before: FormState, props: FormProps, fills: readonly Filled[]): Step {
+	const state = fills.reduce((now, fill) => filledWith(rules, now, props, fill), before);
+	const next = overtaken(rules, state, props).length > 0 ? "whose" : "save";
+	return { focus: fills.some(isChoice) ? next : undefined, state };
 }
 
 // A field says what is wrong once the person has left it, not while they still type.
