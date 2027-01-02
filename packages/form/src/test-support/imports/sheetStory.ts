@@ -34,7 +34,7 @@ const readsList = Effect.fnUntraced(function* <F extends Schema.Struct.Fields>(
 	const sheets = yield* sheetsIn(file);
 	const { sheet: place, ...headings } = findSheet(sheets, columns);
 	const sheet = sheets[place] ?? { isText: false, lines: [], name: "", unsure: [] };
-	const { faults, numbers, rows, unclear } = readRows({ columns, row }, sheet, { ...headings, answers, refused: {} });
+	const { faults, numbers, rows, unclear } = readRows({ columns, row }, sheet, { ...headings, answers, isKnown: false, refused: {} });
 	return {
 		asks: unclear,
 		left: leftOut(sheet.lines, headings),
