@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.131.0 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/account` from 0.7.2 to 0.7.3.
+- Update `@shivaedev/admin` from 0.58.10 to 0.58.11.
+- Update `@shivaedev/chat` from 0.2.9 to 0.2.10.
+- Update `@shivaedev/client` from 0.14.0 to 0.14.1.
+- Update `@shivaedev/contract` from 0.92.3 to 0.92.4.
+- Update `@shivaedev/email` from 0.22.11 to 0.22.12.
+- Update `@shivaedev/feedback` from 0.4.10 to 0.4.11.
+- Update `@shivaedev/form` from 0.38.0 to 0.39.0.
+- Update `@shivaedev/github` from 0.34.7 to 0.34.8.
+- Update `@shivaedev/identity` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/kit` from 0.10.1 to 0.10.2.
+- Update `@shivaedev/mcp` from 0.28.10 to 0.28.11.
+- Update `@shivaedev/native` from 0.30.0 to 0.31.0.
+- Update `@shivaedev/photos` from 0.4.10 to 0.4.11.
+- Update `@shivaedev/push` from 0.10.5 to 0.10.6.
+- Update `@shivaedev/react` from 0.110.2 to 0.110.3.
+- Update `@shivaedev/server` from 0.89.1 to 0.89.2.
+- Update `@shivaedev/webhooks` from 0.19.14 to 0.19.15.
+
+### Breaking
+
+- `@shivaedev/native`: A release build that you start with Gradle or Android Studio stops. Make it with `shivaedev-native release android --dry-run`.
+- `@shivaedev/form`: A view made with `viewOf` has no third argument. Make it a function that takes what it needs from the page and returns the view: `const lineOf = (products) => viewOf(Line, (line) => […])`. Its `ui` has `h`, `row` and `set`, and no `save`.
+- `@shivaedev/form`: A case that asks for nothing is its word alone: write `rest: "Rest"` in place of `rest: ["Rest", () => null]`.
+- `@shivaedev/form`: Pairs for a field that may be `null` need one that says what nothing is called, `[[null, "None"], ...pairs]`, and a yes or no that may be `null` needs its three words, `{ false: "No", null: "Not asked", true: "Yes" }`. Before, nobody could take such a choice back, and "not asked" looked like a no.
+
 ## 0.130.0 - 2027-01-02
 
 ### Changed
