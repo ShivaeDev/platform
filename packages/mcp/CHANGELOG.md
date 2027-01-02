@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.9 - 2027-01-02
+
+### Changed
+
+- The page at `/connected-apps` is called "Connected programs". Give the link in your menu the same words.
+
 ## 0.28.8 - 2027-01-01
 
 ### Fixed
