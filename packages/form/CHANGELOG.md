@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.37.0 - 2027-01-02
+
+### Added
+
+- A field that is `Days` draws a calendar: `loan.days("When", { taken, today })`. Nobody picks across a day that is taken, and a person's own booking stays open for them. A field that is one `Day` gets the calendar too when it is given both, and is the phone's own picker without them.
+- Every `Schema.Redacted` field has an eye at its end that shows what was typed, and hides it again once it is sent. Delete an eye of your own.
+
+### Changed
+
+- An empty `Schema.Redacted` field on Effect UI says what its schema says about it, and "Required" only where the schema says nothing.
+
+### Fixed
+
+- Something new that a person began in the evening, such as an expense, is still there in the morning. Where the page suggests today and the form asks for the day, the text was kept under yesterday's date and not found again. It comes back with the day it was begun for, and "Start over" takes today.
+
+### Breaking
+
+- A payload with a required `from: Day` and `to: Day` no longer draws two date fields, because they can stand in the wrong order. Write `days: Days` in the payload and `loan.days("When", { today })` in the form, and read `days.from` and `days.to` in the command.
+
 ## 0.36.4 - 2027-01-01
 
 ### Changed

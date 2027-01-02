@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.13.1 - 2027-01-02
+
+### Changed
+
+- The button beside what failed says "Try again" where it said "Retry", also in the corner of the page. A test that presses `Retry` presses `Try again`.
+
+### Fixed
+
+- A screen reader says the name of a page once when a link leads to another search of the same page and the answer is slow.
+- `onDone: goTo(…)` leads on also when a live update takes the page away before the answer comes, such as the page of a space that somebody leaves. It used to stay on "not found". Whoever went to another page meanwhile stays there.
+- When two people press the same thing and the second is refused, their row often goes in the same moment, and the reason with it. It now moves to the corner of the page when the control goes before anybody can have read it.
+
 ## 0.13.0 - 2027-01-01
 
 ### Added

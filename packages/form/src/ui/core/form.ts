@@ -70,7 +70,7 @@ export function formCore(command: FormCommand & Saves) {
 			seen.set(key, { model, props });
 			const opens = Subscription.make("open", [key, model.opened, [...drafts.shown].join(" ")], ([draft]) =>
 				Stream.unwrap(
-					Effect.map(drafts.open(draft), (found) =>
+					Effect.map(drafts.open(draft, rules.earlierDays(props)), (found) =>
 						!model.opened || Object.keys(found.typed).some((path) => !(path in model.typed))
 							? Stream.succeed(FormMessage.Restored(found))
 							: Stream.empty,

@@ -43,3 +43,24 @@ uses.it("an address that leads on shows the page it led to last time", [], funct
 		["the page before the app runs", () => theDevice.loadsPage("Ada", "/spaces"), expect.stringContaining("Heat: did you watch it?")],
 	]);
 });
+
+uses.it("the page from last time comes without the pictures that stand in the page itself", [], function* ({ ada, theDevice }) {
+	yield* theDevice.loadsPage("Ada", "/body");
+	yield* ada.goes("/body");
+	yield* ada.waits("2 seconds");
+	yield* outcomes([
+		["the browser keeps", () => theDevice.keeps(), expect.not.stringContaining("base64")],
+		["the page before the app runs", () => theDevice.loadsPage("Ada", "/body"), expect.stringContaining("Photos")],
+	]);
+});
+
+uses.it("a page from an earlier release is not shown, and the browser no longer has it", [], function* ({ ada, theDevice }) {
+	yield* theDevice.loadsPage("Ada", "/shopping");
+	yield* ada.goes("/shopping");
+	yield* ada.waits("2 seconds");
+	yield* theDevice.isUpdated();
+	yield* outcomes([
+		["the page before the app runs", () => theDevice.loadsPage("Ada", "/shopping"), ""],
+		["the browser keeps", () => theDevice.keeps(), expect.not.stringContaining("LastLook")],
+	]);
+});

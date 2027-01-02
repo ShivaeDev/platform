@@ -39,6 +39,30 @@ shelf.it("a link to what is asked fills the box, is marked, and the page's own w
 	expect(yield* ada.isAt()).toMatchObject({ address: "/", heading: "Your books" });
 });
 
+shelf.it("a link to another search is announced once, also when its answer takes a while", [opens("/")], function* ({ ada, theServer }) {
+	yield* ada.follows("Search");
+	yield* theServer.holds("search");
+	const heard = ada.hearsThroughout();
+
+	yield* ada.follows("About tea");
+	yield* theServer.letsGo("search");
+	yield* ada.settles();
+
+	expect(heard()).toStrictEqual(["Loading…", "Search"]);
+});
+
+shelf.it("a search that she types is announced once its slow answer is there", [opens("/")], function* ({ ada, theServer }) {
+	yield* ada.follows("Search");
+	yield* theServer.holds("search");
+	const heard = ada.hearsThroughout();
+
+	yield* ada.typesOn("Words", "t");
+	yield* theServer.letsGo("search");
+	yield* ada.settles();
+
+	expect(heard()).toStrictEqual(["Loading…", "Search"]);
+});
+
 shelf.it("what she closes and what she saved stay out of her way back", [opens("/")], function* ({ ada }) {
 	yield* ada.follows("All books");
 	yield* ada.follows("Open one");

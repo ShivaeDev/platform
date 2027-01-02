@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.129.0 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/account` from 0.7.0 to 0.7.1.
+- Update `@shivaedev/admin` from 0.58.8 to 0.58.9.
+- Update `@shivaedev/calendar` from 0.3.3 to 0.3.4.
+- Update `@shivaedev/chat` from 0.2.7 to 0.2.8.
+- Update `@shivaedev/client` from 0.13.0 to 0.13.1.
+- Update `@shivaedev/contract` from 0.92.1 to 0.92.2.
+- Update `@shivaedev/email` from 0.22.9 to 0.22.10.
+- Update `@shivaedev/feedback` from 0.4.8 to 0.4.9.
+- Update `@shivaedev/form` from 0.36.4 to 0.37.0.
+- Update `@shivaedev/identity` from 0.91.0 to 0.92.0.
+- Update `@shivaedev/jobs` from 0.69.9 to 0.69.10.
+- Update `@shivaedev/kit` from 0.9.0 to 0.10.0.
+- Update `@shivaedev/mcp` from 0.28.8 to 0.28.9.
+- Update `@shivaedev/native` from 0.29.6 to 0.29.7.
+- Update `@shivaedev/photos` from 0.4.8 to 0.4.9.
+- Update `@shivaedev/push` from 0.10.3 to 0.10.4.
+- Update `@shivaedev/react` from 0.110.0 to 0.110.1.
+- Update `@shivaedev/server` from 0.88.1 to 0.89.0.
+- Update `@shivaedev/sql` from 0.81.3 to 0.82.0.
+- Update `@shivaedev/webhooks` from 0.19.12 to 0.19.13.
+
+### Breaking
+
+- `@shivaedev/form`: A payload with a required `from: Day` and `to: Day` no longer draws two date fields, because they can stand in the wrong order. Write `days: Days` in the payload and `loan.days("When", { today })` in the form, and read `days.from` and `days.to` in the command.
+- `@shivaedev/server`: `accountHandOver: FlatHandOver` in a registration becomes `beforeAccountDeletion: handOver`, a function of the person's id. Delete the service around it and its layer, because the function may use everything that the registrations provide.
+- `@shivaedev/kit`: On a screen narrower than 40rem notices stand at the top, below the header, and at the edge while a dialog is open. If your CSS moves `.kit-notices`, set both ends, `inset-block: auto 5rem` instead of `inset-block-end: 5rem`, or it stretches over the page. If your header has two rows on a phone, set `inset-block: calc(var(--safe-top) + 7rem) auto` there.
+
 ## 0.128.0 - 2027-01-01
 
 ### Changed

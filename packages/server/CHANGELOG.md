@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.89.0 - 2027-01-02
+
+### Changed
+
+- The guides start with jobs in the web server.
+
+### Breaking
+
+- `accountHandOver: FlatHandOver` in a registration becomes `beforeAccountDeletion: handOver`, a function of the person's id. Delete the service around it and its layer, because the function may use everything that the registrations provide.
+
 ## 0.88.1 - 2027-01-01
 
 ### Changed

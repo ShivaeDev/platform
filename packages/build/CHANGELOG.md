@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.39.0 - 2027-01-02
+
+### Added
+
+- A query may answer a `DateTime.TimeZone.Named`.
+
 ## 0.38.5 - 2027-01-01
 
 ### Changed

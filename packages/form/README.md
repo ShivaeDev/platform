@@ -172,4 +172,4 @@ EntryForm(h, { ...entry, person: params.clientId });
 
 ## What stays on the device
 
-Typed text is kept for a week, and goes when it is saved or when anybody signs out. A password is never kept, nor what a visitor types. A field that holds a secret under an ordinary name, such as a recovery phrase in `words`, is kept, so make it `Schema.Redacted`.
+Typed text is kept for a week, and goes when it is saved or when anybody signs out. Where the page suggests today for something new, such as an expense, and the form asks for the day, what somebody began in the evening is there in the morning, still with the day of that evening. A password is never kept, nor what a visitor types. A field that holds a secret under an ordinary name, such as a recovery phrase in `words`, is kept, so make it `Schema.Redacted`.

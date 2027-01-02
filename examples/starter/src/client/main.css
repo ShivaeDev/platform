@@ -42,6 +42,10 @@
 }
 
 @layer base {
+	html {
+		/* The phone's header stays at the top, and with large text it would cover the field that has the focus. */
+		scroll-padding-block-start: calc(var(--safe-top) + 5rem);
+	}
 	* {
 		@apply border-border;
 	}
