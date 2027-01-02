@@ -46,6 +46,21 @@ notesApp.it(
 );
 
 notesApp.it(
+	"a session that ended while nobody could say so leads to sign-in as soon as the server answers again",
+	[hasMilk, opens("alice", "/account")],
+	function* ({ alice, theServer }) {
+		yield* theServer.endsTheSessionsOf("alice");
+		yield* theServer.stopsAnswering("session");
+		yield* alice.follows("All notes");
+
+		yield* theServer.answersAgain();
+		yield* alice.waits("2 seconds");
+
+		expect(yield* alice.page()).toBe("Sign in");
+	},
+);
+
+notesApp.it(
 	"a save that finds her session over keeps her words until the app knows, and then asks her to sign in",
 	[milkIsOpen],
 	function* ({ alice, theServer }) {

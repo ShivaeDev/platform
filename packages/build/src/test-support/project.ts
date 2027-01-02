@@ -5,6 +5,7 @@ import { Compiler } from "#compiler/service.ts";
 import { NOTES_PAGE, NOTES_TEST } from "#test/authorFiles.ts";
 import { BROWSER_PAGE, PAGE_WITH_SCREENS } from "#test/browserPages.ts";
 import { brotliCopies, builtScriptWith, bundledDependencyEntries, mappedSources } from "#test/builtScripts.ts";
+import { EFFECT_UI_PAGES } from "#test/effectUiPages.ts";
 import { emptyProject, generatedOncePerWorker, vitestRun, writeFiles } from "#test/fixtureProject.ts";
 import { generateIn } from "#test/generateRun.ts";
 import { generateVerbs, NOTES_CLIENT } from "#test/generateVerbs.ts";
@@ -262,6 +263,10 @@ export const solutionTsconfig = project.trait(
 
 export const marketingPages = project.trait("project", "the application has two marketing pages, an invitation and an icon", (engine) =>
 	writeFiles(engine.root, MARKETING_PAGES),
+);
+
+export const effectUiPages = project.trait("project", "the application has two marketing pages drawn with Effect UI", (engine) =>
+	writeFiles(engine.root, { ...MARKETING_PAGES, ...EFFECT_UI_PAGES }),
 );
 
 export const styledPage = project.trait(
