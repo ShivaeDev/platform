@@ -7,6 +7,7 @@ import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { Library, shelf } from "#test/alone/shelf.ts";
+import { pageDrafts } from "#ui/alone/draftsOf.ts";
 
 const unreachable = new HttpClientError({ reason: new TransportError({ request: HttpClientRequest.post("/books") }) });
 
@@ -29,7 +30,9 @@ const kit = storyKit({
 		const asked = vi.spyOn(globalThis, "fetch");
 		yield* Effect.addFinalizer(() => Effect.sync(() => asked.mockRestore()));
 		const scheduler = HtmlScheduler.make();
-		const rest = Effect.promise(() => Effect.runPromise(Effect.yieldNowWith(1), { scheduler }));
+		const painted = Effect.promise(() => Effect.runPromise(Effect.yieldNowWith(1), { scheduler }));
+		// Text comes back once the device was swept, which takes longer in a browser that can keep files.
+		const rest = Effect.andThen(painted, Effect.andThen(pageDrafts.queue.withPermit(Effect.void), painted));
 		const library: Books = { answers: yield* Deferred.make<void>(), fails: undefined };
 		const App = shelf(Layer.succeed(Library, { add: (book) => library.fails ?? Effect.sync(() => void added.push(book)) }));
 		const around = Layer.mergeAll(

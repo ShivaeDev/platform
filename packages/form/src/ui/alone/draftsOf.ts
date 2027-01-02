@@ -4,7 +4,7 @@ import { openDrafts } from "@shivaedev/client/adapters/openDrafts.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
 
 // Shared by everybody who uses this page, so that a removal and the next person's writes take turns.
-const pageDrafts = openDrafts(Layer.empty);
+export const pageDrafts = openDrafts(Layer.empty);
 let current: DraftSession | undefined;
 
 // A Layer for another person means that somebody signed in or out, so the text of the one before is removed.
