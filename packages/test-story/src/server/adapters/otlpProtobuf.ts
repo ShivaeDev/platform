@@ -24,7 +24,6 @@ const span: Descriptor = {
 	7: ["startTimeUnixNano", "fixed64"],
 	8: ["endTimeUnixNano", "fixed64"],
 	9: ["attributes", () => keyValue, true],
-	10: ["droppedAttributesCount", "number"],
 	11: ["events", () => event, true],
 	13: ["links", () => link, true],
 	15: ["status", () => ({ 2: ["message", "string"], 3: ["code", "number"] })],

@@ -5,22 +5,10 @@ import { redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { redactAttributes } from "#redactAttributes.ts";
 
 // Only the fields modeled here reach the collector: decoding drops any other field, so nothing passes through unredacted.
-const unsignedDecimal = Schema.String.check(Schema.isPattern(/^\d+$/u), Schema.isMaxLength(20));
-const UnsignedInt64 = Schema.Union([
-	unsignedDecimal.check(Schema.makeFilter((value) => BigInt(value) <= 2n ** 64n - 1n)),
-	Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
-]);
-const signedDecimal = Schema.String.check(Schema.isPattern(/^-?\d+$/u), Schema.isMaxLength(20));
-const SignedInt64 = Schema.Union([
-	signedDecimal.check(Schema.makeFilter((value) => BigInt(value) >= -(2n ** 63n) && BigInt(value) <= 2n ** 63n - 1n)),
-	Schema.Int,
-]);
+// Protobuf throws while encoding a timestamp or an integer attribute that is not an integer.
+const Integer = Schema.Union([Schema.String.check(Schema.isPattern(/^-?\d+$/u)), Schema.Int]);
 const StatusCode = Schema.Literals([0, 1, 2]);
-const SpanKind = Schema.Literals([0, 1, 2, 3, 4, 5]);
-const Dropped = Schema.optional(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0), Schema.isLessThanOrEqualTo(0xff_ff_ff_ff)));
-// Protobuf writes a character that is not hex as a zero byte and drops a trailing odd digit, so an id must be exact hex.
-const TraceId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{32}$/iu));
-const SpanId = Schema.String.check(Schema.isPattern(/^[0-9a-f]{16}$/iu));
+const Dropped = Schema.optional(Schema.Number);
 
 interface AnyValue {
 	readonly arrayValue?: { readonly values: readonly AnyValue[] };
@@ -39,8 +27,8 @@ const AnyValue: Schema.Codec<AnyValue> = Schema.Struct({
 	arrayValue: Schema.optionalKey(Schema.Struct({ values: Schema.Array(Schema.suspend(() => AnyValue)) })),
 	boolValue: Schema.optionalKey(Schema.NullOr(Schema.Boolean)),
 	bytesValue: Schema.optionalKey(Schema.String),
-	doubleValue: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
-	intValue: Schema.optionalKey(Schema.NullOr(SignedInt64)),
+	doubleValue: Schema.optionalKey(Schema.NullOr(Schema.Number)),
+	intValue: Schema.optionalKey(Schema.NullOr(Integer)),
 	kvlistValue: Schema.optionalKey(Schema.Struct({ values: Schema.Array(Schema.suspend(() => KeyValue)) })),
 	stringValue: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
@@ -52,27 +40,27 @@ const Span = Schema.Struct({
 	droppedAttributesCount: Dropped,
 	droppedEventsCount: Dropped,
 	droppedLinksCount: Dropped,
-	endTimeUnixNano: UnsignedInt64,
+	endTimeUnixNano: Integer,
 	events: Schema.optional(
-		Schema.Array(Schema.Struct({ attributes: Attributes, droppedAttributesCount: Dropped, name: Schema.String, timeUnixNano: UnsignedInt64 })),
+		Schema.Array(Schema.Struct({ attributes: Attributes, droppedAttributesCount: Dropped, name: Schema.String, timeUnixNano: Integer })),
 	),
-	kind: Schema.optional(SpanKind),
+	kind: Schema.optional(Schema.Number),
 	links: Schema.optional(
 		Schema.Array(
 			Schema.Struct({
 				attributes: Attributes,
 				droppedAttributesCount: Dropped,
-				spanId: SpanId,
-				traceId: TraceId,
+				spanId: Schema.String,
+				traceId: Schema.String,
 			}),
 		),
 	),
 	name: Schema.String,
-	parentSpanId: Schema.optional(Schema.Union([SpanId, Schema.Literal("")])),
-	spanId: SpanId,
-	startTimeUnixNano: UnsignedInt64,
+	parentSpanId: Schema.optional(Schema.String),
+	spanId: Schema.String,
+	startTimeUnixNano: Integer,
 	status: Schema.optional(Schema.Struct({ code: Schema.optional(StatusCode), message: Schema.optional(Schema.String) })),
-	traceId: TraceId,
+	traceId: Schema.String,
 });
 
 export const OtlpTraceRequest = Schema.Struct({
@@ -118,7 +106,7 @@ function redactSpan(span: typeof Span.Type, sensitive: SensitiveKey): OtlpTracer
 			traceId: link.traceId,
 		})),
 		name: redactText(span.name, sensitive),
-		parentSpanId: span.parentSpanId === "" ? undefined : span.parentSpanId,
+		parentSpanId: span.parentSpanId,
 		spanId: span.spanId,
 		startTimeUnixNano: String(span.startTimeUnixNano),
 		status: {

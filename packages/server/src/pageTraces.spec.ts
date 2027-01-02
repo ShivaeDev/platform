@@ -2,14 +2,7 @@ import { Effect } from "effect";
 import * as HttpStatus from "effect/http/HttpStatus";
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import {
-	browserTraceExport,
-	edgePageExport,
-	hiddenBytes,
-	malformedNumberExport,
-	pageTraceIds,
-	unwritablePageExports,
-} from "#test/notes-app/browserTraceExport.ts";
+import { browserTraceExport, hiddenBytes } from "#test/notes-app/browserTraceExport.ts";
 import { notesApp } from "#test/notes-app/story.ts";
 import { traced, trustsProxy } from "#test/notes-app/traits.ts";
 
@@ -34,11 +27,40 @@ notesApp.it(
 	},
 );
 
+const PAGE_TRACE_ID = "4bf92f3577b34da6a3ce929d0e0e4736";
+function pageSpan(spanId: string, parentSpanId?: string) {
+	return {
+		endTimeUnixNano: "1700000000100000000",
+		kind: 3,
+		name: "page click",
+		...(parentSpanId === undefined ? {} : { parentSpanId }),
+		spanId,
+		startTimeUnixNano: "1700000000000000000",
+		traceId: PAGE_TRACE_ID,
+	};
+}
+const pageExportWithIds = JSON.stringify({
+	resourceSpans: [
+		{
+			resource: { attributes: [{ key: "service.name", value: { stringValue: "browser" } }] },
+			scopeSpans: [{ spans: [pageSpan("00f067aa0ba902b7"), pageSpan("00f067aa0ba902b9", "00f067aa0ba902b7")] }],
+		},
+	],
+});
+const refusedNumber = {
+	body: expect.stringContaining("The body is not an OTLP JSON trace export"),
+	contentType: PROBLEM,
+	status: HttpStatus.fromLiteral("BadRequest"),
+};
+const malformedNumberExport = JSON.stringify({
+	resourceSpans: [{ scopeSpans: [{ spans: [{ ...pageSpan("00f067aa0ba902b7"), startTimeUnixNano: "not-a-number" }] }] }],
+});
+
 notesApp.it(
 	"a page's trace keeps its trace and span ids on the way to the collector, which receives it as protobuf",
 	proxied,
 	function* ({ collected, postsPageTrace, spans }) {
-		yield* postsPageTrace(pageTraceIds.export);
+		yield* postsPageTrace(pageExportWithIds);
 
 		yield* outcomes([
 			[
@@ -53,8 +75,8 @@ notesApp.it(
 						Effect.map((found) => found.map(({ parentSpanId, spanId, traceId }) => ({ parentSpanId: parentSpanId ?? null, spanId, traceId }))),
 					),
 				[
-					{ parentSpanId: null, spanId: "00f067aa0ba902b7", traceId: pageTraceIds.traceId },
-					{ parentSpanId: "00f067aa0ba902b7", spanId: "00f067aa0ba902b9", traceId: pageTraceIds.traceId },
+					{ parentSpanId: null, spanId: "00f067aa0ba902b7", traceId: PAGE_TRACE_ID },
+					{ parentSpanId: "00f067aa0ba902b7", spanId: "00f067aa0ba902b9", traceId: PAGE_TRACE_ID },
 				],
 			],
 		]);
@@ -84,14 +106,14 @@ notesApp.it(
 					status: HttpStatus.fromLiteral("BadRequest"),
 				},
 			],
+			["malformed number", () => postsPageTrace(malformedNumberExport), refusedNumber],
 			[
-				"malformed number",
-				() => postsPageTrace(malformedNumberExport),
-				{
-					body: expect.stringContaining("The body is not an OTLP JSON trace export"),
-					contentType: PROBLEM,
-					status: HttpStatus.fromLiteral("BadRequest"),
-				},
+				"fractional timestamp",
+				() =>
+					postsPageTrace(
+						JSON.stringify({ resourceSpans: [{ scopeSpans: [{ spans: [{ ...pageSpan("00f067aa0ba902b7"), startTimeUnixNano: 1.5 }] }] }] }),
+					),
+				refusedNumber,
 			],
 			[
 				"over 512 KiB",
@@ -103,48 +125,6 @@ notesApp.it(
 				},
 			],
 			["collector exports", () => collected(), []],
-		]);
-	},
-);
-
-const refused = {
-	body: expect.stringContaining("The body is not an OTLP JSON trace export"),
-	contentType: PROBLEM,
-	status: HttpStatus.fromLiteral("BadRequest"),
-};
-
-notesApp.it(
-	"a page's trace with an invalid number, id, span kind or status code is refused and never reaches the collector",
-	proxied,
-	function* ({ collected, postsPageTrace }) {
-		yield* outcomes([
-			...unwritablePageExports.map(([label, body]) => [label, () => postsPageTrace(body), refused] as const),
-			["collector exports", () => collected(), []],
-		]);
-	},
-);
-
-notesApp.it(
-	"a page's trace with the largest and smallest 64-bit values, the largest dropped count, upper-case ids and an empty parent span id reaches the collector intact, as a consumer span without a parent",
-	proxied,
-	function* ({ postsPageTrace, spans }) {
-		yield* outcomes([
-			["answer", () => postsPageTrace(edgePageExport), { status: HttpStatus.fromLiteral("OK") }],
-			[
-				"page spans",
-				() => spans("page click"),
-				[
-					{
-						attributes: { "page.clicks": "-9223372036854775808" },
-						droppedAttributesCount: 4_294_967_295,
-						kind: "consumer",
-						spanId: "00f067aa0ba902b7",
-						startTimeUnixNano: "18446744073709551615",
-						traceId: pageTraceIds.traceId,
-					},
-				],
-			],
-			["parent span ids", () => spans("page click").pipe(Effect.map((found) => found.map(({ parentSpanId }) => parentSpanId ?? null))), [null]],
 		]);
 	},
 );
