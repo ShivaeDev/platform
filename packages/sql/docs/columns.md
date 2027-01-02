@@ -2,19 +2,20 @@
 
 Which schema to give a column that is more than plain text or a small number. The value that arrives from the database is sometimes not what the name of the column suggests.
 
-| The column                | You write                                                 | You get                                                                                             |
-| ------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `bigint`                  | `int8(Schema.BigInt)` from `@shivaedev/sql/int8.ts`       | A `bigint`, exact at any size                                                                       |
-| `numeric(12, 2)`          | `Schema.BigDecimalFromString`                             | A `BigDecimal`, exact to the last digit                                                             |
-| `timestamptz`             | `Schema.Date` or `Schema.DateTimeUtcFromDate`             | A moment                                                                                            |
-| `date`                    | `Day` from `@shivaedev/identity/day.ts`                   | A day as `"2026-09-30"`, which no time zone can move to the day before                              |
-| `daterange`               | `daterange(Days)` from `@shivaedev/sql/daterange.ts`      | `{ from, to }`, with both days included                                                             |
-| `integer[]`, `text[]`     | `Schema.Array(Schema.Int)`, `Schema.Array(Schema.String)` | An array. A filter compares the whole array                                                         |
-| `jsonb`                   | `jsonb(Details)` from `@shivaedev/sql/jsonb.ts`           | The value, checked by `Details`                                                                     |
-| `json`                    | `json(Details)` from `@shivaedev/sql/json.ts`             | The same, with its keys in the order they were written. Only for somebody who depends on that order |
-| `jsonb` that may be empty | `jsonb(Schema.NullOr(Details))`                           | The value or `null`                                                                                 |
+| The column                | You write                                                                                                | You get                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `bigint`                  | `int8(Schema.BigInt)` from `@shivaedev/sql/int8.ts`                                                      | A `bigint`, exact at any size                                                                       |
+| `double precision`        | `Cents` from [`@shivaedev/money`](https://github.com/ShivaeDev/platform/tree/main/packages/money#readme) | An amount of money in whole cents                                                                   |
+| `numeric(12, 2)`          | `Schema.BigDecimalFromString`                                                                            | A `BigDecimal`, exact to the last digit                                                             |
+| `timestamptz`             | `Schema.Date` or `Schema.DateTimeUtcFromDate`                                                            | A moment                                                                                            |
+| `date`                    | `Day` from `@shivaedev/identity/day.ts`                                                                  | A day as `"2026-09-30"`, which no time zone can move to the day before                              |
+| `daterange`               | `daterange(Days)` from `@shivaedev/sql/daterange.ts`                                                     | `{ from, to }`, with both days included                                                             |
+| `integer[]`, `text[]`     | `Schema.Array(Schema.Int)`, `Schema.Array(Schema.String)`                                                | An array. A filter compares the whole array                                                         |
+| `jsonb`                   | `jsonb(Details)` from `@shivaedev/sql/jsonb.ts`                                                          | The value, checked by `Details`                                                                     |
+| `json`                    | `json(Details)` from `@shivaedev/sql/json.ts`                                                            | The same, with its keys in the order they were written. Only for somebody who depends on that order |
+| `jsonb` that may be empty | `jsonb(Schema.NullOr(Details))`                                                                          | The value or `null`                                                                                 |
 
-**Do not read money through a `number`.** It cannot hold every amount, so 0.1 + 0.2 is not 0.3. Use `numeric`, or count the cents in an `integer`.
+**Do not keep 12.50 euros as the number 12.5.** 0.1 + 0.2 is not 0.3. Count the cents with `Cents`.
 
 **A stored JSON value that no longer fits its schema makes every read of its row fail.** So give a new key a default, or change the stored rows in the same migration.
 

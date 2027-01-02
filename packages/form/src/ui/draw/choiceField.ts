@@ -14,8 +14,11 @@ export type Offered = readonly (readonly [value: unknown, word: string])[];
 const MOST_BUTTONS = 6;
 
 // A list and a text hold what somebody typed, so a value picked for them is kept as its text.
-export function draftOf({ kind }: Plan, value: unknown): unknown {
-	return kind === "list" || kind === "text" ? String(value ?? "") : value;
+export function draftOf(plan: Plan, value: unknown): unknown {
+	if (plan.kind === "list") {
+		return plan.item.write(value);
+	}
+	return plan.kind === "text" ? plan.write(value) : value;
 }
 
 export function choiceField(drawing: Drawing, drawable: Drawable, offered: Offered): View.Content<ViewMessage> {

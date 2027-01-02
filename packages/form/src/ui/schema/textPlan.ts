@@ -1,11 +1,12 @@
-import { Redacted, SchemaAST } from "effect";
-import { idOf, isWhole, limitOf, unitOf } from "#ui/schema/checks.ts";
+import { Redacted, SchemaAST, SchemaParser } from "effect";
+import { asTextOf, idOf, isWhole, limitOf, unitOf } from "#ui/schema/checks.ts";
+import { keysFor } from "#ui/schema/keysFor.ts";
 import type { Read, TextPlan } from "#ui/schema/Plan.ts";
 import { numberReader, reader } from "#ui/schema/reader.ts";
 
 const ONE_LINE = 200;
-const EMPTY: Readonly<Record<string, string>> = { date: "Pick a day", time: "Pick a time" };
-const INPUT_TYPES: Readonly<Record<string, string>> = { date: "date", email: "email", time: "time", uri: "url" };
+const EMPTY: Readonly<Record<string, string>> = { date: "Pick a day", month: "Pick a month", time: "Pick a time" };
+const INPUT_TYPES: Readonly<Record<string, string>> = { date: "date", email: "email", month: "month", time: "time", uri: "url" };
 
 type Attrs = TextPlan["attrs"];
 
@@ -31,11 +32,21 @@ function asked(attrs: Attrs, mayBeBlank: boolean, refusesBlank: boolean): Attrs 
 	};
 }
 
+export function asIs(value: unknown): string {
+	return String(value ?? "");
+}
+
 export function plainText(attrs: Attrs, read: Read, mayBeBlank: boolean) {
-	return { attrs: asked(attrs, mayBeBlank, "wrong" in read("")), kind: "text", read } as const;
+	return { attrs: asked(attrs, mayBeBlank, "wrong" in read("")), kind: "text", read, write: asIs } as const;
 }
 
 function numberText(ast: SchemaAST.AST, mayBeBlank: boolean) {
+	const asText = asTextOf(ast);
+	if (asText !== undefined) {
+		const write = SchemaParser.encodeSync(asText);
+		const text = plainText(keysFor(ast), numberReader(SchemaAST.toType(ast), asText), mayBeBlank);
+		return { ...text, asText, write: (value: unknown) => (typeof value === "number" ? write(value) : asIs(value)) };
+	}
 	const read = numberReader(SchemaAST.toType(ast));
 	return isWhole(ast)
 		? plainText({ inputmode: "numeric", step: "1" }, read, mayBeBlank)
@@ -72,6 +83,6 @@ export function textPlan(ast: SchemaAST.AST, mayBeBlank: boolean): TextPlan | un
 		return { ...wordsText(ast, mayBeBlank), unit };
 	}
 	return idOf(ast) === "effect/schema/Redacted"
-		? { attrs: asked({ type: "password" }, mayBeBlank, true), kind: "secret", long: false, read: secretReader(typed), unit }
+		? { attrs: asked({ type: "password" }, mayBeBlank, true), kind: "secret", long: false, read: secretReader(typed), unit, write: asIs }
 		: undefined;
 }

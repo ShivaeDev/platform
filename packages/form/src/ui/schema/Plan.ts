@@ -13,11 +13,13 @@ export interface Common {
 }
 
 export interface TextPlan {
+	readonly asText?: Schema.Codec<number, string>;
 	readonly attrs: Readonly<Record<string, string>>;
 	readonly kind: "secret" | "text";
 	readonly long: boolean;
 	readonly read: Read;
 	readonly unit: string | undefined;
+	readonly write: (value: unknown) => string;
 }
 
 export interface CasesPlan {

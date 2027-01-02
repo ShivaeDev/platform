@@ -24,7 +24,7 @@ export interface Sources {
 function carried({ defaults }: Walk, { cases, tag }: CasesPlan, before: Values, fields: Group, home: string): Values {
 	const were = new Map(cases.get(String(before[tag])));
 	function asks(plan: Plan | undefined) {
-		return plan && [plan.kind, "unit" in plan ? plan.unit : ""].join(" ");
+		return plan && [plan.kind, "unit" in plan ? plan.unit : "", "asText" in plan].join(" ");
 	}
 	return Object.fromEntries(fields.map(([name, plan]) => [name, asks(were.get(name)) === asks(plan) ? before[name] : defaults[home + name]]));
 }
@@ -53,9 +53,9 @@ function readCase(walk: Walk, plan: CasesPlan, { from, home, path }: Place): unk
 
 function readList(walk: Walk, plan: Common & ListPlan, { from, path }: Place): unknown {
 	const typedHere = isTyped(walk, path, plan);
-	const boxes = itemsIn(typedHere ? walk.typed[path] : from).map(String);
+	const boxes = itemsIn(typedHere ? walk.typed[path] : from).map(plan.item.write);
 	walk.drafts[path] = boxes;
-	if (!typedHere && from !== undefined) {
+	if (!typedHere && from !== undefined && plan.item.asText === undefined) {
 		return from;
 	}
 	const items = boxes.flatMap((box, index) => (box.trim() === "" ? [] : [settle(walk, `${path}.${index}`, plan.item.read(box))]));

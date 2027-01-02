@@ -1,4 +1,4 @@
-import type { Redacted, Schema } from "effect";
+import type { Brand, Redacted, Schema } from "effect";
 import type { Days } from "@shivaedev/kit/calendar/Day.ts";
 
 export type Fields = Schema.Struct.Fields;
@@ -17,6 +17,9 @@ export type IsText<T> = [T] extends [string] | [number]
 	: [T] extends [Redacted.Redacted<string>]
 		? true
 		: false;
+
+type Cents = Brand.Branded<number, "@shivaedev/money/Cents">;
+export type IsCents<T> = [T] extends [never] ? false : [Value<T>] extends [Cents] ? true : false;
 
 export type Bare<S> = S extends { readonly schema: infer Inner } ? Bare<Inner> : S;
 interface Kinded<out Kind extends string> {

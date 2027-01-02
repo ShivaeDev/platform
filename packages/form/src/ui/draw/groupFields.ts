@@ -25,7 +25,7 @@ export function listField(drawing: Drawing, drawable: Drawable, plan: Common & L
 	const { label, path } = drawable;
 	const filled = itemsIn(form.draftAt(path)).findLastIndex((box) => String(box).trim() !== "") + 1;
 	const boxes = Array.from({ length: Math.min(filled + 1, plan.most) }, (_, at) => ({ id: `${path}.${at}`, words: `${label} ${at + 1}` }));
-	drawn.reads.set(path, (value) => itemsIn(value).map(String).join("\n"));
+	drawn.reads.set(path, (value) => itemsIn(value).map(plan.item.write).join("\n"));
 	const wrong = new Set(form.wrong.map(([at]) => at));
 	const error = errorAt(drawing, path, ...boxes.map(({ id }) => id));
 	return Group(h, titled(drawable), { ...wordsOf(drawing, drawable), error }, ({ id: _, ...attributes }) =>

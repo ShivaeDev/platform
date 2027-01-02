@@ -1,4 +1,4 @@
-import { Predicate, SchemaAST } from "effect";
+import { Predicate, Schema, SchemaAST } from "effect";
 
 function representation(annotations: Readonly<Record<string, unknown>> | undefined, part: "id" | "payload"): unknown {
 	const found = annotations?.representation;
@@ -27,6 +27,17 @@ export function limitOf(ast: SchemaAST.AST, name: string): unknown {
 		.map(({ annotations }) => representation(annotations, "payload"))
 		.map((payload) => (Predicate.isObject(payload) ? payload[name] : undefined))
 		.find((found) => found !== undefined);
+}
+
+function isCodec(value: unknown): value is Schema.Codec<number, string> {
+	return Schema.isSchema(value);
+}
+
+// The codec between a number and what somebody types for it, where that is another text than the number itself, as for `Cents` of money.
+export function asTextOf(ast: SchemaAST.AST): Schema.Codec<number, string> | undefined {
+	return checksOf(ast)
+		.map(({ annotations }) => annotations?.asText)
+		.find(isCodec);
 }
 
 export function unitOf(ast: SchemaAST.AST): string | undefined {

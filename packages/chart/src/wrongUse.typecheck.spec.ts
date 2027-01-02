@@ -1,4 +1,4 @@
-import { Duration, Redacted, Schema } from "effect";
+import { type Brand, Duration, Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Chart } from "#Chart.ts";
@@ -10,6 +10,7 @@ interface Run {
 	readonly waited: number | null;
 }
 const RUNS: readonly Run[] = [{ at: new Date(0), ms: 12, name: "Lint", waited: null }];
+declare const FEES: readonly { readonly fee: Brand.Branded<number, "@shivaedev/money/Cents">; readonly name: string }[];
 const DAYS = [{ day: "Mon", ms: 3 }];
 const SECRETS = [{ name: "Mon", secret: Redacted.make("no"), weight: Redacted.make(80) }];
 const Message = UiSchema.TaggedEnum({ Picked: { name: Schema.String } });
@@ -70,6 +71,15 @@ export const Wrong = Html.component({ message: Message, model: Schema.Null, name
 			Chart(h, RUNS, { label: "Time", x }, ({ line }) => [line.ms]),
 			// @ts-expect-error Nor does a row that has a name.
 			Chart(h, RUNS, { label: "Time", x }, () => RUNS),
+			// @ts-expect-error Cents would read as a hundred times the amount.
+			Chart(h, FEES, { label: "Fees", x }, ({ bar }) => [bar.fee("Fee")]),
+			// @ts-expect-error Also when they are read.
+			Chart(h, FEES, { label: "Fees", x }, ({ line }) => [line("Fee", ({ fee }) => fee)]),
+			Chart(h, FEES, { label: "Fees", words: (cents) => `€${cents / 100}`, x }, ({ bar, line }) => [
+				bar.fee("Fee"),
+				line("Fee", ({ fee }) => fee),
+				line("Goal", () => 500),
+			]),
 			// @ts-expect-error A secret is not drawn.
 			Chart(h, SECRETS, { label: "Weight", x }, ({ line }) => [line.weight("Weight")]),
 			// @ts-expect-error Nor does it name a row.

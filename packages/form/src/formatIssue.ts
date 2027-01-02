@@ -1,4 +1,4 @@
-import { Predicate, type Schema, SchemaIssue } from "effect";
+import { Predicate, Record, type Schema, SchemaIssue } from "effect";
 
 const REQUIRED = "Required";
 const WRONG = "This does not look right";
@@ -38,7 +38,7 @@ const OF_A_LIST: ReadonlyMap<string, Words> = new Map<string, Words>([
 ]);
 
 // Effect's own words are for developers, such as "Expected a value between 500 and 10000". A message of the schema's own wins.
-function formatter(all: ReadonlyMap<string, Words>) {
+function formatter(all: ReadonlyMap<string, Words>, write: (limit: number) => number | string = (limit) => limit) {
 	return SchemaIssue.makeFormatterStandardSchemaV1({
 		checkHook: (issue) => {
 			const own = SchemaIssue.defaultCheckHook(issue);
@@ -46,9 +46,13 @@ function formatter(all: ReadonlyMap<string, Words>) {
 				return own;
 			}
 			const { representation, unit } = issue.filter.annotations ?? {};
-			const words = all.get(representation?.id.replace("effect/schema/", "") ?? "");
-			const limits = representation?.payload;
-			return words?.(Predicate.isObject(limits) ? limits : {}, typeof unit === "string" ? ` ${unit}` : "") ?? WRONG;
+			const id = representation?.id.replace("effect/schema/", "") ?? "";
+			const words = all.get(id);
+			const payload = representation?.payload;
+			const limits = Predicate.isObject(payload)
+				? Record.map(payload, (limit) => (typeof limit === "number" && !id.endsWith("Length") ? write(limit) : limit))
+				: {};
+			return words?.(limits, typeof unit === "string" ? ` ${unit}` : "") ?? WRONG;
 		},
 		leafHook: (issue) => {
 			// The form's types keep a wrong value out, so what is left is a choice nobody made, or text that gave no valid Date.
@@ -61,6 +65,9 @@ function formatter(all: ReadonlyMap<string, Words>) {
 }
 
 export const formatIssue = formatter(WORDS);
+export function formatIssueWith(write: (limit: number) => string) {
+	return formatter(WORDS, write);
+}
 export const formatListIssue = formatter(OF_A_LIST);
 
 function messageOf(annotations: Schema.Annotations.Annotations | undefined): string | undefined {

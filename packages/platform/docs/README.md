@@ -58,6 +58,7 @@ An app depends on [`@shivaedev/platform`](../../platform/README.md), which bring
 | [native](../../native/README.md)         | Your web app as an app for Android and iOS.                        |
 | [account](../../account/README.md)       | The pages to sign in, sign up and change or delete an account.     |
 | [table](../../table/README.md)           | Rows that people sort, search and tick.                            |
+| [money](../../money/README.md)           | Amounts of money: ask for them, add them up, share and show them.  |
 | [chart](../../chart/README.md)           | Lines, bars and areas.                                             |
 | [chat](../../chat/README.md)             | Conversations, with an agent or between people.                    |
 | [icon](../../icon/README.md)             | Every icon of Lucide.                                              |

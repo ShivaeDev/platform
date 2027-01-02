@@ -126,6 +126,7 @@ SortableList(
 - **Pressing:** `Button`, `IconButton`, `ButtonLink` for a link that looks like one, `IconLink` for one with only an icon, `CopyButton(h, "Copy", { text })`
 - **Typing:** `Input`, `Textarea`, and `InputBox` for the box without its label
 - **Choosing:** `Checkbox`, `Switch`, `Choices` for one of a few as a bar, `Select` for one of many, `Combobox` for one or several of so many that somebody types to find it, and `DaysPicker` for [days in a calendar](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/book-days.md). Choices are pairs, `[value, words]`, and `[null, "All"]` is the choice for none. [Chips](#chips) for several of a few.
+- **Going from month to month:** `MonthLinks(h, month, { href })` for a page that [shows one month](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/account-day.md#show-a-month)
 - **Opening:** `Dialog`, `Popover`, `Menu`, `Details` for a row that opens on the spot
 - **Rows and boxes:** `List` with `ListRow`, `ListLink` and `ListItem`, `SortableList`, `Card`
 - **Saying something:** `Notice` with a `tone`, `Badge`, `EmptyState`, whose children are what somebody can do about it, `Loading`, `Failure`

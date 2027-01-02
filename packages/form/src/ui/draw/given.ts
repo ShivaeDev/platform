@@ -24,6 +24,11 @@ function isOptions(given: unknown): given is Options {
 	return Predicate.isObject(given);
 }
 
+// Words for an amount of money, such as `euros`. The boxes take numbers, so only the sign of the currency stands at the label.
+function isMoney(given: unknown): given is { readonly unit: string } {
+	return Predicate.isFunction(given) && "unit" in given;
+}
+
 export function isCaseView(given: unknown): given is CaseView {
 	return Array.isArray(given) && Predicate.isFunction(given[1]);
 }
@@ -32,6 +37,9 @@ export function givenTo({ kind }: Plan, given: unknown, more: unknown): Given {
 	const last = isOptions(more) ? more : {};
 	if (isOffered(given)) {
 		return { offered: given, options: last, words: {} };
+	}
+	if (isMoney(given)) {
+		return { options: { ...last, unit: given.unit }, words: {} };
 	}
 	return kind === "choice" || kind === "cases" || kind === "many"
 		? { options: last, words: valuesIn(given) ?? {} }

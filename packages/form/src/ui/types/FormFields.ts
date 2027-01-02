@@ -4,8 +4,8 @@ import type { Day } from "@shivaedev/kit/calendar/Day.ts";
 import type { CaseFields, CaseNames } from "#ui/types/CaseFields.ts";
 import type { Choices, Typed } from "#ui/types/Choices.ts";
 import type { DayField, DaysField, IsDay, IsDays } from "#ui/types/dayFields.ts";
-import type { Constant, ElementOf, Fields, Fixed, IsText, Key, KindOf, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
-import type { IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets } from "#ui/types/fieldOptions.ts";
+import type { Constant, ElementOf, Fields, Fixed, IsCents, IsText, Key, KindOf, Optional, StructOf, Value } from "#ui/types/fieldKinds.ts";
+import type { IsMoment, IsSecret, Look, Looks, MomentField, SecretField, Sets, Typing } from "#ui/types/fieldOptions.ts";
 import type { Own } from "#ui/types/ownControl.ts";
 import type { Needed } from "#ui/types/PropsFor.ts";
 import type { Always, Left, Piece, ShownIn, Shows } from "#ui/types/Shows.ts";
@@ -42,11 +42,23 @@ type NoControl<P extends string> = (label: "No control fits this by itself: writ
 type ItemsField<P extends string, T> =
 	Fixed<T> extends true
 		? (label: string, words: Readonly<Record<T & Key, string>>, look?: Look & Looks<T>) => Piece<P>
-		: [T] extends [Key]
-			? (label: string, given?: Choices<T> | Look, look?: Look & Looks<T>) => Piece<P>
-			: IsMoment<T> extends true
-				? (label: string, choices: Choices<T>, look?: Look) => Piece<P>
-				: NoControl<P>;
+		: IsCents<T> extends true
+			? MoneyField<P, T, never>
+			: [T] extends [Key]
+				? (label: string, given?: Choices<T> | Look, look?: Look & Looks<T>) => Piece<P>
+				: IsMoment<T> extends true
+					? (label: string, choices: Choices<T>, look?: Look) => Piece<P>
+					: NoControl<P>;
+
+type SaysMoney = 'Say the currency after the label: euros, which is money("EUR") from @shivaedev/money/money.ts';
+interface Money {
+	readonly unit: string;
+	(value: number): string;
+}
+interface MoneyField<P extends string, T, All> {
+	(label: SaysMoney): Piece<P>;
+	(label: string, words: Choices<T> | Money, more?: Look & Looks<T> & Sets<T, All> & Typing): Piece<P>;
+}
 
 type SingleField<P extends string, S extends Fields[string], All, T = S["Type"]> = [Value<T>] extends [boolean]
 	? (label: string, more?: Look & Sets<boolean, All>) => Piece<P>
@@ -61,15 +73,20 @@ type WrittenField<P extends string, S extends Fields[string], All, T> =
 		? MomentField<T, Piece<P>>
 		: IsSecret<T> extends true
 			? SecretField<Piece<P>>
-			: IsText<Value<T>> extends true
-				? TextField<P, T, All>
-				: [Value<T>] extends [Key]
-					? (
-							label: string,
-							words: Readonly<Record<Extract<Value<T>, Key> | Open<S>, string>>,
-							more?: Look & Looks<Value<T> | Empty<S>> & Sets<T, All>,
-						) => Piece<P>
-					: NoControl<P>;
+			: IsCents<T> extends true
+				? MoneyField<P, T, All>
+				: KeyField<P, S, All, T>;
+
+type KeyField<P extends string, S extends Fields[string], All, T> =
+	IsText<Value<T>> extends true
+		? TextField<P, T, All>
+		: [Value<T>] extends [Key]
+			? (
+					label: string,
+					words: Readonly<Record<Extract<Value<T>, Key> | Open<S>, string>>,
+					more?: Look & Looks<Value<T> | Empty<S>> & Sets<T, All>,
+				) => Piece<P>
+			: NoControl<P>;
 
 type Labelled<P extends string, S extends Fields[string], All> = [KindOf<S>] extends [never]
 	? Implied<P, S, All>

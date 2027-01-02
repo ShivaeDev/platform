@@ -28,6 +28,7 @@ export interface Options {
 	readonly sets?: Sets | undefined;
 	readonly taken?: readonly unknown[] | undefined;
 	readonly today?: string | undefined;
+	readonly unit?: string | undefined;
 	readonly zone?: string;
 }
 
