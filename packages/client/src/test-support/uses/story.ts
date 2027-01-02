@@ -14,6 +14,11 @@ function keptByAnotherRelease() {
 	}
 }
 
+function marked() {
+	const chosen = [...document.body.querySelectorAll("select")].flatMap((list) => [...list.selectedOptions]);
+	return [...chosen, ...document.body.querySelectorAll("label:has(:checked)")].map((each) => each.textContent);
+}
+
 export const uses = storyKit({
 	create: () => openUses,
 	inspect: ({ page }) => ({ address: page.href?.(), shown: page.container?.textContent }),
@@ -30,6 +35,7 @@ export const uses = storyKit({
 				keeps: () => Effect.sync(() => JSON.stringify({ ...localStorage })),
 				leaves: (person: Person | null) => Effect.andThen(Effect.ignore(engine.holds(person)), ada.looks()),
 				loadsPage: engine.loadsPage,
+				marks: () => Effect.sync(marked),
 				shows: () => Effect.sync(() => document.body.textContent),
 				sleeps: (time: Duration.Input) => Effect.andThen(sleeps(time), ada.looks()),
 			},

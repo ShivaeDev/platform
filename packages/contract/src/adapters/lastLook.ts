@@ -34,7 +34,7 @@ return}}}catch{}
 })`;
 
 // The host writes this into the page it serves to this person. What they last saw at this address, in this release, stands there while the app
-// starts behind it. An app that never comes gives the page back after a while.
+// starts behind it. An app that never comes gives the page back after a while. What they typed is missing there, because it may be a password.
 export function showsLastLook(person: string): string {
 	return `${SHOWS}(${JSON.stringify(person).replaceAll("<", "\\u003c")})`;
 }
@@ -53,8 +53,20 @@ function leavesOutInlineFiles(copy: HTMLElement) {
 	}
 }
 
+function marksChoices(root: HTMLElement, copy: HTMLElement) {
+	const boxes = root.querySelectorAll("input");
+	for (const [at, box] of copy.querySelectorAll("input").entries()) {
+		box.toggleAttribute("checked", boxes[at]?.checked === true);
+	}
+	const options = root.querySelectorAll("option");
+	for (const [at, option] of copy.querySelectorAll("option").entries()) {
+		option.toggleAttribute("selected", options[at]?.selected === true);
+	}
+}
+
 function drawnBy(root: HTMLElement) {
 	const copy = document.importNode(root, true);
+	marksChoices(root, copy);
 	for (const control of copy.querySelectorAll("form, input, select, textarea, [contenteditable]")) {
 		control.setAttribute("inert", "");
 	}
