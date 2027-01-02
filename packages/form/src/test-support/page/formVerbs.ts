@@ -1,8 +1,9 @@
 import { computeAccessibleDescription, computeAccessibleName } from "dom-accessibility-api";
-import { type Duration, Effect, Queue } from "effect";
+import { type Duration, Effect, Predicate, Queue } from "effect";
 import { TestClock } from "effect/testing";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { type FormEngine, loadsAgain, openPage } from "#test/page/formEngine.ts";
+import { writingVerbs } from "#test/page/writingVerbs.ts";
 import { shownIn } from "#ui/sheet/Cell.ts";
 import { readSheet } from "#ui/sheet/read.ts";
 
@@ -88,12 +89,14 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 					`step into ${label} of ${name}`,
 					Effect.sync(() => boxIn(name, label).focus()),
 				),
+			takesNothing: (label: string) => boxIn(name, label).closest("[disabled], [readonly]") !== null,
 			types: (label: string, text: string) => then(row.enter({ label }, text)),
 			value: (label: string) => row.value({ label }),
 		};
 	}
 	return {
 		...screen,
+		...writingVerbs(() => openPage(engine).root, act),
 		alerts: () => [...openPage(engine).root.querySelectorAll("[role=alert]")].map(({ textContent }) => textContent),
 		answers: () => act("the server answers the save it held", server.answers),
 		chooses: (label: string, name: string, ...lines: Lines) =>
@@ -138,9 +141,17 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		history: () => openPage(engine).history(),
 		inHand: () => {
 			const { activeElement } = document;
-			const row = activeElement?.closest("[role=group][aria-label]")?.getAttribute("aria-label");
-			return activeElement instanceof HTMLInputElement ? `${row}, ${computeAccessibleName(activeElement)}: ${activeElement.value}` : "nothing";
+			const row = activeElement?.closest("[role=group][aria-label], fieldset[aria-label]")?.getAttribute("aria-label");
+			if (!(activeElement instanceof HTMLInputElement)) {
+				return "nothing";
+			}
+			const place = [row, computeAccessibleName(activeElement)].filter(Predicate.isNotNullish).join(", ");
+			return activeElement.type === "checkbox" ? place : `${place}: ${activeElement.value}`;
 		},
+		inReach: () =>
+			[...openPage(engine).root.querySelectorAll("input, select, textarea, button")]
+				.filter((each) => each.closest("[disabled], [readonly], [hidden]") === null)
+				.map((each) => computeAccessibleName(each)),
 		inRow,
 		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
 		isSectionOpen: () => openPage(engine).root.querySelector("details")?.open,
@@ -159,20 +170,14 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		picks: (label: string) => then(screen.click({ label })),
 		presses: (name: string) => then(screen.click({ name, role: "button" })),
 		reloads: () => act("reload the page", loadsAgain(engine)),
-		said: () => openPage(engine).root.querySelector("[role=status]:not([data-moves])")?.textContent ?? "",
+		said: () => openPage(engine).root.querySelector("[role=status]:not([data-moves], .kit-suggests *)")?.textContent ?? "",
 		settle: () => settle,
 		signsIn: (person: string) => act(`${person} signs in after a reload`, loadsAgain(engine, person)),
 		signsOut: () => act("sign out", Effect.sync(engine.session.drop)),
 		storedDrafts: () => engine.persistence.queue.withPermit(Effect.sync(engine.device.stored)),
-		strikesEnter: (label: string) =>
-			act(
-				`press Enter in ${label}`,
-				Effect.sync(() => {
-					const box = [...openPage(engine).root.querySelectorAll("textarea")].find((each) => computeAccessibleName(each) === label);
-					box?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }));
-				}),
-			),
 		timePasses: (duration: Duration.Input) => act(`wait ${String(duration)}`, TestClock.adjust(duration)),
+		titles: () =>
+			[...openPage(engine).root.querySelectorAll("[title]")].map((each) => `${computeAccessibleName(each)}: ${each.getAttribute("title")}`),
 		turns: () => act("the page moves on", openPage(engine).turns),
 		types: (label: string, text: string) => then(screen.enter({ label }, text)),
 		// Types without being done with the field, which is what a browser calls a change.

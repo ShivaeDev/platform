@@ -9,13 +9,15 @@ export function errorAt({ drawn, form }: Drawing, ...paths: readonly string[]): 
 	return wrong.length === 0 ? undefined : [...new Set(wrong.map(([, words]) => words))].join(". ");
 }
 
-export function titled({ label, plan }: Drawable): string {
+// Whoever only reads has nothing to leave out, and a table says it once for all its keys.
+export function titled({ entry, readOnly }: Drawing, { label, path, plan }: Drawable): string {
 	const text = plan.kind === "list" ? plan.item : plan;
-	const more = ["unit" in text ? text.unit : undefined, mayBeBlank(plan) ? "optional" : undefined].filter((word) => word !== undefined);
+	const more = ["unit" in text ? text.unit : undefined, mayBeBlank(plan) && !readOnly && path !== entry ? "optional" : undefined].filter(
+		(word) => word !== undefined,
+	);
 	return more.length > 0 ? `${label} (${more.join(", ")})` : label;
 }
 
-// Among many rows, or beside another group of the same questions, "City" alone would not say which one is meant.
 export function inside({ row }: Drawing, label: string): string {
 	return row === undefined ? label : `${row}, ${label}`;
 }

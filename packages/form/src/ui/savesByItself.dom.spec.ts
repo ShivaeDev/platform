@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { expect } from "vitest";
 import { Button } from "@shivaedev/kit/Button.ts";
 import { coachAccess, Grant } from "#test/apps/access.ts";
+import { bakeryPage } from "#test/apps/bakery.ts";
 import { forms, holdsSaves, offline, shows } from "#test/page/formStory.ts";
 import { form } from "#ui/form.ts";
 
@@ -109,5 +110,17 @@ forms.it(
 
 		yield* presses("Keep mine");
 		expect(got()).toStrictEqual([{ id: 1, ml: 100, mood: "good", note: "Cold" }]);
+	},
+);
+
+forms.it(
+	"a form saved what she wrote by itself, the page points elsewhere, and her next letter stays in her field",
+	[bakeryPage({ byItself: true }, { byItself: true, startAt: "needs.salt", title: "Rolls" })],
+	function* ({ got, inHand, timePasses, turns, types }) {
+		yield* types("Title (optional)", "Rolls");
+		yield* timePasses("5 seconds");
+		expect(got()).toMatchObject([{ title: "Rolls" }]);
+		yield* turns();
+		expect(inHand()).toBe("Title (optional): Rolls");
 	},
 );

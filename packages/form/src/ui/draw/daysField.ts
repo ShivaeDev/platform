@@ -8,6 +8,7 @@ import { whenOf } from "@shivaedev/kit/calendar/whenOf.ts";
 import { Stack } from "@shivaedev/kit/Stack.ts";
 import { draftOf } from "#ui/draw/choiceField.ts";
 import type { Drawable, Drawing } from "#ui/draw/Drawing.ts";
+import { readField } from "#ui/draw/readField.ts";
 import { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { titled, wordsOf } from "#ui/draw/words.ts";
 
@@ -35,7 +36,11 @@ export function daysField(drawing: Drawing, drawable: Drawable, today: string): 
 		return ViewMessage.Filled({ fill: { also: sets?.(to ?? none) ?? {}, path, value: draftOf(plan, to) } });
 	}
 	drawn.reads.set(path, daysInWords);
-	const calendar = calendarField(h, titled(drawable), {
+	if (drawing.readOnly) {
+		const days = heldIn(form.draftAt(path));
+		return readField(drawing, drawable, days === null ? "" : daysInWords(days));
+	}
+	const calendar = calendarField(h, titled(drawing, drawable), {
 		...wordsOf(drawing, drawable),
 		...trusted<CalendarOptions>({ taken, today }),
 		onPick: (days) => set(several ? days : days.from),

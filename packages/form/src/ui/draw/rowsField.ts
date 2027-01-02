@@ -19,7 +19,7 @@ import { goneLast } from "#ui/schema/goneRows.ts";
 import type { Common, RowsPlan } from "#ui/schema/Plan.ts";
 import { keyOf, rowsIn, withMoved } from "#ui/schema/rows.ts";
 
-type DrawRow = (drawing: Drawing, path: string) => View.Children<ViewMessage, never> | View.Content<ViewMessage> | null;
+type DrawRow = (drawing: Drawing, path: string, at: number) => View.Children<ViewMessage, never> | View.Content<ViewMessage> | null;
 
 export interface Rows {
 	readonly one: string;
@@ -46,12 +46,16 @@ export function rowsField(drawing: Drawing, drawable: Drawable, { one, plan }: R
 		const contents = inRow(place, () =>
 			Stack(h)
 				.attr("data-wrong", error === undefined ? undefined : "true")
-				.children(drawRow({ ...drawing, row }, place), error !== undefined && h.p.class("kit-error").attr("id", h.id("row", place)).children(error)),
+				.children(
+					drawRow({ ...drawing, row }, place, at),
+					error !== undefined && h.p.class("kit-error").attr("id", h.id("row", place)).children(error),
+				),
 		);
 		const removes = form.removes(IconButton(h, `Remove ${inSentence(label)}`, { icon: XIcon, size: "sm" }), path, key);
 		return { contents, error, key, label, place, removes };
 	});
 	// It stands where the row stood, so that whoever removed it stays there: under the finger, and one Tab before the next row.
+	const room = rows.length < plan.most && !drawn.full.has(path) && !drawing.readOnly;
 	const putBack =
 		gone !== undefined
 		&& rows.length < plan.most
@@ -72,7 +76,14 @@ export function rowsField(drawing: Drawing, drawable: Drawable, { one, plan }: R
 						.children(
 							h.div
 								.class("kit-form-row-head")
-								.children(h.span.children(label), rows.length > 1 && handle({ element: grip, id: key }).children(GripVerticalIcon(h)), removes),
+								.children(
+									h.span.children(label),
+									rows.length > 1
+										&& plan.table === undefined
+										&& !drawing.readOnly
+										&& handle({ element: grip, id: key }).children(GripVerticalIcon(h)),
+									!drawing.readOnly && removes,
+								),
 							contents,
 						),
 				);
@@ -93,8 +104,8 @@ export function rowsField(drawing: Drawing, drawable: Drawable, { one, plan }: R
 			);
 		},
 	});
-	return Group(h, titled(drawable), wordsOf(drawing, drawable), () => [
+	return Group(h, titled(drawing, drawable), wordsOf(drawing, drawable), () => [
 		(rows.length > 0 || putBack !== false) && sorted,
-		rows.length < plan.most && form.adds(Button(h, `Add ${inSentence(one)}`, { icon: PlusIcon, size: "sm", variant: "outline" }), path),
-	]);
+		room && form.adds(Button(h, `Add ${inSentence(one)}`, { icon: PlusIcon, size: "sm", variant: "outline" }), path),
+	]).attr("data-field", path);
 }

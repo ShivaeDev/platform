@@ -20,12 +20,12 @@ export interface Given {
 	readonly words: Values;
 }
 
-function isOffered(given: unknown): given is Offered {
+export function isOffered(given: unknown): given is Offered {
 	return Array.isArray(given);
 }
 
-function isOptions(given: unknown): given is Options {
-	return Predicate.isObject(given);
+export function isOptions(given: unknown): given is Options {
+	return typeof given === "object" && given !== null && !Array.isArray(given);
 }
 
 export function isCaseView(given: unknown): given is CaseView {
@@ -48,4 +48,9 @@ export function wordFor(words: Values, value: unknown): string {
 		return word[0];
 	}
 	return typeof word === "string" ? word : "";
+}
+
+// Nothing is an answer where the page has a word for it. The value of a key that the page names may be absent without one, and then nothing is picked.
+export function openIn({ nullable, optional }: Plan, words: Values): readonly null[] {
+	return (nullable || optional) && wordFor(words, null) !== "" ? [null] : [];
 }

@@ -7,7 +7,7 @@ import { withWhole } from "#ui/schema/withWhole.ts";
 import { onScreen } from "#ui/state/Drawn.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import { emptyState, type FormState, refusedAgain } from "#ui/state/form.ts";
-import { type FormRules, sameReading } from "#ui/state/formRules.ts";
+import type { FormRules } from "#ui/state/formRules.ts";
 import { overtaken, typedOver, withSent } from "#ui/state/overtaken.ts";
 import { stood } from "#ui/state/stood.ts";
 
@@ -31,6 +31,9 @@ export function asks(rules: FormRules, props: FormProps, typed: Values): Values 
 // Who saves during a save sends once more what is new since. `alone` is a form that saves by itself: it sends only what changed.
 export function save(rules: FormRules, state: FormState, props: FormProps, alone: boolean): Step {
 	const { sent, typed } = state;
+	if (props.readOnly) {
+		return { state };
+	}
 	if (sent !== null) {
 		// A new entry has been sent whole, so what she changes in it during its save is no entry of its own. A second message is.
 		const more = props.drawn.sendsMore || rules.isWhole(props);
@@ -41,7 +44,7 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 	}
 	const now = rules.reading({ ...state, typed: onScreen(props.drawn, state.byHand, typed) }, props);
 	const untouched = rules.reading({ ...state, typed: {} }, props);
-	if (alone && sameReading(now, untouched)) {
+	if (alone && rules.sameReading(now, untouched)) {
 		return { state };
 	}
 	const tried = { ...state, fresh: alone ? state.fresh : [], refused: null, submitted: true, told: null };
@@ -55,14 +58,14 @@ export function save(rules: FormRules, state: FormState, props: FormProps, alone
 		save: {
 			asked: asks(rules, props, typed),
 			draft: rules.draftKey(props),
-			input: rules.changedOnly(now.input, untouched.input),
+			input: rules.outward(rules.changedOnly(now.input, untouched.input)),
 			typed: toKept(rules.plan, typed),
 		},
 		state: {
 			...tried,
 			seen: [],
 			sent: { before: { ...rules.rowOf(props), ...state.lastSaved }, input: now.input, newer: false, typed },
-			typedOver: withSent(rules, state.typedOver, now.input),
+			typedOver: withSent(rules, props, state.typedOver, now.input),
 		},
 	};
 }
@@ -85,13 +88,14 @@ export function saved(rules: FormRules, state: FormState, props: FormProps, answ
 			sent?.newer === false
 				? rules.savedInto(props, sent.input, answer)
 				: rules.sentInto(props, onScreen(props.drawn, state.byHand, sentText), sent?.before ?? {}),
+		locked: state.locked,
 		opened: state.opened,
 		stood: stood(rules, state, props),
 		told: { again: false, id: "", what: "saved" },
 		typed: Object.assign({}, ...Object.keys(left).map((path) => casesAround(rules.plan, path, typed)), left),
 	};
 	const input = sent?.input ?? {};
-	const known = withSent(rules, state.typedOver, input, { ...input, ...rules.recordIn(valuesIn(answer) ?? {}) });
+	const known = withSent(rules, props, state.typedOver, input, { ...input, ...rules.recordIn(valuesIn(answer) ?? {}) });
 	const next = { ...kept, typedOver: typedOver(rules, { ...kept, typedOver: known }, props) };
 	if (savesNext) {
 		return save(rules, next, props, true);

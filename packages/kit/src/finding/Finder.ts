@@ -6,6 +6,7 @@ import { ChevronDownIcon } from "@shivaedev/icon/ChevronDownIcon.ts";
 import { chosenChips } from "#finding/chosenChips.ts";
 import { escapesAround } from "#finding/escapesAround.ts";
 import { foundList } from "#finding/foundList.ts";
+import { foundName } from "#finding/foundName.ts";
 import { Heard } from "#finding/Heard.ts";
 import { heardPick } from "#finding/heardPick.ts";
 import type { Offered } from "#finding/offered.ts";
@@ -31,6 +32,7 @@ export const Finder = Html.component({
 	name: "Finder",
 	props: Schema.Struct({
 		attributes: Schema.Record(Schema.String, Schema.UndefinedOr(Schema.String)),
+		elsewhere: Schema.Array(Schema.String),
 		offered: Schema.declare((is): is is Offered => Predicate.isObject(is)),
 		several: Schema.Boolean,
 	}),
@@ -56,7 +58,7 @@ export const Finder = Html.component({
 		Typed: ($, { text }) => $.evolve({ erases: text === "", open: true, said: "", typed: text, wasOpen: $.model.open }),
 	},
 	view: (h, { erases, open, said, typed }) => {
-		const { attributes, offered, several } = h.props;
+		const { attributes, elsewhere, offered, several } = h.props;
 		const { chosen } = offered;
 		const name = several ? "" : (chosen[0]?.label ?? "");
 		const { count, items } = offered.finds(typed ?? "");
@@ -104,7 +106,7 @@ export const Finder = Html.component({
 							.children(`Chosen: ${chosen.map(({ label }) => label).join(", ")}.`),
 					several && h.span.class("kit-hidden").attr("role", "status").key("said").children(said),
 					ChevronDownIcon(h),
-					foundList(h, parts, { count, isTyped: typed !== null, items }),
+					foundList(h, parts, { count, elsewhere: foundName(elsewhere, typed, items.length === 0), isTyped: typed !== null, items }),
 				),
 		});
 	},

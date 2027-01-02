@@ -1,3 +1,4 @@
+import { rowPlan } from "#ui/schema/entryRows.ts";
 import type { Group, Plan, Values } from "#ui/schema/Plan.ts";
 import type { Reading, Wrong } from "#ui/schema/readPlan.ts";
 import { keyOf, rowsIn } from "#ui/schema/rows.ts";
@@ -16,7 +17,10 @@ export function soFar(reading: Reading, plan: Plan | undefined, path: string, va
 			const rows = rowsIn(drafts[path]);
 			const held = value ?? (plan.nullable || plan.optional ? value : []);
 			return rows.length > 0 && Array.isArray(held)
-				? held.map((row, at) => inRowSoFar(reading, plan.row, `${path}.${rows[at] && keyOf(rows[at])}`, row))
+				? held.map((row, at) => {
+						const key = rows[at] === undefined ? "" : keyOf(rows[at]);
+						return inRowSoFar(reading, rowPlan(plan, key), `${path}.${key}`, row);
+					})
 				: held;
 		}
 		case "group":

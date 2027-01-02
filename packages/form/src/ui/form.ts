@@ -23,7 +23,7 @@ interface ForNobody {
 	readonly subject?: "Write formFor((person) => api.diary.of(person).write, view) outside the view" | undefined;
 }
 
-export type Ui<F extends Fields> = Pieces<Fills<Schema.Struct.Type<F>>>;
+export type Ui<F extends Fields> = Pieces<Fills<F>>;
 
 export function form<
 	F extends Fields,

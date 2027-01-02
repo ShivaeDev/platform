@@ -20,7 +20,7 @@ export function secretField(drawing: Drawing, drawable: Drawable, plan: Common &
 	drawn.sendsMore ||= enter === "saves";
 	const name = label.replace(/^\p{Lu}(?=\p{Ll})/u, (first) => first.toLowerCase());
 	const [icon, says] = form.isSeen(path) ? [EyeOffIcon, `Hide ${name}`] : [EyeIcon, `Show ${name}`];
-	return Field(h, titled(drawable), wordsOf(drawing, drawable), (attributes) =>
+	return Field(h, titled(drawing, drawable), wordsOf(drawing, drawable), (attributes) =>
 		h.div.class("kit-secret").children(
 			form
 				.input(InputBox(h), { path, plan, saves: enter === "saves", sets })

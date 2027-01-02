@@ -486,6 +486,8 @@
 		overflow-wrap: anywhere;
 		field-sizing: content;
 		resize: vertical;
+		/* Whoever is brought to a long one sees its label, also below a bar that stays at the top of the page. */
+		scroll-margin-block-start: 5rem;
 
 		@media (pointer: coarse) {
 			min-block-size: 5rem;
@@ -1414,6 +1416,161 @@
 		@media (hover: hover) {
 			&:hover:not([aria-disabled="true"]) {
 				background: color-mix(in oklab, var(--muted) 60%, var(--kit-row));
+			}
+		}
+	}
+	/* A form that only shows. Nothing in it looks like a box, and a small line stands where nothing is. */
+	.kit-form-reads {
+		--kit-label-takes: 1.375rem;
+		--kit-key-pads: 0.125rem;
+		--kit-check-takes: 1.5rem;
+
+		& .kit-field:has(> .kit-input[readonly]) {
+			row-gap: 0.125rem;
+		}
+		& .kit-label:has(+ .kit-input[readonly]) {
+			font-weight: 400;
+			color: var(--muted-foreground);
+		}
+		& .kit-input[readonly] {
+			block-size: auto;
+			min-block-size: 0;
+			padding: 0;
+			resize: none;
+			background: none;
+			border: 0;
+			border-radius: 0.125rem;
+			box-shadow: none;
+		}
+		& .kit-check {
+			min-block-size: 1.5rem;
+			cursor: default;
+			opacity: 1;
+		}
+		& .kit-checkbox {
+			background: none;
+			border: 0;
+
+			&:not(:checked)::after {
+				display: block;
+				inline-size: 0.5rem;
+				margin-block-start: 0.4375rem;
+				margin-inline: auto;
+				content: "";
+				border-block-start: 2px solid var(--muted-foreground);
+			}
+			&:checked::after {
+				border-color: currentcolor;
+			}
+		}
+		& .kit-choices > .kit-choice:has(:disabled) {
+			cursor: default;
+			opacity: 1;
+		}
+	}
+
+	/* A field for each key of a table. What is short stands beside its key, and below it where the letters are too large for that. */
+	.kit-form-table {
+		container: kit-form-table / inline-size;
+	}
+	/* One number for each key. */
+	.kit-form-beside {
+		display: grid;
+		grid-template-columns: fit-content(60%) minmax(6rem, 8rem);
+		gap: 0.5rem 0.75rem;
+
+		& > .kit-form-entry,
+		& > .kit-form-entry > :only-child {
+			display: grid;
+			grid-template-columns: subgrid;
+			grid-column: 1 / -1;
+			align-items: center;
+		}
+		& > .kit-form-entry .kit-error {
+			grid-column: 1 / -1;
+		}
+	}
+	/* Up to two numbers or times for each key, such as the hours of each day, and maybe a box that says whether they are there. */
+	.kit-form-columns {
+		gap: 0.5rem;
+
+		@media (pointer: fine) {
+			& .kit-check {
+				min-block-size: var(--kit-check-takes, 2.25rem);
+			}
+		}
+	}
+	@container kit-form-table (width >= 19.5rem) {
+		.kit-form-columns {
+			& > .kit-form-entry {
+				--kit-beside-label: var(--kit-label-takes, 1.5rem);
+			}
+			& > .kit-form-entry > :is(.kit-stack, .kit-field) {
+				flex-flow: row wrap;
+				gap: 0.5rem;
+			}
+			& .kit-field:has(> .kit-check) {
+				display: contents;
+			}
+			& .kit-check {
+				flex: 0 0 6.75rem;
+				align-self: start;
+				margin-block-start: var(--kit-beside-label);
+			}
+			& .kit-check ~ .kit-error {
+				flex-basis: 100%;
+				order: 1;
+			}
+			/* A key that is always there has no box, and its word stands at the same place. */
+			& legend > .kit-label {
+				flex: 0 0 6.75rem;
+				padding-block: var(--kit-key-pads, 0.5rem);
+				margin-block-start: var(--kit-beside-label);
+
+				@media (pointer: coarse) {
+					padding-block: var(--kit-key-pads, 0.75rem);
+				}
+			}
+			& .kit-stack > fieldset,
+			& .kit-field > .kit-choices {
+				flex: 1;
+				max-inline-size: 20rem;
+			}
+			& .kit-form-part {
+				flex-direction: row;
+				gap: 0.5rem;
+				padding-inline-start: 0;
+				border-inline-start: 0;
+			}
+			& .kit-row {
+				display: contents;
+			}
+			& .kit-form-part .kit-field {
+				position: relative;
+				flex: 1 1 0;
+				gap: 0.25rem;
+				min-inline-size: 0;
+			}
+			& .kit-input:not([readonly]) {
+				padding-inline: 0.5rem;
+			}
+			/* A finger opens the clock from anywhere in the box, and "08:30 AM" needs the room. */
+			@media (pointer: coarse) {
+				& .kit-input::-webkit-calendar-picker-indicator {
+					display: none;
+				}
+			}
+			/* The words above the first boxes are those of the column. */
+			& > div:has(.kit-form-part) ~ div {
+				--kit-beside-label: 0;
+
+				& label.kit-label {
+					position: absolute;
+					inline-size: 1px;
+					block-size: 1px;
+					overflow: hidden;
+					clip-path: inset(50%);
+				}
 			}
 		}
 	}
@@ -2477,6 +2634,28 @@
 			&:empty {
 				padding: 0;
 			}
+		}
+	}
+	.kit-suggests {
+		position: relative;
+
+		& > .kit-search-list {
+			inline-size: max-content;
+			min-inline-size: 14rem;
+			max-inline-size: min(var(--available-width), 24rem);
+			max-block-size: min(var(--available-height), 16rem);
+		}
+	}
+	.kit-suggests-written {
+		position: absolute;
+		inset: 0;
+		visibility: hidden;
+		overflow: clip;
+		white-space: pre;
+		pointer-events: none;
+
+		&.kit-textarea {
+			white-space: pre-wrap;
 		}
 	}
 	/* The chips and what somebody types share one box. */

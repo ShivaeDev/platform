@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { found } from "#finding/found.ts";
 import { inOrder as rowsInOrder } from "#sorting/inOrder.ts";
 import { moved } from "#sorting/moved.ts";
+import { begunAt } from "#suggesting/begunAt.ts";
 
 const Rows = Schema.Struct({
 	after: Schema.UniqueArray(Schema.Literals(["a", "b", "c", "d", "e", "f"])),
@@ -104,4 +105,49 @@ it("who types a whole name finds what is called that first", () => {
 			return plain(label) === "" || (hit !== undefined && [hit.label, hit.more].some((part) => plain(part) === plain(label)));
 		});
 	});
+});
+
+const Word = Schema.Array(Schema.Literals(["a", "b", "1"])).check(Schema.isMinLength(1), Schema.isMaxLength(3));
+const Writing = Schema.Struct({
+	at: Schema.Int,
+	before: Schema.Array(Schema.Literals(["a", " ", "@", "[", "]", "."])),
+	beginning: Schema.Literals(["@", "[["]),
+	names: Schema.Array(Schema.Struct({ handle: Word, name: Schema.Array(Word).check(Schema.isMinLength(1), Schema.isMaxLength(2)) })),
+	typed: Word,
+});
+// Somebody writes, and takes one of what is offered, if anything is.
+function taken({ at, before, beginning, names, typed }: typeof Writing.Type) {
+	const closes = beginning === "@" ? "" : "]]";
+	const pairs = names.map(({ handle, name }) => [`${beginning}${handle.join("")}${closes}`, name.map((word) => word.join("")).join(" ")] as const);
+	const text = `${before.join("")}${beginning}${typed.join("")}`;
+	const begun = begunAt(pairs, text, text.length);
+	const offer = begun?.offers[place(at, begun.offers)];
+	return begun && offer && { begun, pairs, text, written: `${text.slice(0, begun.start)}${offer.inserts}${text.slice(begun.end)}` };
+}
+it("what is offered belongs to the beginning in hand and is found by what stands behind it", () => {
+	holds(Writing, (given) => {
+		const now = taken(given);
+		return (
+			now === undefined
+			|| (now.text.startsWith(given.beginning, now.begun.start)
+				&& now.begun.end === now.text.length
+				&& now.begun.offers.every(({ inserts, label }) => now.pairs.some((pair) => pair[0] === inserts && pair[1] === label)))
+		);
+	});
+});
+it("what somebody has taken is not offered again, neither at once nor while she writes on", () => {
+	holds(Writing, (given) => {
+		const now = taken(given);
+		return (
+			now === undefined
+			|| ["", " ", ". ", " a"].every((more) => begunAt(now.pairs, now.written + more, now.written.length + more.length) === undefined)
+		);
+	});
+});
+it("of two names of which one begins the other, both can be had", () => {
+	const suggests = [["@Ada", "Ada"] as const, ["@Ada Smith", "Ada Smith"] as const];
+	function offered(text: string) {
+		return begunAt(suggests, text, text.length)?.offers.map(({ inserts }) => inserts) ?? [];
+	}
+	expect(["@Ad", "@Ada ", "@Ada S", "@Ada Smith ", "@Ada and"].map(offered)).toStrictEqual([["@Ada", "@Ada Smith"], [], ["@Ada Smith"], [], []]);
 });

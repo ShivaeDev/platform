@@ -5,6 +5,7 @@ import { asksForDates } from "#ui/schema/asksForDates.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { planOf } from "#ui/schema/planOf.ts";
 import { type Reading, readPlan } from "#ui/schema/readPlan.ts";
+import { outwardIn } from "#ui/schema/records.ts";
 import { byKey } from "#ui/schema/rowPaths.ts";
 import { valuesIn } from "#ui/schema/valuesIn.ts";
 import { accepts } from "#ui/state/accepts.ts";
@@ -26,18 +27,15 @@ export interface FormCommand {
 	readonly subject?: string | undefined;
 }
 
-export function sameReading(one: Reading, other: Reading): boolean {
-	return Equal.equals(one.input, other.input) && Equal.equals(one.wrong, other.wrong);
-}
-
 export type FormRules = ReturnType<typeof formRules>;
 
 export function formRules({ name, payload, subject = "" }: FormCommand) {
 	const plan = planOf(payload.ast);
-	const check = accepts(payload);
+	const checks = accepts(payload);
 
-	function read({ lastSaved, start, stood, typed }: Read, { row }: Pick<FormProps, "row">): Reading {
-		return readPlan(plan, { base: { ...start, ...row, ...lastSaved }, defaults: start, stood, typed }, check);
+	function read({ lastSaved, start, stood, typed }: Read, { drawn, row }: Pick<FormProps, "drawn" | "row">): Reading {
+		const sources = { base: { ...start, ...row, ...lastSaved }, defaults: start, entries: drawn.entries, stood };
+		return readPlan(plan, { ...sources, typed }, (input) => checks(outwardIn(plan, input)));
 	}
 	function reading(state: Read, given: FormProps): Reading {
 		const { drawn } = given;
@@ -89,9 +87,8 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 			fields.filter((field) => isGiven(props, field) && Equal.equals(props.row[field], before[field])).map((field) => [field, input[field]]),
 		);
 	}
-	// The server counts the rows that it got, and somebody may have removed one since.
 	function keyedAsSent(state: FormState, props: FormProps, field: string | null): string | null {
-		return field && byKey(reading({ ...state, typed: state.sent?.typed ?? state.typed }, props).drafts, field);
+		return field && byKey(plan, reading({ ...state, typed: state.sent?.typed ?? state.typed }, props).drafts, field);
 	}
 	function draftKey({ key, row }: Pick<FormProps, "key" | "row">): string {
 		return [name, subject, recordOf(plan, row), key].join(" ");
@@ -100,6 +97,10 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 		const fields = plan.filter(([field, each]) => isDay(each) && props.row[field] === today && props.drawn.names.has(field));
 		const days = Object.fromEntries(fields.map(([field]) => [field, day]));
 		return fields.length === 0 || isWhole(props) ? undefined : { days, name: draftKey({ key: props.key, row: { ...props.row, ...days } }) };
+	}
+	// A table has no order, and a row without a value is not in it, so two readings are one where the command would get the same.
+	function sameReading(one: Reading, other: Reading): boolean {
+		return Equal.equals(outwardIn(plan, one.input), outwardIn(plan, other.input)) && Equal.equals(one.wrong, other.wrong);
 	}
 	return {
 		asksForDates: asksForDates(plan),
@@ -111,10 +112,13 @@ export function formRules({ name, payload, subject = "" }: FormCommand) {
 		isWhole,
 		keyedAsSent,
 		name,
+		outward: (input: Values) => outwardIn(plan, input),
+		pathOf: (state: Read, props: FormProps, field: string) => byKey(plan, reading(state, props).drafts, field),
 		plan,
 		reading,
 		recordIn: (props: Values) => recordIn(plan, props),
 		rowOf,
+		sameReading,
 		savedInto,
 		sentInto,
 		starting: () => defaultsOf(plan),

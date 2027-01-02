@@ -1,4 +1,5 @@
 import { type Effect, Schema, type SchemaAST } from "effect";
+import type { Unique } from "#ui/schema/checks.ts";
 
 export const Values = Schema.Record(Schema.String, Schema.Unknown);
 export type Values = typeof Values.Type;
@@ -41,7 +42,18 @@ export interface RowsPlan {
 	readonly least: number;
 	readonly most: number;
 	readonly read: Read;
-	readonly row: Common & (CasesPlan | GroupPlan);
+	readonly row: Row;
+	readonly table: Table | undefined;
+	readonly unique: readonly Unique[];
+}
+
+type Row = Common & (CasesPlan | GroupPlan);
+
+export interface Table {
+	readonly keyOf: (name: string) => unknown;
+	// The row of a key that the page names. It stands there also while the table has nothing for it, so its value may be left out. A list says
+	// by itself that there is nothing.
+	readonly named: Row;
 }
 
 export interface PickPlan {
@@ -81,5 +93,6 @@ interface ConstantPlan {
 	readonly value: unknown;
 }
 
-// What a form knows of one field: which control it gets, how its text becomes a value, and what it starts with.
 export type Plan = Common & (CasesPlan | ConstantPlan | DaysPlan | GroupPlan | ListPlan | MomentPlan | PickPlan | RowsPlan | TextPlan | WholePlan);
+
+export type Kind = Plan extends infer P ? (P extends Plan ? Omit<P, keyof Common> : never) : never;

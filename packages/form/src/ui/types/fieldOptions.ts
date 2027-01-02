@@ -3,7 +3,6 @@ import type { View } from "effect/ui";
 import type { Fits, Lacking } from "@shivaedev/kit/needs.ts";
 import type { Said as Words } from "@shivaedev/kit/Said.ts";
 import type { Choices } from "#ui/types/Choices.ts";
-import type { Fills } from "#ui/types/Fills.ts";
 import type { Value } from "#ui/types/fieldKinds.ts";
 
 export interface Look {
@@ -17,7 +16,7 @@ export interface Looks<T> {
 }
 
 export interface Sets<T, All> {
-	readonly sets?: (value: T) => Fills<All>;
+	readonly sets?: (value: T) => All;
 }
 
 export interface Typing extends Look {

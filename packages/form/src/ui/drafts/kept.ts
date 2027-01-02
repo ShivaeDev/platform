@@ -3,6 +3,7 @@ import { isSensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { keptRows } from "#ui/drafts/keptRows.ts";
 import { keptStart } from "#ui/drafts/keptStart.ts";
 import { asItIs, asJson, asMoment, isString, type Kept } from "#ui/drafts/turns.ts";
+import { rowPlan } from "#ui/schema/entryRows.ts";
 import { holdsSecret } from "#ui/schema/holdsSecret.ts";
 import type { CasesPlan, Common, Group, Plan, Values } from "#ui/schema/Plan.ts";
 import { isRows } from "#ui/schema/rows.ts";
@@ -43,7 +44,7 @@ function keptIn(plan: Plan, at: string, path: string, values: Values): readonly 
 			return keptAt(plan.fields, path, values, `${at}.`);
 		case "rows": {
 			const [key = ""] = path.slice(at.length + 1).split(".");
-			return keptIn(plan.row, `${at}.${key}`, path, values);
+			return keptIn(rowPlan(plan, key), `${at}.${key}`, path, values);
 		}
 		case "cases": {
 			const tagAt = `${at}.${plan.tag}`;

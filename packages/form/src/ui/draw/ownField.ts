@@ -49,7 +49,18 @@ export function ownField(drawing: Drawing, drawable: Drawable, control: OwnContr
 			},
 		});
 	}
-	return Group(h, titled(drawable), words, (attributes) =>
-		control({ attributes, h, many, place: `${form.place}/${path}`, set, texts: textsIn(form.draftAt(path)), value: heldIn(drawing, drawable) }),
-	);
+	const drawnByApp = Group(h, titled(drawing, drawable), words, (attributes) =>
+		control({
+			attributes,
+			h,
+			many,
+			place: `${form.place}/${path}`,
+			readOnly: drawing.readOnly,
+			set,
+			texts: textsIn(form.draftAt(path)),
+			value: heldIn(drawing, drawable),
+		}),
+	).attr("data-field", path);
+	// No browser takes a press or a letter in a control that stands in one of these.
+	return drawing.readOnly ? h.fieldset.class("kit-contents").attr("disabled", "").children(drawnByApp) : drawnByApp;
 }

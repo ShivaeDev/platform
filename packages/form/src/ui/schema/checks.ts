@@ -1,5 +1,7 @@
 import { Predicate, SchemaAST } from "effect";
 
+export const TAKEN = "This is in the list already";
+
 function representation(annotations: Readonly<Record<string, unknown>> | undefined, part: "id" | "payload"): unknown {
 	const found = annotations?.representation;
 	return Predicate.isObject(found) ? found[part] : undefined;
@@ -44,4 +46,24 @@ export function literalsOf(ast: SchemaAST.AST): readonly unknown[] {
 		return [ast.literal];
 	}
 	return SchemaAST.isEnum(ast) ? ast.enums.map(([, value]) => value) : [];
+}
+
+export interface Unique {
+	readonly by: (item: unknown) => unknown;
+	readonly words: string;
+}
+
+// What a list says must differ between its items, in each of its checks: the whole of each with Effect's `isUnique`, or a part with `isUniqueBy` of
+// contract.
+export function uniqueOf(ast: SchemaAST.AST): readonly Unique[] {
+	return checksOf(ast).flatMap(({ annotations }): Unique[] => {
+		const by = annotations?.arbitraryConstraint?.uniqueBy;
+		const message = annotations?.message;
+		return by === undefined ? [] : [{ by, words: typeof message === "string" ? message : TAKEN }];
+	});
+}
+
+export function isUnionOfOne(ast: SchemaAST.AST): boolean {
+	const real = SchemaAST.isUnion(ast) ? ast.types.filter((member) => !(SchemaAST.isNull(member) || SchemaAST.isUndefined(member))) : [];
+	return SchemaAST.isUnion(ast) && (ast.types.length === 1 || (real.length === 1 && real.every(isUnionOfOne)));
 }
