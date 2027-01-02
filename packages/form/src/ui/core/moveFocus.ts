@@ -2,15 +2,10 @@ import { Effect, Option, Schema } from "effect";
 import { Command, Component, Renderer } from "effect/ui";
 import { FormFocusInvalid } from "effect/ui/kit";
 import { formRef } from "#ui/core/formRef.ts";
+import { opensAround } from "#ui/core/opensAround.ts";
 
 function wrongIn(form: Element) {
 	return form.querySelector<HTMLElement>('[aria-invalid="true"], [data-wrong]');
-}
-
-function opensAround(form: Element) {
-	for (let around = wrongIn(form)?.closest("details"); around; around = around.parentElement?.closest("details")) {
-		around.open = true;
-	}
 }
 
 // On a phone this would open the keyboard, so there the focus stays.
@@ -57,7 +52,7 @@ export const moveFocus = Command.make(
 	({ to }) =>
 		to === "wrong"
 			? drawnForm.pipe(
-					Effect.tap((form) => Effect.sync(() => Option.map(form, opensAround))),
+					Effect.tap((form) => Effect.sync(() => Option.map(form, (drawn) => opensAround(wrongIn(drawn))))),
 					Effect.flatMap((form) =>
 						Option.exists(form, focusWrongGroup) ? Effect.succeed(Component.noop) : FormFocusInvalid.make({ ref: formRef }).effect,
 					),

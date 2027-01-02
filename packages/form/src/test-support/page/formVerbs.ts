@@ -50,6 +50,48 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		box.dispatchEvent(new Event("input", { bubbles: true }));
 		return box;
 	}
+	function labelled(each: Element, label: string) {
+		return computeAccessibleName(each) === label;
+	}
+	function boxIn(row: string, label: string) {
+		const group = [...openPage(engine).root.querySelectorAll("[role=group]")].find((each) => labelled(each, row));
+		const box = [...(group?.querySelectorAll("input") ?? [])].find((each) => labelled(each, label));
+		if (box === undefined) {
+			throw new Error(`${row} has no box that is labelled ${label}`);
+		}
+		return box;
+	}
+	function inRow(name: string) {
+		const row = screen.within({ name, role: "group" });
+		return {
+			finds: (label: string, text: string) =>
+				Effect.andThen(
+					then(row.enter({ label }, text)),
+					act(
+						"press Enter",
+						Effect.sync(() => document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" }))),
+					),
+				),
+			picks: (label: string) => then(row.click({ label })),
+			presses: (button: string) => then(row.click({ name: button, role: "button" })),
+			pressesReturn: (label: string) =>
+				act(
+					`press Return in ${label} of ${name}`,
+					Effect.sync(() => {
+						const box = boxIn(name, label);
+						box.focus();
+						box.form?.requestSubmit();
+					}),
+				),
+			stepsInto: (label: string) =>
+				act(
+					`step into ${label} of ${name}`,
+					Effect.sync(() => boxIn(name, label).focus()),
+				),
+			types: (label: string, text: string) => then(row.enter({ label }, text)),
+			value: (label: string) => row.value({ label }),
+		};
+	}
 	return {
 		...screen,
 		alerts: () => [...openPage(engine).root.querySelectorAll("[role=alert]")].map(({ textContent }) => textContent),
@@ -94,9 +136,16 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 				Effect.sync(() => Object.defineProperty(writesInto(label, ""), "validity", { value: { badInput: true } })),
 			),
 		history: () => openPage(engine).history(),
+		inHand: () => {
+			const { activeElement } = document;
+			const row = activeElement?.closest("[role=group][aria-label]")?.getAttribute("aria-label");
+			return activeElement instanceof HTMLInputElement ? `${row}, ${computeAccessibleName(activeElement)}: ${activeElement.value}` : "nothing";
+		},
+		inRow,
 		invalid: () => [...openPage(engine).root.querySelectorAll('[aria-invalid="true"]')].map((control) => computeAccessibleName(control)),
 		isSectionOpen: () => openPage(engine).root.querySelector("details")?.open,
 		leaves: (label: string) => then(screen.blur({ label })),
+		moves: () => openPage(engine).root.querySelector("[data-moves]")?.textContent ?? "",
 		notice: () => openPage(engine).root.querySelector("[aria-label=Notices]")?.textContent ?? "",
 		opensAnotherPage: () => act("open another page of the app", openPage(engine).opensAnother),
 		passwordBoxes: () =>
@@ -110,7 +159,7 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		picks: (label: string) => then(screen.click({ label })),
 		presses: (name: string) => then(screen.click({ name, role: "button" })),
 		reloads: () => act("reload the page", loadsAgain(engine)),
-		said: () => openPage(engine).root.querySelector("[role=status]")?.textContent ?? "",
+		said: () => openPage(engine).root.querySelector("[role=status]:not([data-moves])")?.textContent ?? "",
 		settle: () => settle,
 		signsIn: (person: string) => act(`${person} signs in after a reload`, loadsAgain(engine, person)),
 		signsOut: () => act("sign out", Effect.sync(engine.session.drop)),

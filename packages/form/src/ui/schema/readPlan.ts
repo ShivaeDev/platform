@@ -1,10 +1,13 @@
+import { caseIn } from "#ui/schema/caseIn.ts";
 import { inCase } from "#ui/schema/inCase.ts";
 import type { CasesPlan, Common, Group, ListPlan, Plan, Values } from "#ui/schema/Plan.ts";
 import { readMoment } from "#ui/schema/readMoment.ts";
 import { readMany, readPick } from "#ui/schema/readPick.ts";
+import { readRows } from "#ui/schema/readRows.ts";
 import { readText } from "#ui/schema/readText.ts";
+import { byKey } from "#ui/schema/rowPaths.ts";
 import { itemsIn, valuesIn } from "#ui/schema/valuesIn.ts";
-import { isTyped, type Place, settle, type Walk } from "#ui/schema/walk.ts";
+import { isTyped, nothingIn, type Place, settle, type Walk } from "#ui/schema/walk.ts";
 
 export type Wrong = Readonly<Record<string, string>>;
 
@@ -17,6 +20,7 @@ export interface Reading {
 export interface Sources {
 	readonly base: Values;
 	readonly defaults: Values;
+	readonly stood?: Values;
 	readonly typed: Values;
 }
 
@@ -29,14 +33,14 @@ function carried({ defaults }: Walk, { cases, tag }: CasesPlan, before: Values, 
 	return Object.fromEntries(fields.map(([name, plan]) => [name, asks(were.get(name)) === asks(plan) ? before[name] : defaults[home + name]]));
 }
 
-function readCase(walk: Walk, plan: CasesPlan, { from, home, path }: Place): unknown {
+function readCase(walk: Walk, plan: CasesPlan & Common, { from, home, path }: Place): unknown {
 	const before = valuesIn(from);
 	const at = `${path}.${plan.tag}`;
-	const given = from === null ? null : before?.[plan.tag];
+	const given = caseIn(plan, from);
 	const tag = at in walk.typed ? walk.typed[at] : given;
 	walk.drafts[at] = tag === undefined ? "" : tag;
-	if (tag === null) {
-		return null;
+	if (tag === null || tag === false) {
+		return nothingIn(plan, from);
 	}
 	const chosen = settle(walk, at, plan.read(tag));
 	if (chosen === undefined) {
@@ -45,7 +49,7 @@ function readCase(walk: Walk, plan: CasesPlan, { from, home, path }: Place): unk
 	const fields = plan.cases.get(String(chosen)) ?? [];
 	const inside = inCase(home, String(chosen));
 	return readGroup(walk, fields, {
-		from: before === undefined || before[plan.tag] === tag ? before : carried(walk, plan, before, fields, inside),
+		from: before === undefined || given === tag ? before : carried(walk, plan, before, fields, inside),
 		home: inside,
 		path: `${path}.`,
 	});
@@ -75,6 +79,8 @@ function readField(walk: Walk, plan: Plan, place: Place): unknown {
 			return readCase(walk, plan, place);
 		case "list":
 			return readList(walk, plan, place);
+		case "rows":
+			return readRows(walk, plan, place, readField);
 		case "moment":
 			return readMoment(walk, plan, place);
 		case "many":
@@ -96,8 +102,12 @@ function readGroup(walk: Walk, group: Group, { from, home, path }: Place): Value
 }
 
 // What nobody typed goes out as it came in, so a round trip through text changes nothing.
-export function readPlan(group: Group, { base, defaults, typed }: Sources, accepts: (input: Values) => Wrong): Reading {
-	const walk: Walk = { defaults, drafts: {}, typed, wrong: {} };
+export function readPlan(group: Group, { base, defaults, stood = {}, typed }: Sources, accepts: (input: Values) => Wrong): Reading {
+	const walk: Walk = { defaults, drafts: {}, stood, typed, wrong: {} };
 	const input = readGroup(walk, group, { from: base, home: "", path: "" });
-	return { drafts: walk.drafts, input, wrong: Object.keys(walk.wrong).length > 0 ? walk.wrong : accepts(input) };
+	if (Object.keys(walk.wrong).length > 0) {
+		return { drafts: walk.drafts, input, wrong: walk.wrong };
+	}
+	const wrong = Object.entries(accepts(input)).map(([path, words]) => [byKey(walk.drafts, path), words]);
+	return { drafts: walk.drafts, input, wrong: Object.fromEntries(wrong) };
 }
