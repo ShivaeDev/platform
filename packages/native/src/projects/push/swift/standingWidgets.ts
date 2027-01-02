@@ -2,19 +2,17 @@ import { STANDING_TYPE } from "@shivaedev/push/wire.ts";
 import type { Push } from "#Push.ts";
 import { quoted } from "#projects/push/quoted.ts";
 
-// Nobody can type into what stands there, so a button that takes a reply opens the app instead.
-function buttonSets(actions: NonNullable<Push["actions"]>): string {
-	const sets = Object.entries(actions).map(([set, buttons]) => {
-		const drawn = buttons.map(
-			({ id, opens, reply, title }) => `StandingButton(id: ${quoted(id)}, opens: ${opens === true || reply !== undefined}, title: ${quoted(title)})`,
-		);
-		return `    ${quoted(set)}: [\n        ${drawn.join(",\n        ")}\n    ]`;
-	});
-	return sets.length === 0 ? "[:]" : `[\n${sets.join(",\n")}\n]`;
+function colorCases(looks: NonNullable<Push["looks"]>): string {
+	return Object.entries(looks)
+		.map(([name, { color }]) => {
+			const [red, green, blue] = [1, 3, 5].map((start) => Number.parseInt(color.slice(start, start + 2), 16) / 255);
+			return `        case ${quoted(name)}: Color(red: ${red}, green: ${green}, blue: ${blue})\n`;
+		})
+		.join("");
 }
 
 // The extension opens the sealed text itself while it draws, so Apple carries only the placeholder, which it draws when it cannot.
-export function standingWidgets({ actions = {} }: Push): string {
+export function standingWidgets({ looks = {} }: Push): string {
 	return `import ActivityKit
 import AppIntents
 import SwiftUI
@@ -33,7 +31,7 @@ struct StandingWidget: Widget {
             let standing = Standing(context)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    StandingMark()
+                    StandingMark(side: 44, standing: standing)
                     StandingText(standing: standing)
                 }
                 StandingProgress(standing: standing)
@@ -41,12 +39,13 @@ struct StandingWidget: Widget {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
+            .tint(standing.color)
             .widgetURL(standing.link)
         } dynamicIsland: { context in
             let standing = Standing(context)
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    StandingMark()
+                    StandingMark(side: 44, standing: standing)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     StandingText(standing: standing)
@@ -56,14 +55,16 @@ struct StandingWidget: Widget {
                         StandingProgress(standing: standing)
                         StandingButtons(standing: standing)
                     }
+                    .tint(standing.color)
                 }
             } compactLeading: {
-                StandingMark()
+                StandingMark(side: 24, standing: standing)
             } compactTrailing: {
                 StandingChip(standing: standing)
             } minimal: {
-                StandingMark()
+                StandingMark(side: 24, standing: standing)
             }
+            .keylineTint(standing.color)
             .widgetURL(standing.link)
         }
     }
@@ -96,32 +97,31 @@ struct Standing {
         waits ? message?.g.map { min(max($0, 0), 1) } : nil
     }
 
+    var color: Color? {
+        switch message?.l?.n {
+${colorCases(looks)}        default: nil
+        }
+    }
+
     var link: URL? {
         message?.r.flatMap(PushHost.link)
     }
 }
 
-struct StandingButton: Identifiable {
-    let id: String
-    let opens: Bool
-    let title: String
-}
-
-private let standingButtons: [String: [StandingButton]] = ${buttonSets(actions)}
-
+// Nobody can type into what stands there, so a button that takes a reply opens the message's route instead.
 struct StandingButtons: View {
     let standing: Standing
 
     var body: some View {
-        if standing.waits, let answer = standing.message?.a, let set = standing.message?.c, let buttons = standingButtons[set] {
+        if standing.waits, let buttons = standing.message?.c, !buttons.isEmpty {
             HStack {
-                ForEach(buttons) { button in
-                    if !button.opens {
+                ForEach(Array(buttons.enumerated()), id: \\.offset) { place, button in
+                    if button.o == nil, button.r == nil, let answer = standing.message?.a {
                         if #available(iOS 17.0, *) {
-                            Button(button.title, intent: StandingAnswer(action: button.id, activity: standing.activity, answer: answer))
+                            Button(button.t, intent: StandingAnswer(activity: standing.activity, answer: answer, button: place))
                         }
-                    } else if let link = standing.link {
-                        Link(button.title, destination: link)
+                    } else if let link = button.o.flatMap(PushHost.link) ?? standing.link {
+                        Link(button.t, destination: link)
                     }
                 }
             }

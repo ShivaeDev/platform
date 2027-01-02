@@ -6,13 +6,6 @@ import { notes } from "#test/notes.ts";
 import { pageCallsPlugin } from "#test/pageColorClaims.ts";
 import { pkcs1Pem } from "#test/pkcs1Pem.ts";
 
-const REPLY = '"note", title: "Write", options: [], textInputButtonTitle: "Write", textInputPlaceholder: "What did you do?"';
-const STANDING_BUTTONS = [
-	'"log", opens: false, title: "Log it"',
-	'"other", opens: true, title: "Something else"',
-	'"note", opens: true, title: "Write"',
-];
-
 everyPart.it(
 	"an app that shares only its site's logins opens for nothing but an answer from Google, and its parts ask for no more than to vibrate and to notify",
 	[],
@@ -95,7 +88,7 @@ everyPart.it("both phones take page updates by the app's own key, and tell the p
 });
 
 everyPart.it(
-	"both phones draw the declared buttons on a notification, answer the app's own host and keep the key of an install to themselves",
+	"both phones draw the declared looks on a notification, answer the app's own host and keep the key of an install to themselves",
 	[],
 	function* ({ android, push }) {
 		yield* outcomes([
@@ -114,8 +107,8 @@ everyPart.it(
 				{
 					android: {
 						answersAt: ["https://notes.example.com/push/answer"],
-						buttons: ['"log", "Log it", false, null', '"other", "Something else", true, null', '"note", "Write", false, "What did you do?"'],
 						channel: ['"Reminders"'],
+						looks: ["push_icon_garden", "push_picture_garden__dry", "push_picture_garden__wet"],
 						// Under its own id, so a second delivery replaces the first.
 						replaces: ["message.id"],
 						settings: googleServicesFor(notes.app.id),
@@ -123,18 +116,16 @@ everyPart.it(
 					},
 					ios: {
 						answersAt: ["https://notes.example.com/push/answer"],
-						buttons: ['"log", title: "Log it", options: []', '"other", title: "Something else", options: [.foreground]'],
 						environments: ["development", "production"],
 						extensionGroups: ["$(AppIdentifierPrefix)com.example.notes.push"],
 						extensionVersion: ["$(MARKETING_VERSION)", "$(CURRENT_PROJECT_VERSION)"],
 						groups: ["message.k"],
 						keyReadable: ["kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly"],
-						replies: [REPLY],
 						sounds: ["push_chime.wav"],
 						standing: {
 							allowed: true,
 							answersAt: ["https://notes.example.com/push/answer"],
-							buttons: STANDING_BUTTONS,
+							colors: ["garden"],
 						},
 					},
 				},

@@ -8,6 +8,7 @@ import { wav } from "#test/wav.ts";
 
 const ICON = png({ alpha: false });
 const MARK = png({ alpha: true });
+const LOOK = png({ alpha: true, size: 192 });
 
 // What the application lists itself, linked from this package's own install so it resolves as an application's packages do.
 const DEPENDENCIES = {
@@ -155,8 +156,11 @@ export const writeNotesApp = Effect.fn("NativeStory.writeNotesApp")(function* (r
 	yield* writeFiles(root, {
 		"index.html": PAGE,
 		"native/chime.wav": wav({ seconds: 1 }),
+		"native/dry.png": LOOK,
 		"native/icon.png": ICON,
+		"native/leaf.png": LOOK,
 		"native/mark.png": MARK,
+		"native/wet.png": LOOK,
 		"native/widgets/NotesWidgets.swift": WIDGETS,
 		"src/main.ts": 'document.documentElement.lang = "en";\n',
 		"src/nativeApp.ts": declarationOf(app),

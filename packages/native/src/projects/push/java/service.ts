@@ -25,7 +25,7 @@ public class PushService extends FirebaseMessagingService {
         try {
             if (key != null && data.containsKey("w")) {
                 JSONObject withdrawal = new JSONObject(PushSeal.open(key, data.get("w")));
-                PushNotices.withdraw(this, withdrawal.getString("k"), withdrawal.getLong("s"));
+                PushNotices.withdraw(this, withdrawal.getString("k"), withdrawal.optString("x", null), withdrawal.getLong("s"));
                 return;
             }
             if (key != null && data.containsKey("u")) {

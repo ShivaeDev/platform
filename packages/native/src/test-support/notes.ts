@@ -32,14 +32,8 @@ export const notes = {
 	parts: {
 		haptics: true,
 		push: {
-			actions: {
-				usual: [
-					{ id: "log", title: "Log it" },
-					{ id: "other", opens: true, title: "Something else" },
-					{ id: "note", reply: "What did you do?", title: "Write" },
-				],
-			},
 			channel: "Reminders",
+			looks: { garden: { color: "#4ade80", icon: "native/leaf.png", pictures: { dry: "native/dry.png", wet: "native/wet.png" } } },
 			sounds: { chime: "native/chime.wav" },
 		},
 		storeUpdates: true,

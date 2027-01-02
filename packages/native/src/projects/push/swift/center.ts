@@ -1,37 +1,10 @@
 import { STANDING_TYPE } from "@shivaedev/push/wire.ts";
-import type { Push } from "#Push.ts";
-import { quoted } from "#projects/push/quoted.ts";
-
-function categories(actions: NonNullable<Push["actions"]>): string {
-	return Object.entries(actions)
-		.map(([set, buttons]) => {
-			const drawn = buttons.map(({ id, opens, reply, title }) =>
-				reply === undefined
-					? `            UNNotificationAction(identifier: ${quoted(id)}, title: ${quoted(title)}, options: ${opens === true ? "[.foreground]" : "[]"})`
-					: `            UNTextInputNotificationAction(identifier: ${quoted(id)}, title: ${quoted(title)}, options: [], textInputButtonTitle: ${quoted(title)}, textInputPlaceholder: ${quoted(reply)})`,
-			);
-			return `        UNNotificationCategory(identifier: ${quoted(set)}, actions: [\n${drawn.join(",\n")}\n        ], intentIdentifiers: [])`;
-		})
-		.join(",\n");
-}
-
-function answered(actions: NonNullable<Push["actions"]>): string {
-	const names = Object.entries(actions).flatMap(([set, buttons]) =>
-		buttons.flatMap(({ id, opens }) => (opens === true ? [] : [quoted(`${set}/${id}`)])),
-	);
-	return names.join(", ");
-}
 
 // Capacitor's router knows a notification by the server it came from, which one that the app put back no longer has. So the app and not the
 // router decides whose it is.
-export function swiftCenter({ actions = {} }: Push): string {
+export function swiftCenter(): string {
 	return `final class PushCenter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = PushCenter()
-
-    private static let answered: Set<String> = [${answered(actions)}]
-    private static let categories: Set<UNNotificationCategory> = [
-${categories(actions)}
-    ]
 
     private var router: NotificationRouter?
     private var early: [UNNotificationResponse] = []
@@ -39,9 +12,7 @@ ${categories(actions)}
 
     // The app does this while it launches, because iOS launches it without a page for a button that runs in the background.
     func start() {
-        let center = UNUserNotificationCenter.current()
-        center.delegate = self
-        center.setNotificationCategories(Self.categories)
+        UNUserNotificationCenter.current().delegate = self
         if #available(iOS 18.0, *) {
             tellStarts()
         }
@@ -84,12 +55,14 @@ ${categories(actions)}
         withCompletionHandler done: @escaping () -> Void
     ) {
         let message = Self.message(in: response.notification)
-        let button = "\\(response.notification.request.content.categoryIdentifier)/\\(response.actionIdentifier)"
-        if let message, Self.answered.contains(button) {
-            answer(response, message, done)
+        // A button is named by its place, and only one that opens something brought a route.
+        let button = Int(response.actionIdentifier)
+        let opens = button.flatMap { message?["o\\($0)"] }
+        if let message, let button, opens == nil {
+            answer(response, message, button, done)
             return
         }
-        if let route = message?["r"], response.actionIdentifier != UNNotificationDismissActionIdentifier, let link = PushHost.link(to: route) {
+        if let route = opens ?? message?["r"], response.actionIdentifier != UNNotificationDismissActionIdentifier, let link = PushHost.link(to: route) {
             _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: link)
         }
         forward(response)

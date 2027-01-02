@@ -89,6 +89,26 @@ phoneProjects.it(
 );
 
 phoneProjects.it(
+	"sync puts the pictures of a look into both projects, and says which one a phone would not draw",
+	[partWithPlugin("push")],
+	function* ({ draws, filesBelow, syncs }) {
+		yield* draws("native/dry.png", "too small", { alpha: true, size: 96 });
+		expect(yield* syncs()).toMatch(/native\/dry\.png is 96x96 pixels and has to be a square of 192 to 1024/u);
+		yield* draws("native/dry.png", "right", { alpha: false, size: 192 });
+		yield* draws("native/leaf.png", "opaque", { alpha: false, size: 192 });
+		expect(yield* syncs()).toMatch(/native\/leaf\.png has no alpha channel/u);
+		yield* draws("native/leaf.png", "right", { alpha: true, size: 192 });
+		yield* syncs();
+		const pictures = ["push_picture_garden__dry.png", "push_picture_garden__wet.png"];
+		yield* outcomes([
+			["Android", () => filesBelow("android/app/src/main/res/drawable-nodpi"), expect.arrayContaining(["push_icon_garden.png", ...pictures])],
+			["the iPhone's messages", () => filesBelow("ios/App/Push/Code"), expect.arrayContaining(pictures)],
+			["what stands on an iPhone", () => filesBelow("ios/App/Standing/Code"), expect.arrayContaining(pictures)],
+		]);
+	},
+);
+
+phoneProjects.it(
 	"sync writes no iPhone project while the folder of the widgets holds no Swift file, and Android's needs none",
 	[declared("names native/widgets as the folder of its widgets", { ios: { widgets: "native/widgets" } })],
 	function* ({ removes, syncs }) {

@@ -15,13 +15,13 @@ interface Sealed {
 	readonly owner: string;
 	readonly plaintext: Uint8Array;
 	// Of a message that stays, which an iPhone keeps in sight where it can.
-	readonly stays?: { readonly kind: string; readonly quiet: boolean } | undefined;
+	readonly stays?: { readonly key: string | undefined; readonly kind: string; readonly quiet: boolean } | undefined;
 }
 
 // iOS ends what stands by itself after eight hours and leaves it on the lock screen for four more, so the server ends it before.
 const LONGEST = "8 hours";
 
-const standingOn = Effect.fnUntraced(function* (device: PushDevice, { kind, quiet }: NonNullable<Sealed["stays"]>, expiresAt: DateTime.Utc) {
+const standingOn = Effect.fnUntraced(function* (device: PushDevice, { key, kind, quiet }: NonNullable<Sealed["stays"]>, expiresAt: DateTime.Utc) {
 	if (device.apns === null || device.starts === null) {
 		return {};
 	}
@@ -30,6 +30,7 @@ const standingOn = Effect.fnUntraced(function* (device: PushDevice, { kind, quie
 		apns: device.apns,
 		channel: null,
 		id,
+		key: key ?? null,
 		kind,
 		owner: device.owner,
 		sealed: null,

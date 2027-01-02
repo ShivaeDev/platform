@@ -11,13 +11,13 @@ import type { PushAnswer } from "#server/pushAnswerRoute.ts";
 import type { pushPhones } from "#server/pushPhones.ts";
 import type { fakeApns } from "#test/fakeApns.ts";
 import type { fakeFcm } from "#test/fakeFcm.ts";
-import { Notes } from "#test/fixture.ts";
+import { type NoteAnswer, Notes } from "#test/fixture.ts";
 import type { ProviderKeys } from "#test/providerKeys.ts";
 
-export type NoteAnswer = PushAnswer<{ readonly noteId: string }>;
+export type HandledAnswer = PushAnswer<NoteAnswer>;
 
 export interface PushEngine {
-	readonly answers: { failures: number; readonly handled: NoteAnswer[] };
+	readonly answers: { failures: number; readonly handled: HandledAnswer[] };
 	readonly apns: { readonly production: Effect.Success<ReturnType<typeof fakeApns>>; readonly sandbox: Effect.Success<ReturnType<typeof fakeApns>> };
 	readonly endedSessions: Set<string>;
 	environment: Readonly<Record<string, string | undefined>>;
@@ -45,14 +45,15 @@ export const serveAnswers = Effect.fnUntraced(function* (answers: PushEngine["an
 	const database = yield* Effect.context<SqlClient.SqlClient | Reactivity.Reactivity>();
 	const server = yield* Layer.build(NodeHttpServer.layer(createServer, { host: "127.0.0.1", port: 0 }));
 	const { address } = yield* HttpServer.HttpServer.pipe(Effect.provideContext(server));
-	const route = Notes.answerRoute((answer) =>
+	const route = Notes.answerRoute((handled) =>
 		Effect.gen(function* () {
 			if (answers.failures > 0) {
 				answers.failures -= 1;
 				return yield* Effect.die("the app's answer handler failed");
 			}
-			answers.handled.push(answer);
-			return answer.action === "log" ? { body: `Note ${answer.data.noteId} is logged`, title: "Logged" } : undefined;
+			answers.handled.push(handled);
+			const { does, noteId } = handled.answer;
+			return does === "log" ? { body: `Note ${noteId} is logged`, title: "Logged" } : undefined;
 		}),
 	);
 	yield* Layer.build(HttpRouter.serve(Layer.merge(route, hostRequestLimit), { disableListenLog: true, disableLogger: true })).pipe(

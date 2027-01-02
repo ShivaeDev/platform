@@ -1,4 +1,5 @@
 import { Result, Schema, Struct } from "effect";
+import { Color, Png } from "#artFile.ts";
 import { ASKED } from "#asked.ts";
 import { CollectedData } from "#CollectedData.ts";
 import { IosSettings, PurposeText } from "#IosSettings.ts";
@@ -45,12 +46,6 @@ const Link = Schema.TemplateLiteral(["/", Schema.String]).check(
 
 const AppName = Schema.String.check(
 	Schema.isPattern(/^\S(?:.*\S)?$/u, { expected: "the name under the app's icon: one line without a space at either end" }),
-);
-
-const Color = Schema.String.check(Schema.isPattern(/^#[\da-f]{6}$/iu, { expected: "a color written as # and six hex digits, such as #0d1117" }));
-
-const Png = Schema.String.check(
-	Schema.isPattern(/^[^/\\].*\.png$/u, { expected: "the path of a PNG file from the application's folder, such as native/icon.png" }),
 );
 
 const TabBarColors = Schema.Struct({

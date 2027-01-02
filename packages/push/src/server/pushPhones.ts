@@ -10,14 +10,17 @@ import { unseal } from "#server/seal.ts";
 import { ANSWER_PATH, AnswerReply, type PushRegistration, type Urgency } from "#wire.ts";
 
 export interface ReceivedPush {
-	readonly actions?: string;
 	readonly answer?: string;
 	readonly body: string;
+	readonly buttons?: readonly { readonly opens?: string; readonly reply?: string; readonly title: string }[];
 	readonly chip?: string;
 	readonly countdown?: DateTime.Utc;
+	readonly from?: string;
 	readonly id?: string;
+	readonly key?: string;
 	readonly kind?: string;
 	readonly label?: string;
+	readonly look?: { readonly name: string; readonly picture: string };
 	readonly picture?: string;
 	readonly progress?: number;
 	readonly route?: string;
@@ -34,6 +37,12 @@ export type AnsweredPush = { readonly body: string; readonly outcome: "replaced"
 export class UnknownPhone extends Schema.TaggedError<UnknownPhone>()("UnknownPhone", { name: Schema.String }) {
 	override get message() {
 		return `No phone named ${this.name} asked for push`;
+	}
+}
+
+export class UnknownButton extends Schema.TaggedError<UnknownButton>()("UnknownButton", { title: Schema.String }) {
+	override get message() {
+		return `The notification has no button that says ${this.title}`;
 	}
 }
 
@@ -65,15 +74,18 @@ export const pushPhones = Effect.fnUntraced(function* () {
 			}
 			return found.registration;
 		}),
-		answer: Effect.fnUntraced(function* (origin: string, push: ReceivedPush, action: string, text?: string) {
+		answer: Effect.fnUntraced(function* (origin: string, push: ReceivedPush, title: string, text?: string) {
+			const button = push.buttons?.findIndex((each) => each.title === title) ?? -1;
+			if (button === -1) {
+				return yield* new UnknownButton({ title });
+			}
 			const request = yield* HttpClientRequest.post(new URL(ANSWER_PATH, origin)).pipe(
-				HttpClientRequest.bodyJson({ action, answer: push.answer ?? "", ...(text === undefined ? {} : { text }) }),
+				HttpClientRequest.bodyJson({ answer: push.answer ?? "", button, ...(text === undefined ? {} : { text }) }),
 				Effect.orDie,
 			);
 			const response = yield* (yield* HttpClient.HttpClient).execute(request);
 			return yield* HttpClientResponse.matchStatus({
-				200: (answered) =>
-					Effect.flatMap(answered.json, decodeReply).pipe(Effect.map(({ body, title }): AnsweredPush => ({ body, outcome: "replaced", title }))),
+				200: (answered) => Effect.flatMap(answered.json, decodeReply).pipe(Effect.map((reply): AnsweredPush => ({ ...reply, outcome: "replaced" }))),
 				204: () => Effect.succeed<AnsweredPush>({ outcome: "removed" }),
 				410: () => Effect.succeed<AnsweredPush>({ outcome: "gone" }),
 				orElse: (other) => Effect.fail(new UnexpectedAnswer({ status: other.status })),

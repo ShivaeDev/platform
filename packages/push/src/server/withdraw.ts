@@ -7,13 +7,18 @@ import { withdrawalPlaintext } from "#server/seal.ts";
 import { standingEnds } from "#server/standingEnds.ts";
 import { withdrawStanding } from "#server/withdrawStanding.ts";
 
+// On iPhones alone. An Android phone takes the earlier one of a key away by itself when the next one arrives.
+export const endEarlier = Effect.fn("Push.endEarlier")(function* (owner: string, kind: string, key?: string) {
+	for (const { id } of yield* withdrawStanding(owner, kind, key)) {
+		yield* standingEnds.enqueue({ id });
+	}
+});
+
 // It asks nobody's choice, because a person may turn a kind off while its notification still stands on their phone.
-export const withdraw = Effect.fn("Push.withdraw")(function* (owner: string, kind: string) {
+export const withdraw = Effect.fn("Push.withdraw")(function* (owner: string, kind: string, key?: string) {
 	const devices = yield* devicesOf(owner);
 	yield* Effect.gen(function* () {
-		for (const { id } of yield* withdrawStanding(owner, kind)) {
-			yield* standingEnds.enqueue({ id });
-		}
+		yield* endEarlier(owner, kind, key);
 		yield* enqueueSealed(
 			devices.filter(({ platform }) => platform === "android"),
 			{
@@ -21,7 +26,7 @@ export const withdraw = Effect.fn("Push.withdraw")(function* (owner: string, kin
 				does: "withdraws",
 				expiresAt: undefined,
 				owner,
-				plaintext: withdrawalPlaintext({ k: kind, s: yield* DateTime.now }),
+				plaintext: withdrawalPlaintext({ k: kind, s: yield* DateTime.now, ...(key === undefined ? {} : { x: key }) }),
 			},
 		);
 	}).pipe(transact());

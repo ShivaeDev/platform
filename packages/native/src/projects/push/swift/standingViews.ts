@@ -30,8 +30,16 @@ struct StandingProgress: View {
 }
 
 struct StandingMark: View {
+    let side: CGFloat
+    let standing: Standing
+
     var body: some View {
-        Image(systemName: "bell.fill")
+        // iOS refuses a picture with more pixels than the place it is drawn in.
+        if let file = standing.message?.l?.file, let picture = UIImage(named: file)?.preparingThumbnail(of: CGSize(width: side * 3, height: side * 3)) {
+            Image(uiImage: picture).resizable().scaledToFit().frame(width: side, height: side)
+        } else {
+            Image(systemName: "bell.fill")
+        }
     }
 }
 
@@ -40,6 +48,9 @@ struct StandingText: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            if let from = standing.message?.f {
+                Text(from).font(.caption).foregroundStyle(.secondary)
+            }
             Text(standing.title).font(.headline)
             if !standing.body.isEmpty {
                 Text(standing.body).font(.subheadline).foregroundStyle(.secondary)

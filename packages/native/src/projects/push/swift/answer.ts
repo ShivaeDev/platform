@@ -1,6 +1,6 @@
 // iOS takes a notification away once one of its buttons was pressed, so the app puts it back before it asks the host, without a sound.
 export const SWIFT_ANSWER = `extension PushCenter {
-    private func answer(_ response: UNNotificationResponse, _ message: [String: String], _ done: @escaping () -> Void) {
+    private func answer(_ response: UNNotificationResponse, _ message: [String: String], _ button: Int, _ done: @escaping () -> Void) {
         let request = response.notification.request
         let id = message["i"] ?? ""
         guard let answer = message["a"], sending.insert(id).inserted else {
@@ -8,8 +8,8 @@ export const SWIFT_ANSWER = `extension PushCenter {
             return
         }
         Self.put(request, title: request.content.title, body: request.content.body, message, buttons: request.content.categoryIdentifier)
-        let text = (response as? UNTextInputNotificationResponse).map { ["text": $0.userText] } ?? [:]
-        PushHost.post(["action": response.actionIdentifier, "answer": answer].merging(text) { sent, _ in sent }) { status, reply in
+        let text = (response as? UNTextInputNotificationResponse).map { ["text": $0.userText as Any] } ?? [:]
+        PushHost.post(["answer": answer, "button": button].merging(text) { sent, _ in sent }) { status, reply in
             UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
                 DispatchQueue.main.async {
                     self.sending.remove(id)

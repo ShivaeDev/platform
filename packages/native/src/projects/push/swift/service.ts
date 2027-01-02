@@ -5,6 +5,44 @@ export function swiftService(host: string): string {
 	return `import UniformTypeIdentifiers
 import UserNotifications
 
+// iOS draws only buttons that the phone knows, so each new set of words is made known before the notification that has them shows. Words that
+// came before are known already.
+enum PushButtons {
+    private static let most = 100
+
+    static func register(_ buttons: [PushMessage.Button], _ then: @escaping (String) -> Void) {
+        guard !buttons.isEmpty else {
+            then("")
+            return
+        }
+        let name = buttons.map { [$0.t, $0.o == nil ? "" : "opens", $0.r ?? ""].joined(separator: "\\u{1f}") }.joined(separator: "\\u{1e}")
+        let center = UNUserNotificationCenter.current()
+        center.getNotificationCategories { known in
+            guard !known.contains(where: { $0.identifier == name }) else {
+                then(name)
+                return
+            }
+            center.getDeliveredNotifications { delivered in
+                let shown = Set(delivered.map(\\.request.content.categoryIdentifier))
+                let kept = known.count < most ? known : known.filter { shown.contains($0.identifier) }
+                let category = UNNotificationCategory(identifier: name, actions: buttons.enumerated().map { action($0, $1) }, intentIdentifiers: [])
+                center.setNotificationCategories(kept.union([category]))
+                // Setting them answers nothing, and reading them back waits for it.
+                center.getNotificationCategories { _ in then(name) }
+            }
+        }
+    }
+
+    private static func action(_ place: Int, _ button: PushMessage.Button) -> UNNotificationAction {
+        guard let reply = button.r else {
+            return UNNotificationAction(identifier: String(place), title: button.t, options: button.o == nil ? [] : [.foreground])
+        }
+        return UNTextInputNotificationAction(
+            identifier: String(place), title: button.t, options: [], textInputButtonTitle: button.t, textInputPlaceholder: reply
+        )
+    }
+}
+
 // Runs for each notification before the phone shows it. What it cannot open stays the placeholder that came in the open.
 class NotificationService: UNNotificationServiceExtension {
     private var loading: URLSessionDownloadTask?
@@ -19,21 +57,32 @@ class NotificationService: UNNotificationServiceExtension {
         }
         content.title = message.t
         content.body = message.b
-        content.categoryIdentifier = message.c ?? ""
+        content.subtitle = message.f ?? ""
         let quiet = message.q == true || message.u == "quiet"
         content.interruptionLevel = quiet ? .passive : message.u == "urgent" ? .timeSensitive : .active
         content.sound = quiet ? nil : Self.sound(message.o)
         content.threadIdentifier = message.k ?? ""
-        content.userInfo = ["push": ["a": message.a, "i": message.i, "r": message.r].compactMapValues { $0 }]
+        let opens = (message.c ?? []).enumerated().map { ("o\\($0)", $1.o) }
+        content.userInfo = ["push": ["a": message.a, "i": message.i, "r": message.r].merging(opens) { _, new in new }.compactMapValues { $0 }]
+        if let look = message.l, let file = Bundle.main.url(forResource: look.file, withExtension: "png"),
+           let picture = try? UNNotificationAttachment(identifier: "look", url: file) {
+            content.attachments = [picture]
+        }
+        func ready(_ content: UNMutableNotificationContent) {
+            PushButtons.register(message.c ?? []) { category in
+                content.categoryIdentifier = category
+                show(content)
+            }
+        }
         guard let picture = message.p.flatMap({ URL(string: $0, relativeTo: URL(string: ${quoted(host)})) }) else {
-            show(content)
+            ready(content)
             return
         }
         loading = URLSession.shared.downloadTask(with: picture) { file, response, _ in
             if let file, let attachment = Self.attachment(file, response) {
                 content.attachments = [attachment]
             }
-            show(content)
+            ready(content)
         }
         loading?.resume()
     }

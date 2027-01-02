@@ -11,7 +11,7 @@ export function swiftHost(app: NativeApp, host: string): string {
         return URL(string: text) ?? text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed).flatMap(URL.init(string:))
     }
 
-    static func post(_ answer: [String: String], _ then: @escaping (Int?, [String: Any]?) -> Void) {
+    static func post(_ answer: [String: Any], _ then: @escaping (Int?, [String: Any]?) -> Void) {
         var request = URLRequest(url: URL(string: ${quoted(`${host}${ANSWER_PATH}`)})!, timeoutInterval: 20)
         request.httpMethod = "POST"
         request.httpBody = try? JSONSerialization.data(withJSONObject: answer)

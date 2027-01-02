@@ -23,16 +23,24 @@ export const PushRoute = Schema.String.check(Schema.isStartingWith("/"));
 export const Urgency = Schema.Literals(["quiet", "urgent"]);
 export type Urgency = typeof Urgency.Type;
 
+const SealedButton = Schema.Struct({
+	o: Schema.optionalKey(PushRoute),
+	r: Schema.optionalKey(Schema.String),
+	t: Schema.String,
+});
+
 export const SealedMessage = Schema.Struct({
 	a: Schema.optionalKey(Schema.String),
 	b: Schema.String,
-	c: Schema.optionalKey(Schema.String),
+	c: Schema.optionalKey(Schema.Array(SealedButton)),
 	d: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	e: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
+	f: Schema.optionalKey(Schema.String),
 	g: Schema.optionalKey(Schema.Number),
 	h: Schema.optionalKey(Schema.String),
 	i: Schema.String,
 	k: Schema.optionalKey(Schema.String),
+	l: Schema.optionalKey(Schema.Struct({ n: Schema.String, p: Schema.String })),
 	n: Schema.optionalKey(Schema.String),
 	o: Schema.optionalKey(Schema.String),
 	p: Schema.optionalKey(Schema.String),
@@ -41,10 +49,11 @@ export const SealedMessage = Schema.Struct({
 	s: Schema.optionalKey(Schema.DateTimeUtcFromMillis),
 	t: Schema.String,
 	u: Schema.optionalKey(Urgency),
+	x: Schema.optionalKey(Schema.String),
 });
 export type SealedMessage = typeof SealedMessage.Type;
 
-export const SealedWithdrawal = Schema.Struct({ k: Schema.String, s: Schema.DateTimeUtcFromMillis });
+export const SealedWithdrawal = Schema.Struct({ k: Schema.String, s: Schema.DateTimeUtcFromMillis, x: Schema.optionalKey(Schema.String) });
 export type SealedWithdrawal = typeof SealedWithdrawal.Type;
 
 // The Swift type of what an iPhone keeps in sight. Its attributes are b, s and t: the placeholder's body, the sealed text and the title.
@@ -53,8 +62,8 @@ export const STANDING_TYPE = "StandingNotice";
 export const ANSWER_PATH = "/push/answer";
 
 export const AnswerRequest = Schema.Struct({
-	action: Schema.String.check(Schema.isMinLength(1)),
 	answer: Schema.String,
+	button: Schema.Int,
 	text: Schema.optionalKey(Schema.String),
 });
 export type AnswerRequest = typeof AnswerRequest.Type;

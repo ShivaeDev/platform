@@ -29,11 +29,11 @@ import { pushTransportLayer } from "#server/pushTransportLayer.ts";
 import { deliveryFailure } from "#test/deliveryFailure.ts";
 import { fakeApns } from "#test/fakeApns.ts";
 import { fakeFcm } from "#test/fakeFcm.ts";
-import { Notes, PEARS_READY, postgres, STORY_START, testDatabase } from "#test/fixture.ts";
+import { type NoteAnswer, Notes, PEARS_READY, postgres, STORY_START, testDatabase } from "#test/fixture.ts";
 import { phoneVerbs } from "#test/phoneVerbs.ts";
 import { providerKeys } from "#test/providerKeys.ts";
 import { providerVerbs } from "#test/providerVerbs.ts";
-import { type NoteAnswer, type PushEngine, serveAnswers } from "#test/pushEngine.ts";
+import { type HandledAnswer, type PushEngine, serveAnswers } from "#test/pushEngine.ts";
 
 const keys = providerKeys();
 
@@ -56,7 +56,7 @@ export const push = storyKit({
 				Layer.provide(Layer.succeedContext(sql)),
 			),
 		);
-		const handled: NoteAnswer[] = [];
+		const handled: HandledAnswer[] = [];
 		const answers = { failures: 0, handled };
 		const origin = yield* serveAnswers(answers);
 		const apns = { production: yield* fakeApns(), sandbox: yield* fakeApns() };
@@ -185,7 +185,7 @@ export const push = storyKit({
 						state === "retry" && startedOn !== null ? [(startAfter.getTime() - startedOn.getTime()) / 1000] : [],
 					),
 				),
-			send: (owner: string, message: PushMessage<{ readonly noteId: string }>) => {
+			send: (owner: string, message: PushMessage<NoteAnswer>) => {
 				story.tell(`the app sends ${owner} "${message.title}"`);
 				return Notes.send(owner, "notes", message).pipe(
 					Effect.provideContext(engine.producer),
@@ -217,6 +217,10 @@ export const push = storyKit({
 					const tokens = new Set((yield* devicesOf(owner)).map(({ token }) => token));
 					return yield* Effect.filter(engine.phoneNames, (phone) => Effect.map(engine.phones.registration(phone), ({ token }) => tokens.has(token)));
 				}).pipe(Effect.provideContext(engine.producer)),
+			taskIs: (owner: string, id: string, mood: "dry" | "wet") => {
+				story.tell(`the app shows ${owner} the ${id} as ${mood}`);
+				return Notes.update(owner, "tasks", { id, mood, plant: id }).pipe(Effect.provideContext(engine.producer));
+			},
 			tellsOfComment: (owner: string, comment: { readonly author: string; readonly noteId: string }) => {
 				story.tell(`the app tells ${owner} that ${comment.author} wrote on the note ${comment.noteId}`);
 				return Notes.send(owner, "comments", comment).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
@@ -232,6 +236,10 @@ export const push = storyKit({
 			tellsOfLeak: (owner: string, plant: string) => {
 				story.tell(`the app warns ${owner} at once that the ${plant} stands in water`);
 				return Notes.send(owner, "leaks", { plant }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
+			},
+			tellsOfTask: (owner: string, id: string, mood: "dry" | "wet") => {
+				story.tell(`the app reminds ${owner} to water the ${id}`);
+				return Notes.send(owner, "tasks", { id, mood, plant: id }).pipe(Effect.provideContext(engine.producer), Effect.asVoid);
 			},
 			terminal: () => Effect.map(TestConsole.logLines, (lines) => lines.join("\n")),
 			timePasses: (duration: Duration.Input) => {
@@ -249,6 +257,10 @@ export const push = storyKit({
 			withdrawsPears: (owner: string) => {
 				story.tell(`the pears are dry, and the app takes ${owner}'s notification back`);
 				return Notes.withdraw(owner, "pears").pipe(Effect.provideContext(engine.producer));
+			},
+			withdrawsTask: (owner: string, id?: string) => {
+				story.tell(`the app takes ${id === undefined ? "every task" : `the task of the ${id}`} back from ${owner}`);
+				return Notes.withdraw(owner, "tasks", id).pipe(Effect.provideContext(engine.producer));
 			},
 		};
 	},

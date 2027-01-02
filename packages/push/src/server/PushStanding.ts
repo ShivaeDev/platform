@@ -9,6 +9,7 @@ class StandingRow extends Model.Class<StandingRow>("StandingRow")({
 	apns: Schema.Literals(["development", "production"]),
 	channel: Schema.NullOr(Schema.String),
 	id: Schema.String,
+	key: Schema.NullOr(Schema.String),
 	kind: Schema.String,
 	owner: owner(Schema.String),
 	sealed: Schema.NullOr(Schema.String),

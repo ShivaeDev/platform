@@ -14,8 +14,11 @@ export const STORY_START = DateTime.makeUnsafe("2098-01-01T00:00:00Z");
 
 export const PEARS_READY = DateTime.addDuration(STORY_START, "3 hours");
 
+const NoteAnswer = Schema.Struct({ does: Schema.Literals(["dismiss", "log"]), noteId: Schema.String });
+export type NoteAnswer = typeof NoteAnswer.Type;
+
 export const Notes = definePush({
-	answers: { schema: Schema.Struct({ noteId: Schema.String }) },
+	answers: NoteAnswer,
 	news: {
 		comments: {
 			detail: "The first words are on your lock screen too.",
@@ -53,7 +56,7 @@ export const Notes = definePush({
 			sound: "drip",
 			urgency: "urgent",
 		},
-		notes: { label: "Reminders", message: (reminder: PushMessage<{ readonly noteId: string }>) => reminder },
+		notes: { label: "Reminders", message: (reminder: PushMessage<NoteAnswer>) => reminder },
 		pears: {
 			label: "Pears are drying",
 			message: ({ done, ready }: { readonly done: number; readonly ready: DateTime.Utc }) => ({
@@ -64,6 +67,30 @@ export const Notes = definePush({
 				stays: true,
 				title: "Pears in the dryer",
 			}),
+		},
+		tasks: {
+			label: "Tasks",
+			message: ({ id, mood, plant }: { readonly id: string; readonly mood: "dry" | "wet"; readonly plant: string }) => ({
+				body: "Today is the day.",
+				buttons: [
+					{ answer: { does: "log", noteId: id }, title: "Watered it" },
+					{ opens: `/notes/${id}`, title: "Look" },
+				],
+				from: "Garden, via Claude",
+				key: id,
+				lifetime: "8 hours",
+				look: { name: "garden", picture: mood },
+				stays: true,
+				title: `Water the ${plant}`,
+			}),
+		},
+	},
+	phone: {
+		parts: {
+			push: {
+				looks: { garden: { pictures: { dry: "native/dry.png", wet: "native/wet.png" } } },
+				sounds: { drip: "native/drip.wav" },
+			},
 		},
 	},
 	placeholder: PLACEHOLDER,

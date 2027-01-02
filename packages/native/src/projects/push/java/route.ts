@@ -22,7 +22,11 @@ final class PushRoute {
 
     // The tag tells the app which notification to take away once it is open, so one that stays goes without.
     static PendingIntent of(Context context, PushMessage message) {
-        Intent intent = opens(message.route);
+        return to(context, message, message.route);
+    }
+
+    static PendingIntent to(Context context, PushMessage message, String route) {
+        Intent intent = opens(route);
         return activity(context, message.id, message.staysUntil > 0 ? intent : intent.putExtra(TAG, message.id));
     }
 

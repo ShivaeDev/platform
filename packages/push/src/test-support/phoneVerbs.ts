@@ -28,8 +28,8 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 	const register = Effect.fnUntraced(function* (owner: string, phone: string, registration: PushRegistration) {
 		yield* registerDevice(owner, registration, `the session on ${phone}`).pipe(Effect.provideContext(engine.producer));
 	});
-	function answer(notification: ReceivedPush, action: string, text?: string) {
-		return engine.phones.answer(engine.origin, notification, action, text).pipe(Effect.provide(FetchHttpClient.layer));
+	function answer(notification: ReceivedPush, button: string, text?: string) {
+		return engine.phones.answer(engine.origin, notification, button, text).pipe(Effect.provide(FetchHttpClient.layer));
 	}
 	return {
 		allowsNoLiveActivities: (owner: string, phone: string) =>
@@ -37,13 +37,13 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 				tell(`${owner} turns Live Activities off on ${phone}, and the app registers that`);
 				yield* register(owner, phone, yield* engine.phones.allowsNoLiveActivities(phone));
 			}),
-		answer: (notification: ReceivedPush, action: string) => {
-			tell(`the phone posts the ${action} button's answer`);
-			return answer(notification, action);
+		answer: (notification: ReceivedPush, button: string) => {
+			tell(`the phone posts the ${button} button's answer`);
+			return answer(notification, button);
 		},
-		answerFromTwoPhones: (notification: ReceivedPush, action: string) => {
-			tell(`two phones post the ${action} button's answer at the same time`);
-			return Effect.all([answer(notification, action), answer(notification, action)], { concurrency: "unbounded" });
+		answerFromTwoPhones: (notification: ReceivedPush, button: string) => {
+			tell(`two phones post the ${button} button's answer at the same time`);
+			return Effect.all([answer(notification, button), answer(notification, button)], { concurrency: "unbounded" });
 		},
 		forget: (phone: string) =>
 			Effect.gen(function* () {
@@ -74,9 +74,9 @@ export function phoneVerbs(engine: PushEngine, tell: (line: string) => void) {
 				tell(`${phone} gets a new token for the same device key, and the app registers it for ${owner}`);
 				yield* register(owner, phone, yield* engine.phones.renewToken(phone));
 			}),
-		reply: (notification: ReceivedPush, action: string, text: string) => {
-			tell(`the person types "${text}" into the ${action} button's field and sends it`);
-			return answer(notification, action, text);
+		reply: (notification: ReceivedPush, button: string, text: string) => {
+			tell(`the person types "${text}" into the ${button} button's field and sends it`);
+			return answer(notification, button, text);
 		},
 		reRegister: (owner: string, phone: string) =>
 			Effect.gen(function* () {

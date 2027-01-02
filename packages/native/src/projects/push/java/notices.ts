@@ -1,20 +1,5 @@
-import type { Push } from "#Push.ts";
-import { quoted } from "#projects/push/quoted.ts";
-
-function buttonCases(actions: NonNullable<Push["actions"]>): string {
-	return Object.entries(actions)
-		.map(([set, buttons]) => {
-			const drawn = buttons.map(
-				({ id, opens, reply, title }) =>
-					`                addButton(context, notice, message, ${quoted(id)}, ${quoted(title)}, ${opens === true}, ${reply === undefined ? "null" : quoted(reply)});`,
-			);
-			return `            case ${quoted(set)}:\n${drawn.join("\n")}\n                break;\n`;
-		})
-		.join("");
-}
-
 // A notification stands under the tag of its message, so a repeated delivery replaces it.
-export function javaNotices(id: string, { actions = {} }: Push): string {
+export function javaNotices(id: string): string {
 	return `package ${id};
 
 import android.app.Notification;
@@ -34,14 +19,25 @@ final class PushNotices {
         return context.getSystemService(NotificationManager.class);
     }
 
+    // Google keeps no order, so what stands under the same key may be the newer one.
     static void show(Context context, PushMessage message) {
+        for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
+            if (message.key != null && isOf(shown, message.kind, message.key) && !message.id.equals(shown.getTag())) {
+                if (PushStanding.sentAt(shown.getNotification()) > message.sentAt) {
+                    return;
+                }
+                remove(context, shown.getTag());
+            }
+        }
         draw(context, message.id, whole(context, message));
+        PushStanding.keepApart(context, message, notice(context, message, message.title, message.body));
     }
 
     static void addPicture(Context context, PushMessage message, Bitmap picture) {
         if (isShown(context, message)) {
             NotificationCompat.BigPictureStyle style = new NotificationCompat.BigPictureStyle().bigPicture(picture).bigLargeIcon((Bitmap) null);
-            draw(context, message.id, whole(context, message).setLargeIcon(picture).setStyle(style));
+            NotificationCompat.Builder notice = whole(context, message).setStyle(style);
+            draw(context, message.id, message.look == null ? notice.setLargeIcon(picture) : notice);
         }
     }
 
@@ -58,9 +54,8 @@ final class PushNotices {
         if (message.staysUntil > 0) {
             PushStanding.stay(notice, message);
         }
-        switch (message.set == null ? "" : message.set) {
-${buttonCases(actions)}            default:
-                break;
+        for (int index = 0; index < message.buttons.size(); index += 1) {
+            addButton(context, notice, message, index);
         }
         return notice;
     }
@@ -72,19 +67,21 @@ ${buttonCases(actions)}            default:
     // Shows what the host answered in place of the message, without a sound and without buttons, because the answer is given.
     static void replace(Context context, PushMessage message, String title, String body) {
         if (isShown(context, message)) {
+            PushStanding.forget(context, message.id);
             draw(context, message.id, notice(context, message, title, body).setSilent(true));
         }
     }
 
     static void remove(Context context, String tag) {
         manager(context).cancel(tag, 0);
+        PushStanding.forget(context, tag);
     }
 
     // The channel says which notifications are of the kind. Google keeps no order, so what was
     // sent after the withdrawal stands.
-    static void withdraw(Context context, String kind, long until) {
+    static void withdraw(Context context, String kind, String key, long until) {
         for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
-            if (PushChannels.isOf(shown.getNotification().getChannelId(), kind) && PushStanding.sentAt(shown.getNotification()) <= until) {
+            if (isOf(shown, kind, key) && PushStanding.sentAt(shown.getNotification()) <= until) {
                 remove(context, shown.getTag());
             }
         }
@@ -94,10 +91,16 @@ ${buttonCases(actions)}            default:
         for (StatusBarNotification shown : manager(context).getActiveNotifications()) {
             Notification old = shown.getNotification();
             long endsAt = PushStanding.endsAt(old);
-            if (endsAt > 0 && PushChannels.isOf(old.getChannelId(), message.kind) && PushStanding.sentAt(old) < message.sentAt) {
+            if (endsAt > 0 && isOf(shown, message.kind, message.key) && PushStanding.sentAt(old) < message.sentAt) {
                 draw(context, shown.getTag(), whole(context, message.inPlaceOf(shown.getTag(), endsAt)).setSilent(true));
             }
         }
+    }
+
+    // Without a key it is every one of the kind.
+    private static boolean isOf(StatusBarNotification shown, String kind, String key) {
+        Notification notification = shown.getNotification();
+        return PushChannels.isOf(notification.getChannelId(), kind) && (key == null || key.equals(PushStanding.keyOf(notification)));
     }
 
     // A person may have swiped it away.
@@ -112,6 +115,8 @@ ${buttonCases(actions)}            default:
 
     private static NotificationCompat.Builder notice(Context context, PushMessage message, String title, String body) {
         NotificationCompat.Builder notice = notice(context, PushChannels.of(context, message), title, body, PushRoute.of(context, message));
+        notice.setSubText(message.from);
+        PushLooks.dress(context, notice, message);
         // Do Not Disturb lets reminders through where the person allows it.
         return message.isUrgent() ? notice.setWhen(message.sentAt).setCategory(NotificationCompat.CATEGORY_REMINDER) : notice.setWhen(message.sentAt);
     }
@@ -130,10 +135,16 @@ ${buttonCases(actions)}            default:
         manager(context).notify(tag, 0, notice.build());
     }
 
-    private static void addButton(Context context, NotificationCompat.Builder notice, PushMessage message, String id, String title, boolean opens, String reply) {
-        PendingIntent pressed = opens ? PushRoute.of(context, message) : PushAnswer.by(context, message, id, reply != null);
-        NotificationCompat.Action.Builder action = new NotificationCompat.Action.Builder(0, title, pressed);
-        notice.addAction(reply == null ? action.build() : action.addRemoteInput(new RemoteInput.Builder(PushAnswer.TEXT).setLabel(reply).build()).build());
+    private static void addButton(Context context, NotificationCompat.Builder notice, PushMessage message, int index) {
+        PushMessage.Button button = message.buttons.get(index);
+        PendingIntent pressed = button.opens == null
+            ? PushAnswer.by(context, message, index, button.reply != null)
+            : PushRoute.to(context, message, button.opens);
+        NotificationCompat.Action.Builder action = new NotificationCompat.Action.Builder(0, button.title, pressed);
+        if (button.reply != null) {
+            action.addRemoteInput(new RemoteInput.Builder(PushAnswer.TEXT).setLabel(button.reply).build());
+        }
+        notice.addAction(action.build());
     }
 }
 `;

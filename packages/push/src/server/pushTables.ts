@@ -41,6 +41,7 @@ export const pushTables = packageTables({
 		)`;
 		yield* sql`alter table push_standing add column if not exists token text`;
 		yield* sql`alter table push_standing add column if not exists sealed text`;
+		yield* sql`alter table push_standing add column if not exists key text`;
 		yield* sql`create index if not exists push_standing_owner_kind on push_standing (owner, kind)`;
 	}),
 	lastTable: "push_standing",

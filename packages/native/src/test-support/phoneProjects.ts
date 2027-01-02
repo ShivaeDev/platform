@@ -48,7 +48,7 @@ export const phoneProjects = storyKit({
 			const now = yield* contentsOf(engine.root);
 			return [...new Set([...engine.remembered.keys(), ...now.keys()])].filter((file) => engine.remembered.get(file) !== now.get(file));
 		}),
-		draws: (file: "native/icon.png" | "native/mark.png", what: string, drawn: Picture) => {
+		draws: (file: `native/${string}.png`, what: string, drawn: Picture) => {
 			story.tell(`${file} is now ${what}`);
 			return writeFiles(engine.root, { [file]: png(drawn) });
 		},

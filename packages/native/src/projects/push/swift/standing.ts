@@ -20,20 +20,20 @@ struct StandingAnswer: LiveActivityIntent {
     static let title: LocalizedStringResource = "Answer"
     static let isDiscoverable = false
 
-    @Parameter(title: "Action") var action: String
     @Parameter(title: "Activity") var activity: String
     @Parameter(title: "Answer") var answer: String
+    @Parameter(title: "Button") var button: Int
 
     init() {}
 
-    init(action: String, activity: String, answer: String) {
-        self.action = action
+    init(activity: String, answer: String, button: Int) {
         self.activity = activity
         self.answer = answer
+        self.button = button
     }
 
     func perform() async throws -> some IntentResult {
-        let sent = ["action": action, "answer": answer]
+        let sent = ["answer": answer, "button": button] as [String: Any]
         let (status, title, body) = await withCheckedContinuation { (then: CheckedContinuation<(Int?, String?, String?), Never>) in
             PushHost.post(sent) { status, reply in
                 then.resume(returning: (status, reply?["title"] as? String, reply?["body"] as? String))

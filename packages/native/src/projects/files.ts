@@ -18,6 +18,7 @@ import { photoChooser } from "#projects/photoChooser.ts";
 import type { Platform } from "#projects/platform.ts";
 import { type PlistDict, plist } from "#projects/plist.ts";
 import { privacyManifest } from "#projects/privacyManifest.ts";
+import { lookIcon, lookPicture } from "#projects/push/lookFile.ts";
 import { soundFile } from "#projects/push/soundFile.ts";
 import { readTemplate } from "#projects/readTemplate.ts";
 import { requireWidgets } from "#projects/requireWidgets.ts";
@@ -33,14 +34,22 @@ const CATALOG = "App/App/Assets.xcassets";
 
 type Contents = Readonly<Record<string, Uint8Array | string>>;
 
+function pictures({ looks }: Artwork): readonly (readonly [string, Uint8Array])[] {
+	return Object.entries(looks).flatMap(([look, { pictures: drawn }]) =>
+		Object.entries(drawn).map(([name, content]) => [`${lookPicture(look, name)}.png`, content] as const),
+	);
+}
+
 function androidFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[]): Contents {
 	const resources = Object.entries(androidResources(app, parts)).map(([file, text]) => [`app/src/main/res/${file}`, text]);
 	const debug = parts.flatMap(({ android }) => Object.entries(android?.debugFiles ?? {})).map(([file, text]) => [`app/src/debug/${file}`, text]);
 	const folder = `app/src/main/java/${app.id.replaceAll(".", "/")}`;
 	const code = parts.flatMap(({ android }) => Object.entries(android?.code ?? {})).map(([name, text]) => [`${folder}/${name}.java`, text]);
 	const sounds = Object.entries(artwork.sounds).map(([name, content]) => [`app/src/main/res/raw/${soundFile(name)}`, content]);
+	const icons = Object.entries(artwork.looks).map(([name, { icon }]) => [`${lookIcon(name)}.png`, icon] as const);
+	const looks = [...icons, ...pictures(artwork)].map(([file, content]) => [`app/src/main/res/drawable-nodpi/${file}`, content]);
 	return {
-		...Object.fromEntries([...resources, ...debug, ...code, ...sounds]),
+		...Object.fromEntries([...resources, ...debug, ...code, ...sounds, ...looks]),
 		"app/build.gradle": appBuildGradle(app.id, parts),
 		"app/proguard-rules.pro": SHRINKER_RULES,
 		"app/src/main/AndroidManifest.xml": androidManifest(parts),
@@ -54,7 +63,12 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 	const entitlements = entitlementsOf(parts);
 	const inExtensions: PlistDict = Object.assign({}, ...parts.map(({ ios }) => ios?.extensionInfo));
 	const launchImage = { images: [{ filename: "mark.png", idiom: "universal" }], info: { author: "xcode", version: 1 } };
+	// Each extension draws from its own bundle.
+	const looks = ["Push", "Standing"].flatMap((extension) =>
+		pictures(artwork).map(([file, content]) => [`App/${extension}/Code/${file}`, content] as const),
+	);
 	return {
+		...Object.fromEntries(looks),
 		...Object.fromEntries(Object.entries(artwork.sounds).map(([name, content]) => [`App/App/${soundFile(name)}`, content])),
 		...Object.assign(
 			{},
@@ -68,7 +82,6 @@ function iosFiles(app: NativeApp, artwork: Artwork, parts: readonly ProjectPart[
 		"App/App/Info.plist": infoPlist(app, parts),
 		"App/App/PrivacyInfo.xcprivacy": privacyManifest(app),
 		"App/App/SceneDelegate.swift": SCENE_DELEGATE_SWIFT,
-		// The file name Capacitor's icon set lists.
 		[`${CATALOG}/AppIcon.appiconset/AppIcon-512@2x.png`]: artwork.icon,
 		[`${CATALOG}/${LAUNCH_IMAGE}.imageset/Contents.json`]: `${JSON.stringify(launchImage, undefined, "\t")}\n`,
 		[`${CATALOG}/${LAUNCH_IMAGE}.imageset/mark.png`]: artwork.mark,

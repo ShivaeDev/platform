@@ -7,16 +7,17 @@ import { standingUpdates } from "#server/standingUpdates.ts";
 
 interface Update {
 	readonly collapseId: string;
+	readonly key: string | undefined;
 	readonly kind: string;
 	readonly owner: string;
 	readonly plaintext: Uint8Array;
 }
 
 // An Android phone knows by itself what stands there. For an iPhone the table knows it.
-export const updateStanding = Effect.fn("Push.updateStanding")(function* ({ collapseId, kind, owner, plaintext }: Update) {
+export const updateStanding = Effect.fn("Push.updateStanding")(function* ({ collapseId, key, kind, owner, plaintext }: Update) {
 	const devices = yield* devicesOf(owner);
 	const kept = yield* PushStanding;
-	for (const { id, token } of yield* kept.findMany({ where: { kind, owner, withdrawn: false } })) {
+	for (const { id, token } of yield* kept.findMany({ where: { kind, owner, withdrawn: false, ...(key === undefined ? {} : { key }) } })) {
 		const device = devices.find((each) => each.token === token);
 		if (device === undefined) {
 			continue;

@@ -9,6 +9,7 @@ import { javaAnswer } from "#projects/push/java/answer.ts";
 import { javaChannels } from "#projects/push/java/channels.ts";
 import { PLUGIN_SERVICE, PUSH_COMPONENTS, PUSH_GRADLE, PUSH_ICON } from "#projects/push/java/gradle.ts";
 import { javaKey } from "#projects/push/java/key.ts";
+import { javaLooks } from "#projects/push/java/looks.ts";
 import { javaMessage } from "#projects/push/java/message.ts";
 import { javaNotices } from "#projects/push/java/notices.ts";
 import { javaPicture } from "#projects/push/java/picture.ts";
@@ -51,8 +52,9 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 				PushAnswer: javaAnswer(app.id, host),
 				PushChannels: javaChannels(app.id, push),
 				PushKey: javaKey(app.id),
+				PushLooks: javaLooks(app.id, push),
 				PushMessage: javaMessage(app.id),
-				PushNotices: javaNotices(app.id, push),
+				PushNotices: javaNotices(app.id),
 				PushPicture: javaPicture(app.id, host),
 				PushRoute: javaRoute(app),
 				PushSeal: javaSeal(app.id),
@@ -102,7 +104,7 @@ export function pushPart(app: NativeApp, push: Push, host: string): ProjectPart 
 				"App/App/PushKey.swift": swiftKey(app.id),
 				"App/App/PushNotifications.swift": [
 					`${STANDING_IMPORTS}import Capacitor\nimport UIKit\nimport UserNotifications\n`,
-					swiftCenter(push),
+					swiftCenter(),
 					SWIFT_ANSWER,
 					swiftHost(app, host),
 					swiftStanding(),

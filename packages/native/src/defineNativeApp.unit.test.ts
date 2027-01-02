@@ -38,7 +38,7 @@ describe("defineNativeApp", () => {
 			origin: "http://notes.example.com",
 			parts: {
 				haptics: false,
-				push: { actions: { none: [], usual: [{ id: "1", title: "" }] }, channel: "" },
+				push: { channel: "", looks: { evening: { color: "violet", icon: "native/evening.svg", pictures: {} } } },
 				storeUpdates: false,
 				tabBar: { dark: notes.parts.tabBar.dark, light: { ...notes.parts.tabBar.light, tint: "green" } },
 				updates: { minimumBuild: { android: 0, ios: 1 }, publicKey: "none" },
@@ -80,14 +80,14 @@ describe("defineNativeApp", () => {
 			  at ["origin"]
 			Expected true
 			  at ["parts"]["haptics"]
-			Expected one to 3 buttons, because Android draws no more
-			  at ["parts"]["push"]["actions"]["none"]
-			Expected the id of a button, such as log: letters, digits, - and _, first a letter
-			  at ["parts"]["push"]["actions"]["usual"][0]["id"]
-			Expected the text on a button: one line without a space at either end
-			  at ["parts"]["push"]["actions"]["usual"][0]["title"]
 			Expected the name of the notification channel that Android shows in its settings: one line without a space at either end
 			  at ["parts"]["push"]["channel"]
+			Expected a color written as # and six hex digits, such as #0d1117
+			  at ["parts"]["push"]["looks"]["evening"]["color"]
+			Expected the path of a PNG file from the application's folder, such as native/icon.png
+			  at ["parts"]["push"]["looks"]["evening"]["icon"]
+			Expected at least one picture, which a message with this look shows
+			  at ["parts"]["push"]["looks"]["evening"]["pictures"]
 			Expected true
 			  at ["parts"]["storeUpdates"]
 			Expected a color written as # and six hex digits, such as #0d1117
@@ -116,9 +116,9 @@ describe("defineNativeApp", () => {
 			/Expected the name of a purpose string/u,
 		],
 		[
-			"a set of buttons with a space in its name",
-			{ parts: { push: { actions: { "my set": [{ id: "log", title: "Log it" }] }, channel: "Reminders" } } },
-			/Expected the name of a set of buttons/u,
+			"a look whose name Android takes for no file",
+			{ parts: { push: { channel: "Reminders", looks: { "Evening walk": notes.parts.push.looks.garden } } } },
+			/Expected the name of a look/u,
 		],
 		[
 			"a question about the camera in two places",
