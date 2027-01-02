@@ -5,6 +5,7 @@ const browserCode = folders("packages/form/src");
 const identity = files(
 	"packages/identity/src/PermissionSession.ts",
 	"packages/identity/src/authRefusal.ts",
+	"packages/identity/src/mailedCode.ts",
 	"packages/identity/src/signInOffers.ts",
 	"packages/identity/src/identity.ts",
 	"packages/identity/src/middleware.ts",

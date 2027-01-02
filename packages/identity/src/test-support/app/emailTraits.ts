@@ -23,8 +23,26 @@ function mailService({ holds, mail }: State) {
 		}
 		yield* Effect.logInfo(message);
 		yield* Effect.annotateCurrentSpan("email", message);
-		mail.messages.push(message);
+		if (message._tag === "SignInCode") {
+			mail.codes.push(message);
+		} else if (message._tag === "MoreCodes") {
+			mail.moreCodes.push(message);
+		} else {
+			mail.messages.push(message);
+		}
 	});
+}
+
+// A letter with digits needs no page of the app.
+export function mailsCodes({ signUp = true } = {}) {
+	return app.trait("configured", `people sign in with a code by mail, and ${signUp ? "a new address gets an account" : "nobody signs up"}`, (state) =>
+		changeSettings(state.settings, {
+			codes: true,
+			mount: { emails: { deliver: mailService(state), routes } },
+			siblingOrigins: [APP_PAGE],
+			signUp: signUp ? undefined : false,
+		}),
+	);
 }
 
 export function sendsEmails(windows: Pick<BetterAuthEmails, "window" | "windows"> = {}) {

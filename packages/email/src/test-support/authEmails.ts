@@ -1,23 +1,23 @@
 import { ConfigProvider, Duration, Effect, Layer, Schema } from "effect";
 import { TestClock } from "effect/testing";
 import { ProcessConfigProvider } from "@shivaedev/environment/deployment.ts";
+import { ASK_CODE_PATH } from "@shivaedev/identity/mailedCode.ts";
 import { emailLink } from "@shivaedev/test-kits/email/link.ts";
 import { withIsolatedDatabase } from "@shivaedev/test-sql/server/withIsolatedDatabase.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { authEmailJobs } from "#authEmailJobs.ts";
 import type { AuthEmailKind } from "#server/authEmailCopy.ts";
-import type { AuthEmailQueueOptions } from "#server/authEmailQueue.ts";
-import { authEmailHost } from "#test/authEmailHost.ts";
+import { type AuthEmailHostOptions, authEmailHost } from "#test/authEmailHost.ts";
 import { postgres, testDatabase } from "#test/fixture.ts";
 
 interface AuthEmailEngine {
 	headers: Headers;
 	host?: Effect.Success<ReturnType<typeof authEmailHost>>;
-	options: Pick<AuthEmailQueueOptions, "copy" | "windows">;
+	options: AuthEmailHostOptions;
 	process: Layer.Layer<never>;
 }
 
-type Requested = Exclude<AuthEmailKind, "ConfirmNewAddress">;
+type Requested = Exclude<AuthEmailKind, "ConfirmNewAddress" | "MoreCodes" | "SignInCode">;
 
 const Refusal = Schema.Struct({ code: Schema.String });
 
@@ -62,6 +62,16 @@ function answer(response: Response) {
 
 const ALICE_PASSWORD = "alice-current-password";
 
+function asksForCode(baseUrl: string) {
+	return Effect.promise(() =>
+		fetch(`${baseUrl}/api/auth${ASK_CODE_PATH}`, {
+			body: JSON.stringify({ email: "alice@example.test" }),
+			headers: { "content-type": "application/json", origin: baseUrl },
+			method: "POST",
+		}),
+	);
+}
+
 export const authEmails = storyKit({
 	after: {
 		configured: Effect.fnUntraced(function* (engine: AuthEmailEngine) {
@@ -88,6 +98,19 @@ export const authEmails = storyKit({
 	runIf: testDatabase,
 	stages: ["configured", "account", "queue"],
 	verbs: (engine, story) => ({
+		codeEmail: () =>
+			Effect.gen(function* () {
+				const { baseUrl, jobs, mail } = started(engine);
+				story.tell("alice asks for a code");
+				yield* asksForCode(baseUrl);
+				yield* jobs.runUntilIdle();
+				const email = yield* mail.nextEmail;
+				const code = email.subject.slice(0, 6);
+				function withoutCode(text: string) {
+					return text.replaceAll(code, "<code>");
+				}
+				return { html: withoutCode(email.html), subject: withoutCode(email.subject), text: withoutCode(email.text), to: email.to };
+			}),
 		emailsSent: () =>
 			Effect.gen(function* () {
 				const { jobs, mail } = started(engine);
@@ -114,6 +137,15 @@ export const authEmails = storyKit({
 			story.tell(`alice requests ${kind}`);
 			return Effect.promise(() => send(engine, kind)).pipe(Effect.flatMap(answer));
 		},
+		tenthCodeEmails: () =>
+			Effect.gen(function* () {
+				const { baseUrl, jobs, mail } = started(engine);
+				story.tell("alice asks for ten codes");
+				yield* Effect.replicateEffect(asksForCode(baseUrl), 10, { discard: true });
+				yield* jobs.runUntilIdle();
+				const more = (yield* mail.emails()).filter(({ subject }) => subject.startsWith("More"));
+				return more.map(({ subject, text, to }) => ({ link: new URL(/https?:\S+/u.exec(text)?.[0] ?? "about:blank").pathname, subject, to }));
+			}),
 		timePasses: (duration: Duration.Input) => {
 			story.tell(`${Duration.format(Duration.fromInputUnsafe(duration))} pass`);
 			return TestClock.adjust(duration);
@@ -131,6 +163,10 @@ export const aliceAccount = authEmails.trait("account", "alice has an unverified
 		engine.headers = (await test.login({ userId: user.id })).headers;
 	}),
 );
+
+export const signsInWithCodes = authEmails.trait("configured", "people sign in with a code", (engine) => {
+	engine.options = { codes: true };
+});
 
 export const ownResetCopy = authEmails.trait("configured", "the app writes its own password reset copy, without a footer", (engine) => {
 	engine.options = {

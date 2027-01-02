@@ -28,7 +28,7 @@ function explained(error: unknown) {
 }
 
 export function provisioningVerbs({ named, state: { accounts, settings } }: Callers) {
-	const auth = defineAuth({ defaultRole: DEFAULT_ROLE, options: settings.base, roles: Roles });
+	const auth = defineAuth({ codes: settings.codes, defaultRole: DEFAULT_ROLE, options: settings.base, roles: Roles });
 	// Both commands run beside the app: they read their own environment and open their own connection.
 	const command = Effect.fnUntraced(function* <A, E, R>(run: Effect.Effect<A, E, R>, env: Readonly<Record<string, string>>) {
 		const { url } = yield* PostgresTestDatabase;

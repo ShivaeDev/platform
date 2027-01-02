@@ -99,6 +99,7 @@ export const storyAuth = Effect.fnUntraced(function* <const TOptions extends Dec
 	const { options } = declaration;
 	const { auth } = yield* betterAuthMount({
 		...declaration,
+		codes: undefined,
 		options: {
 			...options,
 			advanced: { ...options.advanced, useSecureCookies: host.secureCookies ?? host.origin.startsWith("https:") },

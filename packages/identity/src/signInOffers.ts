@@ -4,6 +4,8 @@ import { Schema } from "effect";
 // where it `resetsPassword`.
 export const SignInOffers = Schema.Struct({
 	changesEmail: Schema.Boolean,
+	// Whether a new address gets an account with its first code, or null where nobody signs in with one.
+	codes: Schema.NullOr(Schema.Struct({ signUp: Schema.Boolean })),
 	password: Schema.Boolean,
 	providers: Schema.Array(Schema.Struct({ id: Schema.String, name: Schema.String })),
 	resetsPassword: Schema.Boolean,

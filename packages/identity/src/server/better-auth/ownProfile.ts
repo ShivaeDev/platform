@@ -7,6 +7,7 @@ import { namesAsStored } from "#server/better-auth/namesAsStored.ts";
 import { signInAccounts } from "#server/better-auth/signInAccounts.ts";
 import { tableNames } from "#server/better-auth/tableNames.ts";
 import { providerFailure } from "#server/providerFailure.ts";
+import { SessionPolicy } from "#server/SessionPolicy.ts";
 
 const OwnProfile = Schema.Struct({
 	email: Schema.String,
@@ -19,6 +20,7 @@ const OwnProfile = Schema.Struct({
 export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 	const { id, recentSignIn = false } = yield* SessionUser;
 	const { account, user } = yield* tableNames;
+	const { mailsCodes = false } = yield* SessionPolicy;
 	const sql = yield* SqlClient.SqlClient;
 	const [profile] = yield* readSql(OwnProfile)`select u.${sql(user.name)} as name, u.${sql(user.email)} as email,
 		u.${sql(user.emailVerified)} as "emailVerified",
@@ -29,5 +31,10 @@ export const ownProfile = Effect.fn("Identity.ownProfile")(function* () {
 	if (profile === undefined) {
 		return yield* new Unauthorized({ message: "You are signed out. Sign in and try again." });
 	}
-	return { ...profile, recentSignIn, signIns: yield* signInAccounts(id).pipe(Effect.catch(providerFailure)) };
+	return {
+		...profile,
+		hasPassword: profile.hasPassword && !mailsCodes,
+		recentSignIn,
+		signIns: yield* signInAccounts(id).pipe(Effect.catch(providerFailure)),
+	};
 }, namesAsStored);

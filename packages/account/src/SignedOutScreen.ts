@@ -15,6 +15,8 @@ export const SignedOutPage = Schema.Literals([
 	"ResetPasswordDone",
 	"ResetPasswordSpent",
 	"SignIn",
+	"SignInCode",
+	"SignInName",
 	"SignInUnconfirmed",
 	"SignUp",
 	"SignUpSent",

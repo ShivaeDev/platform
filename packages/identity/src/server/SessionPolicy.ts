@@ -19,6 +19,7 @@ export class SessionPolicy extends Context.Service<
 			readonly user: Readonly<Record<"email" | "emailVerified" | "name" | "table", string>> & { readonly isAnonymous?: string | undefined };
 			readonly verification: Readonly<Record<"createdAt" | "expiresAt" | "identifier" | "table" | "updatedAt" | "value", string>>;
 		};
+		readonly mailsCodes?: boolean;
 		readonly nativeOrigins?: NativeOrigins | undefined;
 		readonly origin: OriginPolicy;
 		readonly provider: SessionProvider;

@@ -61,6 +61,7 @@ export default [
 					"packages/jobs/src/JobFailure.ts",
 					"packages/jobs/src/display.ts",
 					"packages/identity/src/authRefusal.ts",
+					"packages/identity/src/mailedCode.ts",
 					"packages/identity/src/signInOffers.ts",
 				),
 				client,

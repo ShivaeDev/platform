@@ -88,7 +88,6 @@ These jobs have no package, because no app needed them so far. None of them is h
 | Take payments                      | Send people to Stripe's own page with `http`. `webhooks` checks the signature of Stripe's answer, and its handler puts a job into the queue.                      |
 | Search in long texts               | PostgreSQL does it: a `tsvector` column with an index in a migration, and [SQL of your own](../../sql/README.md#write-the-sql-yourself) that names what it reads. |
 | Attach any file to a row           | `files` stores it, and a route of your own takes it and gives it back to those who may see it. For pictures there is `photos`.                                    |
-| Sign in with a link from a mail    | A password, Google or another provider.                                                                                                                           |
 | The ready pages in other languages | Your own texts are yours. The pages of `account` and `admin` speak English.                                                                                       |
 | Change something without a network | What somebody typed into a form survives. Everything else needs the network.                                                                                      |
 

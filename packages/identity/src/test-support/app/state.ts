@@ -1,4 +1,4 @@
-import type { AuthEmail } from "#server/better-auth/emails.ts";
+import type { CodeEmail, LinkEmail, MoreCodesEmail } from "#server/better-auth/emails.ts";
 import type { AppOptions } from "#test/app/database.ts";
 import type { GitHub } from "#test/app/gitHub.ts";
 import { type HoldPoints, holdPoints } from "#test/app/held.ts";
@@ -11,7 +11,7 @@ export interface State {
 	gitHub?: GitHub;
 	readonly holds: HoldPoints;
 	host?: Host;
-	readonly mail: { down: boolean; readonly messages: AuthEmail[] };
+	readonly mail: { readonly codes: CodeEmail[]; down: boolean; readonly messages: LinkEmail[]; readonly moreCodes: MoreCodesEmail[] };
 	secondHost?: Host;
 	readonly settings: AppSettings;
 }
@@ -27,7 +27,7 @@ export function newState(base: AppOptions): State {
 	return {
 		accounts: new Map(),
 		holds: holdPoints(),
-		mail: { down: false, messages: [] },
+		mail: { codes: [], down: false, messages: [], moreCodes: [] },
 		settings: appSettings(base),
 	};
 }

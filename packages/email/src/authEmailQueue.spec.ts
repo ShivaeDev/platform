@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { APP_ORIGIN } from "#test/authEmailHost.ts";
-import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable } from "#test/authEmails.ts";
+import { aliceAccount, authEmails, branded, ownResetCopy, queueUnavailable, signsInWithCodes } from "#test/authEmails.ts";
 
 const CONFIRMS = "/confirm-email";
 const ALICE = "alice@example.test";
@@ -81,6 +81,31 @@ authEmails.it(
 		]);
 	},
 );
+
+authEmails.it(
+	"the mail with a code names the app and its site, shows the code in the subject and large in the words, and has no link that somebody could press instead",
+	[signsInWithCodes],
+	function* ({ codeEmail }) {
+		yield* outcomes([
+			[
+				"the mail",
+				() => codeEmail(),
+				{
+					html: expect.not.stringContaining("href="),
+					subject: "<code> is your code for Example",
+					text: `Type this code only on ${new URL(APP_ORIGIN).host}, on the page where you asked for it. It works for 10 minutes.\nNever tell it to anyone, not even to us.\n\n<code>\n\nIf you did not ask for it, you can ignore this email.`,
+					to: ALICE,
+				},
+			],
+		]);
+	},
+);
+
+authEmails.it("the last code brings a second mail, whose link lets alice ask for more", [signsInWithCodes], function* ({ tenthCodeEmails }) {
+	yield* outcomes([
+		["after ten codes", () => tenthCodeEmails(), [{ link: "/api/auth/more-sign-in-codes", subject: "More codes for Example", to: ALICE }]],
+	]);
+});
 
 authEmails.it(
 	"alice's reset request says EMAIL_UNAVAILABLE when the queue refuses its job",

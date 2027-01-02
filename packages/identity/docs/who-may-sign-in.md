@@ -4,13 +4,38 @@ For an app that is not open to everybody.
 
 ## Let nobody sign up
 
-For an app where one person looks after what strangers send in. Set `disableSignUp` in `AppAuth`, make the accounts with `pnpm admin:create`, and take the sign-up page out of the app:
+For a club, or an app where one person looks after what strangers send in. Write `signUp: false` in `AppAuth`, beside the options:
 
 ```ts
-emailAndPassword: { disableSignUp: true, enabled: true },
+export const AppAuth = defineAuth({
+	defaultRole: User.name,
+	options: { emailAndPassword: { enabled: true } },
+	providers: ["google"],
+	roles: AppAccess,
+	signUp: false,
+});
 ```
 
-Leave `providers` empty as well, because a first sign-in with Google also makes an account.
+That closes every way: a password, Google and [a code from a mail](sign-in-with-a-code.md). Who has an account gets in with each of them. Take the sign-up page out of the app.
+
+Make yourself the owner with `pnpm admin:create`, and nobody else, because everybody it makes gets that role. A command of your app adds the others, with the default role. It asks first who is calling, and no mail tells them:
+
+```ts
+import { UserProvisioning } from "@shivaedev/identity/server/UserProvisioning.ts";
+
+yield* requirePermission(AssignRoles);
+const { id } = yield* (yield* UserProvisioning).findOrCreateUser({ email, name });
+```
+
+The `registration.ts` of its module provides the service. Without it the app does not compile, and the error is long:
+
+```ts
+import { mountedUserProvisioning } from "@shivaedev/identity/server/better-auth/mountedUserProvisioning.ts";
+
+export const membersRegistration = { services: mountedUserProvisioning(AppAuth) } satisfies AppModule;
+```
+
+The form for it fits [above the list of people](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/pages.md#admin-pages), which shows the new member at once.
 
 The next two parts are about people who sign in with GitHub or another provider.
 
@@ -25,7 +50,7 @@ const { routes, sessions } = yield* betterAuthMount(AppAuth, { signIn: { account
 `AUTH_ALLOWED_ACCOUNTS` lists `provider:number`, separated by commas: `github:1001,github:1002`. GitHub shows the number of an account at `https://api.github.com/users/<name>`.
 
 - **Somebody who is not on the list** comes back to your sign-in page with `error=sign_in_refused` in the address. No account is created.
-- **Nobody can sign up with a password,** because such an account is on no list.
+- **Nobody new gets in with a password or a code,** because such an account is on no list.
 - **Somebody you take off the list** is signed out at their next request after the server has restarted.
 
 ## Give a role to the accounts on a list
@@ -64,7 +89,7 @@ const mounted = yield* betterAuthMount(AppAuth, {
 });
 ```
 
-**This rule is asked at sign-in only,** so somebody who loses their membership stays signed in until their session ends. In the browser the command fails with the code `UNKNOWN`, and the error in its `cause` carries your `code` and `message`. What a hook writes to the database stays, even when it then refuses.
+**This rule is asked at sign-in only,** so somebody who loses their membership stays signed in until their session ends. Whoever types a password or a code reads your `message` on the page. In the browser the command fails with the code `UNKNOWN`, and the error in its `cause` carries your `code` and `message`. What a hook writes to the database stays, even when it then refuses.
 
 ## Read which accounts a person has
 

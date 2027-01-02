@@ -35,6 +35,8 @@ export const Greeting = defineModule({ middleware: AuthenticatedUser, name: "gre
 
 A new app has sign-in: `AppAuth` declares it, `web.ts` mounts it, and [`account`](https://github.com/ShivaeDev/platform/tree/main/packages/account#readme) has its pages. Deployed, it needs two variables. `BETTER_AUTH_SECRET` signs the sessions: make one with `openssl rand -base64 32`. `PUBLIC_URL` is the address people open, such as `https://notes.example.com`.
 
+For **sign-in without a password**, write `codes: true` in place of `emailAndPassword`: people type their address and get [six digits by mail](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/sign-in-with-a-code.md).
+
 For **sign-in with Google**, write `providers: ["google"]` in `defineAuth` and [get the two keys](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/google.md). GitHub or another provider goes into `options.socialProviders`, and its keys come in [where you mount the sign-in](https://github.com/ShivaeDev/platform/tree/main/packages/server#run-your-jobs). The ready pages show a button for each.
 
 `authCall` from `@shivaedev/identity/client/adapters/authCall.ts` makes an Effect of any other call of Better Auth's client. A sign-in that you call this way, such as one with a username, passes its input through `continuedSignIn` from `@shivaedev/identity/client/adapters/continuedSignIn.ts`. Otherwise somebody who came from [their AI client](https://github.com/ShivaeDev/platform/tree/main/packages/mcp#add-it-to-the-app) is signed in and never gets back to it.
@@ -188,14 +190,15 @@ Never edit an older one: it has run in production. Until the new one has run, th
 
 ## When sign-in fails
 
-| You see                                            | Why                                                                                |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| The server stops with `AuthUnavailable`            | Mostly a column is missing: [write the migration](#change-your-auth-options-later) |
-| `INVALID_ORIGIN`, or `Forbidden` for every request | People open the app at an address that is not `PUBLIC_URL`. The log names it       |
-| `RATE_LIMITED` for everybody at once               | The server takes your proxy for the visitor: set `TRUSTED_PROXY`                   |
-| `invalid_code` after Google or another provider    | The provider refused your secret or did not answer. The log has its reason         |
-| `AUTH_UNAVAILABLE`, or 503 from `/api/auth`        | The database did not answer, or a hook of yours failed. The log has the reason     |
-| 404 from `/api/auth`                               | Your options do not turn that part of Better Auth on                               |
+| You see                                            | Why                                                                                                                                          |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| The server stops with `AuthUnavailable`            | Mostly a column is missing: [write the migration](#change-your-auth-options-later)                                                           |
+| `INVALID_ORIGIN`, or `Forbidden` for every request | People open the app at an address that is not `PUBLIC_URL`. The log names it                                                                 |
+| `RATE_LIMITED` for everybody at once               | The server takes your proxy for the visitor: set `TRUSTED_PROXY`                                                                             |
+| `invalid_code` after Google or another provider    | The provider refused your secret or did not answer. The log has its reason                                                                   |
+| `AUTH_UNAVAILABLE`, or 503 from `/api/auth`        | The database did not answer, or a hook of yours failed. The log has the reason                                                               |
+| No code comes, or codes do not work                | [What to look at](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/sign-in-with-a-code.md#when-somebody-cannot-get-in) |
+| 404 from `/api/auth`                               | Your options do not turn that part of Better Auth on                                                                                         |
 
 When your server answers on two addresses, such as `example.com` and `www.example.com`, let [one lead to the other](https://github.com/ShivaeDev/platform/tree/main/packages/server#serve-your-pages). A website that is served from elsewhere goes into [the list of origins](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/other-origins.md).
 

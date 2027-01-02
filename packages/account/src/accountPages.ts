@@ -5,6 +5,7 @@ import type { Page } from "@shivaedev/client/ui/pages.ts";
 import type { SendCommand } from "@shivaedev/client/ui/SendCommand.ts";
 import type { AccountRoutes, RouteOf } from "#accountRoutes.ts";
 import type { FittingRoutes } from "#FittingRoutes.ts";
+import { codePage } from "#signed-out/codePage.ts";
 import { confirmEmailPage } from "#signed-out/confirmEmailPage.ts";
 import { resetPasswordPage } from "#signed-out/resetPasswordPage.ts";
 import { type AnyFrame, plainFrame, type SignedOutFrame, signedOutScreen } from "#signed-out/screen.ts";
@@ -30,8 +31,9 @@ export function accountPages({ routes }: Routes<Record<string, Route.Any>>, fram
 	const Screen = signedOutScreen(frame);
 	const ConfirmEmail = confirmEmailPage(Screen);
 	const ResetPassword = resetPasswordPage(Screen);
-	const SignIn = signInPage(Screen, { resets: "ResetPassword" in routes, signUp: "SignUp" in routes });
-	const SignUp = signUpPage(Screen);
+	const WithCode = codePage(Screen);
+	const SignIn = signInPage(Screen, WithCode, { resets: "ResetPassword" in routes, signUp: "SignUp" in routes });
+	const SignUp = signUpPage(Screen, WithCode);
 	type H = Html.H<never>;
 	const pages = {
 		// Whoever is signed in reaches the pages behind a mailed link too, or a person who came with a provider could never choose a password.

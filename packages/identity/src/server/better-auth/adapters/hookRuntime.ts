@@ -1,19 +1,29 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { APIError } from "better-auth/api";
 import { type Cause, Context, Data, Effect, type Exit, Result } from "effect";
+import type { SqlClient } from "effect/sql";
 import { authCall } from "#server/adapters/authCall.ts";
 import type { BetterAuthHookError } from "#server/better-auth/databaseHooks.ts";
 
-export class HookRefusal extends Data.TaggedError("HookRefusal")<BetterAuthHookError> {}
+export interface HookFailure extends BetterAuthHookError {
+	readonly broken?: true;
+}
+
+export class HookRefusal extends Data.TaggedError("HookRefusal")<HookFailure> {}
+
+// A rule that refuses answers FORBIDDEN, and its sentence is for the person. What only broke on the way, such as the mail, says so with this.
+export function broken<A, R>(effect: Effect.Effect<A, BetterAuthHookError, R>) {
+	return Effect.mapError(effect, (failure): HookFailure => ({ ...failure, broken: true }));
+}
 
 interface RequestState<R> {
 	cause?: Cause.Cause<never>;
-	readonly context: Context.Context<R>;
+	readonly context: Context.Context<R | SqlClient.SqlClient>;
 	refusal?: HookRefusal;
 }
 
 export const hookRuntime = Effect.fnUntraced(function* <R>() {
-	const context = yield* Effect.context<R>();
+	const context = yield* Effect.context<R | SqlClient.SqlClient>();
 	const requests = new AsyncLocalStorage<RequestState<R>>();
 	return {
 		// A policy of the mount logs and traces with the request it decides, so it runs in that request's context.
@@ -22,7 +32,7 @@ export const hookRuntime = Effect.fnUntraced(function* <R>() {
 		logs: (line: Effect.Effect<void>) => {
 			Effect.runForkWith(requests.getStore()?.context ?? context)(line);
 		},
-		runHook: async <A>(hook: () => Effect.Effect<A, BetterAuthHookError, R>, signal: AbortSignal | undefined): Promise<A> => {
+		runHook: async <A>(hook: () => Effect.Effect<A, HookFailure, R | SqlClient.SqlClient>, signal: AbortSignal | undefined): Promise<A> => {
 			const request = requests.getStore();
 			function remember(cause: Cause.Cause<never>) {
 				return Effect.sync(() => {
@@ -38,7 +48,8 @@ export const hookRuntime = Effect.fnUntraced(function* <R>() {
 				if (request !== undefined) {
 					request.refusal = new HookRefusal(result.failure);
 				}
-				throw new APIError("FORBIDDEN", { code: result.failure.code, message: result.failure.message });
+				const { broken: unavailable, code, message } = result.failure;
+				throw new APIError(unavailable ? "SERVICE_UNAVAILABLE" : "FORBIDDEN", { code, message });
 			}
 			return result.success;
 		},

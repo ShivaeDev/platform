@@ -7,7 +7,8 @@ type ProvisionedUser = Pick<SessionUserValue, "id" | "email" | "name"> & { reado
 export interface PasswordUser {
 	readonly email: string;
 	readonly name: string;
-	readonly password: Redacted.Redacted<string>;
+	// Left out where people sign in with a code, because nobody has a password there.
+	readonly password?: Redacted.Redacted<string>;
 }
 
 export class UserProvisioning extends Context.Service<

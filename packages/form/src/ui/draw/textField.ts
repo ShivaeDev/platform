@@ -11,7 +11,11 @@ export function textField(drawing: Drawing, drawable: Drawable, plan: Common & T
 		path,
 	} = drawable;
 	drawing.drawn.sendsMore ||= enter === "saves";
-	const attrs = { placeholder, ...(autocomplete !== undefined && { autocomplete }) };
+	const attrs = {
+		placeholder,
+		...(autocomplete !== undefined && { autocomplete }),
+		...(autocomplete === "one-time-code" && { inputmode: "numeric" }),
+	};
 	const label = titled(drawable);
 	const words = wordsOf(drawing, drawable);
 	const field = { path, plan, saves: enter === "saves", sets };

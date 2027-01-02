@@ -3,10 +3,11 @@ import { APIError, createAuthMiddleware, dispatchAuthEndpoint, verifyPassword } 
 import { Clock, Effect, Option, Schema } from "effect";
 import { presentSession } from "#server/better-auth/adapters/presentSession.ts";
 import { recentSignIn } from "#server/better-auth/recentSignIn.ts";
+import { MAILS_CODES } from "#server/better-auth/signInCode.ts";
 
 const SignedIn = Schema.Struct({
 	session: Schema.Struct({ createdAt: Schema.Date }),
-	user: Schema.Struct({ emailVerified: Schema.Boolean, id: Schema.String }),
+	user: Schema.Struct({ emailVerified: Schema.Boolean, id: Schema.String, isAnonymous: Schema.optionalKey(Schema.NullOr(Schema.Boolean)) }),
 });
 
 async function confirmPassword(ctx: GenericEndpointContext) {
@@ -18,18 +19,14 @@ async function confirmPassword(ctx: GenericEndpointContext) {
 	await dispatchAuthEndpoint(verifyPassword, { asResponse: false, body: { password }, context: ctx.context, headers: ctx.headers });
 }
 
-// Whoever adds a provider account can sign in with it for good, so it takes the password, or a recent sign-in where there is none. An unconfirmed address
-// may be somebody else's, who would later share the account with that way in. A guest has no confirmed address and signs up instead.
-async function guardLink(ctx: GenericEndpointContext) {
-	const { session: opened, user } = Option.getOrThrowWith(
-		Schema.decodeUnknownOption(SignedIn)(await presentSession(ctx)),
-		() => new APIError("UNAUTHORIZED"),
-	);
-	if (!user.emailVerified) {
-		throw new APIError("FORBIDDEN", { message: "Confirm your email address first" });
-	}
+async function signedIn(ctx: GenericEndpointContext) {
+	return Option.getOrThrowWith(Schema.decodeUnknownOption(SignedIn)(await presentSession(ctx)), () => new APIError("UNAUTHORIZED"));
+}
+
+async function confirmPerson(ctx: GenericEndpointContext) {
+	const { session: opened, user } = await signedIn(ctx);
 	const accounts = await ctx.context.internalAdapter.findAccounts(user.id);
-	if (accounts.some(({ password }) => typeof password === "string")) {
+	if (!ctx.context.hasPlugin(MAILS_CODES) && accounts.some(({ password }) => typeof password === "string")) {
 		await confirmPassword(ctx);
 		return;
 	}
@@ -39,11 +36,32 @@ async function guardLink(ctx: GenericEndpointContext) {
 	}
 }
 
+// Whoever adds a provider account can sign in with it for good. An unconfirmed address may be somebody else's, who would later share the account
+// with that way in. A guest has no confirmed address and signs up instead.
+async function guardLink(ctx: GenericEndpointContext) {
+	const { user } = await signedIn(ctx);
+	if (!user.emailVerified) {
+		throw new APIError("FORBIDDEN", { message: "Confirm your email address first" });
+	}
+	await confirmPerson(ctx);
+}
+
+async function guardNewAddress(ctx: GenericEndpointContext) {
+	if (!ctx.context.hasPlugin(MAILS_CODES)) {
+		await confirmPassword(ctx);
+		return;
+	}
+	if ((await signedIn(ctx)).user.isAnonymous === true) {
+		throw new APIError("FORBIDDEN", { code: "GUEST_HAS_NO_ADDRESS", message: "Sign in with your email address instead." });
+	}
+	await confirmPerson(ctx);
+}
+
 export const accountChanges = {
 	hooks: {
 		before: [
 			{
-				handler: createAuthMiddleware(confirmPassword),
+				handler: createAuthMiddleware(guardNewAddress),
 				matcher: (ctx) => ctx.path === "/change-email",
 			},
 			{

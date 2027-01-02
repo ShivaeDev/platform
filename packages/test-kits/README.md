@@ -74,7 +74,7 @@ yield* host.jobs.runUntilIdle();
 
 ## Email delivery
 
-`inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` receives what your app sends. **Put its `mailerLayer` into the `replacements` of the host,** as above. Without it the app only logs its mails, and the inbox stays empty. `nextEmail` waits for the next message, `emails()` lists those that arrived, and `endpoint` makes the provider fail. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` reads the first link of a message.
+`inbox()` from `@shivaedev/test-kits/email/adapters/inbox.ts` receives what your app sends. **Put its `mailerLayer` into the `replacements` of the host,** as above. Without it the app only logs its mails, and the inbox stays empty. `nextEmail` waits for the next message, `emails()` lists those that arrived, and `endpoint` makes the provider fail. `emailLink(email)` from `@shivaedev/test-kits/email/link.ts` reads the first link of a message, and `emailCode(email)` from `@shivaedev/test-kits/email/code.ts` the six digits of [a code to sign in](https://github.com/ShivaeDev/platform/blob/main/packages/identity/docs/sign-in-with-a-code.md).
 
 ## Photos
 

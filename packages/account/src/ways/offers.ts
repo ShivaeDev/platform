@@ -5,7 +5,7 @@ import type { Auth } from "@shivaedev/client/Auth.ts";
 import { runningApp } from "@shivaedev/client/ui/runningApp.ts";
 import type { SignInOffers } from "@shivaedev/identity/signInOffers.ts";
 
-const NOTHING: SignInOffers = { changesEmail: false, password: false, providers: [], resetsPassword: false };
+const NOTHING: SignInOffers = { changesEmail: false, codes: null, password: false, providers: [], resetsPassword: false };
 
 export const offersOf = Atom.family(({ actions: { signInOffers } }: Auth) =>
 	Atom.make((get): AsyncResult.AsyncResult<SignInOffers> => {
