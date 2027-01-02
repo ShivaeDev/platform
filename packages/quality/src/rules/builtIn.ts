@@ -35,6 +35,7 @@ import { maxDepth } from "#rules/maxDepth.ts";
 import { maxLines } from "#rules/maxLines.ts";
 import { noBarrel } from "#rules/noBarrel.ts";
 import { jsxConditionals } from "#rules/react/jsxConditionals.ts";
+import { lostChange } from "#rules/screens/lostChange.ts";
 import { adapterOnlyFakes } from "#rules/stories/adapterOnlyFakes.ts";
 import { authSql } from "#rules/stories/authSql.ts";
 import { checksSomething } from "#rules/stories/checksSomething.ts";
@@ -68,6 +69,7 @@ export const builtInRules = [
 	unusedCode,
 	duplicateFunction,
 	jsxConditionals,
+	lostChange,
 	maxLines,
 	maxDepth,
 	noBarrel,

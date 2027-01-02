@@ -69,7 +69,7 @@ export const ListPage = page("/", {
 });
 ```
 
-`set` and `goTo` do nothing by themselves: a press gives back what should happen. `() => set({ open: true })` works, and `() => { set({ open: true }); }` compiles and does nothing.
+`set` and `goTo` do nothing by themselves: a press gives back what should happen. `() => set({ open: true })` works, and `() => { set({ open: true }); }` compiles and does nothing, so `pnpm lint` reports it.
 
 `identity` gives a field that starts as `null` or `[]` its type. A field that a slow answer changes takes a function, because somebody may have changed it meanwhile: `set({ added: (before) => [...before, id] })`.
 
