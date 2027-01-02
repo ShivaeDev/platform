@@ -1,7 +1,7 @@
 import { DateTime, Effect } from "effect";
 import { appClient, browserIdentity } from "#test/browserRpc.ts";
 import type { McpHost } from "#test/McpHost.ts";
-import { whoami } from "#test/mcpClient.ts";
+import { callTool, connect, whoami } from "#test/mcpClient.ts";
 import type { Member } from "#test/team.ts";
 
 export function personalTokenVerbs({ baseUrl, team }: Pick<McpHost, "baseUrl" | "team">, tell: (line: string) => void) {
@@ -29,6 +29,15 @@ export function personalTokenVerbs({ baseUrl, team }: Pick<McpHost, "baseUrl" | 
 				}),
 				Effect.catchTag("Forbidden", ({ message }) => Effect.succeed(message)),
 			);
+		}),
+		// The token that the program's tool call names, looked up by its id in the person's own list.
+		programWithToken: Effect.fnUntraced(function* (person: Member) {
+			const program = yield* callTool(yield* connect(`${baseUrl}/mcp`, bearer(person)), "whichProgram");
+			if (typeof program === "string" || !("name" in program)) {
+				return program;
+			}
+			const listed = (yield* tokensOf(person)).some(({ id }) => id === program.id);
+			return { listed, name: program.name };
 		}),
 		revokesTokens: Effect.fnUntraced(function* (person: Member, owner: Member = person) {
 			tell(`${person} revokes the tokens of ${owner}`);

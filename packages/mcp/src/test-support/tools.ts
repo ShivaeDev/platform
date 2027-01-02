@@ -5,6 +5,7 @@ import { role } from "@shivaedev/access/role.ts";
 import { roleSet } from "@shivaedev/access/roleSet.ts";
 import { InternalServerError, ServiceUnavailable } from "@shivaedev/errors/taxonomy.ts";
 import { Identity, LinkedAccounts, SessionUser } from "@shivaedev/identity/identity.ts";
+import { CallingProgram } from "#CallingProgram.ts";
 import { mcpTools } from "#mcpTools.ts";
 import { Answer } from "#test/Answer.ts";
 import type { Desk } from "#test/Desk.ts";
@@ -21,16 +22,19 @@ class LedgerUnavailable extends Schema.TaggedError<LedgerUnavailable>()("LedgerU
 }
 class AuditBroken extends Schema.TaggedError<AuditBroken>()("AuditBroken", { message: Schema.String }) {}
 
+const Program = Schema.Struct({ id: Schema.String, name: Schema.NullOr(Schema.String) });
 const Notice = Schema.Struct({ copies: Schema.Number, flags: Schema.Array(Schema.Boolean), text: Schema.String });
 export const ToolAnswer = Schema.Union([
 	Answer,
 	Schema.Struct({ after: Schema.String, before: Schema.String }),
 	Schema.Struct({ by: Schema.String, published: Notice }),
+	Program,
 ]);
 const SECRET = "postgres://ledger:hunter2@db.internal";
 
 const MemberTools = Toolkit.make(
 	Tool.make("whoami", { failure: Outage, success: Answer }),
+	Tool.make("whichProgram", { failure: Outage, success: Program }),
 	Tool.make("accounts", {
 		failure: Outage,
 		success: Answer,
@@ -81,6 +85,7 @@ function memberTools(desk: Desk) {
 			yield* Deferred.succeed(desk.fileOpened, undefined);
 			return slowly ? yield* Effect.never : { text: "file contents" };
 		}, Effect.scoped),
+		whichProgram: () => Effect.map(CallingProgram, ({ id, name }) => ({ id, name })),
 		whoami: () => Effect.map(Identity, ({ id }) => ({ text: id })),
 	});
 }
