@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { OPENING, UNREACHED } from "#test/notes/drawnBy.ts";
+import { drawnBy, OPENING, UNREACHED } from "#test/notes/drawnBy.ts";
 import { notesApp } from "#test/notes/story.ts";
 import { appHas, has, note, opens, opensTheInstalledApp, visits } from "#test/notes/traits.ts";
 
@@ -46,14 +46,15 @@ notesApp.it(
 );
 
 notesApp.it(
-	"a session that ended while nobody could say so leads to sign-in as soon as the server answers again",
+	"a page the server refuses again leads to sign-in, also when nobody could say whether her session goes on",
 	[hasMilk, opens("alice", "/account")],
 	function* ({ alice, theServer }) {
 		yield* theServer.endsTheSessionsOf("alice");
 		yield* theServer.stopsAnswering("session");
 		yield* alice.follows("All notes");
-
-		yield* theServer.answersAgain();
+		if (drawnBy === "effect-ui") {
+			yield* alice.presses("Try again");
+		}
 		yield* alice.waits("2 seconds");
 
 		expect(yield* alice.page()).toBe("Sign in");
