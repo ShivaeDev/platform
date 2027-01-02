@@ -27,12 +27,13 @@
 .note-editor > .kit-button {
 	flex: 1;
 }
-.note-editor input.kit-input {
-	block-size: auto;
+.note-editor .kit-textarea {
+	min-block-size: 0;
 	padding-block: 6px;
 	padding-inline: 10px;
 	font:
 		27px / 1.2 Chalk,
 		cursive;
 	color: var(--chalk-colour);
+	resize: none;
 }

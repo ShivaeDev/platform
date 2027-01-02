@@ -390,6 +390,8 @@
 		block-size: auto;
 		min-block-size: 4rem;
 		padding-block: 0.375rem;
+		/* A box that is as wide as its text would grow out of the page with a long link. */
+		overflow-wrap: anywhere;
 		field-sizing: content;
 		resize: vertical;
 
