@@ -21,7 +21,7 @@ export function formFor<
 	R = unknown,
 >(
 	commandOf: (person: string) => Apart<F, X, "person"> & CheckedCommand<TChecks> & CommandOf<F, A, R>,
-	view: (fields: FormFields<F>, ui: Ui<F>, page: X) => C,
+	view: (fields: FormFields<F>, ui: Ui<NoInfer<F>>, page: X) => C,
 ): Form<Types.Simplify<PropsFor<F, C> & X & { readonly person: string }>, A, Left<C[number]> | NeedsOfRun<R> | SignInFor<TChecks>>;
 export function formFor(commandOf: (person: string) => AnyCommand, view: AnyView): Form<Values & { readonly person: string }, unknown, never> {
 	const made = new Map<string, ReturnType<typeof makeForm>>();
