@@ -1,3 +1,4 @@
+import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { connected, developmentStory, mcpStory, signedIn } from "#test/mcpStory.ts";
 import { startStory } from "#test/startStory.ts";
 
