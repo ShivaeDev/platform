@@ -178,6 +178,17 @@ export function keychainPassword(password: string) {
 	});
 }
 
+const REFERENCE = "op://Releases/Notes upload key/password";
+
+// Linux has no Keychain, so a release there asks 1Password.
+export function onLinux(onePassword: "gives the password" | "refuses") {
+	return given(`the computer runs Linux, and 1Password ${onePassword}`, (world) => {
+		world.notInstalled.add("security");
+		world.environment.set("ANDROID_SIGNING_PASSWORD_REFERENCE", REFERENCE);
+		world.passwordIn1Password = onePassword === "refuses" ? undefined : REFERENCE;
+	});
+}
+
 export function toolVersion(tool: "java" | "xcode", version: string) {
 	return given(`${tool} is version ${version}`, ({ versions }) => {
 		versions[tool] = version;
