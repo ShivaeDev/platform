@@ -1,3 +1,5 @@
+import { watchTab } from "#ui/watchTab.ts";
+
 const CORNER = '[role="region"][aria-live]';
 const DIALOG = '[role$="dialog"]';
 const CONTROL = 'button, a[href], input:not([type="hidden"]), select, textarea, [tabindex="0"]';
@@ -55,11 +57,12 @@ function placesOf(stop: Stop): readonly HTMLElement[] {
 	return [...near, ...area.querySelectorAll<HTMLElement>("h1, h2")];
 }
 
-function takesFocus(place: HTMLElement) {
-	if (!place.matches(CONTROL)) {
+function takesFocus(place: HTMLElement, goesByTab: boolean) {
+	const isControl = place.matches(CONTROL);
+	if (!isControl) {
 		place.setAttribute("tabindex", "-1");
 	}
-	place.focus({ preventScroll: true });
+	place.focus({ preventScroll: true, ...(!(isControl || goesByTab) && { focusVisible: false }) });
 	return document.activeElement === place;
 }
 
@@ -77,19 +80,20 @@ export function focusStays(): () => void {
 	let stop: Stop | undefined;
 	let inCorner: HTMLElement | undefined;
 	let pressedOn: EventTarget | null = null;
+	const goesByTab = watchTab(stopping.signal);
 
 	function onThisPage() {
 		return stop?.page === location.pathname ? stop : undefined;
 	}
 	function returnsToThePage() {
 		if (!stopping.signal.aborted && isLost() && stop?.control.isConnected === true) {
-			takesFocus(stop.control);
+			takesFocus(stop.control, goesByTab());
 		}
 	}
 	function look() {
 		stop = onThisPage();
 		if (!stopping.signal.aborted && isLost() && stop?.control.isConnected === false && (stop.area.isConnected || stop.area.matches(DIALOG))) {
-			placesOf(stop).some(takesFocus);
+			placesOf(stop).some((place) => takesFocus(place, goesByTab()));
 		}
 	}
 	document.addEventListener(

@@ -64,7 +64,7 @@ A single day gets the calendar too when you give it `{ taken, today }`. [Book da
 
 Where nothing is an answer, give `null` a word: `{ easy: "Easy", null: "Not said" }`. For an id, or a number that the schema only limits, pass the choices as pairs: `session.clientId("Client", clients.map(({ id, name }) => [id, name]))`. Leave "(optional)" and units out of the label, because the form writes them.
 
-Each field takes `hint` and `label: "hidden"`. In a message box, `{ enter: "saves" }` on a text lets Enter send it.
+Each field takes `hint` and `label: "hidden"`. In a message box, `{ enter: "saves" }` on a text lets Enter send it, and the box grows with the text however short its limit is.
 
 ## Say what is valid
 
