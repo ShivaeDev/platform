@@ -45,8 +45,8 @@ function addressNow() {
 
 function leavesOutInlineFiles(copy: HTMLElement) {
 	for (const element of copy.querySelectorAll("*")) {
-		for (const { name, value } of element.attributes) {
-			if (/(?:blob|data):/iu.test(value)) {
+		for (const name of element.getAttributeNames()) {
+			if (/(?:blob|data):/iu.test(element.getAttribute(name) ?? "")) {
 				element.removeAttribute(name);
 			}
 		}
