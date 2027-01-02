@@ -1,11 +1,13 @@
 import { Effect, Option, Schema } from "effect";
 import { KeyValueStore } from "effect/persistence";
 import { type DraftSession, draftOperation } from "#adapters/draftSession.ts";
+import { DRAFT_DAYS } from "#draftAge.ts";
 
-const Kept = Schema.fromJsonString(Schema.Struct({ updatedAt: Schema.Number, value: Schema.String }));
+const Kept = Schema.fromJsonString(Schema.Struct({ days: Schema.optionalKey(Schema.Number), updatedAt: Schema.Number, value: Schema.String }));
 
-// What a part keeps for the person who is signed in, as Effect's own store. It goes when they sign out and after seven days, like the drafts of a form.
-export function personStore(session: DraftSession): KeyValueStore.KeyValueStore {
+// What a part keeps for the person who is signed in, as Effect's own store. It goes when they sign out and after so many days, which
+// are seven for text, like the drafts of a form.
+export function personStore(session: DraftSession, days = DRAFT_DAYS): KeyValueStore.KeyValueStore {
 	// It goes on when the part that asked is gone, and only for as long as the person is signed in.
 	function change(key: string, value: string | undefined) {
 		const own = session.keyOf(key);
@@ -16,7 +18,9 @@ export function personStore(session: DraftSession): KeyValueStore.KeyValueStore 
 						if (!session.active) {
 							return undefined;
 						}
-						return value === undefined ? storage.removeItem(own) : storage.setItem(own, Schema.encodeSync(Kept)({ updatedAt: session.now(), value }));
+						return value === undefined
+							? storage.removeItem(own)
+							: storage.setItem(own, Schema.encodeSync(Kept)({ days, updatedAt: session.now(), value }));
 					}),
 				),
 			);

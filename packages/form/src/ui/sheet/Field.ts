@@ -9,7 +9,7 @@ import { areSame } from "#ui/sheet/columnsOf.ts";
 import { drawColumns, drawLeave, drawOpened, needsRepair } from "#ui/sheet/drawOpened.ts";
 import { FieldEvents, FieldMessage } from "#ui/sheet/FieldMessage.ts";
 import { Opened } from "#ui/sheet/Opened.ts";
-import { AnyWanted, ReadAgain, ReadFile, SaveTemplate } from "#ui/sheet/ReadFile.ts";
+import { AnyWanted, KeepPicks, ReadAgain, ReadFile, SaveTemplate } from "#ui/sheet/ReadFile.ts";
 import { listed, readyWords, spokenLines } from "#ui/sheet/spoken.ts";
 
 const ACCEPT = [".xlsx", ".csv", "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"];
@@ -107,7 +107,10 @@ export const SheetField = Html.component({
 		},
 		Sent: ($, { saved }) => {
 			const { opened } = $.model;
-			return opened === null ? $.model : { ...NOTHING, left: saved ? leftWords(opened) : "" };
+			if (opened === null || !saved) {
+				return opened === null ? $.model : NOTHING;
+			}
+			return $.set({ ...NOTHING, left: leftWords(opened) }).run(KeepPicks.make({ opened, wanted: $.props.wanted }));
 		},
 	},
 	view: (h, model) => {

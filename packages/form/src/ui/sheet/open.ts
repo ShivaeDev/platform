@@ -2,6 +2,7 @@ import { Effect, Equal } from "effect";
 import { byLine } from "#ui/sheet/byLine.ts";
 import { shownIn } from "#ui/sheet/Cell.ts";
 import { FIRST_LINES, findHeadings, findSheet, headingsAt, NO_HEADINGS } from "#ui/sheet/findHeadings.ts";
+import { keepPicks, picksBefore } from "#ui/sheet/keptPicks.ts";
 import type { Sheet } from "#ui/sheet/Line.ts";
 import { notesOn } from "#ui/sheet/notesOn.ts";
 import type { Opened, Said, Told } from "#ui/sheet/Opened.ts";
@@ -29,7 +30,7 @@ function opens(wanted: Wanted, { file, sheets }: Pick<Opened, "file" | "sheets">
 	const { columns } = wanted;
 	const sheet = sheets[told.sheet] ?? NO_SHEET;
 	const found = readRows(wanted, sheet, told);
-	const unnamed = unnamedIn(columns, sheet, told);
+	const unnamed = told.isKnown ? [] : unnamedIn(columns, sheet, told);
 	const unknown = unplaced(wanted, file, sheet, told);
 	const questions = unknown === undefined ? questionsOn(file, found, told.answers) : [];
 	const problem = unknown ?? unsent(wanted, file, found, told);
@@ -59,7 +60,7 @@ function opens(wanted: Wanted, { file, sheets }: Pick<Opened, "file" | "sheets">
 }
 
 function toldBy({ columns }: Wanted, { from, sheets, told }: Opened, said: Said): Told {
-	const anew = { answers: {}, leavesOut: false, refused: {} };
+	const anew = { answers: {}, isKnown: false, leavesOut: false, refused: {} };
 	if ("sheet" in said) {
 		return { ...anew, ...findHeadings(sheets[said.sheet]?.lines ?? [], columns), sheet: said.sheet };
 	}
@@ -74,8 +75,14 @@ function toldBy({ columns }: Wanted, { from, sheets, told }: Opened, said: Said)
 
 export const openSheet = Effect.fnUntraced(function* (wanted: Wanted, file: File) {
 	const sheets = yield* readSheet(file);
-	return opens(wanted, { file: file.name, sheets }, { answers: {}, ...findSheet(sheets, wanted.columns), leavesOut: false, refused: {} });
+	const before = yield* picksBefore(wanted.columns, sheets);
+	const found = before ?? findSheet(sheets, wanted.columns);
+	return opens(wanted, { file: file.name, sheets }, { answers: {}, ...found, isKnown: before !== undefined, leavesOut: false, refused: {} });
 });
+
+export function keepsPicks({ columns }: Wanted, { sheets, told }: Opened) {
+	return keepPicks(columns, sheets, told);
+}
 
 // Whoever left lines out knew of these, and not of others that are wrong since then.
 export function openAgain(wanted: Wanted, opened: Opened, said: Said): Opened {
