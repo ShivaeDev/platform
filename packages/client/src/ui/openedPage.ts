@@ -56,7 +56,7 @@ export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) 
 		},
 	}).make({
 		head: ({ props, reads }) => (reads.state === "unloaded" || reads.state === "reloading" ? [Head.title(pages[props.as]?.title ?? NOT_OPENED)] : []),
-		init: ($) => $.set({ apart: false, before: null, quiet: false, said: "nothing", visit: 0, waiting: true }).run(Ask.make()),
+		init: ($) => $.set({ apart: false, before: null, quiet: false, said: "nothing", typing: false, visit: 0, waiting: true }).run(Ask.make()),
 		onPropsChange: (_, from) => Message.Moved({ from }),
 		subscriptions: ({ model }) => [model.waiting && Router.unsettled],
 		update: {
@@ -86,8 +86,10 @@ export function openedPage(pages: AnyPages, missing: string, look: LookOfReads) 
 				const { before, visit: last, waiting } = $.model;
 				const { visit } = $.reads.here;
 				const stands = waiting ? before : stood(from, $.reads.state, $.model);
-				const isTyping = visit === last && stands?.page === $.props.page;
-				return $.set({ apart: false, before: isTyping ? $.props : stands, quiet: false, said: "nothing", visit, waiting: true }).run(Ask.make());
+				const typing = visit === last && stands?.page === $.props.page;
+				return $.set({ apart: false, before: typing ? $.props : stands, quiet: false, said: "nothing", typing, visit, waiting: true }).run(
+					Ask.make(),
+				);
 			},
 			Retried: ($) => $.run(LoadAgain.make({ load: pages[$.props.as]?.load ?? Effect.void }).pipe(Command.map(() => Message.Loaded()))),
 		},
