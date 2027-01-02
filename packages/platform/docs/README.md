@@ -115,6 +115,12 @@ An app takes these for itself, most of them as development dependencies. The sta
 
 [script](../../script/README.md) runs a script or a command line tool, and [releases](../../releases/README.md) turns change notes into versions.
 
+## What works alone
+
+These parts for the screen work in any app on Effect UI, without the server, the sign-in or the contract of Platform: [form](../../form/docs/any-app.md), [table](../../table/README.md), [chart](../../chart/README.md), [chat](../../chat/README.md), [kit](../../kit/README.md) and [icon](../../icon/README.md). On a server of your own, so do [http](../../http/README.md), [errors](../../errors/README.md) and [command](../../command/README.md).
+
+The others work together, because each relies on the next: `contract` brings a command to the screen, `server` answers it, `identity` says who asks, `sql` tells which rows changed, and `client` shows it. A form whose command comes from a contract needs them as well.
+
 ## What stays yours
 
 [What is safe, and what stays yours](./security.md) says what the app is protected against and what you have to look at yourself. Platform does not decide who may see what, what your texts say, how your screens look or what happens to edits made without a network. It also has no second cache beside the queries, loads no related rows by itself, and does not ask you to build on events.

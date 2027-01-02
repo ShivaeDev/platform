@@ -1,7 +1,99 @@
 /* Declares Tailwind's order, so the looks give way to an app's own classes whichever file loads first. */
 @layer theme, base, components, utilities;
 
+/* The colors of a page that names none of its own. The browser's own are light or dark like the page, and a build turns `light-dark()` into
+   variables, which cannot stand here. */
+@property --accent {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 6%, Canvas);
+}
+@property --accent-foreground {
+	syntax: "*";
+	inherits: true;
+	initial-value: CanvasText;
+}
+@property --background {
+	syntax: "*";
+	inherits: true;
+	initial-value: Canvas;
+}
+@property --border {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 16%, Canvas);
+}
+@property --card {
+	syntax: "*";
+	inherits: true;
+	initial-value: Canvas;
+}
+@property --card-foreground {
+	syntax: "*";
+	inherits: true;
+	initial-value: CanvasText;
+}
+@property --destructive {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, red 55%, CanvasText);
+}
+@property --foreground {
+	syntax: "*";
+	inherits: true;
+	initial-value: CanvasText;
+}
+@property --input {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 40%, Canvas);
+}
+@property --muted {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 6%, Canvas);
+}
+@property --muted-foreground {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 60%, Canvas);
+}
+@property --primary {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 90%, Canvas);
+}
+@property --ring {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 90%, Canvas);
+}
+@property --secondary {
+	syntax: "*";
+	inherits: true;
+	initial-value: color-mix(in oklab, CanvasText 6%, Canvas);
+}
+@property --secondary-foreground {
+	syntax: "*";
+	inherits: true;
+	initial-value: CanvasText;
+}
+
+/* Vite turns `light-dark()` into these two, and sets them only where the app's own CSS has a `color-scheme`. Without one the controls would lose
+   their color, and a `color-scheme` written here would take a dark page its darkness. */
+@layer theme {
+	:where(:root) {
+		--lightningcss-light: initial;
+		--lightningcss-dark: ;
+	}
+}
+
 @layer components {
+	/* A page that names only its `--primary` can read the words on it. */
+	:where([class*="kit-"]) {
+		--kit-on-primary: var(--primary-foreground, oklch(from var(--primary) clamp(0, (0.57 - l) * 1000, 1) 0 0));
+	}
+
 	:where([class^="kit-"], [class^="kit-"] *) {
 		box-sizing: border-box;
 	}
@@ -142,7 +234,7 @@
 
 		&[data-variant="default"] {
 			--kit-fill: var(--primary);
-			--kit-ink: var(--primary-foreground);
+			--kit-ink: var(--kit-on-primary);
 		}
 		&[data-variant="outline"] {
 			--kit-fill: light-dark(transparent, color-mix(in oklab, var(--input) 30%, transparent));
@@ -558,7 +650,7 @@
 		}
 		&:is([data-start], [data-end]) {
 			--kit-day: var(--primary);
-			color: var(--primary-foreground);
+			color: var(--kit-on-primary);
 		}
 		&:focus-visible {
 			z-index: 1;
@@ -637,7 +729,7 @@
 				margin-block: 0.0625rem 0;
 				margin-inline: auto;
 				content: "";
-				border: solid var(--primary-foreground);
+				border: solid var(--kit-on-primary);
 				border-block-width: 0 2px;
 				border-inline-width: 0 2px;
 				rotate: 45deg;
@@ -674,7 +766,7 @@
 			background: var(--primary);
 			border-color: var(--primary);
 			&::after {
-				background: var(--primary-foreground);
+				background: var(--kit-on-primary);
 				translate: 1rem -50%;
 			}
 		}
@@ -710,7 +802,7 @@
 			}
 		}
 		&:has(:checked) {
-			color: var(--primary-foreground);
+			color: var(--kit-on-primary);
 			background: var(--primary);
 			border-color: var(--primary);
 		}
@@ -737,7 +829,7 @@
 			kit-turn 0.8s linear infinite;
 	}
 	:is(.kit-checkbox, .kit-switch)[aria-busy="true"]:checked::before {
-		border-color: var(--primary-foreground);
+		border-color: var(--kit-on-primary);
 		border-block-start-color: transparent;
 	}
 	:is(.kit-checkbox, .kit-switch)[aria-busy="true"]::after {
@@ -1578,7 +1670,7 @@
 			background: var(--primary);
 		}
 		&[data-variant="default"] {
-			color: var(--primary-foreground);
+			color: var(--kit-on-primary);
 			background: var(--primary);
 		}
 		&[data-variant="secondary"] {
@@ -2372,8 +2464,8 @@
 		overscroll-behavior: contain;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
-		color: var(--popover-foreground);
-		background: var(--popover);
+		color: var(--popover-foreground, var(--card-foreground));
+		background: var(--popover, var(--card));
 		border: 1px solid var(--border);
 		border-radius: 0.625rem;
 		box-shadow: 0 4px 12px 0 rgb(0 0 0 / 0.15);

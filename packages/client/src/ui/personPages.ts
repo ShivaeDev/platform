@@ -3,12 +3,12 @@ import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { RememberedSession } from "@shivaedev/identity/client/SessionMemory.ts";
-import { withServices } from "#adapters/withServices.ts";
 import { connectionNotice } from "#ui/connectionNotice.ts";
 import { partsOfDevice } from "#ui/deviceParts.ts";
 import { guarded } from "#ui/guarded.ts";
 import { hereAt, type Places } from "#ui/Here.ts";
 import type { LookOfReads } from "#ui/look.ts";
+import { nearestServices } from "#ui/nearestServices.ts";
 import { newerPageNotice } from "#ui/newerPageNotice.ts";
 import { NoticeCorner } from "#ui/noticeCorner.ts";
 import { noticeServices } from "#ui/noticeServices.ts";
@@ -80,7 +80,7 @@ export function personPages(
 	return Component.provide(WithSession, ({ session }) => {
 		const parts = [...services.parts, ...partsOfDevice(services.client)];
 		return Layer.mergeAll(RegistryReady.layer, SignOut.for(services.auth, parts), newerPageNotice, connectionNotice(services.client), ahead).pipe(
-			Layer.provideMerge(noticeServices(look.words, withServices<SendServices>())),
+			Layer.provideMerge(noticeServices(look.words, nearestServices<SendServices>())),
 			Layer.provideMerge(personLayer({ ...services, parts }, session.user.id, look)),
 		);
 	});
