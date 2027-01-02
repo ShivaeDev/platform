@@ -1,4 +1,4 @@
-import type { Effect } from "effect";
+import type { Context, Effect } from "effect";
 import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import type { Reactivity } from "effect/reactivity/Reactivity";
 import type { ContractsClient } from "@shivaedev/contract/makeClient.ts";
@@ -62,4 +62,6 @@ export interface SendWay<TInput = unknown, A = unknown> {
 	readonly succeeds?: ((value: A) => LeadsTo | undefined) | undefined;
 }
 
-export interface Sending extends OnItsWay, SendWay {}
+export interface Sending extends OnItsWay, SendWay {
+	readonly around: Context.Context<never>;
+}

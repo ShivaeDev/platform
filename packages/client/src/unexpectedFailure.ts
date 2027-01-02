@@ -1,4 +1,5 @@
 import { Cause, Option, Predicate } from "effect";
+import { isHttpClientError } from "effect/http/HttpClientError";
 import { RpcClientError } from "effect/rpc/RpcClientError";
 import { newerPageNow } from "@shivaedev/contract/newerPage.ts";
 import { UNEXPECTED_WORDING } from "@shivaedev/errors/BoundaryWording.ts";
@@ -15,12 +16,16 @@ const UNREACHABLE = "Could not reach the server. Check your connection and try a
 const UNANSWERED = "The connection broke before the answer came. It may have worked, so have a look before you try again.";
 const MESSAGE_TOO_BIG = 1009;
 
+function isUnreachable(error: unknown) {
+	return isHttpClientError(error) && error.reason._tag === "TransportError";
+}
+
 export function unexpectedFailure(cause: Cause.Cause<unknown>): UnexpectedFailure {
 	const error = Option.getOrUndefined(Cause.findErrorOption(cause));
 	if (error instanceof RpcClientError && error.reason._tag === "SocketCloseError" && error.reason.code === MESSAGE_TOO_BIG) {
 		return { cause, kind: "tooLarge", message: "What you sent is too large for the server. Try again with something smaller." };
 	}
-	if (Predicate.isTagged(error, "RpcClientError") || Predicate.isTagged(error, "WebSocketRequired")) {
+	if (Predicate.isTagged(error, "RpcClientError") || Predicate.isTagged(error, "WebSocketRequired") || isUnreachable(error)) {
 		return { cause, kind: "connection", message: UNREACHABLE };
 	}
 	if (isServiceUnavailable(error) || isAuthUnavailable(error)) {

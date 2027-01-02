@@ -6,10 +6,20 @@ import { pathOf } from "#ui/pathOf.ts";
 
 // To the address in place of this one, or after it. Where a page changes only its own search, such as while somebody types in it, that is
 // in place, so "back" leads out of the page and the focus stays. A page says where it stands with `from`: one that somebody has left for
-// another meanwhile, by a link in a panel that closes or by "back", takes them nowhere.
+// another meanwhile, by a link in a panel that closes or by "back", takes them nowhere. `byAnchor` is for a page without our router: the link reaches
+// the one of the app if it has one, and the browser follows it otherwise. Its address may come from a stranger.
 export class GoTo extends Command.Service<GoTo>()("GoTo", {
 	args: { from: Schema.optional(Schema.String), href: Schema.String, instead: Schema.optional(Schema.Boolean) },
 }) {
+	static readonly byAnchor = this.toLayer(({ href }) =>
+		Effect.sync(() => {
+			const link = document.body.appendChild(Object.assign(document.createElement("a"), { hidden: true, href }));
+			if (link.protocol !== "javascript:") {
+				link.click();
+			}
+			link.remove();
+		}),
+	);
 	static readonly layer = this.toLayer(
 		Effect.gen(function* () {
 			const router = yield* Router.Router;

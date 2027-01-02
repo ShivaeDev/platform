@@ -5,7 +5,7 @@ import { chosenFailure } from "#chosenFailure.ts";
 import { Asks } from "#ui/Asks.ts";
 import { failureWords } from "#ui/failureWords.ts";
 import { leadsOn } from "#ui/leadsOn.ts";
-import type { MayRun, NeedsOfRun, SignInToSend } from "#ui/needs.ts";
+import type { NeedsOfRun, SignInToSend } from "#ui/needs.ts";
 import { own } from "#ui/own.ts";
 import { failuresOf, type Rejections } from "#ui/rejections.ts";
 import { idOf, runOf, type Sendable } from "#ui/Sendable.ts";
@@ -72,16 +72,7 @@ interface AnyOptions<A> {
 // A command with its input: a contract's, or a function of your own that returns an Effect. Where that asks for something first, such as a photo,
 // it may return another `send(…)` made of it: that one is sent, and Try again sends it again without asking. A failure shows below the control that was pressed,
 // and in the corner of the page where Try again helps, the control has gone or nobody pressed one.
-export function send<
-	TInput,
-	A,
-	E,
-	TKey extends string = never,
-	TChecks = never,
-	TQuery = never,
-	const TSilent extends boolean = false,
-	R extends MayRun = never,
->(
+export function send<TInput, A, E, TKey extends string = never, TChecks = never, TQuery = never, const TSilent extends boolean = false, R = never>(
 	command: Sendable<TInput, A, E, TChecks, TQuery, R>,
 	...given: Given<Checked<NoInfer<TInput>, TQuery>, OnlyKnown<TKey> & Options<NoInfer<TInput>, Last<A>, E, TSilent>>
 ): Sent<Last<A>, E | ErrorOfLast<A>, NeedsOfLast<A> | NeedsOfRun<R> | SignInToSend<TChecks, E>> &

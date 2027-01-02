@@ -102,7 +102,7 @@ export function formParts(p: Tools, drafts: Values, { isSeen, saving }: Shown) {
 			button.ref(putBackRef.at(path)).attr("type", "button").on("click", FormMessage.PutBack({ path })),
 		),
 		removes: p.part("button", (button, path: string, key: string) => button.attr("type", "button").on("click", FormMessage.Removed({ key, path }))),
-		root: p.part("form", (form) => form.ref(formRef).attrs({ method: "post", novalidate: "" }).on("submit", FormMessage.Submitted())),
+		root: p.part("form", (form) => form.ref(formRef).attr("novalidate", "").on("submit", FormMessage.Submitted())),
 		row: p.part("div", (div, place: string) => div.ref(rowRef.at(place)).attr("role", "group")),
 		// Not the button's own `disabled`, which drops the focus of whoever pressed it. A dialog stays open while something in it is busy.
 		save: p.part("button", (button) =>

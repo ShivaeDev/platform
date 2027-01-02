@@ -1,8 +1,9 @@
 import { Effect, Fiber, Schema, Scope } from "effect";
 import { Command } from "effect/ui";
 import { GoTo } from "#ui/GoTo.ts";
-import { makeSend, type Serve } from "#ui/makeSend.ts";
+import { makeSend } from "#ui/makeSend.ts";
 import type { LeadsTo, Sending } from "#ui/Sending.ts";
+import type { Serve } from "#ui/Serve.ts";
 import { wayOf } from "#ui/sendWays.ts";
 import type { UnexpectedWords } from "#ui/toldFailure.ts";
 import type { Sender } from "#ui/unsent.ts";
@@ -24,19 +25,21 @@ export class SendCommand extends Command.Service<SendCommand>()("SendCommand", {
 				const send = yield* makeSend(words, yield* serve);
 				const goTo = yield* GoTo;
 				// Somebody turned a switch off again and left before the server had heard that it was on.
-				const sendsNext = Effect.fnUntraced(function* ({ control }: Sending, sender: Sender) {
+				const sendsNext = Effect.fnUntraced(function* ({ around, control }: Sending, sender: Sender) {
 					const next = control?.of?.next;
 					if (sender.gone && isSent(next)) {
-						yield* Effect.ignoreCause(send({ ...(yield* wayOf(next.args.way)), ...next.args, control: undefined }, { sender }));
+						yield* Effect.ignoreCause(send({ ...(yield* wayOf(next.args.way)), ...next.args, around, control: undefined }, { sender }));
 					}
 				});
 				return Effect.fnUntraced(function* ({ command, input, way }) {
 					const { succeeds, ...how } = yield* wayOf(way);
+					const around = yield* Effect.context();
 					let next: LeadsTo | undefined;
 					const sending = {
 						command,
 						input,
 						...how,
+						around,
 						succeeds: (value: unknown) => {
 							next = succeeds?.(value);
 							return next;

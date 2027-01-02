@@ -13,10 +13,12 @@ interface Around<A, Msg> {
 
 export type Placed<P, A, Msg> = Around<A, Msg> & P;
 
-// A form is drawn as a part of client is: with what it needs, and beside that what every form takes.
+// The compiler prints this name where nobody provides what a form is sent with.
+export interface FormLayer extends SendCommand {}
+
 export type Form<P, A, R> = <Msg>(
 	h: Html.H<Msg>,
 	...[placed]: Record<never, never> extends P ? [placed?: Placed<P, A, Msg>] : [placed: Placed<P, A, Msg>]
-) => View.Content<Msg, R | SendCommand>;
+) => View.Content<Msg, FormLayer | R>;
 
 export type Taken<F, X, Own extends string = never> = Extract<keyof F, Own> | Extract<keyof F | keyof X, keyof Around<never, never>>;

@@ -1,6 +1,6 @@
 import type { Effect, Schema, Types } from "effect";
 import type { View } from "effect/ui";
-import type { MayRun, NeedsOfRun, SignInFor } from "@shivaedev/client/ui/needs.ts";
+import type { NeedsOfRun, SignInFor } from "@shivaedev/client/ui/needs.ts";
 import type { CheckedCommand } from "@shivaedev/contract/Bound.ts";
 import type { Pieces } from "#ui/draw/pieces.ts";
 import { type AnyCommand, type AnyView, makeForm } from "#ui/makeForm.ts";
@@ -31,7 +31,7 @@ export function form<
 	const C extends View.Children<never>,
 	X extends object = Record<never, never>,
 	TChecks = never,
-	R extends MayRun = never,
+	R = unknown,
 >(
 	command: Apart<F, X> & CheckedCommand<TChecks> & CommandOf<F, A, R> & ForNobody,
 	view: (fields: FormFields<F>, ui: Ui<F>, page: X) => C,
