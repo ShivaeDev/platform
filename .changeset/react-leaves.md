@@ -36,4 +36,4 @@
 ### Quality rules
 
 - `@shivaedev/quality`: `screens/effect-ui` refuses every `.tsx` and `.jsx` file and every import of `react` and `react-dom`.
-- `@shivaedev/quality`: The rules about React code are gone: `react/jsx-conditionals`, the check of handler names, the allowance for hooks in `files/named-after-export`, and Biome's rules for hooks and components. `tsconfig/app.json` sets no `jsx` and no types of React.
+- `@shivaedev/quality`: The rules about React code are gone: `react/jsx-conditionals`, the check of handler names, and Biome's rules for hooks and components. `tsconfig/app.json` sets no `jsx` and no types of React.
