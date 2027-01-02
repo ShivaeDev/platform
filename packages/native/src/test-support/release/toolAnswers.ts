@@ -40,6 +40,12 @@ function keychain({ keychain: { identities, password } }: World, call: ToolCall,
 	return found ? prints(`${password}\n`) : fails("security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.", 44);
 }
 
+function onePassword({ keystore, passwordIn1Password }: World, { args }: ToolCall): ToolAnswer {
+	return args[0] === "read" && args[1] === passwordIn1Password
+		? prints(`${keystore.password}\n`)
+		: fails(`[ERROR] could not read secret '${args[1]}': "Notes" isn't an item in the "Releases" vault`);
+}
+
 function keytool({ keystore, made }: World, call: ToolCall): ToolAnswer {
 	if (call.args.includes("-printcert")) {
 		return prints(made.signer ?? keystore.certificate);
@@ -103,6 +109,9 @@ export const toolAnswer = Effect.fn("ReleaseStory.toolAnswer")(function* (world:
 		case "codesign":
 			return yield* codesign(call);
 		case "gradle":
+			if (call.password !== world.keystore.password) {
+				return fails("Make a release with: pnpm shivaedev-native release android");
+			}
 			yield* gradleBundle(world, call);
 			return prints("BUILD SUCCESSFUL in 1s\n");
 		case "jarsigner":
@@ -111,6 +120,8 @@ export const toolAnswer = Effect.fn("ReleaseStory.toolAnswer")(function* (world:
 			return { exitCode: 0, stderr: `openjdk version "${world.versions.java}" 2026-10-20\n`, stdout: "" };
 		case "keytool":
 			return keytool(world, call);
+		case "op":
+			return onePassword(world, call);
 		// The story's properties are written as JSON, which the real plutil reads as well.
 		case "plutil":
 			return prints(call.args.at(-1) === "-" ? call.input : yield* fs.readFileString(call.args.at(-1) ?? ""));

@@ -35,7 +35,11 @@ export const buildTool = Effect.fn("Native.buildTool")(function* (
 	{ secrets, ...options }: ToolOptions = {},
 ) {
 	const { exitCode, stderr, stdout } = yield* runCommand(command, args, { ...options, extendEnv: true, forceKillAfter: "10 seconds" }).pipe(
-		Effect.catchReason("PlatformError", "NotFound", () => new ReleaseFailed({ message: `${step} failed: ${command} is not installed` })),
+		Effect.catchReason(
+			"PlatformError",
+			"NotFound",
+			() => new ReleaseFailed({ message: `${step} failed: ${command} is not installed`, notInstalled: command }),
+		),
 	);
 	if (exitCode !== 0) {
 		const output = [stdout, stderr].map((text) => printed(text, secrets)).filter((text) => text !== "");

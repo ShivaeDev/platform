@@ -22,6 +22,8 @@ ImportMembers(h, { says: ({ added }) => `Added ${added} members` });
 
 Name the columns as you would name the fields of a form. A person chooses an Excel file (.xlsx) or a CSV, and the form finds the headings in it. It asks for the columns that it can't find, and for what nobody can know, such as whether 03/04/2026 is in March or in April. Each line goes through your schema. What is wrong is told once with the numbers of its lines, and the person repairs the file or leaves those lines out. Before they save, they see how one line will come in.
 
+When the person had to pick columns and then saved, their device keeps which column is which. The next file with the same headings, such as next month's from their bank, needs no picks, and the form says that it used the earlier ones. Only the places of the columns are kept, and nothing of the file. The places go when the person signs out, and after 400 days without such a file.
+
 Beside “Choose a file” stands “Download a template”: an Excel file with these headings, a line above them that says what goes into each column, and lists to pick from. A person pastes their own list below the headings, and the last column tells them in Excel which lines need a repair. Excel can't run your schema, so it sees what is empty, no day, no number or not in a list, and the form checks the rest. Its words are those of your schema, so a check with a `message` such as `"Enter an email address"` explains the column as well.
 
 The command gets all rows at once. Limit them with `Schema.isMaxLength`, and a longer file is told to be split.

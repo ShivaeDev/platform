@@ -8,7 +8,7 @@ const HIDDEN = "<redacted>";
 const NO_SECRETS = { "caller": [], "error reporter": [], logs: [] };
 
 const maskedRegistration = {
-	devices: [{ name: "phone", refreshToken: HIDDEN }],
+	devices: ["<1 items>"],
 	email: "alice@example.test",
 	note: HIDDEN,
 	password: HIDDEN,
@@ -31,7 +31,7 @@ requests.it(
 );
 
 requests.it(
-	"a taken email reaches the caller as a conflict on that field and is logged once as a failure, without the secrets of the payload",
+	"a taken email reaches the caller as a conflict on that field and is logged once as a failure, without the secrets of the payload and with no more of a list than its length",
 	[],
 	function* ({ loggedBy, registers, reports, secretsSeen }) {
 		yield* outcomes([

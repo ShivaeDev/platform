@@ -36,6 +36,15 @@ export const ReadAgain = Command.make(
 		}),
 );
 
+// Once her rows are saved the picks were right.
+export const KeepPicks = Command.make("form/KeepPicks", { args: { opened: Opened, wanted: AnyWanted } }, ({ opened, wanted }) =>
+	engine.pipe(
+		Effect.flatMap(({ keepsPicks }) => keepsPicks(wanted, opened)),
+		Effect.ignore,
+		Effect.as(Component.noop),
+	),
+);
+
 const TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const writer = loadCode({ load: () => import("#ui/sheet/template/write.ts") });
 

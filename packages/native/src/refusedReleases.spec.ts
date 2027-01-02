@@ -11,6 +11,7 @@ import {
 	keyInside,
 	nothingIgnored,
 	notInvited,
+	onLinux,
 	releases,
 	setTo,
 	toolVersion,
@@ -64,7 +65,7 @@ const REFUSALS: readonly Refusal[] = [
 			expect.stringMatching(/Commit or undo every change.*: src\/main\.ts, src\/more\.ts$/u),
 			expect.stringContaining("Move the keystore out of the repository"),
 			expect.stringMatching(
-				/Release an Android app from a Mac, .*could not be found in the keychain\. .*If the password is not in it, put it there: security add-generic-password -s app\.acme\.notes-android-upload -a upload -w$/u,
+				/Unlock this Mac's login Keychain and allow the access.*could not be found in the keychain\. If it is not, put it there: security add-generic-password -s app\.acme\.notes-android-upload -a upload -w$/u,
 			),
 			expect.stringContaining("Move the service account key out of the repository"),
 			expect.stringContaining('Run sdkmanager "platforms;android-37.0"; the Android SDK at /elsewhere/sdk does not have it'),
@@ -74,15 +75,19 @@ const REFUSALS: readonly Refusal[] = [
 		],
 	],
 	[
-		"a keystore that does not exist, a sign-in that Google refuses, an old Java and an update that another key signed",
+		"a keystore that does not exist, a password that 1Password does not give on Linux, a sign-in that Google refuses, an old Java and an update that another key signed",
 		[
 			takesUpdates("another key signed", { key: "another" }),
 			setTo("ANDROID_SIGNING_STORE_FILE", "/nowhere/upload.jks"),
+			onLinux("refuses"),
 			breaks("POST token", 400),
 			toolVersion("java", "17.0.9"),
 		],
 		[
 			expect.stringContaining("There is no keystore at /nowhere/upload.jks"),
+			expect.stringMatching(
+				/Let 1Password's service account read op:\/\/Releases\/Notes upload key\/password, and set OP_SERVICE_ACCOUNT_TOKEN to its token\..*isn't an item/u,
+			),
 			expect.stringMatching(
 				/Check this computer's date and time, and in the Google Cloud console that the JSON key still exists.*releases@notes\.iam/u,
 			),
@@ -103,7 +108,7 @@ const REFUSALS: readonly Refusal[] = [
 		],
 	],
 	[
-		"an example's origin, a computer that is no Mac, a used build number and releases that wait in Google Play",
+		"an example's origin, a Linux computer that does not know where 1Password has the password, a used build number and releases that wait in Google Play",
 		[
 			declares("has the origin of an example", { origin: "https://notes.example.com" }),
 			withoutTool("security"),
@@ -114,7 +119,7 @@ const REFUSALS: readonly Refusal[] = [
 		],
 		[
 			expect.stringContaining("Declare the origin people use in src/nativeApp.ts; no phone reaches https://notes.example.com"),
-			expect.stringContaining("Release an Android app from a Mac, whose login Keychain holds the keystore's password"),
+			expect.stringContaining("Set the variable ANDROID_SIGNING_PASSWORD_REFERENCE to where 1Password has the keystore's password"),
 			expect.stringContaining("Choose --build 8 or higher; Google Play already has build 7"),
 			expect.stringContaining("Wait until the review of 2.0.0 on the track qa ends"),
 			expect.stringContaining(
