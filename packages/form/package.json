@@ -59,6 +59,7 @@
 		"@effect/vitest": "catalog:",
 		"@shivaedev/identity": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/table": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",
 		"@types/react": "catalog:",

@@ -53,7 +53,10 @@ A form with `autosave("Saves by itself")` in place of `save` saves whenever some
 | A `Date` or `DateTime.Utc`               | A date and a time, in the zone you give                                           | `session.startsAt("When", { zone })`              |
 | `Schema.Redacted`                        | A password, with an eye that shows it until it is sent                            | `own.password("Password", { autocomplete: "…" })` |
 | A union of structs                       | The choice, and below it the fields of the chosen case                            | [see below](#ask-for-one-of-several-cases)        |
+| A list of structs                        | A button for an Excel or CSV file                                                 | `club.members.fromFile("Your list", …)`           |
 | A struct                                 | Nothing by itself: its fields are fields                                          | `move.address.city("City")`                       |
+
+[Lists from Excel](https://github.com/ShivaeDev/platform/blob/main/packages/platform/docs/spreadsheets.md) shows what goes into `fromFile`, and how the command deals with a list that comes twice. Nothing of a file is kept on the device.
 
 A single day gets the calendar too when you give it `{ taken, today }`. [Book days][days] shows where both come from.
 

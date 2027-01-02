@@ -771,6 +771,9 @@
 			flex: 1 1 9rem;
 			inline-size: auto;
 		}
+		& > .kit-stack {
+			inline-size: 100%;
+		}
 
 		&[data-joined] {
 			gap: 0.25rem;

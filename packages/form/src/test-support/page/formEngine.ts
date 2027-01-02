@@ -1,4 +1,5 @@
 import { Effect, Exit, Option, Scope } from "effect";
+import type { TestFiles } from "effect/ui/html/testing";
 import { type DraftPersistence, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import type { browser } from "#test/order/browser.ts";
 import type { FormServer } from "#test/page/formServer.ts";
@@ -9,6 +10,8 @@ type Page = Effect.Success<ReturnType<typeof openFormPage>> & { readonly scope: 
 export interface FormEngine {
 	content: Content | undefined;
 	readonly device: ReturnType<typeof browser>;
+	// The files that she picks from her device.
+	readonly files: ReturnType<typeof TestFiles.make>;
 	page: Page | undefined;
 	readonly persistence: DraftPersistence;
 	readonly server: FormServer;
@@ -29,7 +32,8 @@ export const opensPage = Effect.fnUntraced(function* (engine: FormEngine) {
 		return yield* Effect.die(new Error("Say what stands on the page with `shows`"));
 	}
 	const scope = yield* Effect.acquireRelease(Scope.make(), (made) => Scope.close(made, Exit.void));
-	engine.page = { ...(yield* Scope.provide(openFormPage(engine.content, engine.visitor ? undefined : engine.session), scope)), scope };
+	const page = openFormPage(engine.content, engine.visitor ? undefined : engine.session, engine.files);
+	engine.page = { ...(yield* Scope.provide(page, scope)), scope };
 });
 
 // Loads the page again, for the same person or for another one.

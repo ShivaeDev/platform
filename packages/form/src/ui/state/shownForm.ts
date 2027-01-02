@@ -31,6 +31,7 @@ export function shownForm(rules: FormRules, state: FormState, props: FormProps) 
 		drafts,
 		failed: state.refused !== null,
 		hasLines: (path: string) => String(untouched.drafts[path] ?? "").includes("\n"),
+		heldAt: (path: string) => state.typed[path],
 		isSeen: (path: string) => state.seen.includes(path),
 		overtaken: fields,
 		ownAt: ownAt(rules, state, props, drafts),

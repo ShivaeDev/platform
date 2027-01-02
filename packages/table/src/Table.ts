@@ -37,7 +37,7 @@ export function Table<M>(
 	options: OptionsWithTicks<object, Content<M>, Content<M>>,
 	columnsOf: (column: never) => readonly unknown[],
 ) {
-	const { empty = "Nothing here yet.", group, key, label, search = false, ticked: whatToDo } = options;
+	const { downloads = false, empty = "Nothing here yet.", group, key, label, search = false, ticked: whatToDo } = options;
 	const hasTicks = whatToDo !== undefined;
 	const columns = readColumns<M>(columnsOf);
 	let read: ReturnType<typeof readRows<M>> | undefined;
@@ -49,7 +49,7 @@ export function Table<M>(
 			read ??= readRows(rows, columns);
 			const table = arrangeTable(columns, read, options, state);
 			const { hidden, lines, matching } = table;
-			const tools = tableTools(h, table, { label, search }, { ...parts, clear });
+			const tools = tableTools(h, table, { downloads, group, label, search }, { ...parts, clear });
 			if (lines.length === 0) {
 				// The rows may be back in a moment, and a person may be typing.
 				const busy = state.search !== "" || state.filters.length > 0;

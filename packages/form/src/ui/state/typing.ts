@@ -2,6 +2,7 @@ import { Order } from "effect";
 import { casesAround } from "#ui/schema/casesAround.ts";
 import type { Values } from "#ui/schema/Plan.ts";
 import { itemsIn } from "#ui/schema/valuesIn.ts";
+import { isInside } from "#ui/state/Drawn.ts";
 import type { Fill, Filled } from "#ui/state/Fill.ts";
 import type { FormProps } from "#ui/state/FormProps.ts";
 import type { FormState } from "#ui/state/form.ts";
@@ -17,7 +18,10 @@ interface Change {
 
 // What the server said against a field stands there until that field changes.
 function answered(refused: FormState["refused"], drafts: Values): FormState["refused"] {
-	return refused !== null && refused.field !== null && refused.field in drafts ? { ...refused, field: null } : refused;
+	const field = refused?.field;
+	return refused !== null && typeof field === "string" && Object.keys(drafts).some((path) => isInside(field, path))
+		? { ...refused, field: null }
+		: refused;
 }
 
 function withBox(boxes: readonly unknown[], at: number, value: unknown) {

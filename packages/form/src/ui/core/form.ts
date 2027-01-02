@@ -66,7 +66,7 @@ export function formCore(command: FormCommand & Saves) {
 		},
 		subscriptions: ({ model, props }) => {
 			const key = rules.draftKey(props);
-			const kept = drafts.draftOf(model);
+			const kept = drafts.draftOf(model, props.drawn.files);
 			seen.set(key, { model, props });
 			const opens = Subscription.make("open", [key, model.opened, [...drafts.shown].join(" ")], ([draft]) =>
 				Stream.unwrap(

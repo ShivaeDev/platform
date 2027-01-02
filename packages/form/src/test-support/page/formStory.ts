@@ -1,4 +1,5 @@
 import { Clock, Effect, Semaphore } from "effect";
+import { TestFiles } from "effect/ui/html/testing";
 import { vi } from "vitest";
 import { type DraftPersistence, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
@@ -26,6 +27,7 @@ const kit = storyKit({
 		const engine: FormEngine = {
 			content: undefined,
 			device,
+			files: TestFiles.make(),
 			page: undefined,
 			persistence,
 			server: yield* formServer,

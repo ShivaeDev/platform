@@ -8,6 +8,7 @@ import { type Controls, givenTo, isCaseView, wordFor } from "#ui/draw/given.ts";
 import { listField, momentField } from "#ui/draw/groupFields.ts";
 import { type OwnControl, ownField } from "#ui/draw/ownField.ts";
 import { secretField } from "#ui/draw/secretField.ts";
+import { type ColumnsView, sheetField } from "#ui/draw/sheetField.ts";
 import { textField } from "#ui/draw/textField.ts";
 import type { ViewMessage } from "#ui/draw/ViewMessage.ts";
 import { errorAt, wordsOf } from "#ui/draw/words.ts";
@@ -88,7 +89,11 @@ export function controls(drawing: Drawing, group: Group, prefix = ""): Controls 
 			drawn.names.set(path, label);
 			return ownField(drawing, { label, options, path, plan }, control);
 		}
-		return Object.assign(draws, { draw, theirs: form.theirsAt(path), value: form.valueAt(path) });
+		function fromFile(label: string, columns: ColumnsView, options: Options = {}) {
+			drawn.names.set(path, label);
+			return "ast" in plan ? sheetField(drawing, { label, options, path, plan }, plan, columns) : null;
+		}
+		return Object.assign(draws, { draw, fromFile, theirs: form.theirsAt(path), value: form.valueAt(path) });
 	}
 	return Object.fromEntries(
 		group.map(([name, plan]) => {
