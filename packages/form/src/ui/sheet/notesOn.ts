@@ -10,11 +10,12 @@ import { counted, listed } from "#ui/sheet/spoken.ts";
 export const CHECK = "Check in Excel";
 
 // What the file holds and the app does not get, or not as it stands there. Nobody would miss it until it is needed.
-export function notesOn({ columns }: Wanted, { lines, unsure }: Sheet, { numbers, others, timesLeft }: Found, { head, places }: Told) {
+export function notesOn({ columns }: Wanted, { lines, unsure }: Sheet, { numbers, others, timesLeft }: Found, { head, isKnown, places }: Told) {
 	const left = leftOut(lines, { head, places }).filter((name) => name !== CHECK);
 	const hidden = lines.slice(head + 1).filter((line) => line.hidden).length;
 	const missing = columns.filter(({ path }) => (places[path] ?? NOT_HERE) < 0);
 	return [
+		isKnown && "The columns are the ones that you picked last time.",
 		numbers.length > 0 && `${listed(numbers)}: Excel took this for a number, so a zero in front may be gone.`,
 		unsure.length > 0 && `See whether this is spelled right: ${unsure.join(", ")}. If not, save the file as “CSV UTF-8”.`,
 		timesLeft.length > 0 && `${listed(timesLeft)}: only the day comes in, not the time.`,

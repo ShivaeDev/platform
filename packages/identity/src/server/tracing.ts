@@ -1,7 +1,7 @@
 import { Cause, Effect, ErrorReporter, Exit, Layer, Option, Predicate, Random } from "effect";
 import * as Hex from "effect/encoding/Hex";
 import { Headers } from "effect/http";
-import { redact } from "@shivaedev/errors/redact.ts";
+import { redactSent } from "@shivaedev/errors/redact.ts";
 import { redactCause, redactDiagnosticCause } from "@shivaedev/errors/redactCause.ts";
 import { isSensitiveKey, REDACTED, redactText, type SensitiveKey } from "@shivaedev/errors/sensitive.ts";
 import { RequestId } from "#identity.ts";
@@ -36,7 +36,7 @@ function failureTag(cause: Cause.Cause<unknown>, sensitive: SensitiveKey = isSen
 }
 // A policy that names rpc.payload itself keeps the payload out whole, since its fields repeat what the visitor typed.
 function redactedPayload(payload: unknown, sensitive: SensitiveKey | undefined) {
-	return payload !== undefined && sensitive?.("rpc.payload") === true ? REDACTED : redact(payload, sensitive);
+	return payload !== undefined && sensitive?.("rpc.payload") === true ? REDACTED : redactSent(payload, sensitive);
 }
 function brokenBy(cause: Cause.Cause<unknown>): Option.Option<Cause.Cause<unknown>> {
 	const carried = Option.flatMap(Cause.findErrorOption(cause), (error) =>

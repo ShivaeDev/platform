@@ -14,6 +14,7 @@ const Pick = Schema.Struct({ name: Schema.String, options: Schema.Array(Option),
 export const Told = Schema.Struct({
 	answers: Answers,
 	head: Schema.Number,
+	isKnown: Schema.Boolean,
 	leavesOut: Schema.Boolean,
 	places: Schema.Record(Schema.String, Schema.Number),
 	refused: Schema.Record(Schema.String, Wrong),
