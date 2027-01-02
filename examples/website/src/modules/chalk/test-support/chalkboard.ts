@@ -2,6 +2,7 @@ import { DateTime, type Duration, Effect } from "effect";
 import { makeClient } from "@shivaedev/contract/makeClient.ts";
 import { startedHost } from "@shivaedev/test-kits/host/started.ts";
 import type { httpVisitor } from "@shivaedev/test-story/server/httpVisitor.ts";
+import { spanRecorder } from "@shivaedev/test-story/server/spanRecorder.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
 import { groupBlocks } from "#client/groupBlocks.ts";
 import { Board } from "#generated/modules/chalk/Board.ts";
@@ -36,6 +37,14 @@ const readWiperPaths = Effect.fnUntraced(function* (page: Page) {
 	return wiperPaths;
 });
 
+function chalkAttributesOf(recorded: readonly { readonly attributes: ReadonlyMap<string, unknown>; readonly name: string }[], name: string) {
+	return recorded
+		.filter((span) => span.name === name)
+		.map((span) =>
+			Object.fromEntries([...span.attributes].filter(([key]) => key.startsWith("chalk.")).sort(([left], [right]) => left.localeCompare(right))),
+		);
+}
+
 function describeNotes(notes: readonly (typeof PublicNote.Type)[]) {
 	return notes.map(({ pieces, stage, text }) => {
 		const content = pieces === null ? (text ?? "no words") : `a line of ${pieces.flat().length} points`;
@@ -49,13 +58,14 @@ function describeNotes(notes: readonly (typeof PublicNote.Type)[]) {
 export const chalkboard = storyKit({
 	...postgres,
 	*create() {
-		const host = yield* startedHost(app, web);
+		const spans = yield* spanRecorder;
+		const host = yield* startedHost(app, web).pipe(Effect.withTracer(spans.tracer));
 		const stranger = yield* openPage(yield* host.visitor());
-		return { host, pages: new Map([["the stranger", stranger]]), stranger };
+		return { host, pages: new Map([["the stranger", stranger]]), spans, stranger };
 	},
 	name: "chalkboard",
 	stages: ["guests"],
-	verbs: ({ host, pages, stranger }) => {
+	verbs: ({ host, pages, spans, stranger }) => {
 		function pageOf(name: string) {
 			return Effect.fromNullishOr(pages.get(name));
 		}
@@ -76,6 +86,8 @@ export const chalkboard = storyKit({
 				const page = yield* pageOf(name);
 				yield* page["visitor.plantFlower"]({ petals: [{ colour, points: PETAL_POINTS }] });
 			}),
+			recordedChalkSpans: (name: string) => Effect.sync(() => chalkAttributesOf(spans.spans, name)),
+			recordedSpanValues: () => spans.attributeValues(),
 			renamesCreature: Effect.fn("ChalkboardStory.renamesCreature")(function* (name: string, creatureName: string) {
 				const page = yield* pageOf(name);
 				yield* page["visitor.changeLook"]({ ...NEW_LOOK, name: creatureName });
