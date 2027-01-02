@@ -20,6 +20,10 @@ function file<T>(exported: T) {
 }
 const withSessions = file({ web: Effect.succeed({ sessions }) });
 const needsOutside = file({ web: Effect.as(Outside, { sessions }) });
+// @ts-expect-error The mistake that the app has to read about.
+type Misspelt = Outside["gone"];
+declare const needsMisspelt: Effect.Effect<{ sessions: typeof sessions }, never, Misspelt>;
+const mistaken = file({ web: needsMisspelt });
 const small = file({ app: plainApp });
 const reads = file({ app: { ...plainApp, modules } });
 const works = file({ app: { ...plainApp, modules: working, preflight: Layer.succeed(Outside, "given") } });
@@ -33,6 +37,8 @@ const seedNeedsOutside = file({ seed: Outside });
 export function mainFiles() {
 	appCommands({ app: reads, seed, web: withSessions });
 	appCommands({ app: works, seed: seedQueues, web: withSessions });
+	// The mistake is told where it is, and not once more here.
+	appCommands({ app: reads, web: mistaken });
 	// @ts-expect-error The web server needs a service that nothing provides.
 	appCommands({ app: reads, web: needsOutside });
 	// @ts-expect-error An app says where its jobs run.

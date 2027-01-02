@@ -32,3 +32,10 @@ form(saves({ rows: Schema.Array(Schema.Struct({ note: Schema.Any, title: Schema.
 	// @ts-expect-error A cell of the file can't be anything.
 	list.rows.fromFile("File", (row) => [row.title("Title"), row.note("Note")]),
 ]);
+
+// A field that the model no longer has is told where the payload takes it, and not once more by every form that shows it.
+class Model extends Schema.Class<Model>("Model")({ heading: Schema.String }) {}
+// @ts-expect-error The field has another name now.
+const renamed = saves({ id: Schema.String, title: Model.fields.title });
+const Renamed = form(renamed, (note, { save }) => [note.title("Title", { placeholder: "Something to remember" }), save("Save")]);
+Renamed(h, { id: "a" });

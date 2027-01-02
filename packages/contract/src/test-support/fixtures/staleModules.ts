@@ -106,5 +106,15 @@ export const staleModules = {
 		}),
 	rejection: () =>
 		defineModule({ name: "notes", operations: [query("read", returns<string, TitleTaken | Unauthorized>())], wire: rejects({ Unauthorized }) }),
+	several: () =>
+		defineModule({
+			name: "notes",
+			operations: [query("read", returns<PlainNote>()), query("newest", returns<PlainNote>()), query("count", returns<number>())],
+			wire: {
+				count: { rejections: {}, success: Schema.Number },
+				newest: { rejections: {}, success: Note },
+				read: { rejections: {}, success: Note },
+			},
+		}),
 	success: () => defineModule({ name: "notes", operations: [query("read", returns<readonly DatedNote[]>())], wire: sends(Schema.Array(Public)) }),
 };

@@ -27,6 +27,16 @@ const container = document.body;
 const whole = sessionApp(AppRoute, { auth, client, pages: { List, Missing, Note } });
 expectTypeOf(whole.mountIn(container)).toEqualTypeOf<Layer.Layer<never, never, Router.Services>>();
 
+// A mistake in a page is told there, and not once more by everything that opens the app.
+const Mistaken = page("/", {
+	title: "Your notes",
+	// @ts-expect-error The word is misspelt.
+	view: (h) => h.main.children(h.h1("Your notes"), Note.gone),
+	who: "anybody",
+});
+const mistaken = sessionApp(AppRoute, { auth, client, pages: { List: Mistaken, Missing, Note } });
+export const stillOpens: Layer.Layer<never, never, Router.Services> = mistaken.mountIn(container);
+
 export const withoutNote = sessionApp(AppRoute, {
 	auth,
 	client,
