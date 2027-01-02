@@ -59,38 +59,18 @@
 		"@shivaedev/photos": "workspace:*",
 		"@shivaedev/push": "workspace:*",
 		"@shivaedev/rate-limit": "workspace:*",
-		"@shivaedev/react": "workspace:*",
 		"@shivaedev/server": "workspace:*",
 		"@shivaedev/service": "workspace:*",
-		"@shivaedev/site": "workspace:*",
 		"@shivaedev/sql": "workspace:*",
 		"@shivaedev/table": "workspace:*",
 		"@shivaedev/webhooks": "workspace:*"
 	},
 	"peerDependencies": {
-		"@effect/atom-react": "catalog:",
 		"@effect/platform-node": "catalog:",
 		"@effect/sql-pg": "catalog:",
-		"@tanstack/react-router": "catalog:",
 		"better-auth": "catalog:",
 		"effect": "catalog:",
-		"pg-boss": "catalog:",
-		"react": "catalog:",
-		"react-dom": "catalog:"
-	},
-	"peerDependenciesMeta": {
-		"@effect/atom-react": {
-			"optional": true
-		},
-		"@tanstack/react-router": {
-			"optional": true
-		},
-		"react": {
-			"optional": true
-		},
-		"react-dom": {
-			"optional": true
-		}
+		"pg-boss": "catalog:"
 	},
 	"engines": {
 		"node": ">=24"

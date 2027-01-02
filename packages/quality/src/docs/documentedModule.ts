@@ -5,7 +5,7 @@ import type { WorkspacePackage } from "#imports/workspace.ts";
 
 const BUILT = /^\.\/dist\/(?<path>.+?)(?:\.d)?\.[cm]?[jt]s$/u;
 
-const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts"];
+const SOURCE_EXTENSIONS = [".ts", ".mts", ".cts"];
 
 function sourcesFor(target: string): readonly string[] {
 	const built = BUILT.exec(target)?.groups?.path;

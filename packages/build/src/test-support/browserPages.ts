@@ -42,11 +42,11 @@ export const BROWSER_PAGE: Readonly<Record<string, string>> = {
 	"src/client.ts": `import { entry as browserOrDefault } from "entry-fixture";
 import { entry as moduleOrDefault } from "entry-fixture/module";
 import { total } from "@fixture/billing/total.ts";
-import { clientApp } from "@shivaedev/react/client/app.ts";
+import { sessionApp } from "@shivaedev/client/ui/sessionApp.ts";
 import { Notes } from "#generated/modules/notes/notes.ts";
 import { Ticks } from "#modules/ticks/contract.ts";
 
-console.log(browserOrDefault, moduleOrDefault, total([1, 2]), clientApp, Notes, Ticks);
+console.log(browserOrDefault, moduleOrDefault, total([1, 2]), sessionApp, Notes, Ticks);
 import("entry-fixture/lazy").then(({ entry: lazy }) => console.log(lazy));
 `,
 	"src/modules/ticks/contract.ts": `import { Schema } from "effect";

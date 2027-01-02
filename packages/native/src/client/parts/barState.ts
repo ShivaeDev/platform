@@ -1,8 +1,8 @@
 import { Equal } from "effect";
 import { openDialog } from "@shivaedev/contract/openDialog.ts";
+import type { PhoneBar } from "#client/PhoneBar.ts";
 import { pageTheme } from "#client/pageTheme.ts";
 import type { DrawnBar } from "#client/parts/barOptions.ts";
-import type { PhoneBar } from "#client/phoneBar.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
 export type BarColors = NonNullable<NonNullable<NativeApp["parts"]>["tabBar"]>;

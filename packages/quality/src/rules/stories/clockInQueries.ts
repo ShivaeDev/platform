@@ -37,7 +37,7 @@ function keepsCache({ node, tree }: Declared): boolean {
 
 export const clockInQueries = defineRule({
 	check: Effect.fn("Stories.check")(function* (inputs) {
-		const sources = yield* applicationSources(inputs, ({ path }) => /\.tsx?$/u.test(path));
+		const sources = yield* applicationSources(inputs, ({ path }) => /\.ts$/u.test(path));
 		if (!sources.some(({ text }) => text.includes("@shivaedev/contract/operation.ts"))) {
 			return [];
 		}

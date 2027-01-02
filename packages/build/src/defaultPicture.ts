@@ -1,9 +1,7 @@
-export type PictureComponent = (props: Readonly<Record<string, unknown>>) => PictureElement | null;
-
 export interface PictureElement {
 	readonly key: null;
 	readonly props: Readonly<Record<string, unknown>>;
-	readonly type: PictureComponent | string;
+	readonly type: string;
 }
 
 interface PictureWords {

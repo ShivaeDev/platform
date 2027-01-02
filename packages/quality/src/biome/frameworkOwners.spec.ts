@@ -10,7 +10,6 @@ const BOUNDARY = "Remove the wrapping, build the handlers with rpcHandlers from 
 const HANDLERS = "Use rpcHandlers(group, handlers) from @shivaedev/server/rpcHandlers.ts, or mcpTools(toolkit, handlers)";
 const SHARED_TAG = "Import the class of that name from @shivaedev/errors/taxonomy.ts";
 const OLD_FORM = "Write each operation as payload plus *run and list the operations in a defineModule";
-const MODULE_LEVEL = "Move it to module level and pass what it reads as props or arguments.";
 
 const REFUSED = [
 	{ line: 'import { spawn } from "node:child_process";', message: RUN, path: "src/adapters/spawn.ts" },
@@ -41,8 +40,6 @@ const REFUSED = [
 	{ line: 'class Lost extends Data.TaggedError("NotFound") {}', message: SHARED_TAG, path: "packages/server/src/lost.ts" },
 	{ line: 'export const Notes = contract("notes", { middleware: [Session], queries: [ListNotes] });', message: OLD_FORM, path: "src/notes.ts" },
 	{ line: 'export const page = page({ contract: contract("stats", { commands: [Reset] }) });', message: OLD_FORM, path: "src/stats.ts" },
-	{ line: "export function Page() { const Row = () => <li />; return <Row />; }", message: MODULE_LEVEL, path: "src/Page.tsx" },
-	{ line: "export function useRows() { const useRow = () => 1; return useRow; }", message: MODULE_LEVEL, path: "src/useRows.ts" },
 ];
 
 const ACCEPTED = [
@@ -62,7 +59,7 @@ const ACCEPTED = [
 	{ line: 'orders.it("ships", [], function* () { expect(yield* shipped()).toEqual([]); });', path: "src/test-support/shipping.ts" },
 ];
 
-const OWNERS: ReadonlySet<string> = new Set(["lint/correctness/noComponentHookFactories", "lint/style/noRestrictedImports", "plugin"]);
+const OWNERS: ReadonlySet<string> = new Set(["lint/style/noRestrictedImports", "plugin"]);
 
 biomeStory.it(
 	"Quality's preset refuses a second path for a job the framework owns, and names what to write instead",

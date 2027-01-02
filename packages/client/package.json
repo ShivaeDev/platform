@@ -34,9 +34,7 @@
 		"dist",
 		"src",
 		"!src/**/*.test.ts",
-		"!src/**/*.test.tsx",
 		"!src/**/*.spec.ts",
-		"!src/**/*.spec.tsx",
 		"!src/**/test-support",
 		"CHANGELOG.md",
 		"README.md"
@@ -53,9 +51,13 @@
 		"@shivaedev/kit": "workspace:*"
 	},
 	"devDependencies": {
+		"@effect/platform-node": "catalog:",
+		"@shivaedev/build": "workspace:*",
+		"@shivaedev/changes": "workspace:*",
 		"@shivaedev/form": "workspace:*",
 		"@shivaedev/icon": "workspace:*",
 		"@shivaedev/quality": "workspace:*",
+		"@shivaedev/server": "workspace:*",
 		"@shivaedev/test-kits": "workspace:*",
 		"@shivaedev/test-story": "workspace:*",
 		"@types/node": "catalog:",

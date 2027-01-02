@@ -26,7 +26,7 @@ const ENGINES: ReadonlyArray<readonly [string, readonly string[]]> = [
 		"a database",
 		["node:sqlite", "effect/persistence", "effect/sql", "@effect/sql", "@effect/sql-pg", "@effect/sql-sqlite-node", "better-auth", "pg", "pg-boss"],
 	],
-	["the DOM", ["@happy-dom/", "@playwright/test", "@testing-library/", "happy-dom", "jsdom", "playwright", "react-dom"]],
+	["the DOM", ["@happy-dom/", "@playwright/test", "@testing-library/", "happy-dom", "jsdom", "playwright"]],
 	["a story engine", ["@shivaedev/test-sql", "@shivaedev/local-postgres", "@shivaedev/test-story"]],
 ];
 

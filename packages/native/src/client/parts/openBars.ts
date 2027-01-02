@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import { pageBar } from "#client/parts/pageBar.ts";
-import { openBar } from "#client/phoneBar.ts";
 
 const DRAWN = "phoneTabs";
 
@@ -13,6 +12,5 @@ export const openBars = Effect.gen(function* () {
 		}),
 		() => Effect.sync(() => void delete dataset[DRAWN]),
 	);
-	const ofPage = pageBar();
-	return () => openBar() ?? ofPage();
+	return pageBar();
 });

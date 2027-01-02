@@ -1,5 +1,5 @@
 engine biome(1.0)
-language js(typescript, jsx)
+language js(typescript)
 
 `Schema.Struct($fields)` where {
 	$fields <: contains JsPropertyObjectMember(name=$key) where { $key <: r"[\"']?[_$]*[A-Za-z0-9]+_[A-Za-z0-9_]*[\"']?" },

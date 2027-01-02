@@ -35,6 +35,6 @@ export const generateCommand = Command.make("generate", { check: Flag.Boolean("c
 	}),
 ).pipe(
 	Command.withDescription(
-		"Write src/generated/<module>.ts for every defineModule call of the project in the current directory, src/generated/server/modules.ts listing every exported registration written satisfies AppModule, src/generated/client/modules.ts listing every exported clientModule(...) and src/generated/client/adminScreens.ts listing every exported adminScreen(...) outside server code, and remove each generated file that nothing needs any more; --check writes nothing and fails on a missing, stale or orphaned file",
+		"Write src/generated/<module>.ts for every defineModule call of the project in the current directory and src/generated/server/modules.ts listing every exported registration written satisfies AppModule, and remove each generated file that nothing needs any more; --check writes nothing and fails on a missing, stale or orphaned file",
 	),
 );

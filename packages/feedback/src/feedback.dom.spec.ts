@@ -1,7 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
-import { drawnBy } from "#test/drawnBy.ts";
-import { feedbackStory, pageFailsWith, withoutMail } from "#test/feedbackStory.ts";
+import { feedbackStory, withoutMail } from "#test/feedbackStory.ts";
 
 const WORDS = "The date is wrong";
 
@@ -85,7 +84,7 @@ feedbackStory.it(
 
 feedbackStory.it(
 	"when a page breaks, bob writes on the crash screen what he did, and ada reads it beside that error",
-	[pageFailsWith("the page is torn")],
+	[],
 	function* ({ cards, clicks, errorRecorded, opens, text, writes }) {
 		yield* opens("bob", "/torn/1");
 		yield* errorRecorded();
@@ -169,9 +168,9 @@ withoutMail.it(
 	},
 );
 
-feedbackStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the page of Effect UI" })(
+feedbackStory.it(
 	"bob, who hears the page, stays beside the thanks on a crash screen, comes back to the page after a question that opened by itself, and reads what is missing",
-	[pageFailsWith("the page is torn")],
+	[],
 	function* ({ clicks, focused, opens, presses, text, writes }) {
 		yield* opens("bob", "/torn/1");
 		yield* clicks("Send");

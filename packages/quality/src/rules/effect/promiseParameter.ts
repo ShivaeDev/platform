@@ -1,9 +1,9 @@
 import { isParameterDeclaration, type Node } from "typescript/ast";
-import type { Checker, IntersectionType, Type, Symbol as TypeScriptSymbol, UnionType } from "typescript/sync";
+import type { Checker, Type, Symbol as TypeScriptSymbol } from "typescript/sync";
 import { isUnionOrIntersection } from "#compiler/nodes.ts";
 import { constraintOf, typeAt } from "#compiler/symbols.ts";
 
-// A type an installed package declares, such as React's ReactNode, may include a Promise that this parameter never asks for. TypeScript's own library is installed too, and what it declares, such as fetch, stays the host's although Node's types declare it again.
+// A type an installed package declares, such as a chart library's, may include a Promise that this parameter never asks for. TypeScript's own library is installed too, and what it declares, such as fetch, stays the host's although Node's types declare it again.
 const OUTSIDE = /\/node_modules\/(?!.*\/node_modules\/)(?!@shivaedev\/|@typescript\/|typescript\/)/u;
 
 function onlyOutside(symbol: TypeScriptSymbol | undefined): boolean {
@@ -12,17 +12,6 @@ function onlyOutside(symbol: TypeScriptSymbol | undefined): boolean {
 
 function promise(type: Type): boolean {
 	return ["Promise", "PromiseLike"].includes(type.getSymbol()?.name ?? "");
-}
-
-// React's ReactNode loses its name when a utility type takes members out, but its Promise still awaits a type that React names.
-function outsideMember(checker: Checker, type: Type): boolean {
-	return promise(type) && type.isTypeReference() && checker.getTypeArguments(type).some((awaited) => onlyOutside(awaited.getAliasSymbol()));
-}
-
-function ownParts(checker: Checker, type: IntersectionType | UnionType): readonly Type[] {
-	const origin = type.isUnionType() ? type.getOrigin() : undefined;
-	const written = origin !== undefined && isUnionOrIntersection(origin) ? origin : type;
-	return written.getTypes().filter((part) => !outsideMember(checker, part));
 }
 
 export function promiseParameter(checker: Checker) {
@@ -39,7 +28,7 @@ export function promiseParameter(checker: Checker) {
 			return false;
 		}
 		if (isUnionOrIntersection(type)) {
-			return ownParts(checker, type).some((part) => carries(part, seen));
+			return type.getTypes().some((part) => carries(part, seen));
 		}
 		const constraint = constraintOf(checker, type);
 		return (

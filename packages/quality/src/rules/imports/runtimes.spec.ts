@@ -10,7 +10,7 @@ import { database } from "#server/database.ts";
 
 export const seed = [readFile, database];
 `,
-	"apps/web/src/client/page.tsx": `import { readFile } from "node:fs/promises"; // reported: Client code imports Node built-in through "node:fs/promises". Move runtime-dependent code into src/client/ or src/server/ and keep shared code independent of both runtimes.
+	"apps/web/src/client/page.ts": `import { readFile } from "node:fs/promises"; // reported: Client code imports Node built-in through "node:fs/promises". Move runtime-dependent code into src/client/ or src/server/ and keep shared code independent of both runtimes.
 import { join } from "path"; // reported
 import type { Row } from "#server/database.ts"; // reported: Client code imports server code through "#server/database.ts".
 import { seed } from "../../script/seed.ts"; // reported
@@ -72,14 +72,14 @@ export type { NodeStream } from "@effect/platform-node";
 export const files = [NodePlatform, () => import("@effect/platform-node")]; // reported
 `,
 	"apps/web/src/test-support/openPage.ts": `import { NodeServices } from "@effect/platform-node";
-import { page } from "#client/page.tsx";
+import { page } from "#client/page.ts";
 import { database } from "#server/database.ts";
 
 export const openPage = [NodeServices, page, database, document];
 `,
 	"apps/web/src/title.ts": `import type { ModuleOperation } from "@shivaedev/contract/defineModule.ts";
 import { DefinedModule } from "@shivaedev/contract/defineModule.ts";
-import type { Page } from "#client/page.tsx"; // reported
+import type { Page } from "#client/page.ts"; // reported
 
 const history: string[] = [];
 export const load = () => import("node:fs/promises"); // reported: Shared code imports Node built-in through
@@ -94,7 +94,7 @@ export interface Shell extends HTMLElement {
 }
 `,
 	"apps/web/vitest.config.ts": `import { join } from "node:path";
-import { page } from "./src/client/page.tsx";
+import { page } from "./src/client/page.ts";
 
 export default { root: join("src"), page };
 `,

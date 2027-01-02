@@ -32,7 +32,7 @@ export function testProjects(): TestUserConfig {
 		maxWorkers: Math.floor(POSTGRES_CONNECTIONS / CONNECTIONS_PER_WORKER),
 		project: ["unit", "pure", "dom", "heavy"],
 		projects: [
-			// Coverage reads a file that no test loads through the first project, and only Vite can read the JSX in one.
+			// Coverage reads a file that no test loads through the first project.
 			{
 				extends: true,
 				test: {

@@ -1,5 +1,5 @@
 engine biome(1.0)
-language js(typescript, jsx)
+language js(typescript)
 
 `const $name = $init` where {
 	$init <: or {

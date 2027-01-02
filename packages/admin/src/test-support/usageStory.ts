@@ -12,7 +12,6 @@ import { startHost } from "#test/AdminHost.ts";
 import { announcedAfter } from "#test/announcedAfter.ts";
 import { answered } from "#test/answers.ts";
 import { guestAuth } from "#test/appAuth.ts";
-import { drawnBy } from "#test/drawnBy.ts";
 import { firstChange } from "#test/firstChange.ts";
 import type { OpenPage } from "#test/openAdminPage.ts";
 import { openTeamPage } from "#test/openTeamPage.ts";
@@ -55,9 +54,6 @@ function pageOf({ open }: Engine, person: Member) {
 }
 
 const lastDay = Effect.fnUntraced(function* ({ container, driver }: OpenPage, chart: string) {
-	if (drawnBy === "react") {
-		return regionOf(container, chart)?.querySelector("li:last-child")?.textContent;
-	}
 	yield* driver.pressKey({ name: chart, role: "slider" }, "End");
 	return regionOf(container, chart)?.querySelector("[role=slider]")?.getAttribute("aria-valuetext");
 });

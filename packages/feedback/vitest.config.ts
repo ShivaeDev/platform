@@ -1,7 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { testProjects } from "@shivaedev/quality/adapters/testProjects.ts";
-import { drawnTwice } from "@shivaedev/quality/drawnTwice.ts";
 
 const SERVER_CONDITIONS = ["@shivaedev/source", "node", "development|production"];
 
@@ -11,7 +10,7 @@ export default defineConfig({
 	resolve: { conditions: ["@shivaedev/source", "module", "browser", "development|production"] },
 	ssr: { resolve: { conditions: SERVER_CONDITIONS } },
 	test: {
-		...drawnTwice(testProjects(), ["feedback"]),
+		...testProjects(),
 		globalSetup: [fileURLToPath(import.meta.resolve("@shivaedev/build/adapters/vitest/setup.ts"))],
 	},
 });

@@ -1,7 +1,7 @@
 import { Effect, Exit, Option, type Queue, Scope } from "effect";
 import type { TestFiles } from "effect/ui/html/testing";
 import { type DraftPersistence, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
-import type { browser } from "#test/order/browser.ts";
+import type { browser } from "#test/page/browser.ts";
 import type { FormServer } from "#test/page/formServer.ts";
 import { type Content, openFormPage } from "#test/page/openForm.ts";
 

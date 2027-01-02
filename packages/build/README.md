@@ -152,4 +152,4 @@ The page, the links in mails and `pnpm browser-check` follow `PUBLIC_URL`, and t
 
 ## Where a test runs
 
-[Vitest](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains how the name of a test file decides it. An app whose screens are React [needs a few more lines](https://github.com/ShivaeDev/platform/blob/main/packages/build/docs/react.md).
+[Vitest](https://github.com/ShivaeDev/platform/blob/main/packages/quality/docs/vitest.md) explains how the name of a test file decides it.

@@ -115,10 +115,6 @@ An app takes these for itself, most of them as development dependencies. The sta
 
 [script](../../script/README.md) runs a script or a command line tool, and [releases](../../releases/README.md) turns change notes into versions.
 
-### An app on React
-
-The screens above are drawn with [Effect UI](https://effect.website). An app that was made with React keeps its screens and uses [react](../../react/README.md) for its queries, routes and session, [site](../../site/README.md) for its landing page, and `form` and `admin` in their React versions.
-
 ## What works alone
 
 These parts for the screen work in any app on Effect UI, without the server, the sign-in or the contract of Platform: [form](../../form/docs/any-app.md), [table](../../table/README.md), [chart](../../chart/README.md), [chat](../../chat/README.md), [kit](../../kit/README.md) and [icon](../../icon/README.md). On a server of your own, so do [http](../../http/README.md), [errors](../../errors/README.md) and [command](../../command/README.md).

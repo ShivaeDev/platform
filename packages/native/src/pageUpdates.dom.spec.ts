@@ -1,7 +1,7 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { CAPACITOR } from "#feed/capacitorShell.ts";
-import { developmentBuild, installed, onTheWeb, pageUpdates } from "#test/updates/story.tsx";
+import { developmentBuild, installed, onTheWeb, pageUpdates } from "#test/updates/story.ts";
 
 const PLENTY = { android: 4, ios: 4 } as const;
 
@@ -122,7 +122,7 @@ pageUpdates.it(
 		yield* publishes("a page for new native code", { minimumBuild: PLENTY });
 		yield* resumes();
 		yield* click("Remove note");
-		expect(yield* problems()).toStrictEqual(["Something went wrong. Try again.", "This app is out of date. Update it to go on."]);
+		expect(yield* problems()).toStrictEqual(["This app is out of date. Update it to go on."]);
 	},
 );
 

@@ -28,10 +28,7 @@ type Pages = RpcClient.FromGroup<typeof pages, RpcClientError>;
 const Account = Schema.Struct({ role: Access.Role });
 const NoteOwner = Schema.Struct({ userId: Schema.String });
 
-const peopleEngine = Effect.fnUntraced(function* <TOptions extends DeclaredOptions>(
-	auth: AppAuth<TOptions>,
-	roleNames: Readonly<Partial<Record<Role, string>>>,
-) {
+const peopleEngine = Effect.fnUntraced(function* <TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>) {
 	const host = yield* startHost(auth);
 	const sql = yield* SqlClient.SqlClient;
 	yield* browserZone("Europe/Berlin");
@@ -42,7 +39,7 @@ const peopleEngine = Effect.fnUntraced(function* <TOptions extends DeclaredOptio
 		browsers.set(name, browser);
 		return browser;
 	});
-	return { ...host, browserOf, open: new Map<Member, OpenPage>(), roleNames, sql };
+	return { ...host, browserOf, open: new Map<Member, OpenPage>(), sql };
 });
 type Engine = Effect.Success<ReturnType<typeof peopleEngine>>;
 
@@ -95,7 +92,6 @@ const opensPage = Effect.fnUntraced(function* (engine: Engine, person: Member, p
 		yield* openAdminPage(
 			{
 				protocol: browser.protocol,
-				roleNames: engine.roleNames,
 				session: rememberedSession(person, session.id, role),
 				signOut: browser.request("/api/auth/sign-out", { method: "POST" }).pipe(Effect.orDie, Effect.asVoid),
 				tell: (line) => tell(`${person}: ${line}`),
@@ -113,10 +109,10 @@ function loggedAs({ logs }: Engine, message: string) {
 	return logs.filter((log) => log.message === message).map(({ annotations }) => annotations);
 }
 
-function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, roleNames: Readonly<Partial<Record<Role, string>>>) {
+function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>) {
 	return storyKit({
 		around: withIsolatedDatabase,
-		create: () => peopleEngine(auth, roleNames),
+		create: () => peopleEngine(auth),
 		inspect: ({ open }) => Object.fromEntries([...open].map(([person, { container }]) => [person, container.textContent])),
 		layer: postgresLayer,
 		name: "an app's users and sessions pages",
@@ -221,8 +217,8 @@ function peopleKit<TOptions extends DeclaredOptions>(auth: AppAuth<TOptions>, ro
 	});
 }
 
-export const peopleStory = peopleKit(appAuth, {});
-export const renamedStory = peopleKit(renamedAuth, {});
+export const peopleStory = peopleKit(appAuth);
+export const renamedStory = peopleKit(renamedAuth);
 
 export function pageOpen(person: Member, page: "sessions" | "users") {
 	return peopleStory.trait("page", `${person} has the ${page} page open`, (engine) => opensPage(engine, person, page, () => undefined));

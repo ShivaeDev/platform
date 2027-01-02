@@ -44,7 +44,7 @@ function packageMessage(folder: string, packageName: string): string | undefined
 
 function groupMessage(name: string): string | undefined {
 	if (PASCAL.test(name)) {
-		return `"${name}" is PascalCase but holds no ${name}.ts or ${name}.tsx. A PascalCase folder is a module named after its main file: add that file, or name the folder in kebab-case.`;
+		return `"${name}" is PascalCase but holds no ${name}.ts. A PascalCase folder is a module named after its main file: add that file, or name the folder in kebab-case.`;
 	}
 	return KEBAB.test(name.replace(/^\./u, ""))
 		? undefined

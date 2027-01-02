@@ -34,11 +34,6 @@
 		"rule": "lint/style/noDefaultExport"
 	},
 	{
-		"includes": ["**/*.test.*", "**/*.spec.*"],
-		"reason": "A test defines the helper and harness components it renders, and no test module is hot-reloaded, so the rule's fast-refresh boundary does not apply.",
-		"rule": "lint/style/useComponentExportOnlyModules"
-	},
-	{
 		"includes": ["**"],
 		"reason": "Vitest passes a test no done callback, so TypeScript rejects a call of one, and Biome reports the fixtures of a generator test as a callback.",
 		"rule": "lint/style/noDoneCallback"
@@ -77,16 +72,6 @@
 		"includes": ["**"],
 		"reason": "An inline style is the right tool for a value computed at run time, such as a position, a transform or a drag offset.",
 		"rule": "lint/style/noInlineStyles"
-	},
-	{
-		"includes": ["**"],
-		"reason": "react/jsx-conditionals owns conditional rendering and asks for a component; noLeakedRender suggests a ternary that the Quality rule also rejects.",
-		"rule": "lint/suspicious/noLeakedRender"
-	},
-	{
-		"includes": ["**"],
-		"reason": "noComponentHookFactories reports a component defined inside another function; this rule judges by a capitalised name alone and also reports failure handlers keyed by an error tag.",
-		"rule": "lint/correctness/noNestedComponentDefinitions"
 	},
 	{
 		"includes": ["**/*.config.*", "**/*.test.*", "**/*.spec.*"],

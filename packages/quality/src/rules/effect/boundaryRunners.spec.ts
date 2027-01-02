@@ -31,7 +31,7 @@ export const runtimes = [
 
 const SHOP = {
 	"src/adapters/runtimes.ts": withoutMarks({ runtimes: RUNTIMES })[0]?.content ?? "",
-	"src/client/entry.tsx": `import { Effect } from "effect";
+	"src/client/entry.ts": `import { Effect } from "effect";
 Effect.runSync(work);
 throw new Error("missing"); // reported: throw statement
 `,

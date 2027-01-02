@@ -4,7 +4,7 @@ import { vi } from "vitest";
 import { type DraftPersistence, draftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { pageState } from "@shivaedev/test-story/server/pageState.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
-import { browser, noFiles } from "#test/order/browser.ts";
+import { browser, noFiles } from "#test/page/browser.ts";
 import { type FormEngine, opensPage } from "#test/page/formEngine.ts";
 import { type FormServer, formServer } from "#test/page/formServer.ts";
 import { formVerbs } from "#test/page/formVerbs.ts";

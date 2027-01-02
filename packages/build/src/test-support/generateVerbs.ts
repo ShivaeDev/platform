@@ -63,7 +63,7 @@ export function generateVerbs(engine: ProjectEngine) {
 				: yield* Effect.die(new Error(`${file} exports no ${name}`));
 			return instance;
 		}),
-		listed: (list: "client/adminScreens" | "client/modules" | "server/modules") => Effect.map(fileText(engine, `src/generated/${list}.ts`), listedIn),
+		listed: () => Effect.map(fileText(engine, "src/generated/server/modules.ts"), listedIn),
 		marksOf: (module: string, operation: string) => marksOf(engine.root, module, operation),
 		receives: Effect.fn("BuildStory.receives")(function* (module: string, operation: string, sent: unknown) {
 			const codec = Schema.toCodecJson(yield* successSchema(engine.root, module, operation));

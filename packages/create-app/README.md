@@ -43,6 +43,4 @@ Three things in that list need more than it says:
 - **A part whose behavior matters to you,** such as jobs or notifications, can change without a name changing. Read its changelog as well.
 - **A module from `create-app resource` fails in its kit or its stories.** Run `create-app resource sample`, carry over what differs in `src/modules/sample`, and delete `sample` before you start `pnpm dev`, which would make its table.
 
-**An app with React screens stays on React.** As long as it has `src/client/main.tsx`, its screens, their stories and the settings of the browser build stay at the last starter with React, and everything else goes up to the newest. You raise React's own packages yourself.
-
 An app that create-app did not make can run the same command. It raises the packages, runs the checks and lists the breaking changes, and leaves out what changed in the starter.

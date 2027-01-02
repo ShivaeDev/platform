@@ -9,7 +9,7 @@ export interface SkillsRepository {
 	skillsRoot?: string;
 }
 
-export const SKILL_EXAMPLE = "export const View = (ready) => <div>{ready && <b />}</div>\n";
+export const SKILL_EXAMPLE = "export const View = (ready) => ready&&1\n";
 export const SKILL_MANIFEST = '{"version":"1.0.0","name":"example"}\n';
 
 export const syncSkillFixture = Effect.fn("SkillDistribution.syncSkillFixture")(function* (engine: SkillsRepository, directory = ".") {
@@ -22,7 +22,7 @@ export const syncSkillFixture = Effect.fn("SkillDistribution.syncSkillFixture")(
 	yield* fs.makeDirectory(path.join(root, "skills/guide/examples"), { recursive: true });
 	for (const [file, content] of [
 		["SKILL.md", "# Shared guide\n"],
-		["examples/View.tsx", SKILL_EXAMPLE],
+		["examples/View.ts", SKILL_EXAMPLE],
 		["package.json", SKILL_MANIFEST],
 	] as const) {
 		yield* fs.writeFileString(path.join(root, "skills/guide", file), content);

@@ -8,11 +8,9 @@ import {
 } from "typescript/ast";
 import { type ImportBindings, NAMESPACE } from "#rules/stories/importBindings.ts";
 
-// Build's generator lists an app module in the server's module list, and react's session router mounts an app's routing, so the value is a registration that Platform consumes, not a second name.
-const REGISTRATIONS = new Map([
-	["AppModule", "@shivaedev/server/AppModule.ts"],
-	["SessionRouting", "@shivaedev/react/client/sessionRouter.ts"],
-]);
+// Build's generator lists an app module in the server's module list, so the value is a registration that Platform consumes, not a second name.
+const NAME = "AppModule";
+const MODULE = "@shivaedev/server/AppModule.ts";
 
 export function registersWithPlatform(node: Expression, bindings: ImportBindings): boolean {
 	if (isParenthesizedExpression(node)) {
@@ -24,8 +22,8 @@ export function registersWithPlatform(node: Expression, bindings: ImportBindings
 	const { typeName } = node.type;
 	if (isIdentifier(typeName)) {
 		const named = bindings.get(typeName.text);
-		return named !== undefined && REGISTRATIONS.get(named.imported) === named.module;
+		return named?.imported === NAME && named.module === MODULE;
 	}
 	const namespace = isQualifiedName(typeName) && isIdentifier(typeName.left) ? bindings.get(typeName.left.text) : undefined;
-	return namespace?.imported === NAMESPACE && REGISTRATIONS.get(typeName.right.text) === namespace.module;
+	return namespace?.imported === NAMESPACE && typeName.right.text === NAME && namespace.module === MODULE;
 }

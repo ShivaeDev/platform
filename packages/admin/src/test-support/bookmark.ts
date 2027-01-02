@@ -50,7 +50,6 @@ export const opensAddress = Effect.fnUntraced(function* (engine: JobsEngine, nam
 	engine.open.page = yield* openAdminPage(
 		{
 			protocol: browser.protocol,
-			roleNames: {},
 			session: yield* sessionIn(browser),
 			signOut: Effect.void,
 			tell: () => undefined,

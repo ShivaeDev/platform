@@ -4,7 +4,6 @@ import type { AtomRegistry } from "effect/reactivity/AtomRegistry";
 import { forgetSession } from "@shivaedev/identity/client/SessionMemory.ts";
 import { componentWork } from "@shivaedev/test-kits/ui/adapters/componentWork.ts";
 import { mountedApp } from "@shivaedev/test-kits/ui/mountedApp.ts";
-import { inServerRender } from "@shivaedev/test-story/server/domDocument.ts";
 import { domFetch } from "@shivaedev/test-story/server/domFetch.ts";
 import { makeAuth } from "#adapters/makeAuth.ts";
 import { shelfApp } from "#test/shelf/app.ts";
@@ -34,7 +33,7 @@ export const openShelf = Effect.gen(function* () {
 	return {
 		// The browser shows the page that the build wrote, and the app takes it over.
 		finishedPage: Effect.fnUntraced(function* (path: string) {
-			const pages = yield* inServerRender(prerenderApp(app));
+			const pages = yield* prerenderApp(app);
 			const root = document.createElement("div");
 			root.innerHTML = pages.find((each) => each.path === path)?.body ?? "";
 			return root;

@@ -2,8 +2,7 @@ import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { jobsOpen, jobsStory, mailFails, syncUntaken } from "#test/jobsStory.ts";
 
-// React has no words of its own for it.
-const UNREADABLE = /^(?:Something went wrong|The jobs cannot be read right now)\. Try again\./u;
+const UNREADABLE = /^The jobs cannot be read right now\. Try again\./u;
 
 jobsStory.it(
 	"the overview names the queue whose jobs no worker takes, instead of calling all jobs fine",

@@ -5,7 +5,7 @@ import { SKILL_EXAMPLE, SKILL_MANIFEST } from "#test/skillDistribution.ts";
 import { syncedSkills } from "#test/syncedSkills.ts";
 import { CLI_TIMEOUT } from "#testing/adapters/cli.ts";
 
-const LOCAL = ".agents/skills/guide-local/View.tsx";
+const LOCAL = ".agents/skills/guide-local/View.ts";
 
 repositoryStory.it(
 	"skills that the skills tool synced stay as they are, while a skill written in the repository is linted and fixed",
@@ -19,10 +19,10 @@ repositoryStory.it(
 
 		yield* runs("fix");
 		yield* outcomes([
-			["local skill", () => reads(LOCAL), expect.stringContaining("</div>;")],
-			["synced example", () => reads(".agents/skills/guide/examples/View.tsx"), SKILL_EXAMPLE],
+			["local skill", () => reads(LOCAL), expect.stringContaining("ready && 1;")],
+			["synced example", () => reads(".agents/skills/guide/examples/View.ts"), SKILL_EXAMPLE],
 			["synced manifest", () => reads(".agents/skills/guide/package.json"), SKILL_MANIFEST],
-			["synced example of an application", () => reads("apps/site/.agents/skills/guide/examples/View.tsx"), SKILL_EXAMPLE],
+			["synced example of an application", () => reads("apps/site/.agents/skills/guide/examples/View.ts"), SKILL_EXAMPLE],
 			["skills check", () => skillsStatus(), "in sync"],
 		]);
 	},

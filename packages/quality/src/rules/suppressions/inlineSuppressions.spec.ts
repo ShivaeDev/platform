@@ -60,13 +60,6 @@ export const pattern = /\\/\\/ eslint-disable/;
 export const pure = /*#__PURE__*/ make();
 /// <reference types="node" />
 `,
-	"src/view.tsx": `export const View = () => (
-	<div>
-		{/* biome-ignore lint/a11y/useAltText: decorative */} // reported: "biome-ignore"
-		<img />
-	</div>
-);
-`,
 	"test/api.test.ts": REPORTED_ERROR,
 	"test/api.typecheck.test.ts": `${EXPECTED_ERROR}// @ts-ignore // reported: "@ts-ignore"
 // biome-ignore lint: x // reported: "biome-ignore"
@@ -75,7 +68,7 @@ export const pure = /*#__PURE__*/ make();
 	"test/apiFlow.typecheck.spec.ts": EXPECTED_ERROR,
 	"test/mytypecheck.spec.ts": REPORTED_ERROR,
 	"test/mytypecheck.test.ts": REPORTED_ERROR,
-	"test/typecheck.test.tsx": EXPECTED_ERROR,
+	"test/typecheck.test.ts": EXPECTED_ERROR,
 };
 
 ruleStory.it(

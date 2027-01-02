@@ -6,7 +6,7 @@ import { targets } from "#package-check/model.ts";
 
 type ImportMap = Readonly<Record<string, unknown>>;
 
-export const CODE = /\.(?:d\.ts|js|ts|tsx)$/u;
+export const CODE = /\.(?:d\.ts|js|ts)$/u;
 
 function patternMatch(key: string, specifier: string): string | undefined {
 	const [prefix = "", suffix, ...rest] = key.split("*");

@@ -31,7 +31,7 @@ const APP = [
 		content: JSON.stringify({
 			dependencies: { "left-pad": "1.3.0" },
 			imports: {
-				"#*.tsx": { [SOURCE]: "./src/*.tsx", default: "./dist/*.js", types: "./dist/*.d.ts" },
+				"#*.ts": { [SOURCE]: "./src/*.ts", default: "./dist/*.js", types: "./dist/*.d.ts" },
 				"#forgotten.ts": "./src/forgotten.ts",
 			},
 			name: "app",
@@ -51,14 +51,14 @@ const APP = [
 		path: "packages/app/tsconfig.build.json",
 	},
 	{
-		content: `import { view } from "#view.tsx";
+		content: `import { view } from "#view.ts";
 import { used } from "./values.ts";
 Number.isFinite(view + used);
 `,
 		path: "packages/app/src/start.ts",
 	},
 	{ content: "export const used = 1;\nexport const unused = 2;\nexport type Unused = string;\n", path: "packages/app/src/values.ts" },
-	{ content: "export const view = 1;\nexport const unusedView = 2;\n", path: "packages/app/src/view.tsx" },
+	{ content: "export const view = 1;\nexport const unusedView = 2;\n", path: "packages/app/src/view.ts" },
 	{ content: "export const view = 1;\nexport const unusedView = 2;\n", path: "packages/app/dist/view.js" },
 	{ content: "Number.isFinite(1);\n", path: "packages/app/src/fromRoot.ts" },
 	{ content: "export const story = 1;\n", path: "packages/app/src/view.stories.ts" },
@@ -98,7 +98,7 @@ ruleStory.it(
 			"packages/app/src/orphan.ts files:packages/app/src/orphan.ts",
 			"packages/app/src/values.ts exports:unused",
 			"packages/app/src/values.ts types:Unused",
-			"packages/app/src/view.tsx exports:unusedView",
+			"packages/app/src/view.ts exports:unusedView",
 			"script/documentation.ts exports:unusedDocumentation",
 		]);
 	},

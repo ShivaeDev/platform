@@ -1,5 +1,5 @@
 import { outcomes } from "#server/outcomes.ts";
-import { loadingScreen } from "#test/loadingScreen.tsx";
+import { loadingScreen } from "#test/loadingScreen.ts";
 
 const MISSING = 'died: The screen has 0 matches for button named "Save".';
 

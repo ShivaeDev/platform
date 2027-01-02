@@ -1,5 +1,5 @@
-// Marginalia, leaving while it listens: src/modules/assistant/client/useVoice.ts. In React an effect closes the microphone when the composer goes. Here
-// the microphone is something the page reads: Effect closes it when nobody reads it any more.
+// Marginalia, leaving while it listens: src/modules/assistant/client/useVoice.ts. The microphone is something
+// the page reads: Effect closes it when nobody reads it any more.
 import { Effect } from "effect";
 import * as Atom from "effect/reactivity/Atom";
 import { page } from "@shivaedev/client/ui/page.ts";

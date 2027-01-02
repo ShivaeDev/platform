@@ -3,11 +3,9 @@ import { ownExports } from "#naming/ownExports.ts";
 import { importBindings, importedValue } from "#rules/stories/importBindings.ts";
 import { unwrapped } from "#rules/stories/syntax.ts";
 
-// Build and the client's module list find these files by their place, so their names may repeat a folder.
-const CONVENTIONS: ReadonlyMap<string, readonly string[]> = new Map([
-	["@shivaedev/contract/operation.ts", ["command", "query"]],
-	["@shivaedev/react/client/module.ts", ["clientModule"]],
-]);
+// Build finds these files by their place, so their names may repeat a folder.
+const MODULE = "@shivaedev/contract/operation.ts";
+const BUILDERS: ReadonlySet<string> = new Set(["command", "query"]);
 
 export function exportsConvention(source: SourceFile): boolean {
 	const [only, ...others] = ownExports(source);
@@ -24,6 +22,6 @@ export function exportsConvention(source: SourceFile): boolean {
 				return false;
 			}
 			const called = importedValue(value.expression, bindings);
-			return called !== undefined && CONVENTIONS.get(called.module)?.includes(called.imported) === true;
+			return called?.module === MODULE && BUILDERS.has(called.imported);
 		});
 }

@@ -9,7 +9,6 @@ const PACKAGE = fileURLToPath(new URL("../..", import.meta.url));
 
 // The packages a fixture project imports, linked from this package's own install so they resolve as an application's do.
 const LINKED = {
-	"@effect/atom-react": createRequire(import.meta.url).resolve("@effect/atom-react/package.json"),
 	"@shivaedev/admin": createRequire(import.meta.url).resolve("@shivaedev/admin/package.json"),
 	"@shivaedev/build": createRequire(import.meta.url).resolve("@shivaedev/build/package.json"),
 	"@shivaedev/changes": createRequire(import.meta.url).resolve("@shivaedev/changes/package.json"),
@@ -17,14 +16,10 @@ const LINKED = {
 	"@shivaedev/contract": createRequire(import.meta.url).resolve("@shivaedev/contract/package.json"),
 	"@shivaedev/errors": createRequire(import.meta.url).resolve("@shivaedev/errors/package.json"),
 	"@shivaedev/quality": createRequire(import.meta.url).resolve("@shivaedev/quality/package.json"),
-	"@shivaedev/react": createRequire(import.meta.url).resolve("@shivaedev/react/package.json"),
 	"@shivaedev/server": createRequire(import.meta.url).resolve("@shivaedev/server/package.json"),
 	"@shivaedev/sql": createRequire(import.meta.url).resolve("@shivaedev/sql/package.json"),
 	"@shivaedev/test-story": createRequire(import.meta.url).resolve("@shivaedev/test-story/package.json"),
-	"@tanstack/react-router": createRequire(import.meta.url).resolve("@tanstack/react-router/package.json"),
 	effect: createRequire(import.meta.url).resolve("effect/package.json"),
-	react: createRequire(import.meta.url).resolve("react/package.json"),
-	"react-dom": createRequire(import.meta.url).resolve("react-dom/package.json"),
 	tailwindcss: createRequire(import.meta.url).resolve("tailwindcss/package.json"),
 	vitest: createRequire(import.meta.url).resolve("vitest/package.json"),
 } as const;

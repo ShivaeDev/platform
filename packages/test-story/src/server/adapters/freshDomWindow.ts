@@ -6,10 +6,3 @@ export async function freshDomWindow() {
 		await fresh();
 	}
 }
-
-export function resetReactContexts() {
-	const reset: unknown = Reflect.get(globalThis, Symbol.for("test-story.react-contexts"));
-	if (typeof reset === "function") {
-		reset();
-	}
-}

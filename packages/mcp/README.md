@@ -91,7 +91,7 @@ Keep its version the same as that of `better-auth`, also when you update, or Typ
    export const connectedClientsRegistration = { module: ConnectedClients } satisfies AppModule;
    ```
 
-5. Add the page that asks the person, at `/consent`, and the one that shows the programs they connected, at `/connected-apps`. An app whose screens are React [adds them to its modules](https://github.com/ShivaeDev/platform/blob/main/packages/mcp/docs/react.md).
+5. Add the page that asks the person, at `/consent`, and the one that shows the programs they connected, at `/connected-apps`.
 
    ```ts
    // src/client/AppRoute.ts

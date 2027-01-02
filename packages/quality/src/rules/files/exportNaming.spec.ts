@@ -21,20 +21,16 @@ const NAMED = {
 	"packages/app/src/env.d.ts": "export interface Bindings {}",
 	"packages/app/src/game/plan/commitAndStart.ts": "export function commitPlanAndStart() {}",
 	"packages/app/src/helpers.ts": "export const MAX_ITEMS = 10; export function list() {} export function count() {}",
-	"packages/app/src/ItemPanel.tsx": "export default function ItemPanel() {}",
-	"packages/app/src/item/Panel.tsx": "export function ItemPanel() {} export interface ItemPanelProps {}",
+	"packages/app/src/ItemPanel.ts": "export default function ItemPanel() {}",
+	"packages/app/src/item/Panel.ts": "export function ItemPanel() {} export interface ItemPanelProps {}",
 	"packages/app/src/modules/create-requests/server/Create.ts":
 		'import { command } from "@shivaedev/contract/operation.ts"; export const Create = command("create", {});',
 	"packages/app/src/modules/inbox/client/admin/inboxRoutes.ts": "export const inboxRoutes = () => [];",
 	"packages/app/src/modules/inbox/client/admin/routes.ts": "export const inboxRoutes = () => [];",
 	"packages/app/src/modules/inbox/server/admin/handlers.ts": "export const adminHandlers = () => ({});",
-	"packages/app/src/modules/notes/client/module.tsx":
-		'import { clientModule } from "@shivaedev/react/client/module.ts"; export const notesModule = clientModule({}, () => ({}));',
 	"packages/app/src/modules/notes/Notes.ts": "export class Notes {}",
 	"packages/app/src/modules/reading-lists/ReadingLists.ts": "export class ReadingLists {}",
 	"packages/app/src/modules/reading-lists/server/List.ts": `${QUERY.replace("query", "query as defineQuery")}export const List = defineQuery("list", {});`,
-	"packages/app/src/modules/tags/client/module.tsx":
-		'import * as Client from "@shivaedev/react/client/module.ts"; export const tagsModule = Client.clientModule({}, () => ({}));',
 	"packages/app/src/Order.ts": "export interface Order {}",
 	"packages/app/src/OrderStore.ts": "export default class OrderStore {}",
 	"packages/app/src/open.ts": 'function connect() {} export { connect as open }; export * from "remote"; export { Remote } from "remote";',
@@ -44,9 +40,9 @@ const NAMED = {
 	"packages/app/src/Store.ts": "class Store {} export type { Store };",
 	"packages/app/src/setupMocks.ts": "export default function () {}",
 	"packages/app/src/setupTests.ts": "import 'x';",
-	"packages/app/src/spaces/client/Create.tsx": "export function CreateSpace() {}",
+	"packages/app/src/spaces/client/Create.ts": "export function CreateSpace() {}",
 	"packages/app/src/tool-cli.ts": "export function run() {}",
-	"packages/app/src/top-nav/DesktopGroup.tsx": "export function DesktopNavGroup() {}",
+	"packages/app/src/top-nav/DesktopGroup.ts": "export function DesktopNavGroup() {}",
 	"packages/app/vitest.config.ts": "export default {};",
 };
 
@@ -57,7 +53,7 @@ const MISNAMED = {
 		"export function list() {} export function count() {}",
 		'"Helpers" exports several things, so it is a topic file named in camelCase, such as helpers.ts.',
 	],
-	"packages/app/src/item-panel.tsx": ["export default function ItemPanel() {}", '"item-panel" does not name its export ItemPanel.'],
+	"packages/app/src/item-panel.ts": ["export default function ItemPanel() {}", '"item-panel" does not name its export ItemPanel.'],
 	"packages/app/src/items/listItems.ts": ["export function listItems() {}", '"listItems" repeats its folder "items". Name the file list.ts.'],
 	"packages/app/src/labels/phones.ts": ["export class TellPhone {}", '"phones" does not name its export TellPhone. Rename the file or the export.'],
 	"packages/app/src/labels/queues.ts": ["export class SendLabel {}", '"queues" does not name its export SendLabel. Name the file Send.ts.'],
@@ -98,16 +94,16 @@ const MISNAMED = {
 		'"runTool" is run as a script, so it is named in kebab-case, such as build-docs.ts.',
 	],
 	"packages/app/src/SetupTests.ts": ["import 'x';", '"SetupTests" exports nothing, so it is named in camelCase, such as setupTests.ts.'],
-	"packages/app/src/top-nav/GroupDesktop.tsx": ["export function DesktopNavGroup() {}", '"GroupDesktop" does not name its export DesktopNavGroup.'],
-	"packages/app/src/top-nav/MobileGroup.tsx": ["export function MobileFooterGroup() {}", '"MobileGroup" does not name its export MobileFooterGroup.'],
+	"packages/app/src/top-nav/GroupDesktop.ts": ["export function DesktopNavGroup() {}", '"GroupDesktop" does not name its export DesktopNavGroup.'],
+	"packages/app/src/top-nav/MobileGroup.ts": ["export function MobileFooterGroup() {}", '"MobileGroup" does not name its export MobileFooterGroup.'],
 	"src/fetch.ts": [
 		"export function loadItem() {}",
-		"\"fetch\" does not name its export loadItem. Name the file loadItem.ts. The file name and the names of its folders spell the export, in any order, and the file's first letter follows the export's case: listItems in items/ is items/list.ts, ItemPanel is ItemPanel.tsx or item/Panel.tsx.",
+		"\"fetch\" does not name its export loadItem. Name the file loadItem.ts. The file name and the names of its folders spell the export, in any order, and the file's first letter follows the export's case: listItems in items/ is items/list.ts, ItemPanel is ItemPanel.ts or item/Panel.ts.",
 	],
 } as const;
 
 ruleStory.it(
-	"files/named-after-export accepts files whose name and folders spell their export, script and topic files, and the files a tool, a module list or a build finds by name",
+	"files/named-after-export accepts files whose name and folders spell their export, script and topic files, and the files a tool or a build finds by name",
 	[repositoryHas(APP, ...Object.entries(NAMED).map(([path, content]) => ({ content, path })))],
 	function* ({ check }) {
 		expect(yield* check(namedAfterExport)).toStrictEqual([]);

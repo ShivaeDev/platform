@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import type { WorkspacePackage } from "@shivaedev/releases/model.ts";
 import { git } from "#release/git.ts";
 
-const UNPUBLISHED = ["*.spec.ts", "*.spec.tsx", "*.test.ts", "*.test.tsx", "*/test-support/*"].map((pattern) => `:(exclude)${pattern}`);
+const UNPUBLISHED = ["*.spec.ts", "*.test.ts", "*/test-support/*"].map((pattern) => `:(exclude)${pattern}`);
 
 // Packages name each other's files in their types, so one that is published again needs what the others became since.
 export const sourceChanged = Effect.fn("Release.sourceChanged")(function* (root: string, { directory, manifest }: WorkspacePackage) {

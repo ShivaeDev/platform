@@ -4,7 +4,7 @@ import { Compiler } from "#compiler/service.ts";
 import { generatedModules, moduleFiles } from "#generatedModules.ts";
 import { digestsOf, lockfileOf, textsOf } from "#inputs.ts";
 import { countedNames, type Run } from "#lastRun.ts";
-import { moduleLists } from "#moduleList.ts";
+import { moduleList } from "#moduleList.ts";
 import { mayDecide, openProject } from "#project.ts";
 
 export interface Derivation {
@@ -36,7 +36,7 @@ export const derivedRun = Effect.fn("Build.derivedRun")(function* (root: string,
 		digests,
 		last: Option.filter(last, (had) => Equal.equals(had.shared, shared) && shared.every((file) => digests.get(file) === had.digests.get(file))),
 	});
-	const listed = yield* moduleLists(project, trees);
+	const listed = yield* moduleList(project, trees);
 	const forClient = yield* clientFiles(project, trees, placed);
 	const lists = { ...listed, refusals: [...listed.refusals, ...forClient.refusals], written: [...listed.written, ...forClient.written] };
 	const listInputs = yield* digestsOf(yield* textsOf(lists.manifests));

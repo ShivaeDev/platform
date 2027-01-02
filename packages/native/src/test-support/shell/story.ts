@@ -8,10 +8,10 @@ import { rateLimitWindows } from "@shivaedev/rate-limit/rateLimitWindows.ts";
 import { type FakePushOptions, fakePush } from "@shivaedev/test-kits/native/adapters/fakePush.ts";
 import { phoneOf } from "@shivaedev/test-kits/native/adapters/phoneOf.ts";
 import type { PhoneSystem } from "@shivaedev/test-kits/native/adapters/phonePlugins.ts";
+import { installedPhone } from "@shivaedev/test-kits/native/installedPhone.ts";
 import { phoneSteps } from "@shivaedev/test-kits/native/phoneSteps.ts";
 import { postgresTestUrl } from "@shivaedev/test-sql/server/adapters/postgresTestUrl.ts";
 import { makePostgresTestLayer } from "@shivaedev/test-sql/server/postgres.ts";
-import { act } from "@shivaedev/test-story/client/adapters/react.ts";
 import { phoneTheme } from "@shivaedev/test-story/client/phoneTheme.ts";
 import { withControlledDate } from "@shivaedev/test-story/server/adapters/withControlledDate.ts";
 import { storyKit } from "@shivaedev/test-story/server/storyKit.ts";
@@ -20,14 +20,14 @@ import { withLive } from "@shivaedev/test-story/server/withLive.ts";
 import type { NativeFailed } from "#client/NativeFailed.ts";
 import { loadDevelopmentPage } from "#test/loadDevelopmentPage.ts";
 import { hostOf, olderWebView, type Shell, silenceOf } from "#test/shell/app.ts";
-import { startPhone } from "#test/shell/client/startPhone.tsx";
 import { googleVerbs } from "#test/shell/googleVerbs.ts";
 import { inHead } from "#test/shell/inHead.ts";
 import { nativeApp } from "#test/shell/nativeApp.ts";
 import { migrations } from "#test/shell/notes.ts";
-import { notesPhone } from "#test/shell/notesPhone.ts";
 import { notificationVerbs } from "#test/shell/notificationVerbs.ts";
 import { openHost, PASSWORD, SharedHost } from "#test/shell/openHost.ts";
+import { startOnPhone } from "#test/shell/ui/startOnPhone.ts";
+import { startPhone } from "#test/shell/ui/startPhone.ts";
 
 const testDatabase = postgresTestUrl("PLATFORM_SQL_TEST_DATABASE_URL");
 
@@ -91,7 +91,7 @@ export const nativeShell = storyKit({
 			}),
 			canStartInBrowser: () => {
 				story.tell("someone opens the phone's page in a browser");
-				return outcomeOf(Effect.scoped(startPhone(shell.app)));
+				return outcomeOf(Effect.scoped(Layer.build(startPhone(shell.app))));
 			},
 			canStartWithinSeconds: Effect.fnUntraced(function* (seconds: number, atTheEnd: Effect.Effect<void> = Effect.void) {
 				story.tell(`the person opens the app, which asks for its login again and again for ${seconds} seconds`);
@@ -148,7 +148,7 @@ export const nativeShell = storyKit({
 			pageFails: Effect.fnUntraced(function* (message: string) {
 				story.tell(`the page reports the error "${message}"`);
 				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer("/_platform/errors");
-				yield* act(Effect.sync(() => void window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message }))));
+				yield* Effect.sync(() => void window.dispatchEvent(new ErrorEvent("error", { error: new Error(message), message })));
 				yield* withLive(Effect.timeout(arrived, "3 seconds"));
 				yield* release;
 			}),
@@ -172,7 +172,7 @@ export const nativeShell = storyKit({
 			resumesOnSlowNetwork: Effect.fnUntraced(function* () {
 				story.tell("the person comes back to the app, and the answer to its session check is slow");
 				const { arrived, release } = yield* phoneOf(shell).holdsNextAnswer("/api/auth/get-session");
-				yield* act(phoneOf(shell).resumes());
+				yield* phoneOf(shell).resumes();
 				yield* withLive(Effect.timeout(arrived, "3 seconds"));
 				shell.slowAnswer = release;
 			}),
@@ -271,18 +271,15 @@ export function installed(
 				yield* host.register(account);
 			}
 			shell.push = fakePush({ opensSettings, permission: notifications });
-			shell.phone = yield* notesPhone(
-				{
-					app: DECLARED,
-					host: host.url,
-					link,
-					login: login === undefined ? undefined : yield* host.credentialFor(login),
-					parts: [shell.push],
-					system,
-				},
-				() => shell.app,
-				retries,
-			);
+			shell.phone = yield* installedPhone({
+				app: DECLARED,
+				host: host.url,
+				link,
+				login: login === undefined ? undefined : yield* host.credentialFor(login),
+				parts: [shell.push],
+				start: startOnPhone(() => shell.app, retries, yield* Effect.scope),
+				system,
+			});
 			yield* olderWebView;
 			if (opened) {
 				yield* shell.phone.opens();

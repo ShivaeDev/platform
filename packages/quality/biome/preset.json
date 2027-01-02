@@ -78,7 +78,6 @@
 		"experimentalEmbeddedSnippetsEnabled": true,
 		"formatter": {
 			"arrowParentheses": "always",
-			"jsxQuoteStyle": "double",
 			"operatorLinebreak": "before",
 			"quoteProperties": "preserve",
 			"quoteStyle": "double",
@@ -108,10 +107,7 @@
 				"noDistractingElements": "error",
 				"noHeaderScope": "error",
 				"noInteractiveElementToNoninteractiveRole": { "fix": "none", "level": "error" },
-				"noLabelWithoutControl": {
-					"level": "error",
-					"options": { "inputComponents": ["Checkbox", "Input", "RadioGroupItem", "Switch", "Textarea"] }
-				},
+				"noLabelWithoutControl": "error",
 				"noNoninteractiveElementInteractions": "error",
 				"noNoninteractiveElementToInteractiveRole": { "fix": "none", "level": "error" },
 				"noNoninteractiveTabindex": { "fix": "none", "level": "error" },
@@ -209,8 +205,6 @@
 			},
 			"correctness": {
 				"noBeforeInteractiveScriptOutsideDocument": "error",
-				"noChildrenProp": "error",
-				"noComponentHookFactories": "error",
 				"noConstAssign": { "fix": "none", "level": "error" },
 				"noConstantCondition": "error",
 				"noConstantMathMinMaxClamp": { "fix": "none", "level": "error" },
@@ -232,17 +226,12 @@
 				"noInvalidGridAreas": "error",
 				"noInvalidPositionAtImportRule": "error",
 				"noInvalidUseBeforeDeclaration": "error",
-				"noJsxNamespace": "error",
 				"noMissingVarFunction": "error",
-				"noNestedComponentDefinitions": "off",
-				"noNextAsyncClientComponent": "error",
 				"noNonoctalDecimalEscape": "error",
 				"noPlaywrightMissingAwait": "error",
 				"noPrecisionLoss": "error",
 				"noPrivateImports": "error",
 				"noProcessGlobal": { "fix": "none", "level": "error" },
-				"noReactPropAssignments": "error",
-				"noRenderReturnValue": "error",
 				"noSelfAssign": "error",
 				"noSetterReturn": "error",
 				"noStringCaseMismatch": { "fix": "none", "level": "error" },
@@ -267,30 +256,14 @@
 				"noUnusedVariables": "off",
 				"noVoidElementsWithChildren": "error",
 				"noVoidTypeReturn": "error",
-				"useExhaustiveDependencies": {
-					"fix": "none",
-					"level": "error",
-					"options": {
-						"reportMissingDependenciesArray": true
-					}
-				},
 				"useGraphqlNamedOperations": "error",
-				"useHookAtTopLevel": "error",
 				"useImportExtensions": "error",
 				"useInlineScriptId": "error",
 				"useIsNan": "error",
 				"useJsonImportAttributes": "error",
-				"useJsxKeyInIterable": {
-					"level": "error",
-					"options": {
-						"checkShorthandFragments": true
-					}
-				},
 				"useLoneAnonymousOperation": "error",
 				"useParseIntRadix": "error",
-				"useReactAsyncServerFunction": "error",
 				"useSingleJsDocAsterisk": "error",
-				"useUniqueElementIds": "error",
 				"useValidForDirection": "error",
 				"useValidTypeof": "error",
 				"useYield": "error"
@@ -366,8 +339,6 @@
 				"noPlaywrightUnsafeReferences": "error",
 				"noPromiseExecutorReturn": "error",
 				"noPseudoElementInFunctionalPseudoClass": "error",
-				"noReactDirectStateMutation": "error",
-				"noReactObjectTypeAsDefaultProp": "error",
 				"noRedundantTypeConstituents": "error",
 				"noRestrictedDependencies": "error",
 				"noReturnInFinally": "error",
@@ -427,12 +398,6 @@
 				"useBigintLiterals": "error",
 				"useBlockStatementOverIife": "error",
 				"useConsistentBlockLang": "error",
-				"useConsistentBooleanProps": {
-					"level": "error",
-					"options": {
-						"mode": "implicit"
-					}
-				},
 				"useConsistentDefaultExportStyle": "error",
 				"useConsistentExistenceIndexCheck": "error",
 				"useConsistentFontWeightNotation": "error",
@@ -489,8 +454,6 @@
 				"usePlaywrightWebFirstAssertions": "error",
 				"usePromiseParamNames": "error",
 				"usePromiseRejectErrors": "error",
-				"useReactFunctionComponentDefinition": { "fix": "none", "level": "error" },
-				"useReactNamingConvention": "error",
 				"useRegexIgnoreCase": "error",
 				"useRegexpExec": "error",
 				"useSetHas": "error",
@@ -522,8 +485,6 @@
 			},
 			"security": {
 				"noBlankTarget": "error",
-				"noDangerouslySetInnerHtml": "error",
-				"noDangerouslySetInnerHtmlWithChildren": "error",
 				"noGlobalEval": "error",
 				"noScriptUrl": "error",
 				"useIframeSandbox": "error"
@@ -584,7 +545,6 @@
 				"useBlockStatements": "error",
 				"useCollapsedElseIf": "error",
 				"useCollapsedIf": { "fix": "none", "level": "error" },
-				"useComponentExportOnlyModules": "error",
 				"useConsistentArrayType": {
 					"fix": "none",
 					"level": "error",
@@ -632,7 +592,6 @@
 				"useExponentiationOperator": "error",
 				"useExportType": "error",
 				"useForOf": "error",
-				"useFragmentSyntax": "error",
 				"useGroupedAccessorPairs": "error",
 				"useImportsFirst": "error",
 				"useImportType": "error",
@@ -658,7 +617,6 @@
 				"useNumberNamespace": "error",
 				"useNumericSeparators": "error",
 				"useObjectSpread": "error",
-				"useReactFunctionComponents": "error",
 				"useReadonlyClassProperties": "error",
 				"useReduceTypeParameter": "error",
 				"useSelfClosingElements": "error",
@@ -679,7 +637,6 @@
 			"suspicious": {
 				"noAlert": "error",
 				"noApproximativeNumericConstant": { "fix": "none", "level": "error" },
-				"noArrayIndexKey": "error",
 				"noAssignInExpressions": "error",
 				"noAsyncPromiseExecutor": "error",
 				"noBiomeFirstException": "error",
@@ -704,7 +661,6 @@
 				"noDuplicateClassMembers": "error",
 				"noDuplicateCustomProperties": "error",
 				"noDuplicateDependencies": "error",
-				"noDuplicatedSpreadProps": "error",
 				"noDuplicateElseIf": "error",
 				"noDuplicateEnumValues": "error",
 				"noDuplicateFields": "error",
@@ -739,9 +695,7 @@
 				"noImportAssign": "error",
 				"noImportantInKeyframe": "error",
 				"noIrregularWhitespace": "error",
-				"noJsxLeakedDollar": { "fix": "none", "level": "error" },
 				"noLabelVar": "error",
-				"noLeakedRender": "off",
 				"noLoopFunc": "error",
 				"noMisleadingCharacterClass": "error",
 				"noMisleadingInstantiator": "error",
@@ -758,8 +712,6 @@
 				"noProto": "error",
 				"noPrototypeBuiltins": "error",
 				"noQuickfixBiome": "error",
-				"noReactForwardRef": "error",
-				"noReactStringRefs": "error",
 				"noRedeclare": "error",
 				"noRedundantUseStrict": "error",
 				"noReturnAssign": "error",
@@ -883,9 +835,6 @@
 				"rules": {
 					"nursery": {
 						"noTestHooks": "error"
-					},
-					"style": {
-						"useComponentExportOnlyModules": "off"
 					}
 				}
 			}
@@ -903,55 +852,51 @@
 	],
 	"plugins": [
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/ambient-runtime.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/ambient-state.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/browser-io.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/effect-fn-spans.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/effect-fn-functions.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/constant-names.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
-			"path": "./node_modules/@shivaedev/quality/biome/plugins/handler-names.grit"
-		},
-		{
-			"includes": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts", "**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"],
+			"includes": ["**/*.ts", "**/*.mts", "**/*.cts", "**/*.js", "**/*.mjs", "**/*.cjs"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/key-names.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/one-owner.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/schema-names.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/schema-struct-keys.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/service-layers.grit"
 		},
 		{
-			"includes": ["**/*.ts", "**/*.tsx", "!**/*.d.ts"],
+			"includes": ["**/*.ts", "!**/*.d.ts"],
 			"path": "./node_modules/@shivaedev/quality/biome/plugins/type-re-exports.grit"
 		}
 	],

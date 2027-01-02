@@ -66,13 +66,13 @@ export default [
 				client,
 				browser,
 				packages("access"),
-				packages("chart", "client", "react", "form", "contract", "errors", "icon", "kit", "table"),
+				packages("chart", "client", "form", "contract", "errors", "icon", "kit", "table"),
 				identityDeclarations,
-				modules("effect", "react", "react-dom", "@effect/atom-react", "@tanstack/react-router"),
+				modules("effect"),
 			),
 		)
 		.demonstratedBy({
-			illegal: ["packages/admin/src/client/UsersView.tsx", external("node:fs")],
-			legal: ["packages/admin/src/client/UsersView.tsx", external("react")],
+			illegal: ["packages/admin/src/client/readReason.ts", external("node:fs")],
+			legal: ["packages/admin/src/client/readReason.ts", external("effect")],
 		}),
 ];

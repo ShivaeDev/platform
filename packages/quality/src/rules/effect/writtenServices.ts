@@ -15,7 +15,7 @@ import { serviceKey } from "#rules/effect/serviceKey.ts";
 import { serviceShape } from "#rules/effect/serviceShape.ts";
 import { declaredNames, type WrittenName, writtenNames } from "#rules/effect/writtenNames.ts";
 
-const LIBRARY = /\/(?:typescript|@typescript\/[^/]+|@types\/[^/]+|react)\/|\/lib\.[a-z0-9.]*\.d\.ts$/u;
+const LIBRARY = /\/(?:typescript|@typescript\/[^/]+|@types\/[^/]+)\/|\/lib\.[a-z0-9.]*\.d\.ts$/u;
 
 function parameterNames(node: Node): readonly WrittenName[] {
 	const names: WrittenName[] = isParameterDeclaration(node) && node.type !== undefined ? [...writtenNames(node.type)] : [];

@@ -1,7 +1,6 @@
 import { expect } from "vitest";
 import { outcomes } from "@shivaedev/test-story/server/outcomes.ts";
 import { consentStory } from "#test/consentStory.ts";
-import { drawnBy } from "#test/drawnBy.ts";
 
 const DONE = "Done.\nYou can go back to your program.";
 const NOTHING_WAITS = "No connection is waiting\nThis request is not complete or has expired. Connect again from your program.";
@@ -192,7 +191,7 @@ consentStory.it(
 	},
 );
 
-consentStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the page of Effect UI" })(
+consentStory.it(
 	"a click that falls through to the page from a window that lay over it does not allow the program, and half a second later Ada can",
 	[],
 	function* ({ asks, opens, timePasses, presses, windowAboveCloses }) {
@@ -205,7 +204,7 @@ consentStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the p
 	},
 );
 
-consentStory.it.runIf({ configured: drawnBy === "effect-ui", requirement: "the page of Effect UI" })(
+consentStory.it(
 	"Ada, who hears the page, stays in the list when a program or a token leaves it",
 	[],
 	function* ({ connectsAnAssistant, focused, makesAnotherToken, makesToken, opensConnectedApps, presses }) {

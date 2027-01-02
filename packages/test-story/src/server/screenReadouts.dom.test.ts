@@ -1,7 +1,7 @@
 import { expect } from "@effect/vitest";
 import { outcomes } from "#server/outcomes.ts";
 import { refusalOf } from "#test/attempt.ts";
-import { readoutScreen } from "#test/readoutScreen.tsx";
+import { readoutScreen } from "#test/readoutScreen.ts";
 
 readoutScreen.it("reads labelled text, field errors and tables as the person sees them", [], function* ({ fieldError, labelledText, table, text }) {
 	yield* outcomes([

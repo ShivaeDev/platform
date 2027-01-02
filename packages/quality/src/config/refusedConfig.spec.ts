@@ -35,7 +35,7 @@ const STALE_GLOB = `const suites = [{ glob: "src/", reason: "These are suites." 
 export default { rules: { "tests/follow": { options: { suites } } }, sources: ["src"] };
 `;
 
-const STOCK = { glob: "src/button.tsx", reason: "The registry owns this file." };
+const STOCK = { glob: "src/button.ts", reason: "The registry owns this file." };
 
 repositoryStory.it(
 	"a config with mistakes stops the lint, which names every mistake it can find at once",
@@ -101,7 +101,7 @@ repositoryStory.it(
 			],
 			["a glob that matches no file", lint("stale-glob"), refusal('suites.1.glob: "gone/" matches no current file. Remove the stale glob.')],
 			["stock files without a reason", lint("unexplained-stock"), refusal("a reason for this glob")],
-			["stock files that are gone", lint("missing-stock"), refusal('toolOwned.0.glob: "src/button.tsx" matches no current file.')],
+			["stock files that are gone", lint("missing-stock"), refusal('toolOwned.0.glob: "src/button.ts" matches no current file.')],
 		]);
 	},
 	CLI_TIMEOUT,

@@ -44,7 +44,7 @@ One press, no address and no password: a visitor becomes a guest, looks around i
    checksSession(Button(h, "Try it", { runs: send(saveWish, { text }) })),
    ```
 
-   `checksSession` tells the compiler that you thought of visitors, because `wishes.save` needs somebody signed in. A button that only starts the guest does without it: `send(startGuest)`. Take a [finished page](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript) when you save something: every other page is made anew when the visitor becomes a guest, and a refusal would go unseen. A React screen runs `auth.actions.startGuest`.
+   `checksSession` tells the compiler that you thought of visitors, because `wishes.save` needs somebody signed in. A button that only starts the guest does without it: `send(startGuest)`. Take a [finished page](https://github.com/ShivaeDev/platform/tree/main/packages/client#a-page-that-is-there-before-javascript) when you save something: every other page is made anew when the visitor becomes a guest, and a refusal would go unseen.
 
    Who is a guest or a member already stays who they are. One address starts five guests an hour.
 

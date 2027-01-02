@@ -9,7 +9,7 @@ import { shareSheet } from "#client/shareSheet.ts";
 import type { NativeApp } from "#NativeApp.ts";
 
 // What every installed page needs from the phone, whatever client it runs: this module and what it imports know the phone's plugins and
-// the declaration, and nothing of operations, sessions or React.
+// the declaration, and nothing of operations, sessions or views.
 export const openShell = Effect.fn("Native.openShell")(function* (app: NativeApp) {
 	const { platform } = yield* PhonePlugins;
 	if (!platform.isNativePlatform()) {

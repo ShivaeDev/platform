@@ -2,8 +2,8 @@ import { Effect } from "effect";
 import { commandOutput } from "@shivaedev/command/runCommand.ts";
 import { importers } from "#test/importers.ts";
 
-const MODULE = /\.tsx?$/u;
-const TEST = /(?<!\btypecheck)\.(?:spec|test)\.tsx?$/u;
+const MODULE = /\.ts$/u;
+const TEST = /(?<!\btypecheck)\.(?:spec|test)\.ts$/u;
 const EVERY_TEST = "every test";
 
 // Imports cannot tell which tests open a file by its path or run under it, so the first line that matches a changed file names them by
@@ -16,8 +16,8 @@ const READERS: readonly (readonly [files: RegExp, tests: readonly string[] | typ
 	[/^packages\/create-app\//u, ["packages/create-app", "script"]],
 	[/^packages\/skills\/skills\//u, ["packages/skills", "packages/create-app"]],
 	[/^script\/(?:package-check|quality|release|starter-published)\//u, ["script"]],
-	[/^(?:script|packages\/(?:skills|vitest-rerun))\/.*(?<!\.(?:spec|test))\.(?:md|tsx?)$/u, EVERY_TEST],
-	[/\.config\.[^./]+$|(?<!\.(?:md|tsx?))$/u, EVERY_TEST],
+	[/^(?:script|packages\/(?:skills|vitest-rerun))\/.*(?<!\.(?:spec|test))\.(?:md|ts)$/u, EVERY_TEST],
+	[/\.config\.[^./]+$|(?<!\.(?:md|ts))$/u, EVERY_TEST],
 ];
 
 interface RelatedTests {

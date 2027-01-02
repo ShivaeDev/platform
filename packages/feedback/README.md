@@ -50,7 +50,7 @@ export const ErrorsPage = page("/admin/errors", {
 });
 ```
 
-`pnpm migrate` makes the table, and that is the whole setup. `feedbackPart` asks by itself: below a page that broke, and once when somebody quickly presses something four times and nothing happens. **Without it the app compiles, and nobody is asked.** An app whose screens are React [names modules instead](https://github.com/ShivaeDev/platform/blob/main/packages/feedback/docs/react.md).
+`pnpm migrate` makes the table, and that is the whole setup. `feedbackPart` asks by itself: below a page that broke, and once when somebody quickly presses something four times and nothing happens. **Without it the app compiles, and nobody is asked.**
 
 ## Place the button
 

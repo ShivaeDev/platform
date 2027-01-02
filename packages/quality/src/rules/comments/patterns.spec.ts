@@ -11,7 +11,7 @@ import type { AnnotatedFiles } from "#testing/annotatedFiles.ts";
 
 const LINES = {
 	"src/orders.ts": `// see src/orders.ts:42 // reported: Refers to a line: "src/orders.ts:42".
-// thrown from view.tsx:12:5 // reported: "view.tsx:12"
+// thrown from view.ts:12:5 // reported: "view.ts:12"
 // matches config.json#L10 // reported: "config.json#L10"
 // line 42 sets it // reported: "line 42"
 /* Lines 10-20 parse the header */ // reported: "Lines 10"
@@ -91,13 +91,6 @@ export const text = \`// TODO \${
 	"src/types.d.ts": `/** TODO */
 // TODO
 `,
-	"src/view.tsx": `export const View = () => (
-	<p>
-		// TODO
-		{/* TODO */} // reported
-	</p>
-);
-`,
 };
 
 const ENVIRONMENTS = {
@@ -108,7 +101,6 @@ const ENVIRONMENTS = {
  */
 // runs where ${VITEST_ENVIRONMENT} would have pointed
 // @vitest is the runner
-/** @jsxImportSource preact */
 `,
 };
 
@@ -116,7 +108,7 @@ const EXAMPLES: ReadonlyArray<readonly [string, Rule<string, undefined>, Annotat
 	["a comment names no line of a file, because the next edit moves it", noLineReference, LINES],
 	["a comment names no pull request or issue, because the code has to stand without the link", noPrReference, HISTORY],
 	["a comment draws no banner, divider or region", noBanner, BANNERS],
-	["a comment holds no TODO, and one in a string, in the text of a page or in a declaration file is no comment", noTodo, UNFINISHED],
+	["a comment holds no TODO, and one in a string or in a declaration file is no comment", noTodo, UNFINISHED],
 	["a test takes its environment from its name and not from a pragma", noEnvironmentPragma, ENVIRONMENTS],
 ];
 

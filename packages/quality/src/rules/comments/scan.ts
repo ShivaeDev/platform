@@ -27,7 +27,6 @@ const DECLARATION = /\.d\.[cm]?ts$/u;
 
 function commentRanges(source: TypeScriptSourceFile): readonly CommentRange[] {
 	const ranges = new Map<number, CommentRange>();
-	const jsxText: Node[] = [];
 	const markers = [...source.text.matchAll(MARKERS)].map((marker) => marker.index);
 	function add(found: readonly CommentRange[] | undefined) {
 		for (const range of found ?? []) {
@@ -35,9 +34,6 @@ function commentRanges(source: TypeScriptSourceFile): readonly CommentRange[] {
 		}
 	}
 	function visit(node: Node) {
-		if (node.kind === SyntaxKind.JsxText) {
-			jsxText.push(node);
-		}
 		add(getLeadingCommentRanges(source.text, node.pos));
 		add(getTrailingCommentRanges(source.text, node.end));
 		// The compiler scans the text of a node again to list its tokens, so a node without a comment is not opened.
@@ -48,9 +44,7 @@ function commentRanges(source: TypeScriptSourceFile): readonly CommentRange[] {
 		}
 	}
 	visit(source);
-	return [...ranges.values()]
-		.filter((range) => !jsxText.some((text) => range.pos >= text.pos && range.pos < text.end))
-		.sort((left, right) => left.pos - right.pos);
+	return [...ranges.values()].sort((left, right) => left.pos - right.pos);
 }
 
 export function bodyOf(kind: SourceComment["kind"], text: string): readonly string[] {

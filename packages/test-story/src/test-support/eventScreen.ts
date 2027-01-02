@@ -1,26 +1,27 @@
 import { Deferred, Effect, Stream, SubscriptionRef } from "effect";
-import { createElement } from "react";
-import { render } from "@shivaedev/test-story/client/adapters/react.ts";
 import { type ScreenTarget, screenDriver } from "#server/screenDriver.ts";
 import { storyKit } from "#server/storyKit.ts";
 import { background } from "#test/attempt.ts";
 import { drivenClock } from "#test/drivenClock.ts";
 import { drivenScreen } from "#test/drivenScreen.ts";
+import { openPage, partOf } from "#test/openPage.ts";
+
+const PAGE = '<main><output aria-label="Loading">Loading</output></main>';
 
 export const eventScreen = storyKit({
 	clock: "test",
 	*create() {
 		const pending = yield* SubscriptionRef.make(true);
 		const observing = yield* Deferred.make<void>();
-		const view = yield* render(createElement("main", { key: 0 }, createElement("output", { "aria-label": "Loading" }, "Loading")));
+		const page = yield* openPage(PAGE);
 		const settings: { mode: "sampler" | "stream" | "none" } = { mode: "sampler" };
-		return { clock: yield* drivenClock, ...settings, observing, page: 0, pending, subscriptions: 0, view };
+		return { clock: yield* drivenClock, ...settings, observing, page, pending, subscriptions: 0 };
 	},
-	inspect: ({ pending, view }) => ({ pending: SubscriptionRef.getUnsafe(pending), screen: view.container.innerHTML }),
+	inspect: ({ page, pending }) => ({ pending: SubscriptionRef.getUnsafe(pending), screen: page.innerHTML }),
 	name: "screen events",
 	stages: ["screen"],
 	verbs: (engine, story) => {
-		const { pending, observing, view } = engine;
+		const { observing, page, pending } = engine;
 		const stream = Stream.unwrap(
 			Effect.acquireRelease(
 				Effect.sync(() => {
@@ -43,46 +44,34 @@ export const eventScreen = storyKit({
 			engine.clock,
 			screenDriver({
 				...(engine.mode === "none" ? {} : { pending: signal }),
-				root: () => {
-					const root = view.container.querySelector("main");
-					if (!root) {
-						throw new Error("The event screen has no main element");
-					}
-					return root;
-				},
+				root: () => partOf(page, "main"),
 				tell: story.tell,
 			}),
 		);
 		const waiting = background();
 		function paint(message: string, complete = false, name = message) {
 			story.tell(`render ${message}`);
-			const output = createElement(
-				"output",
-				{
-					"aria-label": name,
-					ref: () => {
-						if (complete) {
-							Effect.runSync(SubscriptionRef.set(pending, false));
-						}
-					},
-				},
-				message,
-			);
-			return view.render(createElement("main", { key: engine.page }, output));
+			const output = partOf(page, "output");
+			output.setAttribute("aria-label", name);
+			output.textContent = message;
+			if (complete) {
+				Effect.runSync(SubscriptionRef.set(pending, false));
+			}
 		}
 		return {
 			...driver,
 			cancelSettling: () => waiting.cancel("settle"),
 			complete: () => SubscriptionRef.set(pending, false),
-			completeAndPaint: (message: string) => paint(message, true),
+			completeAndPaint: (message: string) => Effect.sync(() => paint(message, true)),
 			finished: (operation: "settle" | "find" | "findText" | "gone") => waiting.finished(operation),
-			paint,
+			paint: (message: string) => Effect.sync(() => paint(message)),
 			progress: (operation: "settle" | "find" | "findText" | "gone") => waiting.progress(operation, "waiting"),
-			renameOutput: (name: string) => paint("Loading", false, name),
+			renameOutput: (name: string) => Effect.sync(() => paint("Loading", false, name)),
 			replaceScreen: (message: string) =>
 				Effect.sync(() => {
-					engine.page += 1;
-				}).pipe(Effect.andThen(paint(message))),
+					page.innerHTML = PAGE;
+					paint(message);
+				}),
 			startsFinding: (target: ScreenTarget) =>
 				waiting
 					.starts("find", driver.find(target), (element) => element.textContent ?? "")
