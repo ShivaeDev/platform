@@ -1,8 +1,8 @@
 import { Cause, Context, Effect, Layer, Queue, Scheduler, Schema, Stream } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Reactivity from "effect/reactivity/Reactivity";
-import { MessageLog, Route, Router, Subscription, UiSchema, type View } from "effect/ui";
-import { BrowserHost, Html, HtmlScheduler } from "effect/ui/html";
+import { Component, MessageLog, Route, Router, Subscription, UiSchema, type View } from "effect/ui";
+import { BrowserHost, Html, HtmlFiles, HtmlScheduler } from "effect/ui/html";
 import type { DraftSession } from "@shivaedev/client/adapters/draftSession.ts";
 import { withServices } from "@shivaedev/client/adapters/withServices.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
@@ -24,7 +24,7 @@ const Moved = UiSchema.TaggedEnum({ Turned: {}, Went: { place: Place } });
 const { client } = connect({});
 const calls = Layer.effectContext(AtomRegistry.AtomRegistry.use((registry) => AtomRegistry.getResult(registry, client.runtime)));
 
-export const openFormPage = Effect.fnUntraced(function* (content: Content, drafts: DraftSession | undefined) {
+export const openFormPage = Effect.fnUntraced(function* (content: Content, drafts: DraftSession | undefined, files?: HtmlFiles.Files) {
 	let asked = 0;
 	const turns = yield* Queue.unbounded<typeof Moved.Type>();
 	const Shown = Html.component({ message: Schema.Never, model: Schema.Null, name: "Shown", props: Schema.Struct({ turn: Schema.Number }) }).make({
@@ -76,7 +76,12 @@ export const openFormPage = Effect.fnUntraced(function* (content: Content, draft
 		),
 	);
 	const router = Context.get(services, Router.Router);
-	yield* Layer.build(Layer.provide(BrowserHost.mount(Page, {}, root), Layer.succeedContext(services)));
+	yield* Layer.build(
+		Layer.provide(
+			BrowserHost.mount(files === undefined ? Page : Component.provide(Page, Layer.succeed(HtmlFiles.Files, files)), {}, root),
+			Layer.succeedContext(services),
+		),
+	);
 	const background = Effect.promise(() => Effect.runPromise(Effect.yieldNowWith(1), { scheduler }));
 	// Background work waits until nothing else of the page is queued, so once it runs the page has done all it can by itself.
 	const idle = Effect.andThen(

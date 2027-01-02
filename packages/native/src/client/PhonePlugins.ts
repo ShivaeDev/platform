@@ -15,6 +15,7 @@ export interface NativePage {
 	readonly openSignIn: (page: { readonly scheme: string; readonly url: string }) => Promise<{ readonly link?: string }>;
 	readonly safeArea: () => Promise<{ readonly bottom: number }>;
 	readonly share: (what: { readonly text: string; readonly title: string | undefined }) => Promise<void>;
+	readonly shareFile: (file: { readonly base64: string; readonly name: string; readonly type: string }) => Promise<void>;
 	readonly show: (page: { readonly background: string; readonly dark: boolean }) => Promise<void>;
 	readonly tabBarTheme: (page: { readonly dark: boolean }) => Promise<void>;
 	readonly watchTabs: () => Promise<void>;

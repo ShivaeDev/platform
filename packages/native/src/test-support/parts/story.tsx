@@ -17,6 +17,7 @@ import { startNative } from "#client/startNative.ts";
 import { defineNativeApp } from "#defineNativeApp.ts";
 import { browserScreen } from "#test/browserScreen.ts";
 import { notes } from "#test/notes.ts";
+import { filesApp } from "#test/parts/filesApp.ts";
 import { NoteScreen } from "#test/parts/NoteScreen.tsx";
 import { startHost } from "#test/startHost.ts";
 
@@ -25,6 +26,8 @@ const fullApp = defineNativeApp({ ...notes.app, parts: { haptics: true, storeUpd
 interface PartsStory {
 	readonly haptics: ReturnType<typeof fakeHaptics>;
 	phone?: InstalledPhone;
+	// What the page itself handed to the phone's sheet, as WebKit lets it.
+	readonly sharedByPage: string[];
 	store: ReturnType<typeof fakeStore>;
 }
 
@@ -33,7 +36,7 @@ function driver({ phone }: PartsStory, tell: (line: string) => void) {
 }
 
 export const phoneParts = storyKit({
-	create: (): PartsStory => ({ haptics: fakeHaptics(), store: fakeStore({ app: notes.app }) }),
+	create: (): PartsStory => ({ haptics: fakeHaptics(), sharedByPage: [], store: fakeStore({ app: notes.app }) }),
 	inspect: ({ store }) => ({ html: document.body.innerHTML, page: store.page() }),
 	name: "optional parts of the notes app",
 	stages: ["screen"],
@@ -72,7 +75,7 @@ export const phoneParts = storyKit({
 					const used = yield* AtomRegistry.getResult(registry, Atom.runtime(Layer.empty).atom(Effect.tracer));
 					return used !== (yield* Effect.tracer);
 				}).pipe(Effect.scoped),
-			shared: () => Effect.sync(() => phoneOf(engine).shared()),
+			shared: () => Effect.sync(() => [...phoneOf(engine).shared(), ...engine.sharedByPage]),
 			shareProblem: () => Effect.sync(() => document.querySelector("[role=alert]")?.textContent),
 			storageFills: happens("the phone's storage fills up", () => engine.store.fillsStorage()),
 			storeAnswersLate: happens("the store's late answer arrives", () => engine.store.answersLate()),
@@ -119,6 +122,30 @@ export function installed(
 			yield* engine.phone.opens();
 		},
 	);
+}
+
+export function installedWithFiles(system: PhoneSystem) {
+	return phoneParts.trait("screen", `${system} runs a notes app that hands out its notes as a file`, function* (engine) {
+		engine.phone = yield* installedPhone({
+			app: notes.app,
+			host: (yield* startHost(notes.app)).url,
+			start: () => Layer.unwrap(startNative(notes.app, filesApp)),
+			system,
+		});
+		if (system === "iOS") {
+			yield* Effect.acquireRelease(
+				Effect.sync(() =>
+					Object.assign(navigator, {
+						share: async ({ files: [file] = [] }: ShareData) => {
+							engine.sharedByPage.push(`${file?.name}: ${await file?.text()}`);
+						},
+					}),
+				),
+				() => Effect.sync(() => Reflect.deleteProperty(navigator, "share")),
+			);
+		}
+		yield* engine.phone.opens();
+	});
 }
 
 export function onTheWeb(sheet?: "closes") {

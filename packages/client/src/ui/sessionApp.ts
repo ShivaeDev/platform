@@ -19,6 +19,7 @@ import type { Given, PagesOf, SessionAppNeeds, SessionAppOptions, WithMissing } 
 import { type AnyOptions, shownApp } from "#ui/shownApp.ts";
 import type { AnyPages } from "#ui/shownPage.ts";
 import { PageRegistry, type VisitorAuth } from "#ui/visitor.ts";
+import { withGivenDownloads } from "#ui/withGivenDownloads.ts";
 
 const unanswered: Auth["session"] = { atom: Atom.make(AsyncResult.initial<null, never>(true)), end: Effect.never, refresh: Effect.never };
 
@@ -104,7 +105,7 @@ export function sessionApp(given: Routes, options: AnyOptions): SessionApp<never
 					const sent = sentState(container);
 					const { App, services } = yield* shown({ takesOver: sent !== undefined, ...(onConnect && { onConnect }) });
 					const opened = Layer.effectDiscard(Effect.map(PageRegistry, (page) => onOpen?.(page)));
-					return Layer.provide(Layer.merge(opened, mounted(App, container, sent, key)), services);
+					return Layer.provide(Layer.merge(opened, mounted(yield* withGivenDownloads(App), container, sent, key)), services);
 				}),
 			),
 		routes,

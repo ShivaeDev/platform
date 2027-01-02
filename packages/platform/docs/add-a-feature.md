@@ -222,6 +222,7 @@ The stories in `server/lifecycle.spec.ts` came with the module. They prove that 
 | to refuse a second book with the same title           | [Say no](../../contract/README.md#say-no), and show it beside the input                        |
 | rows that belong to a family, a team or a club        | [Share with a group](./share-with-a-group.md)                                                  |
 | to book a tool or a room for some days                | [Book days](./book-days.md)                                                                    |
+| to bring a list in from Excel, or take one out        | [Lists from Excel](./spreadsheets.md)                                                          |
 | to show who wrote something                           | [The names of people](../../identity/README.md#point-your-tables-at-a-person)                  |
 | to let others read a list, or only some people        | [Decide who may read](../../contract/README.md#decide-who-may-read)                            |
 | a code that nobody can guess, for an invitation       | [server](../../server/README.md#make-a-code-that-nobody-can-guess)                             |

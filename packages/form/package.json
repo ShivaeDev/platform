@@ -52,7 +52,8 @@
 		"@shivaedev/contract": "workspace:*",
 		"@shivaedev/errors": "workspace:*",
 		"@shivaedev/icon": "workspace:*",
-		"@shivaedev/kit": "workspace:*"
+		"@shivaedev/kit": "workspace:*",
+		"@shivaedev/table": "workspace:*"
 	},
 	"devDependencies": {
 		"@effect/atom-react": "catalog:",

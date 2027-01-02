@@ -1,10 +1,11 @@
-import { Effect, Exit, type Layer, Scope } from "effect";
+import { Effect, Exit, Layer, Scope } from "effect";
 import type { SessionCredential } from "@shivaedev/identity/client/SessionCredential.ts";
 import { followResume } from "#client/followResume.ts";
 import { nameAppHost } from "#client/nameAppHost.ts";
 import { openLogin } from "#client/openLogin.ts";
 import { openShell } from "#client/openShell.ts";
 import type { PhonePart, PhoneParts, PhoneShell } from "#client/PhonePart.ts";
+import { phoneFiles } from "#client/phoneFiles.ts";
 import { sessionCredential } from "#client/sessionCredential.ts";
 import type { DeclaredApp } from "#DeclaredApp.ts";
 import type { NativeApp, PartName } from "#NativeApp.ts";
@@ -41,6 +42,11 @@ function startPart(app: NativeApp, shell: PhoneShell, { name, start }: PhonePart
 	);
 }
 
+function withFiles<A>(rendered: A): A;
+function withFiles(rendered: unknown) {
+	return Layer.isLayer(rendered) ? Layer.provide(rendered, phoneFiles) : rendered;
+}
+
 // Starts the installed app and renders it. Everything it attaches to the phone and the page lasts as long as the scope, and a start that
 // fails leaves nothing attached, so the app may start again in the same scope.
 export const startNative = Effect.fn("Native.startNative")(function* <A, TPart extends PartName = never>(
@@ -53,7 +59,7 @@ export const startNative = Effect.fn("Native.startNative")(function* <A, TPart e
 	const started = yield* Scope.fork(yield* Effect.scope);
 	return yield* connect(app).pipe(
 		Effect.tap(({ shell }) => Effect.forEach(chosen, (part) => startPart(app, shell, part), { discard: true })),
-		Effect.map(({ credential }) => render({ credential })),
+		Effect.map(({ credential }) => withFiles(render({ credential }))),
 		Scope.provide(started),
 		Effect.onError((cause) => Scope.close(started, Exit.failCause(cause))),
 	);

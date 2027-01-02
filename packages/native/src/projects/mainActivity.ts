@@ -1,5 +1,6 @@
 import { NATIVE_PAGE } from "#nativePage.ts";
 import type { ProjectPart } from "#projects/Part.ts";
+import { SHARED_FILES } from "#projects/sharedFiles.ts";
 import { WATCHED_TABS } from "#projects/watchedTabs.ts";
 
 // The area around the page, which an older WebView leaves free for the system's bars, belongs to Android's window. The page says its color
@@ -9,17 +10,20 @@ export function mainActivity(id: string, parts: readonly ProjectPart[]): string 
 	const plugins = ["NativePage", ...parts.flatMap(({ android }) => android?.pagePlugins ?? [])];
 	return `package ${id};
 
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
+import android.util.Base64;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.accessibility.AccessibilityEvent;
 import android.webkit.WebView;
+import androidx.core.content.FileProvider;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -29,6 +33,9 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
 
 public class MainActivity extends BridgeActivity {
     private static final long LAUNCH_LIMIT_MILLIS = 3000;
@@ -106,7 +113,7 @@ ${plugins.map((name) => `        registerPlugin(${name}.class);`).join("\n")}
             call.resolve();
         }
 
-        @PluginMethod
+${SHARED_FILES}        @PluginMethod
         public void watchTabs(PluginCall call) {
             getActivity().runOnUiThread(() -> {
                 ViewGroup bar = tabBarIn(getActivity().getWindow().getDecorView());

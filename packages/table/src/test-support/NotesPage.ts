@@ -49,6 +49,7 @@ export const NotesPage = Html.component({
 				h,
 				notes,
 				{
+					downloads: true,
 					empty: "Write your first note.",
 					label: "Notes",
 					search: true,
@@ -64,7 +65,7 @@ export const NotesPage = Html.component({
 					column.words("Words", { none: "Counting…" }),
 				],
 			),
-			Table(h, notes, { group: ({ kind }) => KINDS[kind], label: "Short list", showFirst: 2 }, (column) => [
+			Table(h, notes, { downloads: true, group: ({ kind }) => KINDS[kind], label: "Short list", showFirst: 2 }, (column) => [
 				column.title("Title", { sorts: "down" }),
 				column("Read", ({ id }) => h.button.attr("type", "button").children(`Read ${id}`), { heading: "hidden" }),
 			]),

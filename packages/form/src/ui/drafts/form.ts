@@ -48,8 +48,8 @@ export function formDrafts(plan: Group, starting: () => Values) {
 	function isShown(path: string) {
 		return [...shown].some((name) => isInside(path, name));
 	}
-	function draftOf({ byHand, start, submitted, typed, typedOver }: FormState): Draft {
-		const kept = toKept(plan, typed);
+	function draftOf({ byHand, start, submitted, typed, typedOver }: FormState, files: Pick<ReadonlyMap<string, unknown>, "has">): Draft {
+		const kept = toKept(plan, Object.fromEntries(Object.entries(typed).filter(([path]) => !files.has(path))));
 		const fields = new Set(Object.keys(kept).map((path) => fieldAt(plan, path)[0]));
 		if (Object.keys(kept).length === 0) {
 			return NO_DRAFT;

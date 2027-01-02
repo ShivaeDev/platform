@@ -1,19 +1,34 @@
 import { computeAccessibleDescription, computeAccessibleName } from "dom-accessibility-api";
-import { type Duration, Effect } from "effect";
+import { type Duration, Effect, Queue } from "effect";
 import { TestClock } from "effect/testing";
 import { screenDriver } from "@shivaedev/test-story/server/screenDriver.ts";
 import { type FormEngine, loadsAgain, openPage } from "#test/page/formEngine.ts";
+import { shownIn } from "#ui/sheet/Cell.ts";
+import { readSheet } from "#ui/sheet/read.ts";
 
-function isSaving({ page, server }: FormEngine) {
+type Lines = readonly (string | Uint8Array<ArrayBuffer>)[];
+
+function filesOf(name: string, lines: Lines) {
+	return lines.length === 0
+		? []
+		: [
+				new File(
+					lines.flatMap((line, at) => (at === 0 ? [line] : ["\n", line])),
+					name,
+				),
+			];
+}
+
+function isBusy({ page, server }: FormEngine) {
 	const said = [...(page?.root.querySelectorAll("[role=status]") ?? [])].map(({ textContent }) => textContent);
-	return said.includes("One moment…") && !server.holding();
+	return said.some((words) => words?.startsWith("Reading ")) || (said.includes("One moment…") && !server.holding());
 }
 
 export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 	const { server } = engine;
 	const screen = screenDriver({
 		activity: server.activity,
-		pending: () => openPage(engine).isTurning() || isSaving(engine),
+		pending: () => openPage(engine).isTurning() || isBusy(engine),
 		root: () => openPage(engine).root,
 		tell,
 	});
@@ -39,16 +54,28 @@ export function formVerbs(engine: FormEngine, tell: (line: string) => void) {
 		...screen,
 		alerts: () => [...openPage(engine).root.querySelectorAll("[role=alert]")].map(({ textContent }) => textContent),
 		answers: () => act("the server answers the save it held", server.answers),
+		chooses: (label: string, name: string, ...lines: Lines) =>
+			act(
+				lines.length === 0 ? "choose no file" : `choose ${name}`,
+				Effect.andThen(
+					then(screen.within({ name: label, role: "group" }).click({ name: /^Choose/u, role: "button" })),
+					Effect.sync(() => engine.files.settle({ files: filesOf(name, lines), opened: true })),
+				),
+			),
 		comesBack: () =>
 			act(
 				"the server works again",
 				Effect.sync(() => server.fails(undefined)),
 			),
+		downloaded: () =>
+			Effect.map(Effect.flatMap(Queue.take(engine.saved), readSheet), ([sheet]) => sheet?.lines.map(({ cells }) => cells.map(shownIn))),
 		focused: () => {
 			const { activeElement } = document;
 			return activeElement === null || activeElement === document.body
 				? "nothing"
-				: [computeAccessibleName(activeElement), computeAccessibleDescription(activeElement)].filter((words) => words !== "").join(": ");
+				: [computeAccessibleName(activeElement) || activeElement.textContent, computeAccessibleDescription(activeElement)]
+						.filter((words) => words !== "")
+						.join(": ");
 		},
 		goesBack: () => act("go back", openPage(engine).goesBack),
 		got: () => server.got,

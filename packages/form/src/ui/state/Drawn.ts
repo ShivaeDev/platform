@@ -8,6 +8,7 @@ interface Offer {
 
 // What the form's view drew last. A view decides by itself which fields it shows, so the form learns it only by drawing.
 export interface Drawn {
+	readonly files: Map<string, boolean>;
 	readonly names: Map<string, string>;
 	readonly offers: Map<string, Offer>;
 	readonly reads: Map<string, (value: unknown) => string>;
@@ -18,7 +19,7 @@ export interface Drawn {
 }
 
 export function nothingDrawn(): Drawn {
-	return { names: new Map(), offers: new Map(), reads: new Map(), said: new Set(), savesItself: false, sendsMore: false };
+	return { files: new Map(), names: new Map(), offers: new Map(), reads: new Map(), said: new Set(), savesItself: false, sendsMore: false };
 }
 
 export function forgetDrawn(drawn: Drawn) {
