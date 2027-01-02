@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.81.14 - 2027-01-02
+
+### Changed
+
+- Update `@shivaedev/contract` from 0.92.2 to 0.92.3.
+- Update `@shivaedev/test-sql` from 0.38.10 to 0.38.11.
+
 ## 0.81.13 - 2027-01-02
 
 ### Changed

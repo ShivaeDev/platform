@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 - 2027-01-02
+
+### Added
+
+- `downloads: true` puts a button above a table that saves its rows for Excel, as they are searched and sorted.
+
 ## 0.3.4 - 2027-01-01
 
 ### Fixed

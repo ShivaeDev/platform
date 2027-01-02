@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0 - 2027-01-02
+
+### Added
+
+- `personStore(session, days)` keeps something for longer than the seven days of a draft.
+
 ## 0.13.1 - 2027-01-02
 
 ### Changed
