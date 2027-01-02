@@ -19,6 +19,8 @@ Make the form outside the view, and draw it in a page or a dialog with `Exercise
 
 The form checks a field when somebody leaves it, saves once however often they press, and tells them when a save fails. Their text stays on the device until it is saved, also through a reload. Once it is saved, a form for something new is empty again. The controls come from [`kit`](https://github.com/ShivaeDev/platform/tree/main/packages/kit#readme).
 
+The form also works [in any Effect UI app](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/any-app.md), without the rest of Platform.
+
 A form in an app whose screens are React [is written another way](https://github.com/ShivaeDev/platform/blob/main/packages/form/docs/react.md).
 
 ## Edit a record

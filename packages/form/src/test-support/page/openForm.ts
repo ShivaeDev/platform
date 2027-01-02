@@ -4,9 +4,9 @@ import * as Reactivity from "effect/reactivity/Reactivity";
 import { Component, MessageLog, Route, Router, Subscription, UiSchema, type View } from "effect/ui";
 import { BrowserHost, Html, HtmlFiles, HtmlScheduler } from "effect/ui/html";
 import type { DraftSession } from "@shivaedev/client/adapters/draftSession.ts";
-import { withServices } from "@shivaedev/client/adapters/withServices.ts";
 import { connect } from "@shivaedev/client/ui/connect.ts";
 import { GoTo } from "@shivaedev/client/ui/GoTo.ts";
+import { nearestServices } from "@shivaedev/client/ui/nearestServices.ts";
 import { NoticeCorner } from "@shivaedev/client/ui/noticeCorner.ts";
 import { noticeServices } from "@shivaedev/client/ui/noticeServices.ts";
 import { PersonDrafts } from "@shivaedev/client/ui/PersonDrafts.ts";
@@ -44,7 +44,7 @@ export const openFormPage = Effect.fnUntraced(function* (content: Content, draft
 		},
 		view: (h, { place, turn }) => h.div(place._tag === "Form" ? Shown(h, { props: { turn } }) : h.p("Another page"), NoticeCorner(h, {})),
 	});
-	const layers = noticeServices(() => "Something went wrong. Try again.", withServices<SendServices>()).pipe(
+	const layers = noticeServices(() => "Something went wrong. Try again.", nearestServices<SendServices>()).pipe(
 		Layer.provideMerge(
 			Layer.mergeAll(
 				GoTo.toLayer(() => Effect.void),

@@ -1,26 +1,18 @@
 import { Cause, Effect } from "effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
+import { sentFrom } from "#adapters/sentFrom.ts";
 import { NO_CONNECTION } from "#ui/connectionNotice.ts";
+import { FailureReport } from "#ui/FailureReport.ts";
+import type { By, Flight } from "#ui/Flight.ts";
 import { Notices } from "#ui/Notices.ts";
-import { reportsCrash } from "#ui/reportsCrash.ts";
-import type { Notice, Sending, SendServices } from "#ui/Sending.ts";
+import type { Notice, Sending } from "#ui/Sending.ts";
+import type { Serve } from "#ui/Serve.ts";
+import { saidAfter } from "#ui/says.ts";
 import { wayOf } from "#ui/sendWays.ts";
 import { forgetSent, onItsWay } from "#ui/sentNow.ts";
 import { type ToldFailure, toldFailure, type UnexpectedWords } from "#ui/toldFailure.ts";
 import { unreadOnes } from "#ui/unreadOnes.ts";
-import { isAboutTheSame, isSame, isSettledBy, type Sender, unsentOnes } from "#ui/unsent.ts";
-
-export type Serve = <A, E>(effect: Effect.Effect<A, E, SendServices>) => Effect.Effect<A, E>;
-
-interface By {
-	readonly notice?: string;
-	readonly sender: Sender;
-}
-
-interface Flight {
-	overtaken: boolean;
-	readonly sending: Sending;
-}
+import { isAboutTheSame, isSame, isSettledBy, unsentOnes } from "#ui/unsent.ts";
 
 export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, served: Serve) {
 	const registry = yield* AtomRegistry.AtomRegistry;
@@ -33,6 +25,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 	);
 	const pages = { isClosed: () => closed, registry };
 	const notices = yield* Notices;
+	const reports = yield* FailureReport;
 	const refused = new Map<string, Sending>();
 	const unsent = unsentOnes();
 	const retrying = new Set<string>();
@@ -56,7 +49,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 		}).pipe(Effect.ensuring(Effect.sync(() => retrying.delete(id))));
 		yield* unsent.in(id).length > 0 ? offersRetry(id, message) : notices.close(id);
 	});
-	function says({ command, news }: Sending, { action, message }: Notice) {
+	function says({ around, command, news }: Sending, { action, message }: Notice) {
 		const kind = news === undefined ? "success" : "news";
 		if (action === undefined || "href" in action) {
 			return notices.post({ button: action, id: news === undefined ? `${command}: ${message}` : command, kind, message });
@@ -64,8 +57,8 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 		actions += 1;
 		const notice = news === undefined ? `${command} #${actions}` : command;
 		const { sends } = action.runs;
-		const run = Effect.flatMap(wayOf(sends.way), (way) => Effect.ignoreCause(send({ ...way, ...sends }, { notice, sender: { gone: false } })));
-		return notices.post({ button: { label: action.label, run }, id: notice, kind, message });
+		const undoes = Effect.flatMap(wayOf(sends.way), (way) => send({ ...way, ...sends, around }, { notice, sender: { gone: false } }));
+		return notices.post({ button: { label: action.label, run: Effect.ignoreCause(undoes) }, id: notice, kind, message });
 	}
 	function isLeftToTheCorner({ control }: Sending, { sender }: By, { kind, message }: ToldFailure, unread: Effect.Effect<void>) {
 		const elsewhere = sender.gone || control === undefined || (!control.asks && kind !== "refused");
@@ -92,7 +85,7 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 		if (Cause.hasInterruptsOnly(cause)) {
 			return;
 		}
-		reportsCrash(cause);
+		yield* reports(cause);
 		const told = overtaken ? undefined : toldFailure(cause, sending, by.sender.gone, words);
 		if (by.notice !== undefined && notices.isOpen(by.notice)) {
 			if (told === undefined) {
@@ -114,14 +107,14 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 			yield* notices.close(id);
 		}
 		sending.succeeds?.(value);
-		const said = sending.says?.(value, sending.input);
+		const said = yield* saidAfter(sending, value, reports);
 		if (said !== undefined) {
 			yield* says(sending, said);
 		}
 	});
 	function send(sending: Sending, by: By): Effect.Effect<unknown, Cause.Cause<unknown>> {
 		return Effect.suspend(() => {
-			const { command, input, inputOf, news, run } = sending;
+			const { around, command, input, inputOf, news, run } = sending;
 			if (news !== undefined) {
 				return news === null ? notices.close(command) : says(sending, news);
 			}
@@ -137,7 +130,9 @@ export const makeSend = Effect.fnUntraced(function* (words: UnexpectedWords, ser
 			flying.add(flight);
 			return forgets(isOlder).pipe(
 				Effect.andThen(
-					onItsWay(pages, { command, input: inputOf?.(input) ?? input }, (alsoSends) => served(Effect.suspend(() => run(input, alsoSends)))),
+					onItsWay(pages, { command, input: inputOf?.(input) ?? input }, (alsoSends) =>
+						sentFrom(around, served(Effect.suspend(() => run(input, alsoSends)))),
+					),
 				),
 				Effect.sandbox,
 				Effect.tapError((cause) => fails(flight, by, cause)),

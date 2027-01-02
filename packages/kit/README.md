@@ -154,6 +154,6 @@ Each group on a page needs a `group` of its own, such as `` `days-${id}` `` in a
 
 ## Set it up
 
-The colors are variables in your `main.css`, named as shadcn names them, such as `--background`, `--card` and `--primary`, for light and dark with `light-dark(…)`. Keep all of those in [`main.css` of the starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/main.css), because a control whose color is missing is drawn without it. The page is dark where its `color-scheme` is dark. `--kit-radius` rounds the corners.
+The colors are variables in your `main.css`, named as shadcn names them, such as `--background`, `--card` and `--primary`, for light and dark with `light-dark(…)`. [`main.css` of the starter](https://github.com/ShivaeDev/platform/blob/main/examples/starter/src/client/main.css) has all of them. One that you leave out is a gray of the browser's own, and the words on your `--primary` are black or white, whichever reads better. The page is dark where its `color-scheme` is dark. `--kit-radius` rounds the corners.
 
 You don't need Tailwind. With it, a class that you chain onto a control wins over the kit's look: `Button(h).class("w-full")`.

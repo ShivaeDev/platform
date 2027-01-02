@@ -7,7 +7,9 @@ import { typedOver } from "#ui/state/overtaken.ts";
 import { stood } from "#ui/state/stood.ts";
 
 export function restored(rules: FormRules, state: FormState, props: FormProps, { byHand, start, typed, typedOver: over }: Draft): FormState {
-	const both = { ...state, start: { ...state.start, ...start }, typed: { ...typed, ...state.typed }, typedOver: { ...over, ...state.typedOver } };
+	// A page that a server drew brings the id and the day that the server made, and every visitor of a stored page would save under that id.
+	const fresh = state.opened ? state.start : rules.starting();
+	const both = { ...state, start: { ...fresh, ...start }, typed: { ...typed, ...state.typed }, typedOver: { ...over, ...state.typedOver } };
 	const left = rules.unsettled(both, props);
 	return {
 		...both,
